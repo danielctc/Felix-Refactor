@@ -76,10 +76,16 @@ serve(async (req) => {
       return data?.[0] ?? null;
     };
 
-    // Resolve prompts by priority: tenant -> type -> global (typed) -> global (fallback)
-    let activePrompt = tenant_id
-      ? await getPromptByScope("tenant", { tenant_id, type: promptType })
-      : null;
+    // Resolve prompts by priority: tenant -> tenant default -> type -> global (typed) -> global (fallback)
+    let activePrompt = null;
+
+    if (tenant_id) {
+      activePrompt = await getPromptByScope("tenant", { tenant_id, type: promptType });
+
+      if (!activePrompt) {
+        activePrompt = await getPromptByScope("tenant", { tenant_id });
+      }
+    }
 
     if (!activePrompt) {
       activePrompt = await getPromptByScope("type", { type: promptType });
