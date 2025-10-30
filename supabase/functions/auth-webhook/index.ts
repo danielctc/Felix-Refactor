@@ -24,6 +24,7 @@ const corsHeaders = {
 };
 
 type ProfileMetadata = {
+  full_name?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   company_name?: string | null;
@@ -117,6 +118,36 @@ serve(async (req) => {
     if (error) {
       console.error("Failed to upsert profile", error);
       throw error;
+    }
+
+    const DEFAULT_SEARCH_CREDITS = 100;
+
+    const { error: refreshCreditsError } = await supabase.rpc(
+      "refresh_user_search_credits",
+      {
+        p_user_id: user.id,
+        p_default: DEFAULT_SEARCH_CREDITS,
+      }
+    );
+
+    if (refreshCreditsError) {
+      console.error("Failed to refresh search credits for new user", refreshCreditsError);
+      throw refreshCreditsError;
+    }
+
+    const { error: roleError } = await supabase
+      .from("user_roles")
+      .upsert(
+        {
+          user_id: user.id,
+          role: "member",
+        },
+        { onConflict: "user_id,role", ignoreDuplicates: true }
+      );
+
+    if (roleError) {
+      console.error("Failed to ensure default user role", roleError);
+      throw roleError;
     }
 
     return new Response(JSON.stringify({ success: true }), {

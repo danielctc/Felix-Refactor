@@ -10,10 +10,29 @@ BEGIN
     CREATE TABLE public.user_profiles (
       user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
       interest_tags text[] NOT NULL DEFAULT '{}',
+      search_credits integer NOT NULL DEFAULT 100,
+      search_credits_refresh_at timestamptz NOT NULL DEFAULT (now() + INTERVAL '30 days'),
       updated_at timestamptz NOT NULL DEFAULT now()
     );
   END IF;
 END $$;
+
+ALTER TABLE public.user_profiles
+  ADD COLUMN IF NOT EXISTS search_credits integer NOT NULL DEFAULT 100;
+
+ALTER TABLE public.user_profiles
+  ADD COLUMN IF NOT EXISTS search_credits_refresh_at timestamptz NOT NULL DEFAULT (now() + INTERVAL '30 days');
+
+ALTER TABLE public.user_profiles
+  DROP CONSTRAINT IF EXISTS user_profiles_search_credits_nonnegative;
+
+ALTER TABLE public.user_profiles
+  ADD CONSTRAINT user_profiles_search_credits_nonnegative
+  CHECK (search_credits >= 0);
+
+UPDATE public.user_profiles
+SET search_credits_refresh_at = now() + INTERVAL '30 days'
+WHERE search_credits_refresh_at IS NULL;
 
 -- Ensure trigger function exists for maintaining updated_at timestamps
 CREATE OR REPLACE FUNCTION public.trigger_set_timestamp()
