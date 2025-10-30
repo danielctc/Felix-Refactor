@@ -109,32 +109,56 @@ serve(async (req) => {
 
     const supabase = supabaseAdminClient;
 
-    console.log(`Building report for slug: ${slug}, tenant: ${tenant_id || "global"}`);
+    const promptType = requestType || "default";
 
-    // Fetch active prompt (scope order: tenant > global)
-    let promptQuery = supabase
-      .from("prompt")
-      .select("*")
-      .eq("is_active", true)
-      .order("created_at", { ascending: false });
+    console.log(
+      `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, type: ${promptType}`
+    );
+
+    const getPromptByScope = async (
+      scope: "tenant" | "type" | "global",
+      filters: Record<string, unknown> = {}
+    ) => {
+      let query = supabase
+        .from("prompt")
+        .select("*")
+        .eq("is_active", true)
+        .eq("scope", scope)
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      for (const [key, value] of Object.entries(filters)) {
+        if (value === undefined) continue;
+        query = query.eq(key as never, value as never);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data?.[0] ?? null;
+    };
+
+    // Resolve prompts by priority: tenant -> tenant default -> type -> global (typed) -> global (fallback)
+    let activePrompt = null;
 
     if (tenant_id) {
-      promptQuery = promptQuery.or(`scope.eq.tenant,scope.eq.global`);
-    } else {
-      promptQuery = promptQuery.eq("scope", "global");
+      activePrompt = await getPromptByScope("tenant", { tenant_id, type: promptType });
+
+      if (!activePrompt) {
+        activePrompt = await getPromptByScope("tenant", { tenant_id });
+      }
     }
 
-    const { data: prompts, error: promptError } = await promptQuery;
-
-    if (promptError) throw promptError;
-    if (!prompts || prompts.length === 0) {
-      throw new Error("No active prompt found");
+    if (!activePrompt) {
+      activePrompt = await getPromptByScope("type", { type: promptType });
     }
 
-    // Select tenant-scoped prompt if available, otherwise global
-    const activePrompt = tenant_id 
-      ? prompts.find(p => p.scope === "tenant" && p.tenant_id === tenant_id) || prompts.find(p => p.scope === "global")
-      : prompts[0];
+    if (!activePrompt) {
+      activePrompt = await getPromptByScope("global", { type: promptType });
+    }
+
+    if (!activePrompt) {
+      activePrompt = await getPromptByScope("global");
+    }
 
     if (!activePrompt) throw new Error("No suitable prompt found");
 
@@ -148,7 +172,15 @@ serve(async (req) => {
       .replace(/\{\{HERO_IMAGE_URL\}\}/g, HERO_IMAGE_URL);
 
     // Compute hash for caching
-    const hashInput = `${activePrompt.sha256}:${subject}`;
+    const hashInput = JSON.stringify({
+      prompt_sha256: activePrompt.sha256,
+      subject,
+      type: promptType,
+      context,
+      comparison_weights,
+      sheet_override,
+      sentiment_options
+    });
     const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hashInput));
     const hash = Array.from(new Uint8Array(hashBuffer))
       .map(b => b.toString(16).padStart(2, "0"))
@@ -179,7 +211,9 @@ serve(async (req) => {
           slug,
           etag: hash,
           c1_response: existingDashboard.c1_response,
-          cached: true
+          cached: true,
+          prompt_version: existingDashboard.prompt_version,
+          prompt_sha256: existingDashboard.prompt_sha256
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
@@ -199,19 +233,62 @@ serve(async (req) => {
       ? `Subject: ${subject}\n\nContext:\n${context.map(c => `[${c.id}] ${c.title}\n${c.excerpt}\nSource: ${c.source_url}\nTags: ${c.tags.join(", ")}`).join("\n\n")}`
       : `Subject: ${subject}`;
 
-    const c1Response = await fetch("https://api.thesys.dev/v1/embed/chat/completions", {
+    const metadataSections: string[] = [];
+    if (
+      comparison_weights &&
+      typeof comparison_weights === "object" &&
+      Object.keys(comparison_weights).length > 0
+    ) {
+      metadataSections.push(
+        `Comparison Weights:\n${Object.entries(comparison_weights)
+          .map(([key, value]) => `- ${key}: ${value}`)
+          .join("\n")}`
+      );
+    }
+    if (sheet_override) {
+      metadataSections.push(`Sheet Override: ${sheet_override}`);
+    }
+    if (
+      sentiment_options &&
+      typeof sentiment_options === "object" &&
+      Object.keys(sentiment_options).length > 0
+    ) {
+      metadataSections.push(
+        `Sentiment Options:\n${JSON.stringify(sentiment_options, null, 2)}`
+      );
+    }
+
+    const extendedUserMessage =
+      metadataSections.length > 0
+        ? `${userMessage}\n\n${metadataSections.join("\n\n")}`
+        : userMessage;
+
+    const c1Payload = {
+      model: "c1/gpt-5",
+      input: {
+        slug,
+        tenant_id,
+        type: promptType,
+        subject,
+        system_prompt: systemPrompt,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: extendedUserMessage }
+        ],
+        context,
+        comparison_weights,
+        sheet_override,
+        sentiment_options
+      }
+    };
+
+    const c1Response = await fetch("https://api.thesys.dev/v1/run", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${THESYS_API_KEY}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        model: "c1/anthropic/claude-sonnet-4",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userMessage }
-        ]
-      })
+      body: JSON.stringify(c1Payload)
     });
 
     if (!c1Response.ok) {
@@ -247,7 +324,11 @@ serve(async (req) => {
       user_id: user.id,
       event: "dashboard_built",
       report_slug: slug,
-      meta: { prompt_version: activePrompt.version, context_count: context.length }
+      meta: {
+        prompt_version: activePrompt.version,
+        prompt_type: promptType,
+        context_count: context.length
+      }
     });
 
     return new Response(
@@ -255,7 +336,9 @@ serve(async (req) => {
         slug,
         etag: hash,
         c1_response: c1Data,
-        cached: false
+        cached: false,
+        prompt_version: activePrompt.version,
+        prompt_sha256: activePrompt.sha256
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
