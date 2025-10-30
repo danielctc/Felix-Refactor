@@ -10,6 +10,7 @@ import {
   PenSquare,
   Megaphone,
   BarChart3,
+  Building2,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -37,6 +38,7 @@ const adminItems = [
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Report designer", url: "/admin/designer", icon: PenSquare },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
+  { title: "Partners", url: "/admin/partners", icon: Building2 },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
 ];
 
