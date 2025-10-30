@@ -9,34 +9,6 @@ BEGIN
 END;
 $$;
 
--- Helper to extract tenant ids from JWT claims
-CREATE OR REPLACE FUNCTION public.current_tenant_ids()
-RETURNS SETOF UUID
-LANGUAGE sql
-STABLE
-AS $$
-  WITH claims AS (
-    SELECT auth.jwt() AS jwt
-  ), tenant_arrays AS (
-    SELECT CASE
-      WHEN (jwt ->> 'tenant_id') IS NOT NULL THEN jsonb_build_array(jwt ->> 'tenant_id')
-      WHEN (jwt -> 'app_metadata' ->> 'tenant_id') IS NOT NULL THEN jsonb_build_array(jwt -> 'app_metadata' ->> 'tenant_id')
-      WHEN (jwt -> 'app_metadata' -> 'tenants') IS NOT NULL THEN
-        CASE jsonb_typeof(jwt -> 'app_metadata' -> 'tenants')
-          WHEN 'array' THEN jwt -> 'app_metadata' -> 'tenants'
-          WHEN 'string' THEN jsonb_build_array(jwt -> 'app_metadata' ->> 'tenants')
-          ELSE '[]'::jsonb
-        END
-      ELSE '[]'::jsonb
-    END AS tenant_ids
-    FROM claims
-  )
-  SELECT tenant_values.tenant_id_text::uuid
-  FROM tenant_arrays,
-       LATERAL jsonb_array_elements_text(tenant_ids) AS tenant_values(tenant_id_text)
-  WHERE tenant_values.tenant_id_text ~* '^[0-9a-fA-F-]{8}-[0-9a-fA-F-]{4}-[0-9a-fA-F-]{4}-[0-9a-fA-F-]{4}-[0-9a-fA-F-]{12}$';
-$$;
-
 -- Partner table
 CREATE TABLE public.partner (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -61,21 +33,10 @@ EXECUTE FUNCTION public.set_updated_at();
 
 ALTER TABLE public.partner ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Partners are viewable by tenant members"
+CREATE POLICY "Partners are viewable by authenticated users"
   ON public.partner
   FOR SELECT
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND EXISTS (
-        SELECT 1
-        FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-        WHERE tenants.tenant_uuid = id
-      )
-    )
-  );
+  USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
 
 CREATE POLICY "Admins can manage partners"
   ON public.partner
@@ -110,24 +71,10 @@ EXECUTE FUNCTION public.set_updated_at();
 
 ALTER TABLE public.prompt ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Prompts are viewable by tenant members"
+CREATE POLICY "Prompts are viewable by authenticated users"
   ON public.prompt
   FOR SELECT
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND (
-        scope = 'global'
-        OR EXISTS (
-          SELECT 1
-          FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-          WHERE tenants.tenant_uuid = tenant_id
-        )
-      )
-    )
-  );
+  USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
 
 CREATE POLICY "Admins can manage prompts"
   ON public.prompt
@@ -158,21 +105,10 @@ EXECUTE FUNCTION public.set_updated_at();
 
 ALTER TABLE public.dashboard ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Dashboards are viewable by tenant members"
+CREATE POLICY "Dashboards are viewable by authenticated users"
   ON public.dashboard
   FOR SELECT
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND EXISTS (
-        SELECT 1
-        FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-        WHERE tenants.tenant_uuid = tenant_id
-      )
-    )
-  );
+  USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
 
 CREATE POLICY "Admins can manage dashboards"
   ON public.dashboard
@@ -207,21 +143,10 @@ EXECUTE FUNCTION public.set_updated_at();
 
 ALTER TABLE public.report ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Reports are viewable by tenant members"
+CREATE POLICY "Reports are viewable by authenticated users"
   ON public.report
   FOR SELECT
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND EXISTS (
-        SELECT 1
-        FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-        WHERE tenants.tenant_uuid = tenant_id
-      )
-    )
-  );
+  USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
 
 CREATE POLICY "Admins can manage reports"
   ON public.report
@@ -246,21 +171,10 @@ CREATE INDEX analytics_event_created_at_idx ON public.analytics_event (created_a
 
 ALTER TABLE public.analytics_event ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Analytics events are viewable by tenant members"
+CREATE POLICY "Analytics events are viewable by authenticated users"
   ON public.analytics_event
   FOR SELECT
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND EXISTS (
-        SELECT 1
-        FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-        WHERE tenants.tenant_uuid = tenant_id
-      )
-    )
-  );
+  USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
 
 CREATE POLICY "Admins can manage analytics events"
   ON public.analytics_event
