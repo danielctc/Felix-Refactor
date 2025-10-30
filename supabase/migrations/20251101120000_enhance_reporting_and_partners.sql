@@ -1,9 +1,8 @@
--- Ensure dashboard cache entries can be marked stale
-ALTER TABLE public.dashboard
+ALTER TABLE IF EXISTS public.dashboard
   ADD COLUMN IF NOT EXISTS is_stale boolean DEFAULT false;
 
 -- Store hashed IPs for analytics events when available
-ALTER TABLE public.analytics_event
+ALTER TABLE IF EXISTS public.analytics_event
   ADD COLUMN IF NOT EXISTS ip_hash bytea;
 
 -- Create report table for generated PDFs
