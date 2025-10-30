@@ -1,24 +1,77 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-interface BuildRequest {
-  slug: string;
-  subject: string;
-  system_prompt_override?: string;
-  tenant_id?: string;
-  context?: Array<{
-    id: string;
-    title: string;
-    source_url: string;
-    captured_at: string;
-    excerpt: string;
-    tags: string[];
-  }>;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+
+const contextItemSchema = z.object({
+  id: z.string().min(1).max(128),
+  title: z.string().min(1).max(512),
+  source_url: z.string().url().max(2048),
+  captured_at: z.string().min(1).max(64),
+  excerpt: z.string().min(1).max(5000),
+  tags: z.array(z.string().min(1).max(64)).max(32),
+});
+
+const buildRequestSchema = z.object({
+  slug: z.string().min(1).max(128).regex(/^[a-zA-Z0-9-_]+$/),
+  subject: z.string().min(1).max(512),
+  system_prompt_override: z.string().min(1).max(16000).optional(),
+  tenant_id: z.string().uuid().optional(),
+  context: z.array(contextItemSchema).max(50).optional(),
+});
+
+type BuildRequest = z.infer<typeof buildRequestSchema>;
+
+function respond(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+type AuthResult =
+  | { success: false; response: Response }
+  | { success: true; user: User; supabaseAdminClient: SupabaseClient };
+
+async function authenticateRequest(req: Request): Promise<AuthResult> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return { success: false, response: respond(401, { error: "Missing or invalid authorization header" }) };
+  }
+
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    console.error("Supabase environment variables are not configured");
+    return { success: false, response: respond(500, { error: "Server configuration error" }) };
+  }
+
+  const accessToken = authHeader.replace("Bearer ", "").trim();
+  if (!accessToken) {
+    return { success: false, response: respond(401, { error: "Missing bearer token" }) };
+  }
+
+  const supabaseAdminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false },
+  });
+
+  const {
+    data: { user },
+    error,
+  } = await supabaseAdminClient.auth.getUser(accessToken);
+
+  if (error || !user) {
+    console.error("Authentication failed", error);
+    return { success: false, response: respond(401, { error: "Unauthorized" }) };
+  }
+
+  return { success: true, user, supabaseAdminClient };
 }
 
 serve(async (req) => {
@@ -26,40 +79,86 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return respond(405, { error: "Method not allowed" });
+  }
+
+  const authResult = await authenticateRequest(req);
+  if (!authResult.success) {
+    return authResult.response;
+  }
+
+  const { user, supabaseAdminClient } = authResult;
+
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    let parsedRequest: BuildRequest;
+
+    try {
+      const body = await req.json();
+      parsedRequest = buildRequestSchema.parse(body);
+    } catch (parseError) {
+      console.error("Invalid build payload", parseError);
+      if (parseError instanceof z.ZodError) {
+        return respond(400, { error: "Invalid request payload", details: parseError.errors });
+      }
+
+      return respond(400, { error: "Invalid JSON body" });
+    }
+
+    const { slug, subject, system_prompt_override, tenant_id, context = [] } = parsedRequest;
+
+    const supabase = supabaseAdminClient;
+
+    const promptType = requestType || "default";
+
+    console.log(
+      `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, type: ${promptType}`
     );
 
-    const { slug, subject, system_prompt_override, tenant_id, context = [] }: BuildRequest = await req.json();
+    const getPromptByScope = async (
+      scope: "tenant" | "type" | "global",
+      filters: Record<string, unknown> = {}
+    ) => {
+      let query = supabase
+        .from("prompt")
+        .select("*")
+        .eq("is_active", true)
+        .eq("scope", scope)
+        .order("created_at", { ascending: false })
+        .limit(1);
 
-    console.log(`Building report for slug: ${slug}, tenant: ${tenant_id || "global"}`);
+      for (const [key, value] of Object.entries(filters)) {
+        if (value === undefined) continue;
+        query = query.eq(key as never, value as never);
+      }
 
-    // Fetch active prompt (scope order: tenant > global)
-    let promptQuery = supabase
-      .from("prompt")
-      .select("*")
-      .eq("is_active", true)
-      .order("created_at", { ascending: false });
+      const { data, error } = await query;
+      if (error) throw error;
+      return data?.[0] ?? null;
+    };
+
+    // Resolve prompts by priority: tenant -> tenant default -> type -> global (typed) -> global (fallback)
+    let activePrompt = null;
 
     if (tenant_id) {
-      promptQuery = promptQuery.or(`scope.eq.tenant,scope.eq.global`);
-    } else {
-      promptQuery = promptQuery.eq("scope", "global");
+      activePrompt = await getPromptByScope("tenant", { tenant_id, type: promptType });
+
+      if (!activePrompt) {
+        activePrompt = await getPromptByScope("tenant", { tenant_id });
+      }
     }
 
-    const { data: prompts, error: promptError } = await promptQuery;
-
-    if (promptError) throw promptError;
-    if (!prompts || prompts.length === 0) {
-      throw new Error("No active prompt found");
+    if (!activePrompt) {
+      activePrompt = await getPromptByScope("type", { type: promptType });
     }
 
-    // Select tenant-scoped prompt if available, otherwise global
-    const activePrompt = tenant_id 
-      ? prompts.find(p => p.scope === "tenant" && p.tenant_id === tenant_id) || prompts.find(p => p.scope === "global")
-      : prompts[0];
+    if (!activePrompt) {
+      activePrompt = await getPromptByScope("global", { type: promptType });
+    }
+
+    if (!activePrompt) {
+      activePrompt = await getPromptByScope("global");
+    }
 
     if (!activePrompt) throw new Error("No suitable prompt found");
 
@@ -73,7 +172,15 @@ serve(async (req) => {
       .replace(/\{\{HERO_IMAGE_URL\}\}/g, HERO_IMAGE_URL);
 
     // Compute hash for caching
-    const hashInput = `${activePrompt.sha256}:${subject}`;
+    const hashInput = JSON.stringify({
+      prompt_sha256: activePrompt.sha256,
+      subject,
+      type: promptType,
+      context,
+      comparison_weights,
+      sheet_override,
+      sentiment_options
+    });
     const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hashInput));
     const hash = Array.from(new Uint8Array(hashBuffer))
       .map(b => b.toString(16).padStart(2, "0"))
@@ -93,6 +200,7 @@ serve(async (req) => {
       // Track analytics
       await supabase.from("analytics_event").insert({
         tenant_id,
+        user_id: user.id,
         event: "dashboard_viewed",
         report_slug: slug,
         meta: { cache_hit: true }
@@ -103,7 +211,9 @@ serve(async (req) => {
           slug,
           etag: hash,
           c1_response: existingDashboard.c1_response,
-          cached: true
+          cached: true,
+          prompt_version: existingDashboard.prompt_version,
+          prompt_sha256: existingDashboard.prompt_sha256
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
@@ -123,19 +233,62 @@ serve(async (req) => {
       ? `Subject: ${subject}\n\nContext:\n${context.map(c => `[${c.id}] ${c.title}\n${c.excerpt}\nSource: ${c.source_url}\nTags: ${c.tags.join(", ")}`).join("\n\n")}`
       : `Subject: ${subject}`;
 
-    const c1Response = await fetch("https://api.thesys.dev/v1/embed/chat/completions", {
+    const metadataSections: string[] = [];
+    if (
+      comparison_weights &&
+      typeof comparison_weights === "object" &&
+      Object.keys(comparison_weights).length > 0
+    ) {
+      metadataSections.push(
+        `Comparison Weights:\n${Object.entries(comparison_weights)
+          .map(([key, value]) => `- ${key}: ${value}`)
+          .join("\n")}`
+      );
+    }
+    if (sheet_override) {
+      metadataSections.push(`Sheet Override: ${sheet_override}`);
+    }
+    if (
+      sentiment_options &&
+      typeof sentiment_options === "object" &&
+      Object.keys(sentiment_options).length > 0
+    ) {
+      metadataSections.push(
+        `Sentiment Options:\n${JSON.stringify(sentiment_options, null, 2)}`
+      );
+    }
+
+    const extendedUserMessage =
+      metadataSections.length > 0
+        ? `${userMessage}\n\n${metadataSections.join("\n\n")}`
+        : userMessage;
+
+    const c1Payload = {
+      model: "c1/gpt-5",
+      input: {
+        slug,
+        tenant_id,
+        type: promptType,
+        subject,
+        system_prompt: systemPrompt,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: extendedUserMessage }
+        ],
+        context,
+        comparison_weights,
+        sheet_override,
+        sentiment_options
+      }
+    };
+
+    const c1Response = await fetch("https://api.thesys.dev/v1/run", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${THESYS_API_KEY}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        model: "c1/anthropic/claude-sonnet-4",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userMessage }
-        ]
-      })
+      body: JSON.stringify(c1Payload)
     });
 
     if (!c1Response.ok) {
@@ -157,7 +310,8 @@ serve(async (req) => {
         hash,
         prompt_version: activePrompt.version,
         prompt_sha256: activePrompt.sha256,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        is_stale: false
       }, {
         onConflict: "slug"
       });
@@ -167,9 +321,14 @@ serve(async (req) => {
     // Track analytics
     await supabase.from("analytics_event").insert({
       tenant_id,
+      user_id: user.id,
       event: "dashboard_built",
       report_slug: slug,
-      meta: { prompt_version: activePrompt.version, context_count: context.length }
+      meta: {
+        prompt_version: activePrompt.version,
+        prompt_type: promptType,
+        context_count: context.length
+      }
     });
 
     return new Response(
@@ -177,7 +336,9 @@ serve(async (req) => {
         slug,
         etag: hash,
         c1_response: c1Data,
-        cached: false
+        cached: false,
+        prompt_version: activePrompt.version,
+        prompt_sha256: activePrompt.sha256
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
@@ -186,12 +347,6 @@ serve(async (req) => {
 
   } catch (error) {
     console.error("Error in build function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      }
-    );
+    return respond(500, { error: error instanceof Error ? error.message : "Unknown error" });
   }
 });

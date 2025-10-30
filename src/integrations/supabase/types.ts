@@ -14,6 +14,216 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_event: {
+        Row: {
+          created_at: string | null
+          event: string
+          id: string
+          ip_hash: string | null
+          meta: Json | null
+          partner_id: string | null
+          report_slug: string | null
+          route: string | null
+          session_id: string | null
+          tech_tags: string[] | null
+          tenant_id: string | null
+          user_id: string
+          vendor: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event: string
+          id?: string
+          ip_hash?: string | null
+          meta?: Json | null
+          partner_id?: string | null
+          report_slug?: string | null
+          route?: string | null
+          session_id?: string | null
+          tech_tags?: string[] | null
+          tenant_id?: string | null
+          user_id: string
+          vendor?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event?: string
+          id?: string
+          ip_hash?: string | null
+          meta?: Json | null
+          partner_id?: string | null
+          report_slug?: string | null
+          route?: string | null
+          session_id?: string | null
+          tech_tags?: string[] | null
+          tenant_id?: string | null
+          user_id?: string
+          vendor?: string | null
+        }
+        Relationships: []
+      }
+      dashboard: {
+        Row: {
+          c1_response: Json
+          created_at: string | null
+          hash: string
+          is_stale: boolean | null
+          prompt_sha256: string | null
+          prompt_version: string | null
+          slug: string
+          tenant_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          c1_response: Json
+          created_at?: string | null
+          hash: string
+          is_stale?: boolean | null
+          prompt_sha256?: string | null
+          prompt_version?: string | null
+          slug: string
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          c1_response?: Json
+          created_at?: string | null
+          hash?: string
+          is_stale?: boolean | null
+          prompt_sha256?: string | null
+          prompt_version?: string | null
+          slug?: string
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      partner: {
+        Row: {
+          certifications: Json | null
+          domain: string | null
+          id: string
+          industries: string[] | null
+          logo_url: string | null
+          name: string
+          regions: string[] | null
+          slug: string | null
+          status: string | null
+          summary: string | null
+          tech_tags: string[] | null
+          tier: string | null
+          updated_at: string | null
+          verified_level: string | null
+          website: string | null
+        }
+        Insert: {
+          certifications?: Json | null
+          domain?: string | null
+          id?: string
+          industries?: string[] | null
+          logo_url?: string | null
+          name: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
+          updated_at?: string | null
+          verified_level?: string | null
+          website?: string | null
+        }
+        Update: {
+          certifications?: Json | null
+          domain?: string | null
+          id?: string
+          industries?: string[] | null
+          logo_url?: string | null
+          name?: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
+          updated_at?: string | null
+          verified_level?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
+      report: {
+        Row: {
+          created_at: string | null
+          file_sha256: string | null
+          file_status: string | null
+          id: string
+          slug: string
+          stored_path: string
+          tenant_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
+          id?: string
+          slug: string
+          stored_path: string
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
+          id?: string
+          slug?: string
+          stored_path?: string
+          tenant_id?: string | null
+        }
+        Relationships: []
+      }
+      prompt: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          is_active: boolean
+          name: string
+          scope: string
+          sha256: string
+          tenant_id: string | null
+          type: string | null
+          updated_at: string | null
+          version: number
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          scope: string
+          sha256: string
+          tenant_id?: string | null
+          type?: string | null
+          updated_at?: string | null
+          version?: number
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          scope?: string
+          sha256?: string
+          tenant_id?: string | null
+          type?: string | null
+          updated_at?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -35,6 +245,32 @@ export type Database = {
         }
         Relationships: []
       }
+      user_profiles: {
+        Row: {
+          interest_tags: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          interest_tags?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          interest_tags?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -47,6 +283,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      related_partners: {
+        Args: {
+          _limit?: number
+          _user_id: string
+        }
+        Returns: {
+          description: string | null
+          id: string
+          name: string
+          score: number
+          slug: string
+          sponsored: boolean
+          tags: string[]
+        }[]
+      }
     }
     Enums: {
       app_role:
@@ -55,6 +306,7 @@ export type Database = {
         | "vendor"
         | "distributor"
         | "end_user"
+      profile_status: "pending" | "active" | "disabled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -188,6 +440,11 @@ export const Constants = {
         "vendor",
         "distributor",
         "end_user",
+      ],
+      profile_status: [
+        "pending",
+        "active",
+        "disabled",
       ],
     },
   },
