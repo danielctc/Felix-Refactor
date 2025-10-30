@@ -57,6 +57,25 @@ serve(async (req) => {
   }
 
   try {
+    const secret = Deno.env.get("SUPABASE_AUTH_WEBHOOK_SECRET");
+    if (!secret) {
+      console.error("Missing SUPABASE_AUTH_WEBHOOK_SECRET environment variable");
+      return new Response(JSON.stringify({ error: "Service misconfigured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const authHeader = req.headers.get("authorization") ?? "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
+
+    if (token !== secret) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const payload = (await req.json()) as AuthWebhookPayload;
     const eventType = payload.type?.toLowerCase() ?? payload.event?.toLowerCase();
 
