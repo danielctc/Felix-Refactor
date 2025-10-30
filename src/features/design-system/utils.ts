@@ -22,18 +22,18 @@ export const ensureHslFormat = (value: string): string | null => {
 };
 
 export const normaliseHsl = (value: string): string => {
-  const parts = value
-    .trim()
-    .replace(/%/g, " % ")
-    .split(/\s+/)
-    .filter(Boolean);
+  const trimmed = value.trim();
+  const parts = trimmed.split(/\s+/);
   if (parts.length < 3) {
-    return value.trim();
+    return trimmed;
   }
   const [h, s, l] = parts;
   const hue = Number.parseFloat(h);
-  const sat = Number.parseFloat(s);
-  const lig = Number.parseFloat(l);
+  const sat = Number.parseFloat(s.replace(/%/g, ""));
+  const lig = Number.parseFloat(l.replace(/%/g, ""));
+  if ([hue, sat, lig].some((component) => Number.isNaN(component))) {
+    return trimmed;
+  }
   const clampedHue = ((hue % 360) + 360) % 360;
   const clampedSat = clamp(sat, 0, 100);
   const clampedLig = clamp(lig, 0, 100);
