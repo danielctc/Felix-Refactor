@@ -8,8 +8,13 @@ import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import Reports from "./pages/Reports";
+import Partners from "./pages/Partners";
+import Settings from "./pages/Settings";
 import AdminUsers from "./pages/AdminUsers";
 import AdminDesigner from "./pages/AdminDesigner";
+import AdminAdvertisements from "./pages/AdminAdvertisements";
+import AdminAnalytics from "./pages/AdminAnalytics";
 
 const queryClient = new QueryClient();
 
@@ -24,8 +29,13 @@ const App = () => (
           <Route path="/home" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/d/:slug" element={<Dashboard />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/partners" element={<Partners />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/designer" element={<AdminDesigner />} />
+          <Route path="/admin/advertisements" element={<AdminAdvertisements />} />
+          <Route path="/admin/analytics" element={<AdminAnalytics />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
