@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Home, FileText, Users, Settings, LogOut, ShieldCheck } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -28,9 +29,14 @@ interface AppSidebarProps {
   isAdmin?: boolean;
 }
 
-export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
+export function AppSidebar(props: AppSidebarProps) {
   const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const initialHasAdminAccess = Boolean(props.isAdmin);
+  const [hasAdminAccess, setHasAdminAccess] = useState(initialHasAdminAccess);
+
+  useEffect(() => {
+    setHasAdminAccess(Boolean(props.isAdmin));
+  }, [props.isAdmin]);
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -54,7 +60,7 @@ export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
       } = await supabase.auth.getSession();
 
       if (!session) {
-        if (!cancelled) setIsAdmin(false);
+        if (!cancelled) setHasAdminAccess(false);
         return;
       }
 
@@ -64,7 +70,7 @@ export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
       });
 
       if (!cancelled) {
-        setIsAdmin(!error && Boolean(data));
+        setHasAdminAccess(!error && Boolean(data));
       }
     };
 
@@ -102,7 +108,7 @@ export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        {isAdmin && (
+        {hasAdminAccess && (
           <SidebarGroup>
             <SidebarGroupLabel>Admin</SidebarGroupLabel>
             <SidebarGroupContent>
