@@ -19,6 +19,7 @@ import AdminEmailAlerts from "./pages/AdminEmailAlerts";
 import AdminSystem from "./pages/AdminSystem";
 import AdminSettings from "./pages/AdminSettings";
 import AdminUsers from "./pages/AdminUsers";
+import AdminDesigner from "./pages/AdminDesigner";
 
 const queryClient = new QueryClient();
 
@@ -44,6 +45,7 @@ const App = () => (
           <Route path="/admin/system" element={<AdminSystem />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
           <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/designer" element={<AdminDesigner />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

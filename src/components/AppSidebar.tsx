@@ -12,6 +12,7 @@ import {
   Bell,
   Activity,
 } from "lucide-react";
+import { Home, FileText, Users, Settings, LogOut, ShieldCheck, PenSquare } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -43,6 +44,7 @@ const adminItems = [
   { title: "System", url: "/admin/system", icon: Activity },
   { title: "Settings", url: "/admin/settings", icon: Settings },
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
+  { title: "Report designer", url: "/admin/designer", icon: PenSquare },
 ];
 
 interface AppSidebarProps {
