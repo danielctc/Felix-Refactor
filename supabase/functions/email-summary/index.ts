@@ -234,17 +234,16 @@ serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing Authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+    if (!supabaseUrl || !serviceRoleKey || !anonKey) {
+      throw new Error("Supabase environment variables are not fully configured");
     }
 
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return jsonResponse({ error: "Missing Authorization header" }, { status: 401 });
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
     const supabaseUser = createClient(supabaseUrl, anonKey, {
       global: {
         headers: { Authorization: authHeader },
@@ -257,13 +256,20 @@ serve(async (req) => {
     } = await supabaseUser.auth.getUser();
 
     if (authError || !user) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      return jsonResponse({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { data: roles, error: rolesError } = await supabaseUser
+      .from("user_roles")
+      .select("role");
+
+    if (rolesError) {
+      throw rolesError;
+    }
+
+    const hasAdminRole = roles?.some(({ role }) => role === "admin") ?? false;
+    if (!hasAdminRole) {
+      return jsonResponse({ error: "Insufficient permissions" }, { status: 403 });
     }
 
     const requestBody: EmailSummaryRequest = await req.json();
@@ -284,27 +290,10 @@ serve(async (req) => {
 
     const requestedTenantId = tenant_id ?? null;
     if (requestedTenantId && userTenantId && requestedTenantId !== userTenantId) {
-      return new Response(
-        JSON.stringify({ error: "Forbidden: tenant mismatch" }),
-        {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      return jsonResponse({ error: "Forbidden: tenant mismatch" }, { status: 403 });
     }
 
-    const tenantId = requestedTenantId ?? userTenantId;
-    if (!tenantId) {
-      return new Response(
-        JSON.stringify({ error: "Tenant context required" }),
-        {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    let tenantId = requestedTenantId ?? userTenantId ?? null;
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
     if (!resendApiKey) {
@@ -313,7 +302,7 @@ serve(async (req) => {
 
     const fromEmail = sender ?? Deno.env.get("RESEND_FROM_EMAIL") ?? "reports@canvaslens.ai";
 
-    const { data: dashboard, error: dashboardError } = await supabase
+    const { data: dashboard, error: dashboardError } = await supabaseAdmin
       .from("dashboard")
       .select("slug, subject, c1_response, tenant_id")
       .eq("slug", slug)
@@ -327,14 +316,16 @@ serve(async (req) => {
       throw new Error(`Dashboard with slug ${slug} not found`);
     }
 
-    if (dashboard.tenant_id && dashboard.tenant_id !== tenantId) {
-      return new Response(
-        JSON.stringify({ error: "Forbidden" }),
-        {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+    if (dashboard.tenant_id) {
+      if (tenantId && dashboard.tenant_id !== tenantId) {
+        return jsonResponse({ error: "Forbidden" }, { status: 403 });
+      }
+
+      tenantId = dashboard.tenant_id;
+    }
+
+    if (!tenantId) {
+      return jsonResponse({ error: "Tenant context required" }, { status: 403 });
     }
 
     const rawContent = flattenC1Content(dashboard.c1_response);
@@ -368,7 +359,7 @@ serve(async (req) => {
 
     const emailData = await emailResponse.json();
 
-    await supabase.from("analytics_event").insert({
+    await supabaseAdmin.from("analytics_event").insert({
       tenant_id: tenantId,
       event: "email_summary_sent",
       report_slug: slug,
