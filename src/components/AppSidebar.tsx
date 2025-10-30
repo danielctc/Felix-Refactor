@@ -26,13 +26,18 @@ const adminItems = [
   { title: "Report designer", url: "/admin/designer", icon: PenSquare },
 ];
 
+// Temporary override to keep admin pages visible while they are being built.
+const FORCE_ADMIN_VISIBILITY = true;
+
 interface AppSidebarProps {
   isAdmin?: boolean;
 }
 
 export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps) {
   const navigate = useNavigate();
-  const [hasAdminAccess, setHasAdminAccess] = useState(initialIsAdmin);
+  const [hasAdminAccess, setHasAdminAccess] = useState(
+    initialIsAdmin || FORCE_ADMIN_VISIBILITY
+  );
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -56,7 +61,8 @@ export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps)
       } = await supabase.auth.getSession();
 
       if (!session) {
-        if (!cancelled) setHasAdminAccess(false);
+        if (!cancelled)
+          setHasAdminAccess(FORCE_ADMIN_VISIBILITY || initialIsAdmin);
         return;
       }
 
@@ -66,7 +72,7 @@ export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps)
       });
 
       if (!cancelled) {
-        setHasAdminAccess(!error && Boolean(data));
+        setHasAdminAccess(FORCE_ADMIN_VISIBILITY || (!error && Boolean(data)));
       }
     };
 
@@ -82,7 +88,7 @@ export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps)
       cancelled = true;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [initialIsAdmin]);
 
   return (
     <Sidebar collapsible="icon">
