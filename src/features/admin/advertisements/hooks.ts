@@ -40,8 +40,8 @@ export const useAdvertisements = () =>
 export const useUpdateAdvertisementStatus = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<void, PostgrestError, { id: string; status: string }>(
-    async ({ id, status }) => {
+  return useMutation<void, PostgrestError, { id: string; status: string }>({
+    mutationFn: async ({ id, status }) => {
       const { error } = await supabase
         .from("advertisements" as any)
         .update({ status })
@@ -51,10 +51,8 @@ export const useUpdateAdvertisementStatus = () => {
         throw error;
       }
     },
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["advertisements"] });
-      },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["advertisements"] });
     },
-  );
+  });
 };
