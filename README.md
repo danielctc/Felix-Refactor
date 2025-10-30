@@ -64,6 +64,33 @@ This project is built with:
 
 Simply open [Lovable](https://lovable.dev/projects/0c23df06-144b-46ca-a622-913c497fc93f) and click on Share -> Publish.
 
+## Supabase & Lovable Cloud setup
+
+This project runs on Lovable Cloud, which provisions a Supabase backend for you. When you work inside Lovable everything is pre-configured, but local development still requires Supabase credentials and a running database so that the generated SQL migrations and Edge Functions can execute correctly.
+
+### Environment variables
+
+Create a `.env.local` file (ignored by git) and copy the Supabase URL and anon key from the Lovable Cloud project settings (`Project → Settings → Supabase`).
+
+```env
+VITE_SUPABASE_URL="https://YOUR-PROJECT.supabase.co"
+VITE_SUPABASE_PUBLISHABLE_KEY="YOUR-ANON-KEY"
+```
+
+Lovable Cloud stores these secrets securely for production, but Vite only reads them from your local environment when running `npm run dev`.
+
+### Running Supabase locally
+
+If you want to exercise the SQL schema under `supabase/migrations/20251030144752_fc48f646-7f9f-4a33-84c4-b1f3d0882144.sql` or test the Edge Functions in `supabase/functions/`, install the [Supabase CLI](https://supabase.com/docs/guides/cli) and start the services locally:
+
+```sh
+supabase login
+supabase start
+supabase db reset --local --schema public
+```
+
+The CLI reads project configuration from `supabase/config.toml` (project ref `awltjnhkkqamuvhommxk`) so the migrations and functions mirror the Lovable Cloud environment.
+
 ## Can I connect a custom domain to my Lovable project?
 
 Yes, you can!
