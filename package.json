@@ -8,7 +8,8 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:github-tasks": "node ./scripts/check-github-comments.mjs"
   },
   "dependencies": {
     "@crayonai/react-core": "^0.7.6",
