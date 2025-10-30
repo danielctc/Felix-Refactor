@@ -20,6 +20,27 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+function jsonResponse(
+  payload: Record<string, unknown>,
+  init: ResponseInit = {}
+): Response {
+  const headers = new Headers({
+    ...corsHeaders,
+    "Content-Type": "application/json",
+  });
+
+  if (init.headers) {
+    new Headers(init.headers).forEach((value, key) => {
+      headers.set(key, value);
+    });
+  }
+
+  return new Response(JSON.stringify(payload), {
+    ...init,
+    headers,
+  });
+}
+
 const DEFAULT_PLACEHOLDER = "No data provided";
 
 function flattenC1Content(c1Response: unknown): string {
@@ -292,7 +313,7 @@ serve(async (req) => {
 
     const fromEmail = sender ?? Deno.env.get("RESEND_FROM_EMAIL") ?? "reports@canvaslens.ai";
 
-    const { data: dashboard, error: dashboardError } = await supabase
+    const { data: dashboard, error: dashboardError } = await supabaseAdmin
       .from("dashboard")
       .select("slug, subject, c1_response, tenant_id")
       .eq("slug", slug)
@@ -357,26 +378,16 @@ serve(async (req) => {
       },
     });
 
-    return new Response(
-      JSON.stringify({
-        slug,
-        emailId: emailData?.id ?? null,
-        subject: emailSubject,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+    return jsonResponse({
+      slug,
+      emailId: emailData?.id ?? null,
+      subject: emailSubject,
+    });
   } catch (error) {
     console.error("Error in email-summary function:", error);
-    return new Response(
-      JSON.stringify({
-        error: error instanceof Error ? error.message : "Unknown error",
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+    return jsonResponse(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 }
     );
   }
 });
