@@ -28,100 +28,248 @@ AS $$
   WHERE tenant_values.tenant_id_text ~* '^[0-9a-fA-F-]{8}-[0-9a-fA-F-]{4}-[0-9a-fA-F-]{4}-[0-9a-fA-F-]{4}-[0-9a-fA-F-]{12}$';
 $$;
 
-ALTER POLICY "Partners are viewable by authenticated users"
-  ON public.partner
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND EXISTS (
-        SELECT 1
-        FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-        WHERE tenants.tenant_uuid = id
-      )
-    )
-  );
-
-ALTER POLICY "Partners are viewable by authenticated users"
-  ON public.partner
-  RENAME TO "Partners are viewable by tenant members";
-
-ALTER POLICY "Prompts are viewable by authenticated users"
-  ON public.prompt
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND (
-        scope = 'global'
-        OR EXISTS (
-          SELECT 1
-          FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-          WHERE tenants.tenant_uuid = tenant_id
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'partner'
+      AND policyname = 'Partners are viewable by tenant members'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Partners are viewable by tenant members"
+      ON public.partner
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND EXISTS (
+            SELECT 1
+            FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+            WHERE tenants.tenant_uuid = id
+          )
         )
-      )
-    )
-  );
+      )$$;
+  ELSIF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'partner'
+      AND policyname = 'Partners are viewable by authenticated users'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Partners are viewable by authenticated users"
+      ON public.partner
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND EXISTS (
+            SELECT 1
+            FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+            WHERE tenants.tenant_uuid = id
+          )
+        )
+      )$$;
+    EXECUTE $$ALTER POLICY "Partners are viewable by authenticated users"
+      ON public.partner
+      RENAME TO "Partners are viewable by tenant members"$$;
+  END IF;
+END $$;
 
-ALTER POLICY "Prompts are viewable by authenticated users"
-  ON public.prompt
-  RENAME TO "Prompts are viewable by tenant members";
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'prompt'
+      AND policyname = 'Prompts are viewable by tenant members'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Prompts are viewable by tenant members"
+      ON public.prompt
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND (
+            scope = 'global'
+            OR EXISTS (
+              SELECT 1
+              FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+              WHERE tenants.tenant_uuid = tenant_id
+            )
+          )
+        )
+      )$$;
+  ELSIF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'prompt'
+      AND policyname = 'Prompts are viewable by authenticated users'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Prompts are viewable by authenticated users"
+      ON public.prompt
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND (
+            scope = 'global'
+            OR EXISTS (
+              SELECT 1
+              FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+              WHERE tenants.tenant_uuid = tenant_id
+            )
+          )
+        )
+      )$$;
+    EXECUTE $$ALTER POLICY "Prompts are viewable by authenticated users"
+      ON public.prompt
+      RENAME TO "Prompts are viewable by tenant members"$$;
+  END IF;
+END $$;
 
-ALTER POLICY "Dashboards are viewable by authenticated users"
-  ON public.dashboard
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND EXISTS (
-        SELECT 1
-        FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-        WHERE tenants.tenant_uuid = tenant_id
-      )
-    )
-  );
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'dashboard'
+      AND policyname = 'Dashboards are viewable by tenant members'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Dashboards are viewable by tenant members"
+      ON public.dashboard
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND EXISTS (
+            SELECT 1
+            FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+            WHERE tenants.tenant_uuid = tenant_id
+          )
+        )
+      )$$;
+  ELSIF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'dashboard'
+      AND policyname = 'Dashboards are viewable by authenticated users'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Dashboards are viewable by authenticated users"
+      ON public.dashboard
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND EXISTS (
+            SELECT 1
+            FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+            WHERE tenants.tenant_uuid = tenant_id
+          )
+        )
+      )$$;
+    EXECUTE $$ALTER POLICY "Dashboards are viewable by authenticated users"
+      ON public.dashboard
+      RENAME TO "Dashboards are viewable by tenant members"$$;
+  END IF;
+END $$;
 
-ALTER POLICY "Dashboards are viewable by authenticated users"
-  ON public.dashboard
-  RENAME TO "Dashboards are viewable by tenant members";
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'report'
+      AND policyname = 'Reports are viewable by tenant members'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Reports are viewable by tenant members"
+      ON public.report
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND EXISTS (
+            SELECT 1
+            FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+            WHERE tenants.tenant_uuid = tenant_id
+          )
+        )
+      )$$;
+  ELSIF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'report'
+      AND policyname = 'Reports are viewable by authenticated users'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Reports are viewable by authenticated users"
+      ON public.report
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND EXISTS (
+            SELECT 1
+            FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+            WHERE tenants.tenant_uuid = tenant_id
+          )
+        )
+      )$$;
+    EXECUTE $$ALTER POLICY "Reports are viewable by authenticated users"
+      ON public.report
+      RENAME TO "Reports are viewable by tenant members"$$;
+  END IF;
+END $$;
 
-ALTER POLICY "Reports are viewable by authenticated users"
-  ON public.report
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND EXISTS (
-        SELECT 1
-        FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-        WHERE tenants.tenant_uuid = tenant_id
-      )
-    )
-  );
-
-ALTER POLICY "Reports are viewable by authenticated users"
-  ON public.report
-  RENAME TO "Reports are viewable by tenant members";
-
-ALTER POLICY "Analytics events are viewable by authenticated users"
-  ON public.analytics_event
-  USING (
-    auth.role() = 'service_role'
-    OR public.has_role(auth.uid(), 'admin')
-    OR (
-      auth.role() = 'authenticated'
-      AND EXISTS (
-        SELECT 1
-        FROM public.current_tenant_ids() AS tenants(tenant_uuid)
-        WHERE tenants.tenant_uuid = tenant_id
-      )
-    )
-  );
-
-ALTER POLICY "Analytics events are viewable by authenticated users"
-  ON public.analytics_event
-  RENAME TO "Analytics events are viewable by tenant members";
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'analytics_event'
+      AND policyname = 'Analytics events are viewable by tenant members'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Analytics events are viewable by tenant members"
+      ON public.analytics_event
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND EXISTS (
+            SELECT 1
+            FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+            WHERE tenants.tenant_uuid = tenant_id
+          )
+        )
+      )$$;
+  ELSIF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'analytics_event'
+      AND policyname = 'Analytics events are viewable by authenticated users'
+  ) THEN
+    EXECUTE $$ALTER POLICY "Analytics events are viewable by authenticated users"
+      ON public.analytics_event
+      USING (
+        auth.role() = 'service_role'
+        OR public.has_role(auth.uid(), 'admin')
+        OR (
+          auth.role() = 'authenticated'
+          AND EXISTS (
+            SELECT 1
+            FROM public.current_tenant_ids() AS tenants(tenant_uuid)
+            WHERE tenants.tenant_uuid = tenant_id
+          )
+        )
+      )$$;
+    EXECUTE $$ALTER POLICY "Analytics events are viewable by authenticated users"
+      ON public.analytics_event
+      RENAME TO "Analytics events are viewable by tenant members"$$;
+  END IF;
+END $$;
