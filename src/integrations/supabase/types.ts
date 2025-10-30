@@ -14,6 +14,117 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_event: {
+        Row: {
+          created_at: string | null
+          event: string
+          id: string
+          meta: Json | null
+          partner_id: string | null
+          report_slug: string | null
+          route: string | null
+          session_id: string | null
+          tech_tags: string[] | null
+          tenant_id: string | null
+          user_id: string
+          vendor: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event: string
+          id?: string
+          meta?: Json | null
+          partner_id?: string | null
+          report_slug?: string | null
+          route?: string | null
+          session_id?: string | null
+          tech_tags?: string[] | null
+          tenant_id?: string | null
+          user_id: string
+          vendor?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event?: string
+          id?: string
+          meta?: Json | null
+          partner_id?: string | null
+          report_slug?: string | null
+          route?: string | null
+          session_id?: string | null
+          tech_tags?: string[] | null
+          tenant_id?: string | null
+          user_id?: string
+          vendor?: string | null
+        }
+        Relationships: []
+      }
+      dashboard: {
+        Row: {
+          c1_response: Json
+          created_at: string | null
+          hash: string
+          prompt_sha256: string | null
+          prompt_version: string | null
+          slug: string
+          tenant_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          c1_response: Json
+          created_at?: string | null
+          hash: string
+          prompt_sha256?: string | null
+          prompt_version?: string | null
+          slug: string
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          c1_response?: Json
+          created_at?: string | null
+          hash?: string
+          prompt_sha256?: string | null
+          prompt_version?: string | null
+          slug?: string
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      prompt: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          is_active: boolean
+          scope: string
+          sha256: string
+          tenant_id: string | null
+          version: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          scope: string
+          sha256: string
+          tenant_id?: string | null
+          version: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          scope?: string
+          sha256?: string
+          tenant_id?: string | null
+          version?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null

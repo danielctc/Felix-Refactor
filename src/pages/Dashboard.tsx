@@ -1,226 +1,82 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
-import { C1Component, C1ReportData } from "@/components/C1Component";
-import { differenceInDays, formatDistanceToNow } from "date-fns";
-import { FileText, Loader2, Mail, RefreshCcw, TrendingUp, Download } from "lucide-react";
-import { cn } from "@/lib/utils";
-
-type PartnerLike = string | ({ name?: string } & Record<string, unknown>);
-
-const toPartnerArray = (value: unknown): PartnerLike[] => {
-  if (!Array.isArray(value)) return [];
-  return value.filter(
-    (item): item is PartnerLike =>
-      typeof item === "string" || (typeof item === "object" && item !== null)
-  );
-};
-
-const getPartnerItems = (response: unknown): PartnerLike[] => {
-  if (!response || typeof response !== "object") return [];
-
-  const base = response as {
-    partners?: unknown;
-    data?: { partners?: unknown };
-  };
-
-  const partners = base.partners;
-  if (partners && typeof partners === "object" && !Array.isArray(partners)) {
-    const items = (partners as { items?: unknown }).items;
-    const resolved = toPartnerArray(items);
-    if (resolved.length > 0) return resolved;
-  }
-
-  const direct = toPartnerArray(partners);
-  if (direct.length > 0) return direct;
-
-  const dataPartners = base.data?.partners;
-  if (dataPartners && typeof dataPartners === "object" && !Array.isArray(dataPartners)) {
-    return toPartnerArray((dataPartners as { items?: unknown }).items);
-  }
-
-  return toPartnerArray(dataPartners);
-};
-
-interface DashboardRow {
-  slug: string;
-  c1_response: C1ReportData | null;
-  updated_at?: string | null;
-  created_at?: string | null;
-  ttl_seconds?: number | null;
-  tenant_id?: string | null;
-  hash?: string | null;
-  prompt_version?: string | null;
-}
-
-interface DashboardReport extends DashboardRow {
-  ttlSeconds: number | null;
-  expiresAt: Date | null;
-  isExpired: boolean;
-  updatedDate: Date | null;
-}
-
-const timeframeOptions = [
-  { value: "last_30_days", label: "Last 30 Days" },
-  { value: "last_quarter", label: "Last Quarter" },
-  { value: "last_year", label: "Last 12 Months" },
-];
-
-const sentimentOptions = [
-  { value: "positive", label: "Positive" },
-  { value: "balanced", label: "Balanced" },
-  { value: "negative", label: "Negative" },
-];
+import { supabase } from "@/integrations/supabase/client";
+import { Plus, FileText, TrendingUp, Download, Mail, Loader2 } from "lucide-react";
 
 export default function Dashboard() {
+  const [slug, setSlug] = useState("");
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [exportLoading, setExportLoading] = useState(false);
+  const [emailLoading, setEmailLoading] = useState(false);
   const { toast } = useToast();
-  const [entities, setEntities] = useState("");
-  const [timeframe, setTimeframe] = useState<string>(timeframeOptions[0]?.value ?? "last_30_days");
-  const [weights, setWeights] = useState({ sentiment: 1, skills: 1, costs: 1 });
-  const [sentimentFocus, setSentimentFocus] = useState<string>("balanced");
-  const [savedReports, setSavedReports] = useState<DashboardReport[]>([]);
-  const [selectedReport, setSelectedReport] = useState<DashboardReport | null>(null);
-  const [loadingReports, setLoadingReports] = useState(false);
-  const [building, setBuilding] = useState(false);
-  const [actionSlug, setActionSlug] = useState<string | null>(null);
 
-  const parseEntities = useCallback(() => {
-    return Array.from(
-      new Set(
-        entities
-          .split(/[\n,]/)
-          .map((entry) => entry.trim())
-          .filter(Boolean)
-      )
-    );
-  }, [entities]);
-
-  const decorateReport = useCallback((row: DashboardRow): DashboardReport => {
-    const updatedIso = row.updated_at ?? row.c1_response?.updated_at ?? row.created_at ?? null;
-    const updatedDate = updatedIso ? new Date(updatedIso) : null;
-    const ttlSeconds = row.ttl_seconds ?? row.c1_response?.metadata?.ttl_seconds ?? null;
-    const expiresAt = ttlSeconds && updatedDate ? new Date(updatedDate.getTime() + ttlSeconds * 1000) : null;
-    const isExpired = expiresAt ? expiresAt.getTime() < Date.now() : false;
-
-    return {
-      ...row,
-      updated_at: updatedIso,
-      ttlSeconds,
-      expiresAt,
-      isExpired,
-      updatedDate,
-    };
-  }, []);
-
-  const loadReports = useCallback(
-    async (focusSlug?: string) => {
-      setLoadingReports(true);
-      const { data, error } = await supabase
-        .from("dashboard")
-        .select("*")
-        .order("updated_at", { ascending: false });
-
-      if (error) {
-        console.error("Failed to load reports", error);
-        toast({
-          title: "Unable to load reports",
-          description: error.message,
-          variant: "destructive",
-        });
-        setLoadingReports(false);
-        return;
-      }
-
-      const decorated = (data ?? []).map((row) => decorateReport(row as DashboardRow));
-      setSavedReports(decorated);
-      setSelectedReport((prev) => {
-        if (focusSlug) {
-          const focusReport = decorated.find((report) => report.slug === focusSlug);
-          if (focusReport) {
-            return focusReport;
-          }
-        }
-        if (prev) {
-          const existing = decorated.find((report) => report.slug === prev.slug);
-          if (existing) {
-            return existing;
-          }
-        }
-        return decorated[0] ?? null;
-      });
-      setLoadingReports(false);
-    },
-    [decorateReport, toast]
-  );
-
-  useEffect(() => {
-    loadReports();
-  }, [loadReports]);
-
-  const totalReports = savedReports.length;
-  const recentActivityCount = useMemo(() => {
-    return savedReports.filter((report) => {
-      if (!report.updatedDate) return false;
-      return differenceInDays(new Date(), report.updatedDate) <= 30;
-    }).length;
-  }, [savedReports]);
-
-  const partnerCount = useMemo(() => {
-    const partners = new Set<string>();
-    savedReports.forEach((report) => {
-      const items = getPartnerItems(report.c1_response);
-      items.forEach((partner) => {
-        if (!partner) return;
-        if (typeof partner === "string") {
-          partners.add(partner);
-        } else if (partner.name) {
-          partners.add(partner.name);
-        }
-      });
-    });
-    return partners.size;
-  }, [savedReports]);
-
-  const handleBuildReport = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const entitiesList = parseEntities();
-
-    if (entitiesList.length === 0) {
+  const handleExport = async () => {
+    if (!slug) {
       toast({
-        title: "Add at least one entity",
-        description: "Enter the companies, regions, or technologies you want to analyze.",
+        title: "Missing report slug",
+        description: "Enter the report slug you want to export.",
         variant: "destructive",
       });
       return;
     }
 
-    const timeframeLabel = timeframeOptions.find((item) => item.value === timeframe)?.label ?? timeframe;
-    const slugBase = entitiesList.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    const slug = `${slugBase || "report"}-${timeframe}`;
-    const subject = `Technology outlook for ${entitiesList.join(", ")} over ${timeframeLabel}. Emphasize sentiment ${sentimentFocus} with weights sentiment=${weights.sentiment}, skills=${weights.skills}, costs=${weights.costs}.`;
+    setExportLoading(true);
 
     try {
-      setBuilding(true);
-      const { data: buildData, error } = await supabase.functions.invoke("build", {
+      const { data, error } = await supabase.functions.invoke("export", {
+        body: { slug },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      const signedUrl = (data as { signedUrl?: string })?.signedUrl;
+
+      toast({
+        title: "Export complete",
+        description: signedUrl
+          ? "Your PDF export is ready. It will open in a new tab."
+          : "The report export completed successfully.",
+      });
+
+      if (signedUrl) {
+        globalThis.open?.(signedUrl, "_blank", "noopener,noreferrer");
+      }
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Unexpected error",
+        variant: "destructive",
+      });
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  const handleSendEmail = async () => {
+    if (!slug || !recipientEmail) {
+      toast({
+        title: "Missing information",
+        description: "Provide both the report slug and a recipient email.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setEmailLoading(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("email-summary", {
         body: {
           slug,
-          subject,
-          context: entitiesList.map((entity, index) => ({
-            id: `entity-${index}`,
-            title: entity,
-            source_url: "https://canvas.lens/entities",
-            captured_at: new Date().toISOString(),
-            excerpt: `Include ${entity} with weights sentiment=${weights.sentiment}, skills=${weights.skills}, costs=${weights.costs}.`,
-            tags: [timeframe, sentimentFocus],
-          })),
+          to: recipientEmail,
         },
       });
 
@@ -229,72 +85,21 @@ export default function Dashboard() {
       }
 
       toast({
-        title: "Report requested",
-        description: `Building report for ${entitiesList.join(", ")}.`,
+        title: "Summary email sent",
+        description: `Delivery queued successfully${
+          (data as { emailId?: string })?.emailId ? " (Ref #" + (data as { emailId?: string }).emailId + ")" : ""
+        }`,
       });
-
-      await loadReports(buildData?.slug ?? slug);
-    } catch (error: unknown) {
-      console.error("Failed to build report", error);
+    } catch (error) {
+      console.error(error);
       toast({
-        title: "Unable to build report",
-        description: error instanceof Error ? error.message : "An unexpected error occurred.",
+        title: "Email failed",
+        description: error instanceof Error ? error.message : "Unexpected error",
         variant: "destructive",
       });
     } finally {
-      setBuilding(false);
+      setEmailLoading(false);
     }
-  };
-
-  const handleRefreshReport = async (report: DashboardReport) => {
-    setActionSlug(report.slug);
-    try {
-      const subject =
-        report.c1_response?.subject ??
-        report.c1_response?.summary ??
-        `Refresh report for ${report.slug}`;
-
-      const { error } = await supabase.functions.invoke("build", {
-        body: {
-          slug: report.slug,
-          subject,
-        },
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      toast({
-        title: "Report refresh queued",
-        description: `${report.slug} will refresh shortly.`,
-      });
-
-      await loadReports(report.slug);
-    } catch (error: unknown) {
-      console.error("Failed to refresh report", error);
-      toast({
-        title: "Unable to refresh",
-        description: error instanceof Error ? error.message : "An unexpected error occurred.",
-        variant: "destructive",
-      });
-    } finally {
-      setActionSlug(null);
-    }
-  };
-
-  const handlePdfExport = (report: DashboardReport) => {
-    toast({
-      title: "PDF export requested",
-      description: `A PDF export for ${report.slug} will be prepared.`,
-    });
-  };
-
-  const handleEmailSummary = (report: DashboardReport) => {
-    toast({
-      title: "Email summary queued",
-      description: `An email summary for ${report.slug} will be sent.`,
-    });
   };
 
   return (
@@ -315,6 +120,58 @@ export default function Dashboard() {
             )}
           </Button>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Report Actions</CardTitle>
+            <CardDescription>Export dashboards and send summary emails using Supabase Functions.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="report-slug">Report slug</Label>
+                <Input
+                  id="report-slug"
+                  placeholder="e.g. universal-tech-update"
+                  value={slug}
+                  onChange={(event) => setSlug(event.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="recipient-email">Recipient email</Label>
+                <Input
+                  id="recipient-email"
+                  type="email"
+                  placeholder="team@example.com"
+                  value={recipientEmail}
+                  onChange={(event) => setRecipientEmail(event.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button onClick={handleExport} disabled={exportLoading || !slug}>
+                {exportLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                Export PDF
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleSendEmail}
+                disabled={emailLoading || !slug || !recipientEmail}
+              >
+                {emailLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Mail className="mr-2 h-4 w-4" />
+                )}
+                Send summary email
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
