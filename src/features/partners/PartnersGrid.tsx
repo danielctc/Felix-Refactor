@@ -39,7 +39,7 @@ export const PartnersGrid = () => {
       statuses: Array.from(statuses.values()).sort(),
       tiers: Array.from(tiers.values()).sort(),
       total: data?.length ?? 0,
-      published: data?.filter((partner) => partner.status === "published").length ?? 0,
+      published: (data?.filter((partner) => partner.status === "published") ?? []).length,
     };
   }, [data]);
 
