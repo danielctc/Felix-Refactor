@@ -25,7 +25,7 @@ const buildRequestSchema = z.object({
   comparison_weights: z.record(z.unknown()).optional(),
   sheet_override: z.string().optional(),
   sentiment_options: z.record(z.unknown()).optional(),
-  report_type: z.string().min(1).max(64).optional(),
+  report_type: z.enum(["vendor", "technology", "practice", "comparison"]).optional(),
 });
 
 type BuildRequest = z.infer<typeof buildRequestSchema>;
@@ -131,6 +131,7 @@ serve(async (req) => {
     const supabase = supabaseAdminClient;
 
     const promptKey = "universal_report";
+    const resolvedReportType = report_type ?? null;
 
     console.log(
       `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, report_type: ${resolvedReportType || "(none)"}`
@@ -167,28 +168,50 @@ serve(async (req) => {
         .select("*")
         .eq("is_active", true)
         .eq("prompt_key", promptKey)
-        .eq("scope", candidate.scope)
-        .order("updated_at", { ascending: false })
+        .eq("scope", scope)
+        .order("created_at", { ascending: false })
         .limit(1);
 
-      if (candidate.tenant_id) {
-        query = query.eq("tenant_id", candidate.tenant_id);
-      }
-
-      if (candidate.type !== undefined) {
-        if (candidate.type === null) {
-          query = query.is("type", null);
+      for (const [key, value] of Object.entries(filters)) {
+        if (value === undefined) continue;
+        if (value === null) {
+          query = query.is(key as never, null);
         } else {
-          query = query.eq("type", candidate.type);
+          query = query.eq(key as never, value as never);
         }
       }
 
-      const { data, error } = await query.maybeSingle();
+      const { data, error } = await query;
       if (error) throw error;
-      if (data) {
-        activePrompt = data;
-        break;
+      return data?.[0] ?? null;
+    };
+
+    // Resolve prompts by priority: tenant -> tenant default -> type -> global (typed) -> global (fallback)
+    let activePrompt = null;
+
+    if (tenant_id) {
+      if (resolvedReportType) {
+        activePrompt = await getPromptByScope("tenant", {
+          tenant_id,
+          type: resolvedReportType
+        });
       }
+
+      if (!activePrompt) {
+        activePrompt = await getPromptByScope("tenant", { tenant_id });
+      }
+    }
+
+    if (!activePrompt && resolvedReportType) {
+      activePrompt = await getPromptByScope("type", { type: resolvedReportType });
+    }
+
+    if (!activePrompt && resolvedReportType) {
+      activePrompt = await getPromptByScope("global", { type: resolvedReportType });
+    }
+
+    if (!activePrompt) {
+      activePrompt = await getPromptByScope("global");
     }
 
     if (!activePrompt) throw new Error("No suitable prompt found");

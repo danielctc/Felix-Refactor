@@ -1,22 +1,39 @@
--- Ensure prompt storage exists for universal reports with type-specific variants
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+-- Reset and seed prompt definitions for universal reports
+DROP TABLE IF EXISTS public.prompt CASCADE;
 
-CREATE TABLE IF NOT EXISTS public.prompt (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  prompt_key text NOT NULL DEFAULT 'universal_report',
-  name text NOT NULL,
-  scope text NOT NULL DEFAULT 'global' CHECK (scope IN ('global', 'tenant', 'type')),
-  type text,
-  tenant_id uuid,
-  version integer NOT NULL DEFAULT 1,
-  sha256 text NOT NULL,
-  content text NOT NULL,
-  is_active boolean NOT NULL DEFAULT true
+CREATE TABLE public.prompt (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  prompt_key TEXT NOT NULL DEFAULT 'universal_report',
+  name TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'global' CHECK (scope IN ('global', 'tenant', 'type')),
+  type TEXT,
+  tenant_id UUID,
+  version INTEGER NOT NULL DEFAULT 1,
+  sha256 TEXT NOT NULL,
+  content TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  CONSTRAINT prompt_type_scope_check CHECK (
+    scope <> 'type' OR type IS NOT NULL
+  )
 );
 
--- Ensure the timestamp trigger helper exists before it is used
+CREATE UNIQUE INDEX prompt_sha256_idx ON public.prompt (sha256);
+CREATE INDEX prompt_prompt_key_idx ON public.prompt (prompt_key);
+CREATE INDEX prompt_scope_idx ON public.prompt (scope);
+CREATE INDEX prompt_type_idx ON public.prompt (type) WHERE type IS NOT NULL;
+CREATE INDEX prompt_tenant_idx ON public.prompt (tenant_id) WHERE tenant_id IS NOT NULL;
+
+CREATE UNIQUE INDEX prompt_active_scope_key_idx
+  ON public.prompt (
+    prompt_key,
+    scope,
+    COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid),
+    COALESCE(type, '')
+  )
+  WHERE is_active;
+
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -27,182 +44,6 @@ BEGIN
 END;
 $$;
 
--- Backfill legacy prompt schema if the table pre-dates this migration
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'prompt'
-      AND column_name = 'scope'
-  ) THEN
-    ALTER TABLE public.prompt DROP CONSTRAINT IF EXISTS prompt_scope_check;
-    BEGIN
-      ALTER TABLE public.prompt ADD CONSTRAINT prompt_scope_check CHECK (scope IN ('global', 'tenant', 'type'));
-    EXCEPTION
-      WHEN duplicate_object THEN NULL;
-    END;
-  END IF;
-END $$;
-
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'prompt'
-      AND column_name = 'created_at'
-  ) THEN
-    UPDATE public.prompt SET created_at = COALESCE(created_at, now());
-    ALTER TABLE public.prompt ALTER COLUMN created_at SET DEFAULT now();
-    ALTER TABLE public.prompt ALTER COLUMN created_at SET NOT NULL;
-  END IF;
-END $$;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'prompt'
-      AND column_name = 'name'
-  ) THEN
-    ALTER TABLE public.prompt ADD COLUMN name text;
-    UPDATE public.prompt
-      SET name = 'Legacy Prompt'
-      WHERE name IS NULL;
-    ALTER TABLE public.prompt ALTER COLUMN name SET NOT NULL;
-  END IF;
-END $$;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'prompt'
-      AND column_name = 'updated_at'
-  ) THEN
-    ALTER TABLE public.prompt ADD COLUMN updated_at timestamptz;
-    UPDATE public.prompt SET updated_at = COALESCE(updated_at, now());
-    ALTER TABLE public.prompt ALTER COLUMN updated_at SET DEFAULT now();
-    ALTER TABLE public.prompt ALTER COLUMN updated_at SET NOT NULL;
-  END IF;
-END $$;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'prompt'
-      AND column_name = 'prompt_key'
-  ) THEN
-    ALTER TABLE public.prompt ADD COLUMN prompt_key text;
-    UPDATE public.prompt SET prompt_key = 'universal_report' WHERE prompt_key IS NULL;
-    ALTER TABLE public.prompt ALTER COLUMN prompt_key SET DEFAULT 'universal_report';
-    ALTER TABLE public.prompt ALTER COLUMN prompt_key SET NOT NULL;
-  END IF;
-END $$;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'prompt'
-      AND column_name = 'type'
-  ) THEN
-    ALTER TABLE public.prompt ADD COLUMN type text;
-  END IF;
-END $$;
-
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'prompt'
-      AND column_name = 'version'
-  ) THEN
-    IF EXISTS (
-      SELECT 1
-      FROM information_schema.columns
-      WHERE table_schema = 'public'
-        AND table_name = 'prompt'
-        AND column_name = 'version'
-        AND data_type <> 'integer'
-    ) THEN
-      UPDATE public.prompt
-        SET version = '1'
-        WHERE version IS NULL OR btrim(version::text) !~ '^[0-9]+$';
-      ALTER TABLE public.prompt
-        ALTER COLUMN version TYPE integer USING COALESCE(NULLIF(btrim(version::text), ''), '1')::integer;
-    END IF;
-  ELSE
-    ALTER TABLE public.prompt ADD COLUMN version integer;
-  END IF;
-  UPDATE public.prompt SET version = COALESCE(version, 1);
-  ALTER TABLE public.prompt ALTER COLUMN version SET DEFAULT 1;
-  ALTER TABLE public.prompt ALTER COLUMN version SET NOT NULL;
-END $$;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'prompt'
-      AND column_name = 'sha256'
-  ) THEN
-    ALTER TABLE public.prompt ADD COLUMN sha256 text;
-    UPDATE public.prompt
-      SET sha256 = encode(digest(content, 'sha256'), 'hex')
-      WHERE sha256 IS NULL;
-    ALTER TABLE public.prompt ALTER COLUMN sha256 SET NOT NULL;
-  END IF;
-END $$;
-
-DROP INDEX IF EXISTS idx_prompt_active;
-
-WITH duplicate_prompts AS (
-  SELECT id
-  FROM (
-    SELECT id,
-           ROW_NUMBER() OVER (PARTITION BY sha256 ORDER BY created_at DESC, id) AS rn
-    FROM public.prompt
-    WHERE sha256 IS NOT NULL
-  ) ranked
-  WHERE rn > 1
-)
-DELETE FROM public.prompt
-WHERE id IN (SELECT id FROM duplicate_prompts);
-
-CREATE UNIQUE INDEX IF NOT EXISTS prompt_sha256_idx ON public.prompt (sha256);
-CREATE INDEX IF NOT EXISTS prompt_prompt_key_idx ON public.prompt (prompt_key);
-CREATE INDEX IF NOT EXISTS prompt_scope_idx ON public.prompt (scope);
-CREATE INDEX IF NOT EXISTS prompt_type_idx ON public.prompt (type) WHERE type IS NOT NULL;
-CREATE INDEX IF NOT EXISTS prompt_tenant_idx ON public.prompt (tenant_id) WHERE tenant_id IS NOT NULL;
-
-DROP INDEX IF EXISTS prompt_active_scope_key_idx;
-CREATE UNIQUE INDEX IF NOT EXISTS prompt_active_scope_key_idx
-  ON public.prompt (
-    prompt_key,
-    scope,
-    COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid),
-    COALESCE(type, '')
-  )
-  WHERE is_active;
-
-DROP TRIGGER IF EXISTS set_prompt_updated_at ON public.prompt;
 CREATE TRIGGER set_prompt_updated_at
 BEFORE UPDATE ON public.prompt
 FOR EACH ROW
@@ -210,27 +51,26 @@ EXECUTE FUNCTION public.set_updated_at();
 
 ALTER TABLE public.prompt ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Service role full access on prompt" ON public.prompt;
-
-CREATE POLICY IF NOT EXISTS "Prompts are viewable by authenticated users"
+CREATE POLICY "Prompts are viewable by authenticated users"
   ON public.prompt
   FOR SELECT
   USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
 
-CREATE POLICY IF NOT EXISTS "Admins can manage prompts"
+CREATE POLICY "Admins can manage prompts"
   ON public.prompt
   FOR ALL
   USING (public.has_role(auth.uid(), 'admin'))
   WITH CHECK (public.has_role(auth.uid(), 'admin'));
-WITH prompt_data AS (
-  SELECT
-    'universal_report'::text AS prompt_key,
-    'Universal Report Base Layout'::text AS name,
-    'global'::text AS scope,
-    NULL::text AS type,
-    1::integer AS version,
-    $$PROMPT$$
-ROLE
+
+INSERT INTO public.prompt (prompt_key, name, scope, type, version, content, sha256, is_active)
+VALUES
+  (
+    'universal_report',
+    'Universal Report Base Layout',
+    'global',
+    NULL,
+    1,
+    $$ROLE
 You are a deterministic builder for a universal technology report. Return ONE JSON object only that fits our fixed dashboard layout.
 
 AUDIENCE
@@ -364,29 +204,17 @@ QUALITY GATES
 - Every metric ties to a source_id.
 - Honour data_light vs data_rich modes.
 - If evidence insufficient, set needs_more_context with precise missing_topics list.
-$$PROMPT$$ AS content
-)
-INSERT INTO public.prompt (prompt_key, name, scope, type, version, content, sha256, is_active)
-SELECT
-  prompt_key,
-  name,
-  scope,
-  type,
-  version,
-  content,
-  encode(digest(content, 'sha256'), 'hex') AS sha256,
-  true
-FROM prompt_data
-ON CONFLICT DO NOTHING;
-WITH prompt_data AS (
-  SELECT
-    'universal_report'::text AS prompt_key,
-    'Vendor Report System Prompt'::text AS name,
-    'type'::text AS scope,
-    'vendor'::text AS type,
-    1::integer AS version,
-    $$PROMPT$$
-ROLE
+$$,
+    '507afb340984dff6b8549fe35f5d2655107aa5f3162e4d923a4553b66d90c9a0',
+    true
+  ),
+  (
+    'universal_report',
+    'Universal Vendor Report Prompt',
+    'type',
+    'vendor',
+    1,
+    $$ROLE
 You are a deterministic builder for a universal technology report. Return ONE JSON object only that fits our fixed dashboard layout.
 
 AUDIENCE
@@ -535,29 +363,17 @@ SECTION GUIDANCE — VENDOR
 - partners: domain-verified partners aligned to the vendor; flag Sponsored partners explicitly in reason field.
 - pilot_or_eval_plan: four-week vendor eval checklist (environment setup, integration validation, success criteria, exit).
 - actions_next_30d: shortlist, security review, TCO validation, pilot prep.
-$$PROMPT$$ AS content
-)
-INSERT INTO public.prompt (prompt_key, name, scope, type, version, content, sha256, is_active)
-SELECT
-  prompt_key,
-  name,
-  scope,
-  type,
-  version,
-  content,
-  encode(digest(content, 'sha256'), 'hex') AS sha256,
-  true
-FROM prompt_data
-ON CONFLICT DO NOTHING;
-WITH prompt_data AS (
-  SELECT
-    'universal_report'::text AS prompt_key,
-    'Technology Report System Prompt'::text AS name,
-    'type'::text AS scope,
-    'technology'::text AS type,
-    1::integer AS version,
-    $$PROMPT$$
-ROLE
+$$,
+    '0e5af725f5f995d460fd83588e789ec99db027354af224d6c4f0ef09c1f86e89',
+    true
+  ),
+  (
+    'universal_report',
+    'Universal Technology Report Prompt',
+    'type',
+    'technology',
+    1,
+    $$ROLE
 You are a deterministic builder for a universal technology report. Return ONE JSON object only that fits our fixed dashboard layout.
 
 AUDIENCE
@@ -706,29 +522,17 @@ SECTION GUIDANCE — TECHNOLOGY
 - partners: specialists or service providers supporting the technology, updated ≤90 days.
 - pilot_or_eval_plan: phased adoption (proof, pilot, scale, operate) with learning goals.
 - actions_next_30d: discovery workshops, architecture spike, security assessment, skills enablement.
-$$PROMPT$$ AS content
-)
-INSERT INTO public.prompt (prompt_key, name, scope, type, version, content, sha256, is_active)
-SELECT
-  prompt_key,
-  name,
-  scope,
-  type,
-  version,
-  content,
-  encode(digest(content, 'sha256'), 'hex') AS sha256,
-  true
-FROM prompt_data
-ON CONFLICT DO NOTHING;
-WITH prompt_data AS (
-  SELECT
-    'universal_report'::text AS prompt_key,
-    'Practice Report System Prompt'::text AS name,
-    'type'::text AS scope,
-    'practice'::text AS type,
-    1::integer AS version,
-    $$PROMPT$$
-ROLE
+$$,
+    '2970981a72149a6dc2b3f7567c9a37f08f277302e98bb10cb51a935a589075b6',
+    true
+  ),
+  (
+    'universal_report',
+    'Universal Practice Report Prompt',
+    'type',
+    'practice',
+    1,
+    $$ROLE
 You are a deterministic builder for a universal technology report. Return ONE JSON object only that fits our fixed dashboard layout.
 
 AUDIENCE
@@ -877,29 +681,17 @@ SECTION GUIDANCE — PRACTICE
 - partners: advisory or managed service partners for the practice, annotated with capabilities.
 - pilot_or_eval_plan: four-week practice rollout (baseline data, quick wins, governance rituals, review).
 - actions_next_30d: enable billing exports, enforce tagging, set anomaly alerts, run playbook workshops.
-$$PROMPT$$ AS content
-)
-INSERT INTO public.prompt (prompt_key, name, scope, type, version, content, sha256, is_active)
-SELECT
-  prompt_key,
-  name,
-  scope,
-  type,
-  version,
-  content,
-  encode(digest(content, 'sha256'), 'hex') AS sha256,
-  true
-FROM prompt_data
-ON CONFLICT DO NOTHING;
-WITH prompt_data AS (
-  SELECT
-    'universal_report'::text AS prompt_key,
-    'Comparison Report System Prompt'::text AS name,
-    'type'::text AS scope,
-    'comparison'::text AS type,
-    1::integer AS version,
-    $$PROMPT$$
-ROLE
+$$,
+    'e1e8927c3141cab2f2af01869769598cb54b26895e3a7acfb041410556e01fa2',
+    true
+  ),
+  (
+    'universal_report',
+    'Universal Comparison Report Prompt',
+    'type',
+    'comparison',
+    1,
+    $$ROLE
 You are a deterministic builder for a universal technology report. Return ONE JSON object only that fits our fixed dashboard layout.
 
 AUDIENCE
@@ -1049,17 +841,7 @@ SECTION GUIDANCE — COMPARISON
 - partners: highlight partners aligned to each entity; specify “Sponsored” in reason when relevant.
 - pilot_or_eval_plan: multi-entity evaluation plan (Week 1 discovery, Week 2 lab, Week 3 proof, Week 4 decision).
 - actions_next_30d: shortlist, RFP prep, security due diligence, cost modelling.
-$$PROMPT$$ AS content
-)
-INSERT INTO public.prompt (prompt_key, name, scope, type, version, content, sha256, is_active)
-SELECT
-  prompt_key,
-  name,
-  scope,
-  type,
-  version,
-  content,
-  encode(digest(content, 'sha256'), 'hex') AS sha256,
-  true
-FROM prompt_data
-ON CONFLICT DO NOTHING;
+$$,
+    '6146ed668ced84168b336354c8c452e990969fdf55a2ad1211fea70caa056483',
+    true
+  );

@@ -21,11 +21,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { useAdvertisements, useUpdateAdvertisementStatus } from "./hooks";
+import {
+  useAdvertisements,
+  useUpdateAdvertisementStatus,
+  type AdvertisementStatus,
+} from "./hooks";
 import { toast } from "sonner";
 import type { PostgrestError } from "@supabase/supabase-js";
 
-const STATUS_OPTIONS = ["draft", "scheduled", "active", "paused", "ended"];
+const STATUS_OPTIONS: AdvertisementStatus[] = [
+  "draft",
+  "scheduled",
+  "active",
+  "paused",
+  "ended",
+];
 
 const formatDate = (value: string | null) => {
   if (!value) return "—";
@@ -53,7 +63,10 @@ export const AdvertisementsTable = () => {
     );
   }, [data]);
 
-  const handleStatusChange = async (id: string, status: string) => {
+  const handleStatusChange = async (
+    id: string,
+    status: AdvertisementStatus,
+  ) => {
     try {
       await updateStatus.mutateAsync({ id, status });
       toast.success("Advertisement status updated");
