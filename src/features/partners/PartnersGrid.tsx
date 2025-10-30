@@ -1,5 +1,12 @@
 import { useMemo, useState } from "react";
-import { Building2, Globe2, Link2, ShieldCheck, Tag } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  CalendarClock,
+  EyeOff,
+  Sparkles,
+  Tag,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -15,31 +22,50 @@ import { usePartners } from "./hooks";
 
 const EMPTY_STATE_MESSAGE = "No partners match the current filters.";
 
-const formatList = (values?: string[] | null) => {
-  if (!values || values.length === 0) return "—";
-  return values.join(", ");
+const formatLastActive = (value?: string | null) => {
+  if (!value) {
+    return "No recent activity recorded";
+  }
+
+  const parsed = new Date(value);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return `Last active ${value}`;
+  }
+
+  return `Last active ${parsed.toLocaleDateString()}`;
 };
 
 export const PartnersGrid = () => {
   const { data, isLoading, isError, error, refetch, isRefetching } = usePartners();
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [tierFilter, setTierFilter] = useState("all");
+  const [visibilityFilter, setVisibilityFilter] = useState("all");
+  const [sponsorshipFilter, setSponsorshipFilter] = useState("all");
 
   const metadata = useMemo(() => {
-    const statuses = new Set<string>();
-    const tiers = new Set<string>();
+    const total = data?.length ?? 0;
+    let visible = 0;
+    let sponsored = 0;
+    let manualReview = 0;
 
     data?.forEach((partner) => {
-      if (partner.status) statuses.add(partner.status);
-      if (partner.tier) tiers.add(partner.tier);
+      if (!partner.hidden) {
+        visible += 1;
+      }
+      if (partner.sponsored) {
+        sponsored += 1;
+      }
+      if (partner.manual_veto_required) {
+        manualReview += 1;
+      }
     });
 
     return {
-      statuses: Array.from(statuses.values()).sort(),
-      tiers: Array.from(tiers.values()).sort(),
-      total: data?.length ?? 0,
-      published: (data?.filter((partner) => partner.status === "published") ?? []).length,
+      total,
+      visible,
+      hidden: total - visible,
+      sponsored,
+      manualReview,
     };
   }, [data]);
 
@@ -47,20 +73,25 @@ export const PartnersGrid = () => {
     return (data ?? []).filter((partner) => {
       const matchesSearch = searchTerm
         ? partner.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          partner.summary?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          partner.tech_tags?.some((tag) =>
+          partner.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          partner.tags?.some((tag) =>
             tag.toLowerCase().includes(searchTerm.toLowerCase()),
           )
         : true;
 
-      const matchesStatus =
-        statusFilter === "all" || partner.status === statusFilter;
+      const matchesVisibility =
+        visibilityFilter === "all" ||
+        (visibilityFilter === "visible" && !partner.hidden) ||
+        (visibilityFilter === "hidden" && partner.hidden);
 
-      const matchesTier = tierFilter === "all" || partner.tier === tierFilter;
+      const matchesSponsorship =
+        sponsorshipFilter === "all" ||
+        (sponsorshipFilter === "sponsored" && partner.sponsored) ||
+        (sponsorshipFilter === "organic" && !partner.sponsored);
 
-      return matchesSearch && matchesStatus && matchesTier;
+      return matchesSearch && matchesVisibility && matchesSponsorship;
     });
-  }, [data, searchTerm, statusFilter, tierFilter]);
+  }, [data, searchTerm, visibilityFilter, sponsorshipFilter]);
 
   return (
     <div className="space-y-6">
@@ -78,47 +109,40 @@ export const PartnersGrid = () => {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Published
+              Visible partners
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold">{metadata.published}</div>
+            <div className="text-2xl font-semibold">{metadata.visible}</div>
+            <p className="text-xs text-muted-foreground">
+              Hidden: {metadata.hidden}
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Status filters
+              Sponsored partners
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {metadata.statuses.length === 0 ? (
-              <span className="text-sm text-muted-foreground">No statuses tracked</span>
-            ) : (
-              metadata.statuses.map((status) => (
-                <Badge key={status} variant="outline">
-                  {status}
-                </Badge>
-              ))
-            )}
+          <CardContent>
+            <div className="text-2xl font-semibold">{metadata.sponsored}</div>
+            <p className="text-xs text-muted-foreground">
+              Organic: {metadata.total - metadata.sponsored}
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tiers
+              Manual review queue
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {metadata.tiers.length === 0 ? (
-              <span className="text-sm text-muted-foreground">No tiers assigned</span>
-            ) : (
-              metadata.tiers.map((tier) => (
-                <Badge key={tier} variant="outline">
-                  {tier}
-                </Badge>
-              ))
-            )}
+          <CardContent>
+            <div className="text-2xl font-semibold">{metadata.manualReview}</div>
+            <p className="text-xs text-muted-foreground">
+              Partners requiring human approval
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -126,35 +150,29 @@ export const PartnersGrid = () => {
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-1 flex-col gap-2 md:flex-row">
           <Input
-            placeholder="Search partners by name, summary, or tag"
+            placeholder="Search partners by name, description, or tag"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             className="md:max-w-xs"
           />
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select value={visibilityFilter} onValueChange={setVisibilityFilter}>
             <SelectTrigger className="md:w-48">
-              <SelectValue placeholder="Filter by status" />
+              <SelectValue placeholder="Filter by visibility" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              {metadata.statuses.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {status}
-                </SelectItem>
-              ))}
+              <SelectItem value="all">All visibility states</SelectItem>
+              <SelectItem value="visible">Visible</SelectItem>
+              <SelectItem value="hidden">Hidden</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={tierFilter} onValueChange={setTierFilter}>
+          <Select value={sponsorshipFilter} onValueChange={setSponsorshipFilter}>
             <SelectTrigger className="md:w-48">
-              <SelectValue placeholder="Filter by tier" />
+              <SelectValue placeholder="Filter by sponsorship" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All tiers</SelectItem>
-              {metadata.tiers.map((tier) => (
-                <SelectItem key={tier} value={tier}>
-                  {tier}
-                </SelectItem>
-              ))}
+              <SelectItem value="all">All sponsorships</SelectItem>
+              <SelectItem value="sponsored">Sponsored</SelectItem>
+              <SelectItem value="organic">Organic</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -191,44 +209,67 @@ export const PartnersGrid = () => {
                     <CardTitle className="text-xl font-semibold">
                       {partner.name}
                     </CardTitle>
-                    {partner.summary && (
+                    {partner.description && (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {partner.summary}
+                        {partner.description}
                       </p>
                     )}
                   </div>
-                  {partner.verified_level && (
-                    <Badge variant="secondary" className="whitespace-nowrap">
-                      <ShieldCheck className="mr-1 h-3 w-3" />
-                      {partner.verified_level}
-                    </Badge>
-                  )}
+                  <div className="flex flex-col items-end gap-1">
+                    {partner.sponsored && (
+                      <Badge variant="secondary" className="flex items-center gap-1">
+                        <Sparkles className="h-3 w-3" />
+                        Sponsored
+                      </Badge>
+                    )}
+                    {partner.hidden && (
+                      <Badge variant="outline" className="flex items-center gap-1">
+                        <EyeOff className="h-3 w-3" />
+                        Hidden
+                      </Badge>
+                    )}
+                    {partner.manual_veto_required && (
+                      <Badge variant="destructive" className="flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3" />
+                        Manual review
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col gap-3 text-sm">
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Building2 className="h-4 w-4" />
-                  <span>{partner.tier ?? "Unassigned tier"}</span>
+                  <CalendarClock className="h-4 w-4" />
+                  <span>{formatLastActive(partner.last_active_at)}</span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Globe2 className="h-4 w-4" />
-                  <span>{formatList(partner.regions)}</span>
+                  <Activity className="h-4 w-4" />
+                  <span>
+                    Engagement score: {Number(partner.engagement_score ?? 0).toFixed(2)}
+                  </span>
                 </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Tag className="h-4 w-4" />
-                  <span>{formatList(partner.tech_tags)}</span>
-                </div>
-                {partner.website && (
-                  <a
-                    className="flex items-center gap-2 text-primary hover:underline"
-                    href={partner.website.startsWith("http") ? partner.website : `https://${partner.website}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Link2 className="h-4 w-4" />
-                    Visit website
-                  </a>
+                {partner.hidden_reason && (
+                  <div className="rounded-md border border-dashed border-muted p-3 text-muted-foreground">
+                    Hidden reason: {partner.hidden_reason}
+                  </div>
                 )}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Tag className="h-4 w-4" />
+                    <span>Tags</span>
+                  </div>
+                  {partner.tags?.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {partner.tags.map((tag) => (
+                        <Badge key={tag} variant="outline">
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No tags assigned</p>
+                  )}
+                </div>
               </CardContent>
             </Card>
           ))}
