@@ -14,6 +14,211 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_event: {
+        Row: {
+          created_at: string
+          event: string
+          id: string
+          meta: Json
+          report_slug: string | null
+          tenant_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event: string
+          id?: string
+          meta?: Json
+          report_slug?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          id?: string
+          meta?: Json
+          report_slug?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_event_tenant_id_fkey"
+            columns: ["tenant_id"]
+            referencedRelation: "partner"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      dashboard: {
+        Row: {
+          c1_response: Json
+          created_at: string
+          hash: string
+          prompt_sha256: string
+          prompt_version: number
+          slug: string
+          tenant_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          c1_response: Json
+          created_at?: string
+          hash: string
+          prompt_sha256: string
+          prompt_version: number
+          slug: string
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          c1_response?: Json
+          created_at?: string
+          hash?: string
+          prompt_sha256?: string
+          prompt_version?: number
+          slug?: string
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dashboard_tenant_id_fkey"
+            columns: ["tenant_id"]
+            referencedRelation: "partner"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      partner: {
+        Row: {
+          created_at: string
+          id: string
+          logo_url: string | null
+          metadata: Json
+          name: string
+          slug: string
+          status: string
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          metadata?: Json
+          name: string
+          slug: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          metadata?: Json
+          name?: string
+          slug?: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
+      prompt: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          scope: string
+          sha256: string
+          tenant_id: string | null
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          scope?: string
+          sha256: string
+          tenant_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          scope?: string
+          sha256?: string
+          tenant_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompt_tenant_id_fkey"
+            columns: ["tenant_id"]
+            referencedRelation: "partner"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      report: {
+        Row: {
+          content: Json | null
+          created_at: string
+          id: string
+          prompt_sha256: string | null
+          prompt_version: number | null
+          slug: string
+          status: string
+          subject: string
+          summary: string | null
+          tenant_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          content?: Json | null
+          created_at?: string
+          id?: string
+          prompt_sha256?: string | null
+          prompt_version?: number | null
+          slug: string
+          status?: string
+          subject: string
+          summary?: string | null
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          content?: Json | null
+          created_at?: string
+          id?: string
+          prompt_sha256?: string | null
+          prompt_version?: number | null
+          slug?: string
+          status?: string
+          subject?: string
+          summary?: string | null
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_tenant_id_fkey"
+            columns: ["tenant_id"]
+            referencedRelation: "partner"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string | null
