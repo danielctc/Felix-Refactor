@@ -165,7 +165,9 @@ export const AdvertisementsTable = () => {
                         {ad.status && <Badge variant="secondary">{ad.status}</Badge>}
                         <Select
                           value={ad.status ?? "draft"}
-                          onValueChange={(value) => handleStatusChange(ad.id, value)}
+                          onValueChange={(value) =>
+                            handleStatusChange(ad.id, value as AdvertisementStatus)
+                          }
                           disabled={updateStatus.isLoading}
                         >
                           <SelectTrigger className="h-8 w-32">
