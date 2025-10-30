@@ -123,6 +123,11 @@ serve(async (req) => {
       report_type
     } = parsedRequest;
 
+    const normalizedReportType = report_type?.trim().toLowerCase() ?? null;
+    const resolvedReportType = normalizedReportType && normalizedReportType.length > 0
+      ? normalizedReportType
+      : null;
+
     const supabase = supabaseAdminClient;
 
     const promptKey = "universal_report";
@@ -132,10 +137,32 @@ serve(async (req) => {
       `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, report_type: ${resolvedReportType || "(none)"}`
     );
 
-    const getPromptByScope = async (
-      scope: "tenant" | "type" | "global",
-      filters: Record<string, unknown> = {}
-    ) => {
+    type PromptCandidate = {
+      scope: "tenant" | "type" | "global";
+      tenant_id?: string;
+      type?: string | null;
+    };
+
+    const promptCandidates: PromptCandidate[] = [];
+
+    if (tenant_id && resolvedReportType) {
+      promptCandidates.push({ scope: "tenant", tenant_id, type: resolvedReportType });
+    }
+
+    if (tenant_id) {
+      promptCandidates.push({ scope: "tenant", tenant_id, type: null });
+    }
+
+    if (resolvedReportType) {
+      promptCandidates.push({ scope: "type", type: resolvedReportType });
+      promptCandidates.push({ scope: "global", type: resolvedReportType });
+    }
+
+    promptCandidates.push({ scope: "global", type: null });
+
+    let activePrompt: { content: string; sha256: string; version: number } | null = null;
+
+    for (const candidate of promptCandidates) {
       let query = supabase
         .from("prompt")
         .select("*")
