@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { User } from "@supabase/supabase-js";
+import ctcLogo from "@/assets/ctc-logo.png";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -54,6 +55,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <div className="flex-1 flex flex-col">
           <header className="h-14 border-b bg-background flex items-center px-4 sticky top-0 z-10">
             <SidebarTrigger />
+            <img src={ctcLogo} alt="Compare the Cloud" className="h-8 ml-4" />
             <div className="ml-auto flex items-center gap-4">
               <div className="text-sm text-muted-foreground">
                 {user?.email}
