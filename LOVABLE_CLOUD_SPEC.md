@@ -251,7 +251,7 @@ ALTER TABLE public.partner ENABLE ROW LEVEL SECURITY;
 - `{{HERO_IMAGE_URL}}`: Hero image URL for CTA card visuals.
 
 ## Additional Notes
-- Adhere to Crayon UI with Tailwind styling. Import styles via `app/layout.tsx`.
+- Adhere to Crayon UI with Tailwind styling. Import the shared styles through the React entry point (`src/main.tsx`) so every canvas view picks up the Crayon tokens.
 - Use Recharts for visualisations, avoiding hard-coded colours unless configured.
 - Ensure partner listings observe Sponsored limits and freshness guards.
 - Support manual Refresh to rebuild cached reports.
