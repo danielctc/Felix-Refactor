@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { Home, FileText, Users, Settings, LogOut, ShieldCheck, PenSquare } from "lucide-react";
+import {
+  Home,
+  FileText,
+  Users,
+  Settings,
+  LogOut,
+  ShieldCheck,
+  PenSquare,
+  Megaphone,
+  BarChart3,
+} from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -24,6 +34,8 @@ const mainItems = [
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
   { title: "Report designer", url: "/admin/designer", icon: PenSquare },
+  { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
+  { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
 ];
 
 // Temporary override to keep admin pages visible while they are being built.
