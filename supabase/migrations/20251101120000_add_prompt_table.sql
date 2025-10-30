@@ -19,7 +19,14 @@ CREATE TABLE public.prompt (
   )
 );
 
-CREATE UNIQUE INDEX prompt_sha256_idx ON public.prompt (sha256);
+CREATE UNIQUE INDEX prompt_sha256_idx
+  ON public.prompt (
+    prompt_key,
+    scope,
+    COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid),
+    COALESCE(type, ''),
+    sha256
+  );
 CREATE INDEX prompt_prompt_key_idx ON public.prompt (prompt_key);
 CREATE INDEX prompt_scope_idx ON public.prompt (scope);
 CREATE INDEX prompt_type_idx ON public.prompt (type) WHERE type IS NOT NULL;
