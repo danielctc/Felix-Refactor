@@ -36,6 +36,16 @@ npm i
 npm run dev
 ```
 
+### Crayon UI setup (React)
+
+The product spec expects the Canvas experience to follow the Crayon design system. To wire this up in the current React/Vite project:
+
+1. Install the Crayon UI React package and its peer dependencies by following the [official Crayon React guide](https://docs.thesys.dev/guides/rendering-ui).
+2. Import the shared Crayon styles in `src/main.tsx` so they are applied across the entire application shell.
+3. Wrap your root component with any providers required by the Crayon package (for example a theme or token provider) before rendering the rest of the app.
+
+With those steps in place, every Canvas view rendered in React will inherit the Crayon tokens and component styles expected by the spec.
+
 **Edit a file directly in GitHub**
 
 - Navigate to the desired file(s).
