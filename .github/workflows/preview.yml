@@ -37,10 +37,13 @@ jobs:
         run: npm test --if-present
 
       - name: Install Supabase CLI
+        if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
         uses: supabase/setup-cli@v1
 
       - name: Authenticate Supabase CLI
+        if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
         run: supabase login --token "$SUPABASE_ACCESS_TOKEN"
 
       - name: Diff pending migrations against remote database
+        if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
         run: supabase db diff --db-url "$SUPABASE_DB_URL" --project-ref "$SUPABASE_PROJECT_ID"
