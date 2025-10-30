@@ -248,6 +248,9 @@ const Auth = () => {
                     required
                   >
                     <option value="end_user">End User</option>
+                    <option value="channel_partner">Channel Partner / VAR</option>
+                    <option value="vendor">Vendor</option>
+                    <option value="distributor">Distributor</option>
                   </select>
                 </div>
                 <div className="space-y-2">
