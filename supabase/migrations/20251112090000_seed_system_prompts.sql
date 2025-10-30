@@ -110,4 +110,4 @@ $$,
     'bd4666c553d7a31db15f4b3e85ebd745af72a051f35e60aa3bb14af91b91544e',
     true
   )
-ON CONFLICT (sha256) DO NOTHING;
+ON CONFLICT ON CONSTRAINT prompt_active_scope_type_idx DO NOTHING;
