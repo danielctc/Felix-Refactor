@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { useCreatePartner, type PartnerInsert } from "@/features/partners";
 import { toast } from "sonner";
@@ -135,12 +136,8 @@ export const PartnerCreateDialog = () => {
           throw uploadError;
         }
 
-        const { data: publicUrlData, error: publicUrlError } =
+        const { data: publicUrlData } =
           supabase.storage.from(LOGO_BUCKET).getPublicUrl(filePath);
-
-        if (publicUrlError) {
-          throw publicUrlError;
-        }
 
         logoUrl = publicUrlData.publicUrl ?? null;
       }
@@ -188,182 +185,186 @@ export const PartnerCreateDialog = () => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Acme Consulting" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="slug"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Slug</FormLabel>
-                    <FormControl>
-                      <Input placeholder="acme-consulting" {...field} />
-                    </FormControl>
-                    <FormDescription>Used in URLs and references.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name="summary"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Summary</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      rows={3}
-                      placeholder="Short overview of the partner's services"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="website"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Website</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://acme.example" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Status</FormLabel>
-                    <FormControl>
-                      <Input placeholder="draft | published | hidden" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="tier"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tier</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Premier" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="verified_level"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Verified level</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Domain verified" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="regions"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Regions</FormLabel>
-                    <FormControl>
-                      <Input placeholder="EMEA, North America" {...field} />
-                    </FormControl>
-                    <FormDescription>Comma-separated list.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="tech_tags"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Technology tags</FormLabel>
-                    <FormControl>
-                      <Input placeholder="AI, Automation" {...field} />
-                    </FormControl>
-                    <FormDescription>Comma-separated list.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name="domain"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Primary domain</FormLabel>
-                  <FormControl>
-                    <Input placeholder="acme.example" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="logo"
-              render={({ field }) => {
-                const selectedFile =
-                  typeof FileList !== "undefined" && field.value instanceof FileList
-                    ? field.value.item(0)
-                    : undefined;
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col">
+            <ScrollArea className="max-h-[60vh] pr-4">
+              <div className="space-y-6">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Acme Consulting" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="slug"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Slug</FormLabel>
+                        <FormControl>
+                          <Input placeholder="acme-consulting" {...field} />
+                        </FormControl>
+                        <FormDescription>Used in URLs and references.</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={form.control}
+                  name="summary"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Summary</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={3}
+                          placeholder="Short overview of the partner's services"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="website"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Website</FormLabel>
+                        <FormControl>
+                          <Input placeholder="https://acme.example" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status</FormLabel>
+                        <FormControl>
+                          <Input placeholder="draft | published | hidden" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="tier"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tier</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Premier" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="verified_level"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Verified level</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Domain verified" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="regions"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Regions</FormLabel>
+                        <FormControl>
+                          <Input placeholder="EMEA, North America" {...field} />
+                        </FormControl>
+                        <FormDescription>Comma-separated list.</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="tech_tags"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Technology tags</FormLabel>
+                        <FormControl>
+                          <Input placeholder="AI, Automation" {...field} />
+                        </FormControl>
+                        <FormDescription>Comma-separated list.</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={form.control}
+                  name="domain"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Primary domain</FormLabel>
+                      <FormControl>
+                        <Input placeholder="acme.example" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="logo"
+                  render={({ field }) => {
+                    const selectedFile =
+                      typeof FileList !== "undefined" && field.value instanceof FileList
+                        ? field.value.item(0)
+                        : undefined;
 
-                return (
-                  <FormItem>
-                    <FormLabel>Logo</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="file"
-                        accept="image/png,image/jpeg,image/svg+xml"
-                        onChange={(event) => field.onChange(event.target.files)}
-                        onBlur={field.onBlur}
-                        ref={field.ref}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      {selectedFile ? `Selected: ${selectedFile.name}` : uploadHint}
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
-            />
-            <DialogFooter>
+                    return (
+                      <FormItem>
+                        <FormLabel>Logo</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="file"
+                            accept="image/png,image/jpeg,image/svg+xml"
+                            onChange={(event) => field.onChange(event.target.files)}
+                            onBlur={field.onBlur}
+                            ref={field.ref}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {selectedFile ? `Selected: ${selectedFile.name}` : uploadHint}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
+              </div>
+            </ScrollArea>
+            <DialogFooter className="mt-6">
               <DialogClose asChild>
                 <Button type="button" variant="outline" disabled={isSubmitting}>
                   Cancel
