@@ -6,6 +6,7 @@ import {
   Settings,
   LogOut,
   ShieldCheck,
+  Palette,
   PenSquare,
   Megaphone,
   BarChart3,
@@ -33,6 +34,7 @@ const mainItems = [
 
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
+  { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Report designer", url: "/admin/designer", icon: PenSquare },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },

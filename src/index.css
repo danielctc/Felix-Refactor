@@ -38,6 +38,12 @@ All colors MUST be HSL.
 
     --radius: 0.5rem;
 
+    --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --font-heading: 'Sora', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Fira Code', 'SFMono-Regular', 'Menlo', monospace;
+    --font-size-base: 1rem;
+    --line-height-base: 1.5;
+
     --sidebar-background: 220 13% 98%;
     --sidebar-foreground: 220 13% 13%;
     --sidebar-primary: 221 83% 53%;
@@ -99,6 +105,12 @@ All colors MUST be HSL.
     --warning-foreground: 0 0% 100%;
     --info: 199 89% 48%;
     --info-foreground: 0 0% 100%;
+
+    --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --font-heading: 'Sora', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Fira Code', 'SFMono-Regular', 'Menlo', monospace;
+    --font-size-base: 1rem;
+    --line-height-base: 1.5;
   }
 }
 
@@ -109,5 +121,8 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
   }
 }

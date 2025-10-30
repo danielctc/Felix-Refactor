@@ -15,6 +15,7 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminDesigner from "./pages/AdminDesigner";
 import AdminAdvertisements from "./pages/AdminAdvertisements";
 import AdminAnalytics from "./pages/AdminAnalytics";
+import AdminDesignSystem from "./pages/AdminDesignSystem";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +34,7 @@ const App = () => (
           <Route path="/partners" element={<Partners />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/design-system" element={<AdminDesignSystem />} />
           <Route path="/admin/designer" element={<AdminDesigner />} />
           <Route path="/admin/advertisements" element={<AdminAdvertisements />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
