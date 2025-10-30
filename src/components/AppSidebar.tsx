@@ -30,6 +30,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
   const navigate = useNavigate();
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -43,6 +44,43 @@ export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
 
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
     isActive ? "bg-accent text-accent-foreground" : "hover:bg-accent/50";
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const resolveRole = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        if (!cancelled) setIsAdmin(false);
+        return;
+      }
+
+      const { data, error } = await supabase.rpc("has_role", {
+        _role: "admin",
+        _user_id: session.user.id,
+      });
+
+      if (!cancelled) {
+        setIsAdmin(!error && Boolean(data));
+      }
+    };
+
+    resolveRole();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      resolveRole();
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   return (
     <Sidebar collapsible="icon">
