@@ -43,20 +43,21 @@ serve(async (req) => {
   let browser: Browser | null = null;
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return jsonResponse({ error: "Missing Authorization header" }, { status: 401 });
-    }
-
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
-    if (!supabaseUrl || !serviceRoleKey || !anonKey) {
-      throw new Error("Supabase environment variables are not fully configured");
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing Authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
     const supabaseUser = createClient(supabaseUrl, anonKey, {
       global: {
         headers: { Authorization: authHeader },
@@ -65,35 +66,54 @@ serve(async (req) => {
 
     const {
       data: { user },
-      error: userError,
+      error: authError,
     } = await supabaseUser.auth.getUser();
 
-    if (userError) {
-      throw userError;
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
-    if (!user) {
-      return jsonResponse({ error: "Invalid authentication token" }, { status: 401 });
-    }
-
-    const { data: roles, error: rolesError } = await supabaseUser
-      .from("user_roles")
-      .select("role");
-
-    if (rolesError) {
-      throw rolesError;
-    }
-
-    const hasAdminRole = roles?.some(({ role }) => role === "admin") ?? false;
-    if (!hasAdminRole) {
-      return jsonResponse({ error: "Insufficient permissions" }, { status: 403 });
-    }
-
-    const { slug, tenant_id, wait_ms = 1500 }: ExportRequest = await req.json();
+    const requestBody: ExportRequest = await req.json();
+    const { slug, tenant_id, wait_ms = 1500 } = requestBody;
 
     if (!slug) {
       throw new Error("Missing slug in request body");
     }
+
+    const userTenantId =
+      (user.user_metadata?.tenant_id as string | undefined) ??
+      (user.app_metadata?.tenant_id as string | undefined) ??
+      null;
+
+    const requestedTenantId = tenant_id ?? null;
+    if (requestedTenantId && userTenantId && requestedTenantId !== userTenantId) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: tenant mismatch" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const tenantId = requestedTenantId ?? userTenantId;
+    if (!tenantId) {
+      return new Response(
+        JSON.stringify({ error: "Tenant context required" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const appUrl = Deno.env.get("APP_URL");
     if (!appUrl) {
@@ -101,6 +121,36 @@ serve(async (req) => {
     }
 
     const reportsBucket = Deno.env.get("REPORTS_BUCKET") ?? "reports";
+
+    const { data: dashboard, error: dashboardError } = await supabase
+      .from("dashboard")
+      .select("slug, tenant_id")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (dashboardError) {
+      throw dashboardError;
+    }
+
+    if (!dashboard) {
+      return new Response(
+        JSON.stringify({ error: "Dashboard not found" }),
+        {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    if (dashboard.tenant_id && dashboard.tenant_id !== tenantId) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
 
     console.log(`Rendering slug ${slug} to PDF using Playwright`);
 
@@ -148,7 +198,7 @@ serve(async (req) => {
       .from("report")
       .insert({
         slug,
-        tenant_id,
+        tenant_id: tenantId,
         storage_path: filePath,
         signed_url: signedUrlData.signedUrl,
         generated_at: new Date().toISOString(),
@@ -160,8 +210,8 @@ serve(async (req) => {
       throw reportError;
     }
 
-    await supabaseAdmin.from("analytics_event").insert({
-      tenant_id,
+    await supabase.from("analytics_event").insert({
+      tenant_id: tenantId,
       event: "report_exported",
       report_slug: slug,
       meta: {
