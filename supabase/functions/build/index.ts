@@ -233,7 +233,8 @@ serve(async (req) => {
         hash,
         prompt_version: activePrompt.version,
         prompt_sha256: activePrompt.sha256,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        is_stale: false
       }, {
         onConflict: "slug"
       });
