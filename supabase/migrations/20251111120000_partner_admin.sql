@@ -59,9 +59,8 @@ CREATE TABLE public.partner_veto_queue (
   processed_at timestamptz
 );
 
-CREATE UNIQUE INDEX partner_veto_queue_partner_pending_idx
-ON public.partner_veto_queue (partner_id)
-WHERE status = 'pending';
+ALTER TABLE public.partner_veto_queue
+  ADD CONSTRAINT partner_veto_queue_partner_unique UNIQUE (partner_id);
 
 -- User profiles for interest tags
 CREATE TABLE public.user_profiles (
@@ -87,7 +86,7 @@ RETURNS TABLE (
   description text,
   sponsored boolean,
   tags text[],
-  score numeric
+  score double precision
 )
 LANGUAGE sql
 STABLE
@@ -128,7 +127,7 @@ AS $$
       )
       + (COALESCE(p.engagement_score, 0) * w.engagement_weight)
       + (CASE WHEN p.sponsored THEN 1 ELSE 0 END * w.sponsored_weight)
-    ) AS score
+    )::double precision AS score
   FROM public.partners p
   CROSS JOIN weights w
   CROSS JOIN preferences pref
