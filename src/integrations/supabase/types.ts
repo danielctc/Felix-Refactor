@@ -16,208 +16,204 @@ export type Database = {
     Tables: {
       analytics_event: {
         Row: {
-          created_at: string
+          created_at: string | null
           event: string
           id: string
-          meta: Json
+          ip_hash: string | null
+          meta: Json | null
+          partner_id: string | null
           report_slug: string | null
+          route: string | null
+          session_id: string | null
+          tech_tags: string[] | null
           tenant_id: string | null
+          user_id: string
+          vendor: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           event: string
           id?: string
-          meta?: Json
+          ip_hash?: string | null
+          meta?: Json | null
+          partner_id?: string | null
           report_slug?: string | null
+          route?: string | null
+          session_id?: string | null
+          tech_tags?: string[] | null
           tenant_id?: string | null
+          user_id: string
+          vendor?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           event?: string
           id?: string
-          meta?: Json
+          ip_hash?: string | null
+          meta?: Json | null
+          partner_id?: string | null
           report_slug?: string | null
+          route?: string | null
+          session_id?: string | null
+          tech_tags?: string[] | null
           tenant_id?: string | null
+          user_id?: string
+          vendor?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "analytics_event_tenant_id_fkey"
-            columns: ["tenant_id"]
-            referencedRelation: "partner"
-            referencedColumns: ["id"]
-          }
-        ]
+        Relationships: []
       }
       dashboard: {
         Row: {
           c1_response: Json
-          created_at: string
+          created_at: string | null
           hash: string
-          prompt_sha256: string
-          prompt_version: number
+          is_stale: boolean | null
+          prompt_sha256: string | null
+          prompt_version: string | null
           slug: string
           tenant_id: string | null
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           c1_response: Json
-          created_at?: string
+          created_at?: string | null
           hash: string
-          prompt_sha256: string
-          prompt_version: number
+          is_stale?: boolean | null
+          prompt_sha256?: string | null
+          prompt_version?: string | null
           slug: string
           tenant_id?: string | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           c1_response?: Json
-          created_at?: string
+          created_at?: string | null
           hash?: string
-          prompt_sha256?: string
-          prompt_version?: number
+          is_stale?: boolean | null
+          prompt_sha256?: string | null
+          prompt_version?: string | null
           slug?: string
           tenant_id?: string | null
-          updated_at?: string
+          updated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "dashboard_tenant_id_fkey"
-            columns: ["tenant_id"]
-            referencedRelation: "partner"
-            referencedColumns: ["id"]
-          }
-        ]
+        Relationships: []
       }
       partner: {
         Row: {
-          created_at: string
+          certifications: Json | null
+          domain: string | null
           id: string
+          industries: string[] | null
           logo_url: string | null
-          metadata: Json
           name: string
-          slug: string
-          status: string
-          updated_at: string
+          regions: string[] | null
+          slug: string | null
+          status: string | null
+          summary: string | null
+          tech_tags: string[] | null
+          tier: string | null
+          updated_at: string | null
+          verified_level: string | null
           website: string | null
         }
         Insert: {
-          created_at?: string
+          certifications?: Json | null
+          domain?: string | null
           id?: string
+          industries?: string[] | null
           logo_url?: string | null
-          metadata?: Json
           name: string
-          slug: string
-          status?: string
-          updated_at?: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
+          updated_at?: string | null
+          verified_level?: string | null
           website?: string | null
         }
         Update: {
-          created_at?: string
+          certifications?: Json | null
+          domain?: string | null
           id?: string
+          industries?: string[] | null
           logo_url?: string | null
-          metadata?: Json
           name?: string
-          slug?: string
-          status?: string
-          updated_at?: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
+          updated_at?: string | null
+          verified_level?: string | null
           website?: string | null
+        }
+        Relationships: []
+      }
+      report: {
+        Row: {
+          created_at: string | null
+          file_sha256: string | null
+          file_status: string | null
+          id: string
+          slug: string
+          stored_path: string
+          tenant_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
+          id?: string
+          slug: string
+          stored_path: string
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
+          id?: string
+          slug?: string
+          stored_path?: string
+          tenant_id?: string | null
         }
         Relationships: []
       }
       prompt: {
         Row: {
           content: string
-          created_at: string
+          created_at: string | null
           id: string
           is_active: boolean
-          name: string
           scope: string
           sha256: string
           tenant_id: string | null
-          updated_at: string
-          version: number
+          version: string
         }
         Insert: {
           content: string
-          created_at?: string
+          created_at?: string | null
           id?: string
           is_active?: boolean
-          name: string
-          scope?: string
+          scope: string
           sha256: string
           tenant_id?: string | null
-          updated_at?: string
-          version?: number
+          version: string
         }
         Update: {
           content?: string
-          created_at?: string
+          created_at?: string | null
           id?: string
           is_active?: boolean
-          name?: string
           scope?: string
           sha256?: string
           tenant_id?: string | null
-          updated_at?: string
-          version?: number
+          version?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "prompt_tenant_id_fkey"
-            columns: ["tenant_id"]
-            referencedRelation: "partner"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      report: {
-        Row: {
-          content: Json | null
-          created_at: string
-          id: string
-          prompt_sha256: string | null
-          prompt_version: number | null
-          slug: string
-          status: string
-          subject: string
-          summary: string | null
-          tenant_id: string | null
-          updated_at: string
-        }
-        Insert: {
-          content?: Json | null
-          created_at?: string
-          id?: string
-          prompt_sha256?: string | null
-          prompt_version?: number | null
-          slug: string
-          status?: string
-          subject: string
-          summary?: string | null
-          tenant_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          content?: Json | null
-          created_at?: string
-          id?: string
-          prompt_sha256?: string | null
-          prompt_version?: number | null
-          slug?: string
-          status?: string
-          subject?: string
-          summary?: string | null
-          tenant_id?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "report_tenant_id_fkey"
-            columns: ["tenant_id"]
-            referencedRelation: "partner"
-            referencedColumns: ["id"]
-          }
-        ]
+        Relationships: []
       }
       user_roles: {
         Row: {
@@ -260,6 +256,7 @@ export type Database = {
         | "vendor"
         | "distributor"
         | "end_user"
+      profile_status: "pending" | "active" | "disabled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -393,6 +390,11 @@ export const Constants = {
         "vendor",
         "distributor",
         "end_user",
+      ],
+      profile_status: [
+        "pending",
+        "active",
+        "disabled",
       ],
     },
   },
