@@ -209,12 +209,44 @@ serve(async (req) => {
   }
 
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
-    const { slug, to, tenant_id, subject, sender }: EmailSummaryRequest = await req.json();
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing Authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const supabaseUser = createClient(supabaseUrl, anonKey, {
+      global: {
+        headers: { Authorization: authHeader },
+      },
+    });
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabaseUser.auth.getUser();
+
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const requestBody: EmailSummaryRequest = await req.json();
+    const { slug, to, tenant_id, subject, sender } = requestBody;
 
     if (!slug) {
       throw new Error("Missing slug in request body");
@@ -223,6 +255,35 @@ serve(async (req) => {
     if (!to || (Array.isArray(to) && to.length === 0)) {
       throw new Error("Recipient email address is required");
     }
+
+    const userTenantId =
+      (user.user_metadata?.tenant_id as string | undefined) ??
+      (user.app_metadata?.tenant_id as string | undefined) ??
+      null;
+
+    const requestedTenantId = tenant_id ?? null;
+    if (requestedTenantId && userTenantId && requestedTenantId !== userTenantId) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: tenant mismatch" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const tenantId = requestedTenantId ?? userTenantId;
+    if (!tenantId) {
+      return new Response(
+        JSON.stringify({ error: "Tenant context required" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
     if (!resendApiKey) {
@@ -233,7 +294,7 @@ serve(async (req) => {
 
     const { data: dashboard, error: dashboardError } = await supabase
       .from("dashboard")
-      .select("slug, subject, c1_response")
+      .select("slug, subject, c1_response, tenant_id")
       .eq("slug", slug)
       .maybeSingle();
 
@@ -243,6 +304,16 @@ serve(async (req) => {
 
     if (!dashboard) {
       throw new Error(`Dashboard with slug ${slug} not found`);
+    }
+
+    if (dashboard.tenant_id && dashboard.tenant_id !== tenantId) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
     const rawContent = flattenC1Content(dashboard.c1_response);
@@ -277,7 +348,7 @@ serve(async (req) => {
     const emailData = await emailResponse.json();
 
     await supabase.from("analytics_event").insert({
-      tenant_id,
+      tenant_id: tenantId,
       event: "email_summary_sent",
       report_slug: slug,
       meta: {
