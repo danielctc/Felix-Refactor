@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Home, FileText, Users, Settings, LogOut, ShieldCheck } from "lucide-react";
+import { Home, FileText, Users, Settings, LogOut, ShieldCheck, PenSquare } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -23,6 +23,7 @@ const mainItems = [
 
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
+  { title: "Report designer", url: "/admin/designer", icon: PenSquare },
 ];
 
 interface AppSidebarProps {
