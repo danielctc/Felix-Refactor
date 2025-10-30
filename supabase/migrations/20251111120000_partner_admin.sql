@@ -62,6 +62,23 @@ CREATE TABLE public.partner_veto_queue (
 ALTER TABLE public.partner_veto_queue
   ADD CONSTRAINT partner_veto_queue_partner_unique UNIQUE (partner_id);
 
+CREATE OR REPLACE FUNCTION public.partner_veto_queue_set_queue_timestamps()
+RETURNS trigger AS $$
+BEGIN
+  IF NEW.status = 'pending' THEN
+    NEW.enqueued_at = now();
+    NEW.processed_at = NULL;
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER partner_veto_queue_set_queue_timestamps
+BEFORE UPDATE ON public.partner_veto_queue
+FOR EACH ROW
+EXECUTE FUNCTION public.partner_veto_queue_set_queue_timestamps();
+
 -- User profiles for interest tags
 CREATE TABLE public.user_profiles (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
