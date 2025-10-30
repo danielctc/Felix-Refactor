@@ -1,19 +1,135 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, FileText, TrendingUp, Download, Mail, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { formatDistanceToNow } from "date-fns";
+import {
+  Download,
+  FileText,
+  Loader2,
+  Mail,
+  RefreshCcw,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
+import { C1Component } from "@/components/C1Component";
+
+type RawRecommendedPartner = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sponsored: boolean;
+  tags: string[] | null;
+  score: number | string | null;
+};
+
+type RecommendedPartner = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sponsored: boolean;
+  tags: string[];
+  score: number;
+};
+
+function parsePartnerScore(score: number | string | null): number {
+  if (typeof score === "number") {
+    return Number.isFinite(score) ? score : 0;
+  }
+
+  if (typeof score === "string") {
+    const numericValue = Number(score);
+    return Number.isFinite(numericValue) ? numericValue : 0;
+  }
+
+  return 0;
+}
 
 export default function Dashboard() {
   const [slug, setSlug] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
   const [exportLoading, setExportLoading] = useState(false);
   const [emailLoading, setEmailLoading] = useState(false);
+  const [recommendedPartners, setRecommendedPartners] = useState<RecommendedPartner[]>([]);
+  const [recommendedLoading, setRecommendedLoading] = useState(true);
+  const [recommendedError, setRecommendedError] = useState<string | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadRecommendedPartners() {
+      setRecommendedLoading(true);
+      setRecommendedError(null);
+
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        const userId = session?.user.id;
+
+        if (!userId) {
+          if (isMounted) {
+            setRecommendedPartners([]);
+          }
+          return;
+        }
+
+        const { data, error } = await supabase.rpc<RawRecommendedPartner[]>("related_partners", {
+          _user_id: userId,
+          _limit: 5,
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        const partners: RecommendedPartner[] = (data ?? []).map((partner) => ({
+          ...partner,
+          tags: partner.tags ?? [],
+          score: parsePartnerScore(partner.score),
+        }));
+
+        if (isMounted) {
+          setRecommendedPartners(partners);
+        }
+      } catch (error) {
+        console.error("Failed to load recommended partners", error);
+        if (isMounted) {
+          setRecommendedError(error instanceof Error ? error.message : "Unknown error");
+          setRecommendedPartners([]);
+        }
+      } finally {
+        if (isMounted) {
+          setRecommendedLoading(false);
+        }
+      }
+    }
+
+    loadRecommendedPartners();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleExport = async () => {
     if (!slug) {
@@ -296,6 +412,67 @@ export default function Dashboard() {
                 </div>
               </div>
             </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Recommended partners</CardTitle>
+              <CardDescription>
+                Ranked by your profile preferences and the latest partner health metrics.
+              </CardDescription>
+            </div>
+            <Sparkles className="h-5 w-5 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {recommendedLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <Skeleton key={index} className="h-14 w-full" />
+                ))}
+              </div>
+            ) : recommendedError ? (
+              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+                Unable to load partner recommendations right now.
+              </div>
+            ) : recommendedPartners.length > 0 ? (
+              <div className="space-y-4">
+                {recommendedPartners.map((partner) => (
+                  <div key={partner.id} className="rounded-md border bg-muted/20 p-4">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-semibold">{partner.name}</h3>
+                          {partner.sponsored && <Badge variant="secondary">Sponsored</Badge>}
+                        </div>
+                        {partner.description && (
+                          <p className="text-sm text-muted-foreground">{partner.description}</p>
+                        )}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        Score: {partner.score.toFixed(2)}
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {partner.tags.length > 0 ? (
+                        partner.tags.map((tag) => (
+                          <Badge key={tag} variant="outline">
+                            {tag}
+                          </Badge>
+                        ))
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No tags available</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-md border border-dashed border-muted-foreground/40 p-6 text-center text-sm text-muted-foreground">
+                Add interests to your profile to see recommended partners here.
+              </div>
+            )}
           </CardContent>
         </Card>
 
