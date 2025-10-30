@@ -25,6 +25,7 @@ const buildRequestSchema = z.object({
   comparison_weights: z.record(z.unknown()).optional(),
   sheet_override: z.string().optional(),
   sentiment_options: z.record(z.unknown()).optional(),
+  report_type: z.enum(["vendor", "technology", "practice", "comparison"]).optional(),
 });
 
 type BuildRequest = z.infer<typeof buildRequestSchema>;
@@ -110,23 +111,25 @@ serve(async (req) => {
       return respond(400, { error: "Invalid JSON body" });
     }
 
-    const { 
-      slug, 
-      subject, 
-      system_prompt_override, 
-      tenant_id, 
+    const {
+      slug,
+      subject,
+      system_prompt_override,
+      tenant_id,
       context = [],
       comparison_weights,
       sheet_override,
-      sentiment_options
+      sentiment_options,
+      report_type
     } = parsedRequest;
 
     const supabase = supabaseAdminClient;
 
-    const promptType = "default";
+    const promptKey = "universal_report";
+    const resolvedReportType = report_type ?? null;
 
     console.log(
-      `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, type: ${promptType}`
+      `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, report_type: ${resolvedReportType || "(none)"}`
     );
 
     const getPromptByScope = async (
@@ -137,13 +140,18 @@ serve(async (req) => {
         .from("prompt")
         .select("*")
         .eq("is_active", true)
+        .eq("prompt_key", promptKey)
         .eq("scope", scope)
         .order("created_at", { ascending: false })
         .limit(1);
 
       for (const [key, value] of Object.entries(filters)) {
         if (value === undefined) continue;
-        query = query.eq(key as never, value as never);
+        if (value === null) {
+          query = query.is(key as never, null);
+        } else {
+          query = query.eq(key as never, value as never);
+        }
       }
 
       const { data, error } = await query;
@@ -155,19 +163,24 @@ serve(async (req) => {
     let activePrompt = null;
 
     if (tenant_id) {
-      activePrompt = await getPromptByScope("tenant", { tenant_id, type: promptType });
+      if (resolvedReportType) {
+        activePrompt = await getPromptByScope("tenant", {
+          tenant_id,
+          type: resolvedReportType
+        });
+      }
 
       if (!activePrompt) {
         activePrompt = await getPromptByScope("tenant", { tenant_id });
       }
     }
 
-    if (!activePrompt) {
-      activePrompt = await getPromptByScope("type", { type: promptType });
+    if (!activePrompt && resolvedReportType) {
+      activePrompt = await getPromptByScope("type", { type: resolvedReportType });
     }
 
-    if (!activePrompt) {
-      activePrompt = await getPromptByScope("global", { type: promptType });
+    if (!activePrompt && resolvedReportType) {
+      activePrompt = await getPromptByScope("global", { type: resolvedReportType });
     }
 
     if (!activePrompt) {
@@ -189,7 +202,7 @@ serve(async (req) => {
     const hashInput = JSON.stringify({
       prompt_sha256: activePrompt.sha256,
       subject,
-      type: promptType,
+      type: resolvedReportType,
       context,
       comparison_weights,
       sheet_override,
@@ -282,7 +295,7 @@ serve(async (req) => {
       input: {
         slug,
         tenant_id,
-        type: promptType,
+        type: resolvedReportType ?? "universal_report",
         subject,
         system_prompt: systemPrompt,
         messages: [
