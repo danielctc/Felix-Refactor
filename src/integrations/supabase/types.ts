@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      advertisements: {
+        Row: {
+          budget: number | null
+          clicks: number | null
+          created_at: string
+          ends_at: string | null
+          id: string
+          impressions: number | null
+          name: string
+          placement: string | null
+          spend: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["advertisement_status"]
+          updated_at: string
+        }
+        Insert: {
+          budget?: number | null
+          clicks?: number | null
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          impressions?: number | null
+          name: string
+          placement?: string | null
+          spend?: number | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["advertisement_status"]
+          updated_at?: string
+        }
+        Update: {
+          budget?: number | null
+          clicks?: number | null
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          impressions?: number | null
+          name?: string
+          placement?: string | null
+          spend?: number | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["advertisement_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       analytics_event: {
         Row: {
           created_at: string | null
@@ -300,6 +345,12 @@ export type Database = {
       }
     }
     Enums: {
+      advertisement_status:
+        | "draft"
+        | "scheduled"
+        | "active"
+        | "paused"
+        | "ended"
       app_role:
         | "admin"
         | "channel_partner"
