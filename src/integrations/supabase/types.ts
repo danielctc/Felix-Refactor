@@ -14,110 +14,204 @@ export type Database = {
   }
   public: {
     Tables: {
-      partner_veto_queue: {
+      analytics_event: {
         Row: {
-          enqueued_at: string
+          created_at: string | null
+          event: string
           id: string
-          partner_id: string
-          processed_at: string | null
-          status: Database["public"]["Enums"]["partner_veto_status"]
+          ip_hash: string | null
+          meta: Json | null
+          partner_id: string | null
+          report_slug: string | null
+          route: string | null
+          session_id: string | null
+          tech_tags: string[] | null
+          tenant_id: string | null
+          user_id: string
+          vendor: string | null
         }
         Insert: {
-          enqueued_at?: string
+          created_at?: string | null
+          event: string
           id?: string
-          partner_id: string
-          processed_at?: string | null
-          status?: Database["public"]["Enums"]["partner_veto_status"]
+          ip_hash?: string | null
+          meta?: Json | null
+          partner_id?: string | null
+          report_slug?: string | null
+          route?: string | null
+          session_id?: string | null
+          tech_tags?: string[] | null
+          tenant_id?: string | null
+          user_id: string
+          vendor?: string | null
         }
         Update: {
-          enqueued_at?: string
+          created_at?: string | null
+          event?: string
           id?: string
-          partner_id?: string
-          processed_at?: string | null
-          status?: Database["public"]["Enums"]["partner_veto_status"]
-        }
-        Relationships: [
-          {
-            foreignKeyName: "partner_veto_queue_partner_id_fkey"
-            columns: ["partner_id"]
-            isOneToOne: false
-            referencedRelation: "partners"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      partner_weight_config: {
-        Row: {
-          engagement_weight: number
-          freshness_weight: number
-          id: number
-          sponsored_weight: number
-          tag_match_weight: number
-          updated_at: string
-        }
-        Insert: {
-          engagement_weight?: number
-          freshness_weight?: number
-          id?: number
-          sponsored_weight?: number
-          tag_match_weight?: number
-          updated_at?: string
-        }
-        Update: {
-          engagement_weight?: number
-          freshness_weight?: number
-          id?: number
-          sponsored_weight?: number
-          tag_match_weight?: number
-          updated_at?: string
+          ip_hash?: string | null
+          meta?: Json | null
+          partner_id?: string | null
+          report_slug?: string | null
+          route?: string | null
+          session_id?: string | null
+          tech_tags?: string[] | null
+          tenant_id?: string | null
+          user_id?: string
+          vendor?: string | null
         }
         Relationships: []
       }
-      partners: {
+      dashboard: {
         Row: {
-          created_at: string
-          description: string | null
-          engagement_score: number
-          hidden: boolean
-          hidden_reason: string | null
-          id: string
-          last_active_at: string | null
-          manual_veto_required: boolean
-          name: string
+          c1_response: Json
+          created_at: string | null
+          hash: string
+          is_stale: boolean | null
+          prompt_sha256: string | null
+          prompt_version: string | null
           slug: string
-          sponsored: boolean
-          tags: string[]
-          updated_at: string
+          tenant_id: string | null
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
-          description?: string | null
-          engagement_score?: number
-          hidden?: boolean
-          hidden_reason?: string | null
-          id?: string
-          last_active_at?: string | null
-          manual_veto_required?: boolean
-          name: string
+          c1_response: Json
+          created_at?: string | null
+          hash: string
+          is_stale?: boolean | null
+          prompt_sha256?: string | null
+          prompt_version?: string | null
           slug: string
-          sponsored?: boolean
-          tags?: string[]
-          updated_at?: string
+          tenant_id?: string | null
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
-          description?: string | null
-          engagement_score?: number
-          hidden?: boolean
-          hidden_reason?: string | null
-          id?: string
-          last_active_at?: string | null
-          manual_veto_required?: boolean
-          name?: string
+          c1_response?: Json
+          created_at?: string | null
+          hash?: string
+          is_stale?: boolean | null
+          prompt_sha256?: string | null
+          prompt_version?: string | null
           slug?: string
-          sponsored?: boolean
-          tags?: string[]
-          updated_at?: string
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      partner: {
+        Row: {
+          certifications: Json | null
+          domain: string | null
+          id: string
+          industries: string[] | null
+          logo_url: string | null
+          name: string
+          regions: string[] | null
+          slug: string | null
+          status: string | null
+          summary: string | null
+          tech_tags: string[] | null
+          tier: string | null
+          updated_at: string | null
+          verified_level: string | null
+          website: string | null
+        }
+        Insert: {
+          certifications?: Json | null
+          domain?: string | null
+          id?: string
+          industries?: string[] | null
+          logo_url?: string | null
+          name: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
+          updated_at?: string | null
+          verified_level?: string | null
+          website?: string | null
+        }
+        Update: {
+          certifications?: Json | null
+          domain?: string | null
+          id?: string
+          industries?: string[] | null
+          logo_url?: string | null
+          name?: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
+          updated_at?: string | null
+          verified_level?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
+      report: {
+        Row: {
+          created_at: string | null
+          file_sha256: string | null
+          file_status: string | null
+          id: string
+          slug: string
+          stored_path: string
+          tenant_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
+          id?: string
+          slug: string
+          stored_path: string
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
+          id?: string
+          slug?: string
+          stored_path?: string
+          tenant_id?: string | null
+        }
+        Relationships: []
+      }
+      prompt: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          is_active: boolean
+          scope: string
+          sha256: string
+          tenant_id: string | null
+          version: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          scope: string
+          sha256: string
+          tenant_id?: string | null
+          version: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          scope?: string
+          sha256?: string
+          tenant_id?: string | null
+          version?: string
         }
         Relationships: []
       }
@@ -203,7 +297,7 @@ export type Database = {
         | "vendor"
         | "distributor"
         | "end_user"
-      partner_veto_status: "pending" | "processing" | "completed"
+      profile_status: "pending" | "active" | "disabled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -338,7 +432,11 @@ export const Constants = {
         "distributor",
         "end_user",
       ],
-      partner_veto_status: ["pending", "processing", "completed"],
+      profile_status: [
+        "pending",
+        "active",
+        "disabled",
+      ],
     },
   },
 } as const

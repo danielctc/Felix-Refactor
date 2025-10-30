@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Home, FileText, Users, Settings, LogOut, Shield } from "lucide-react";
+import { Home, FileText, Users, Settings, LogOut, ShieldCheck } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -21,7 +20,15 @@ const mainItems = [
   { title: "Partners", url: "/partners", icon: Users },
 ];
 
-export function AppSidebar() {
+const adminItems = [
+  { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
+];
+
+interface AppSidebarProps {
+  isAdmin?: boolean;
+}
+
+export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -100,14 +107,16 @@ export function AppSidebar() {
             <SidebarGroupLabel>Admin</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <NavLink to="/admin/partners" className={getNavCls}>
-                      <Shield />
-                      <span>Partners</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+                {adminItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild>
+                      <NavLink to={item.url} className={getNavCls}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
