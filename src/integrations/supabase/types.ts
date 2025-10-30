@@ -221,6 +221,54 @@ export type Database = {
         }
         Relationships: []
       }
+      partners: {
+        Row: {
+          created_at: string
+          description: string | null
+          engagement_score: number
+          hidden: boolean
+          hidden_reason: string | null
+          id: string
+          last_active_at: string | null
+          manual_veto_required: boolean
+          name: string
+          slug: string
+          sponsored: boolean
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          engagement_score?: number
+          hidden?: boolean
+          hidden_reason?: string | null
+          id?: string
+          last_active_at?: string | null
+          manual_veto_required?: boolean
+          name: string
+          slug: string
+          sponsored?: boolean
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          engagement_score?: number
+          hidden?: boolean
+          hidden_reason?: string | null
+          id?: string
+          last_active_at?: string | null
+          manual_veto_required?: boolean
+          name?: string
+          slug?: string
+          sponsored?: boolean
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       report: {
         Row: {
           created_at: string | null

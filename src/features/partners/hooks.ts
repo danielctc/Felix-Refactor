@@ -8,7 +8,7 @@ export type PartnerInsert = TablesInsert<"partner">;
 
 const fetchPartners = async () => {
   const { data, error } = await supabase
-    .from("partner")
+    .from("partners")
     .select("*")
     .order("updated_at", { ascending: false });
 
