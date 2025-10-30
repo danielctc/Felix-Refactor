@@ -1,24 +1,77 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-interface BuildRequest {
-  slug: string;
-  subject: string;
-  system_prompt_override?: string;
-  tenant_id?: string;
-  context?: Array<{
-    id: string;
-    title: string;
-    source_url: string;
-    captured_at: string;
-    excerpt: string;
-    tags: string[];
-  }>;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+
+const contextItemSchema = z.object({
+  id: z.string().min(1).max(128),
+  title: z.string().min(1).max(512),
+  source_url: z.string().url().max(2048),
+  captured_at: z.string().min(1).max(64),
+  excerpt: z.string().min(1).max(5000),
+  tags: z.array(z.string().min(1).max(64)).max(32),
+});
+
+const buildRequestSchema = z.object({
+  slug: z.string().min(1).max(128).regex(/^[a-zA-Z0-9-_]+$/),
+  subject: z.string().min(1).max(512),
+  system_prompt_override: z.string().min(1).max(16000).optional(),
+  tenant_id: z.string().uuid().optional(),
+  context: z.array(contextItemSchema).max(50).optional(),
+});
+
+type BuildRequest = z.infer<typeof buildRequestSchema>;
+
+function respond(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+type AuthResult =
+  | { success: false; response: Response }
+  | { success: true; user: User; supabaseAdminClient: SupabaseClient };
+
+async function authenticateRequest(req: Request): Promise<AuthResult> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return { success: false, response: respond(401, { error: "Missing or invalid authorization header" }) };
+  }
+
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    console.error("Supabase environment variables are not configured");
+    return { success: false, response: respond(500, { error: "Server configuration error" }) };
+  }
+
+  const accessToken = authHeader.replace("Bearer ", "").trim();
+  if (!accessToken) {
+    return { success: false, response: respond(401, { error: "Missing bearer token" }) };
+  }
+
+  const supabaseAdminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false },
+  });
+
+  const {
+    data: { user },
+    error,
+  } = await supabaseAdminClient.auth.getUser(accessToken);
+
+  if (error || !user) {
+    console.error("Authentication failed", error);
+    return { success: false, response: respond(401, { error: "Unauthorized" }) };
+  }
+
+  return { success: true, user, supabaseAdminClient };
 }
 
 serve(async (req) => {
@@ -26,13 +79,35 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
+  if (req.method !== "POST") {
+    return respond(405, { error: "Method not allowed" });
+  }
 
-    const { slug, subject, system_prompt_override, tenant_id, context = [] }: BuildRequest = await req.json();
+  const authResult = await authenticateRequest(req);
+  if (!authResult.success) {
+    return authResult.response;
+  }
+
+  const { user, supabaseAdminClient } = authResult;
+
+  try {
+    let parsedRequest: BuildRequest;
+
+    try {
+      const body = await req.json();
+      parsedRequest = buildRequestSchema.parse(body);
+    } catch (parseError) {
+      console.error("Invalid build payload", parseError);
+      if (parseError instanceof z.ZodError) {
+        return respond(400, { error: "Invalid request payload", details: parseError.errors });
+      }
+
+      return respond(400, { error: "Invalid JSON body" });
+    }
+
+    const { slug, subject, system_prompt_override, tenant_id, context = [] } = parsedRequest;
+
+    const supabase = supabaseAdminClient;
 
     console.log(`Building report for slug: ${slug}, tenant: ${tenant_id || "global"}`);
 
@@ -93,6 +168,7 @@ serve(async (req) => {
       // Track analytics
       await supabase.from("analytics_event").insert({
         tenant_id,
+        user_id: user.id,
         event: "dashboard_viewed",
         report_slug: slug,
         meta: { cache_hit: true }
@@ -157,7 +233,8 @@ serve(async (req) => {
         hash,
         prompt_version: activePrompt.version,
         prompt_sha256: activePrompt.sha256,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        is_stale: false
       }, {
         onConflict: "slug"
       });
@@ -167,6 +244,7 @@ serve(async (req) => {
     // Track analytics
     await supabase.from("analytics_event").insert({
       tenant_id,
+      user_id: user.id,
       event: "dashboard_built",
       report_slug: slug,
       meta: { prompt_version: activePrompt.version, context_count: context.length }
@@ -186,12 +264,6 @@ serve(async (req) => {
 
   } catch (error) {
     console.error("Error in build function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      }
-    );
+    return respond(500, { error: error instanceof Error ? error.message : "Unknown error" });
   }
 });
