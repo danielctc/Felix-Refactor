@@ -98,6 +98,30 @@ export type Database = {
         }
         Relationships: []
       }
+      design_tokens: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          tokens: Json
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          tokens?: Json
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          tokens?: Json
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       partner: {
         Row: {
           certifications: Json | null
