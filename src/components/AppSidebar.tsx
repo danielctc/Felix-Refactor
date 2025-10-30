@@ -29,14 +29,9 @@ interface AppSidebarProps {
   isAdmin?: boolean;
 }
 
-export function AppSidebar(props: AppSidebarProps) {
+export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps) {
   const navigate = useNavigate();
-  const initialHasAdminAccess = Boolean(props.isAdmin);
-  const [hasAdminAccess, setHasAdminAccess] = useState(initialHasAdminAccess);
-
-  useEffect(() => {
-    setHasAdminAccess(Boolean(props.isAdmin));
-  }, [props.isAdmin]);
+  const [hasAdminAccess, setHasAdminAccess] = useState(initialIsAdmin);
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
