@@ -33,6 +33,20 @@ const parseInterestTags = (value: string) =>
     .map((tag) => tag.trim())
     .filter((tag, index, array) => tag.length > 0 && array.indexOf(tag) === index);
 
+const normalizeSupabaseError = (
+  supabaseError: { message?: string } | null,
+  fallbackMessage: string,
+) => {
+  const message =
+    typeof supabaseError?.message === "string" && supabaseError.message.trim().length > 0
+      ? supabaseError.message
+      : fallbackMessage;
+
+  return Object.assign(new Error(message), {
+    cause: supabaseError ?? undefined,
+  });
+};
+
 const Settings = () => {
   const queryClient = useQueryClient();
   const form = useForm<SettingsFormValues>({
@@ -53,7 +67,7 @@ const Settings = () => {
       } = await supabase.auth.getUser();
 
       if (userError) {
-        throw userError;
+        throw normalizeSupabaseError(userError, "Failed to load user");
       }
 
       if (!user) {
@@ -67,7 +81,7 @@ const Settings = () => {
         .maybeSingle();
 
       if (profileError && profileError.code !== "PGRST116") {
-        throw profileError;
+        throw normalizeSupabaseError(profileError, "Failed to load profile");
       }
 
       return { user, profile: profile ?? null };
@@ -117,7 +131,7 @@ const Settings = () => {
       });
 
       if (updateError) {
-        throw updateError;
+        throw normalizeSupabaseError(updateError, "Failed to update profile");
       }
 
       const interestTags = parseInterestTags(values.interestTags);
@@ -131,7 +145,7 @@ const Settings = () => {
         });
 
       if (profileError) {
-        throw profileError;
+        throw normalizeSupabaseError(profileError, "Failed to update profile preferences");
       }
     },
     onSuccess: (_, variables) => {
