@@ -27,6 +27,20 @@ type ProfileQueryResult = {
   profile: UserProfileRow;
 };
 
+const resolveDisplayName = (metadata: Record<string, unknown> | null | undefined) => {
+  if (!metadata) return "";
+
+  if (typeof metadata.full_name === "string" && metadata.full_name.trim().length > 0) {
+    return metadata.full_name.trim();
+  }
+
+  const parts = [metadata.first_name, metadata.last_name]
+    .map((value) => (typeof value === "string" ? value.trim() : ""))
+    .filter((value) => value.length > 0);
+
+  return parts.join(" ");
+};
+
 const parseInterestTags = (value: string) =>
   value
     .split(",")
@@ -74,17 +88,18 @@ const Settings = () => {
         throw new Error("No authenticated user");
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from("user_profiles")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      const { data: refreshedProfile, error: refreshError } = await supabase.rpc(
+        "refresh_user_search_credits",
+        { p_user_id: user.id }
+      );
 
-      if (profileError && profileError.code !== "PGRST116") {
-        throw normalizeSupabaseError(profileError, "Failed to load profile");
+      if (refreshError) {
+        throw normalizeSupabaseError(refreshError, "Failed to refresh search credits");
       }
 
-      return { user, profile: profile ?? null };
+      const profile = refreshedProfile ?? null;
+
+      return { user, profile };
     },
     staleTime: 1000 * 60,
   });
@@ -93,15 +108,13 @@ const Settings = () => {
     if (!data?.user) return;
 
     const metadata = data.user.user_metadata ?? {};
-    const fallbackName = [metadata.first_name, metadata.last_name]
-      .filter((value) => typeof value === "string" && value.length > 0)
-      .join(" ");
+    const displayName = resolveDisplayName(metadata);
 
     form.reset({
       fullName:
         (typeof metadata.full_name === "string" && metadata.full_name.length > 0
           ? metadata.full_name
-          : fallbackName) || "",
+          : displayName) || "",
       company:
         (typeof metadata.company_name === "string" && metadata.company_name.length > 0
           ? metadata.company_name
@@ -166,6 +179,21 @@ const Settings = () => {
     await updateSettings.mutateAsync(values);
   });
 
+  const userMetadata = (data?.user?.user_metadata ?? null) as Record<string, unknown> | null;
+  const displayName = resolveDisplayName(userMetadata);
+  const identifier = displayName || data?.user?.email || data?.user?.id || "";
+  const nextRefreshDate = data?.profile?.search_credits_refresh_at
+    ? new Date(data.profile.search_credits_refresh_at)
+    : null;
+  const formattedRefreshDate =
+    nextRefreshDate && !Number.isNaN(nextRefreshDate.getTime())
+      ? nextRefreshDate.toLocaleDateString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        })
+      : null;
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -197,6 +225,32 @@ const Settings = () => {
               <CardTitle>Profile</CardTitle>
             </CardHeader>
             <CardContent>
+              <div className="mb-6 grid gap-4 rounded-md border bg-muted/40 p-4 md:grid-cols-2">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-muted-foreground">Signed in as</p>
+                  <p className="text-lg font-semibold">
+                    {identifier || "Unknown user"}
+                  </p>
+                  {data.user && (
+                    <p className="break-all text-xs text-muted-foreground">
+                      User ID: {data.user.id}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-muted-foreground">Search credits remaining</p>
+                  <p className="text-2xl font-semibold">
+                    {typeof data.profile?.search_credits === "number"
+                      ? data.profile.search_credits
+                      : "—"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formattedRefreshDate
+                      ? `Renews on ${formattedRefreshDate}`
+                      : "Refresh schedule unavailable"}
+                  </p>
+                </div>
+              </div>
               <form onSubmit={onSubmit} className="space-y-6">
                 <div className="grid gap-6 md:grid-cols-2">
                   <div className="space-y-2">

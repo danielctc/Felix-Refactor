@@ -317,16 +317,22 @@ export type Database = {
       user_profiles: {
         Row: {
           interest_tags: string[]
+          search_credits: number
+          search_credits_refresh_at: string
           updated_at: string
           user_id: string
         }
         Insert: {
           interest_tags?: string[]
+          search_credits?: number
+          search_credits_refresh_at?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           interest_tags?: string[]
+          search_credits?: number
+          search_credits_refresh_at?: string
           updated_at?: string
           user_id?: string
         }
@@ -367,6 +373,13 @@ export type Database = {
           tags: string[]
         }[]
       }
+      refresh_user_search_credits: {
+        Args: {
+          p_default?: number
+          p_user_id: string
+        }
+        Returns: Database["public"]["Tables"]["user_profiles"]["Row"]
+      }
     }
     Enums: {
       advertisement_status:
@@ -381,6 +394,7 @@ export type Database = {
         | "vendor"
         | "distributor"
         | "end_user"
+        | "member"
       profile_status: "pending" | "active" | "disabled"
     }
     CompositeTypes: {
