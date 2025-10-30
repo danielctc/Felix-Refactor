@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 const mainItems = [
-  { title: "Home", url: "/", icon: Home },
+  { title: "Home", url: "/home", icon: Home },
   { title: "Reports", url: "/reports", icon: FileText },
   { title: "Partners", url: "/partners", icon: Users },
 ];
