@@ -1,5 +1,17 @@
 import { useEffect, useState } from "react";
-import { Home, FileText, Users, Settings, LogOut, ShieldCheck } from "lucide-react";
+import {
+  Home,
+  LayoutDashboard,
+  Search,
+  FileText,
+  Users,
+  Settings,
+  LogOut,
+  ShieldCheck,
+  SlidersHorizontal,
+  Bell,
+  Activity,
+} from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -16,12 +28,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 const mainItems = [
-  { title: "Home", url: "/", icon: Home },
+  { title: "Overview", url: "/", icon: Home },
+  { title: "Dashboards", url: "/dashboards", icon: LayoutDashboard },
+  { title: "Searches", url: "/searches", icon: Search },
   { title: "Reports", url: "/reports", icon: FileText },
   { title: "Partners", url: "/partners", icon: Users },
 ];
 
 const adminItems = [
+  { title: "Overview", url: "/admin/overview", icon: LayoutDashboard },
+  { title: "Prompts", url: "/admin/prompts", icon: FileText },
+  { title: "Partner weighting", url: "/admin/partner-weighting", icon: SlidersHorizontal },
+  { title: "Email & alerts", url: "/admin/email-alerts", icon: Bell },
+  { title: "System", url: "/admin/system", icon: Activity },
+  { title: "Settings", url: "/admin/settings", icon: Settings },
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
 ];
 
