@@ -14,6 +14,113 @@ export type Database = {
   }
   public: {
     Tables: {
+      partner_veto_queue: {
+        Row: {
+          enqueued_at: string
+          id: string
+          partner_id: string
+          processed_at: string | null
+          status: Database["public"]["Enums"]["partner_veto_status"]
+        }
+        Insert: {
+          enqueued_at?: string
+          id?: string
+          partner_id: string
+          processed_at?: string | null
+          status?: Database["public"]["Enums"]["partner_veto_status"]
+        }
+        Update: {
+          enqueued_at?: string
+          id?: string
+          partner_id?: string
+          processed_at?: string | null
+          status?: Database["public"]["Enums"]["partner_veto_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_veto_queue_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      partner_weight_config: {
+        Row: {
+          engagement_weight: number
+          freshness_weight: number
+          id: number
+          sponsored_weight: number
+          tag_match_weight: number
+          updated_at: string
+        }
+        Insert: {
+          engagement_weight?: number
+          freshness_weight?: number
+          id?: number
+          sponsored_weight?: number
+          tag_match_weight?: number
+          updated_at?: string
+        }
+        Update: {
+          engagement_weight?: number
+          freshness_weight?: number
+          id?: number
+          sponsored_weight?: number
+          tag_match_weight?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      partners: {
+        Row: {
+          created_at: string
+          description: string | null
+          engagement_score: number
+          hidden: boolean
+          hidden_reason: string | null
+          id: string
+          last_active_at: string | null
+          manual_veto_required: boolean
+          name: string
+          slug: string
+          sponsored: boolean
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          engagement_score?: number
+          hidden?: boolean
+          hidden_reason?: string | null
+          id?: string
+          last_active_at?: string | null
+          manual_veto_required?: boolean
+          name: string
+          slug: string
+          sponsored?: boolean
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          engagement_score?: number
+          hidden?: boolean
+          hidden_reason?: string | null
+          id?: string
+          last_active_at?: string | null
+          manual_veto_required?: boolean
+          name?: string
+          slug?: string
+          sponsored?: boolean
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -35,6 +142,32 @@ export type Database = {
         }
         Relationships: []
       }
+      user_profiles: {
+        Row: {
+          interest_tags: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          interest_tags?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          interest_tags?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -47,6 +180,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      related_partners: {
+        Args: {
+          _limit?: number
+          _user_id: string
+        }
+        Returns: {
+          description: string | null
+          id: string
+          name: string
+          score: number
+          slug: string
+          sponsored: boolean
+          tags: string[]
+        }[]
+      }
     }
     Enums: {
       app_role:
@@ -55,6 +203,7 @@ export type Database = {
         | "vendor"
         | "distributor"
         | "end_user"
+      partner_veto_status: "pending" | "processing" | "completed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -189,6 +338,7 @@ export const Constants = {
         "distributor",
         "end_user",
       ],
+      partner_veto_status: ["pending", "processing", "completed"],
     },
   },
 } as const
