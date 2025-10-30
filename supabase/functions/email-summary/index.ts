@@ -313,7 +313,7 @@ serve(async (req) => {
 
     const fromEmail = sender ?? Deno.env.get("RESEND_FROM_EMAIL") ?? "reports@canvaslens.ai";
 
-    const { data: dashboard, error: dashboardError } = await supabaseAdmin
+    const { data: dashboard, error: dashboardError } = await supabase
       .from("dashboard")
       .select("slug, subject, c1_response, tenant_id")
       .eq("slug", slug)
