@@ -90,8 +90,10 @@ export function C1Component({ data }: C1ComponentProps) {
   const sentiment = data.sentiment || { overall: undefined, score: undefined, quotes: data.sentiment_quotes };
   const sentimentQuotes = sentiment.quotes || data.sentiment_quotes || [];
   const skillsRadar = data.skills?.radar || data.skills?.items || [];
-  const costItems = data.costs?.items || [];
-  const partnerItems = data.partners?.items || [];
+  const costItemsData = data.costs?.items;
+  const costItems = Array.isArray(costItemsData) ? costItemsData : [];
+  const partnerItemsData = data.partners?.items;
+  const partnerItems = Array.isArray(partnerItemsData) ? partnerItemsData : [];
 
   return (
     <div className="space-y-6">
