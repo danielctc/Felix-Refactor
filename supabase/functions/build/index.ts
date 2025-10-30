@@ -25,6 +25,7 @@ const buildRequestSchema = z.object({
   comparison_weights: z.record(z.unknown()).optional(),
   sheet_override: z.string().optional(),
   sentiment_options: z.record(z.unknown()).optional(),
+  report_type: z.string().min(1).max(64).optional(),
 });
 
 type BuildRequest = z.infer<typeof buildRequestSchema>;
@@ -110,68 +111,84 @@ serve(async (req) => {
       return respond(400, { error: "Invalid JSON body" });
     }
 
-    const { 
-      slug, 
-      subject, 
-      system_prompt_override, 
-      tenant_id, 
+    const {
+      slug,
+      subject,
+      system_prompt_override,
+      tenant_id,
       context = [],
       comparison_weights,
       sheet_override,
-      sentiment_options
+      sentiment_options,
+      report_type
     } = parsedRequest;
+
+    const normalizedReportType = report_type?.trim().toLowerCase() ?? null;
+    const resolvedReportType = normalizedReportType && normalizedReportType.length > 0
+      ? normalizedReportType
+      : null;
 
     const supabase = supabaseAdminClient;
 
-    const promptType = "default";
+    const promptKey = "universal_report";
 
     console.log(
-      `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, type: ${promptType}`
+      `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, report_type: ${resolvedReportType || "(none)"}`
     );
 
-    const getPromptByScope = async (
-      scope: "tenant" | "type" | "global",
-      filters: Record<string, unknown> = {}
-    ) => {
+    type PromptCandidate = {
+      scope: "tenant" | "type" | "global";
+      tenant_id?: string;
+      type?: string | null;
+    };
+
+    const promptCandidates: PromptCandidate[] = [];
+
+    if (tenant_id && resolvedReportType) {
+      promptCandidates.push({ scope: "tenant", tenant_id, type: resolvedReportType });
+    }
+
+    if (tenant_id) {
+      promptCandidates.push({ scope: "tenant", tenant_id, type: null });
+    }
+
+    if (resolvedReportType) {
+      promptCandidates.push({ scope: "type", type: resolvedReportType });
+      promptCandidates.push({ scope: "global", type: resolvedReportType });
+    }
+
+    promptCandidates.push({ scope: "global", type: null });
+
+    let activePrompt: { content: string; sha256: string; version: number } | null = null;
+
+    for (const candidate of promptCandidates) {
       let query = supabase
         .from("prompt")
         .select("*")
         .eq("is_active", true)
-        .eq("scope", scope)
-        .order("created_at", { ascending: false })
+        .eq("prompt_key", promptKey)
+        .eq("scope", candidate.scope)
+        .order("updated_at", { ascending: false })
         .limit(1);
 
-      for (const [key, value] of Object.entries(filters)) {
-        if (value === undefined) continue;
-        query = query.eq(key as never, value as never);
+      if (candidate.tenant_id) {
+        query = query.eq("tenant_id", candidate.tenant_id);
       }
 
-      const { data, error } = await query;
+      if (candidate.type !== undefined) {
+        if (candidate.type === null) {
+          query = query.is("type", null);
+        } else {
+          query = query.eq("type", candidate.type);
+        }
+      }
+
+      const { data, error } = await query.maybeSingle();
       if (error) throw error;
-      return data?.[0] ?? null;
-    };
-
-    // Resolve prompts by priority: tenant -> tenant default -> type -> global (typed) -> global (fallback)
-    let activePrompt = null;
-
-    if (tenant_id) {
-      activePrompt = await getPromptByScope("tenant", { tenant_id, type: promptType });
-
-      if (!activePrompt) {
-        activePrompt = await getPromptByScope("tenant", { tenant_id });
+      if (data) {
+        activePrompt = data;
+        break;
       }
-    }
-
-    if (!activePrompt) {
-      activePrompt = await getPromptByScope("type", { type: promptType });
-    }
-
-    if (!activePrompt) {
-      activePrompt = await getPromptByScope("global", { type: promptType });
-    }
-
-    if (!activePrompt) {
-      activePrompt = await getPromptByScope("global");
     }
 
     if (!activePrompt) throw new Error("No suitable prompt found");
@@ -189,7 +206,7 @@ serve(async (req) => {
     const hashInput = JSON.stringify({
       prompt_sha256: activePrompt.sha256,
       subject,
-      type: promptType,
+      type: resolvedReportType,
       context,
       comparison_weights,
       sheet_override,
@@ -282,7 +299,7 @@ serve(async (req) => {
       input: {
         slug,
         tenant_id,
-        type: promptType,
+        type: resolvedReportType ?? "universal_report",
         subject,
         system_prompt: systemPrompt,
         messages: [

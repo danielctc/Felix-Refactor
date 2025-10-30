@@ -44,43 +44,25 @@ CREATE POLICY "Admins can manage partners"
   USING (public.has_role(auth.uid(), 'admin'))
   WITH CHECK (public.has_role(auth.uid(), 'admin'));
 
--- Prompt table
-CREATE TABLE public.prompt (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  name TEXT NOT NULL,
-  content TEXT NOT NULL,
-  scope TEXT NOT NULL DEFAULT 'global' CHECK (scope IN ('global', 'tenant')),
-  tenant_id UUID REFERENCES public.partner(id) ON DELETE CASCADE,
-  version INTEGER NOT NULL DEFAULT 1,
-  sha256 TEXT NOT NULL,
-  is_active BOOLEAN NOT NULL DEFAULT true
-);
-
-CREATE UNIQUE INDEX prompt_sha256_idx ON public.prompt (sha256);
-CREATE INDEX prompt_tenant_idx ON public.prompt (tenant_id);
-CREATE INDEX prompt_scope_idx ON public.prompt (scope);
-CREATE UNIQUE INDEX prompt_active_scope_idx ON public.prompt (scope, tenant_id)
-  WHERE is_active;
-
-CREATE TRIGGER set_prompt_updated_at
-BEFORE UPDATE ON public.prompt
-FOR EACH ROW
-EXECUTE FUNCTION public.set_updated_at();
-
-ALTER TABLE public.prompt ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Prompts are viewable by authenticated users"
-  ON public.prompt
-  FOR SELECT
-  USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
-
-CREATE POLICY "Admins can manage prompts"
-  ON public.prompt
-  FOR ALL
-  USING (public.has_role(auth.uid(), 'admin'))
-  WITH CHECK (public.has_role(auth.uid(), 'admin'));
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name = 'prompt'
+  ) THEN
+    BEGIN
+      ALTER TABLE public.prompt
+        ADD CONSTRAINT prompt_tenant_id_fkey
+        FOREIGN KEY (tenant_id)
+        REFERENCES public.partner(id)
+        ON DELETE CASCADE;
+    EXCEPTION
+      WHEN duplicate_object THEN NULL;
+    END;
+  END IF;
+END $$;
 
 -- Dashboard table
 CREATE TABLE public.dashboard (
