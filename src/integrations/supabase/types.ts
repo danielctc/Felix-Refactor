@@ -188,30 +188,39 @@ export type Database = {
           created_at: string | null
           id: string
           is_active: boolean
+          name: string
           scope: string
           sha256: string
           tenant_id: string | null
-          version: string
+          type: string | null
+          updated_at: string | null
+          version: number
         }
         Insert: {
           content: string
           created_at?: string | null
           id?: string
           is_active?: boolean
+          name: string
           scope: string
           sha256: string
           tenant_id?: string | null
-          version: string
+          type?: string | null
+          updated_at?: string | null
+          version?: number
         }
         Update: {
           content?: string
           created_at?: string | null
           id?: string
           is_active?: boolean
+          name?: string
           scope?: string
           sha256?: string
           tenant_id?: string | null
-          version?: string
+          type?: string | null
+          updated_at?: string | null
+          version?: number
         }
         Relationships: []
       }

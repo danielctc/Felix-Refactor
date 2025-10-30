@@ -7,7 +7,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.export]
-verify_jwt = false
+verify_jwt = true
 
 [functions."email-summary"]
-verify_jwt = false
+verify_jwt = true
