@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { usePartners } from "./hooks";
 
 const EMPTY_STATE_MESSAGE = "No partners match the current filters.";
@@ -18,6 +19,15 @@ const EMPTY_STATE_MESSAGE = "No partners match the current filters.";
 const formatList = (values?: string[] | null) => {
   if (!values || values.length === 0) return "—";
   return values.join(", ");
+};
+
+const getInitials = (name: string) => {
+  const trimmed = name.trim();
+  if (!trimmed) return "P";
+  const parts = trimmed.split(/\s+/);
+  const initials = parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "");
+  const result = initials.join("");
+  return result || trimmed[0].toUpperCase();
 };
 
 export const PartnersGrid = () => {
@@ -186,16 +196,26 @@ export const PartnersGrid = () => {
           {filteredPartners.map((partner) => (
             <Card key={partner.id} className="flex flex-col">
               <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-xl font-semibold">
-                      {partner.name}
-                    </CardTitle>
-                    {partner.summary && (
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {partner.summary}
-                      </p>
-                    )}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-1 items-start gap-3">
+                    <Avatar className="mt-1 h-12 w-12 border bg-background">
+                      <AvatarImage
+                        src={partner.logo_url ?? undefined}
+                        alt={partner.logo_url ? `${partner.name} logo` : undefined}
+                        loading="lazy"
+                      />
+                      <AvatarFallback>{getInitials(partner.name)}</AvatarFallback>
+                    </Avatar>
+                    <div className="space-y-1">
+                      <CardTitle className="text-xl font-semibold">
+                        {partner.name}
+                      </CardTitle>
+                      {partner.summary && (
+                        <p className="text-sm text-muted-foreground">
+                          {partner.summary}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   {partner.verified_level && (
                     <Badge variant="secondary" className="whitespace-nowrap">
