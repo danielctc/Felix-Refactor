@@ -1,0 +1,53 @@
+name: Overnight QA
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  overnight:
+    name: Nightly regression suite
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright smoke tests
+        run: npx playwright test --reporter=line,html
+
+      - name: Prepare Playwright HTML report
+        if: always()
+        run: |
+          mkdir -p artifacts/overnight
+          rm -rf artifacts/overnight/playwright-report
+          if [ -d playwright-report ]; then
+            mv playwright-report artifacts/overnight/playwright-report
+          else
+            mkdir -p artifacts/overnight/playwright-report
+            echo "Playwright report was not generated" > artifacts/overnight/playwright-report/README.txt
+          fi
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: overnight-playwright-report
+          path: artifacts/overnight/playwright-report
