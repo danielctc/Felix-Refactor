@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, RefreshCw } from "lucide-react";
+import { FileDown, Loader2, RefreshCw } from "lucide-react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,31 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import C1Component, { type C1ReportData } from "@/components/C1Component";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchDashboardBySlug } from "@/lib/reports";
+import {
+  exportDashboardPdf,
+  fetchDashboardBySlug,
+  getReportExport,
+  subscribeToReportExport,
+  type DashboardExportRecord,
+} from "@/lib/reports";
 
 const DASHBOARD_QUERY_KEY = "dashboard";
 
 export default function Dashboard() {
   const { slug } = useParams<{ slug: string }>();
   const queryClient = useQueryClient();
+
+  const exportRecord = useSyncExternalStore<DashboardExportRecord | undefined>(
+    (listener) => {
+      if (!slug) {
+        return () => {};
+      }
+
+      return subscribeToReportExport(slug, listener);
+    },
+    () => (slug ? getReportExport(slug) : undefined),
+    () => (slug ? getReportExport(slug) : undefined),
+  );
 
   const {
     data: dashboard,
@@ -77,6 +95,32 @@ export default function Dashboard() {
 
   const rebuildError = rebuildMutation.error as { message?: string } | null;
 
+  const exportStatus = exportRecord?.status ?? "idle";
+  const exportIsPending = exportStatus === "pending";
+  const exportErrorMessage = exportRecord?.errorMessage ?? null;
+  const exportExpiresAt = useMemo(() => {
+    if (!exportRecord?.signedUrlExpiresAt) return null;
+    const parsed = new Date(exportRecord.signedUrlExpiresAt);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }, [exportRecord?.signedUrlExpiresAt]);
+
+  const handleExport = useCallback(async () => {
+    if (!slug) return;
+
+    try {
+      const record = await exportDashboardPdf({
+        slug,
+        dashboardUpdatedAt: dashboard?.updated_at ?? null,
+      });
+
+      if (record.status === "success" && record.signedUrl) {
+        window.open(record.signedUrl, "_blank", "noopener");
+      }
+    } catch (err) {
+      console.error("Failed to export dashboard", err);
+    }
+  }, [slug, dashboard?.updated_at]);
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -99,19 +143,44 @@ export default function Dashboard() {
             )}
           </div>
 
-          <Button
-            variant="secondary"
-            onClick={() => rebuildMutation.mutate()}
-            disabled={!slug || rebuildMutation.isPending}
-          >
-            {rebuildMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="mr-2 h-4 w-4" />
-            )}
-            Refresh report
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => rebuildMutation.mutate()}
+              disabled={!slug || rebuildMutation.isPending}
+            >
+              {rebuildMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="mr-2 h-4 w-4" />
+              )}
+              Refresh report
+            </Button>
+            <Button
+              onClick={handleExport}
+              disabled={!slug || exportIsPending}
+            >
+              {exportIsPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <FileDown className="mr-2 h-4 w-4" />
+              )}
+              {exportStatus === "success" ? "Open PDF" : "Export PDF"}
+            </Button>
+          </div>
         </div>
+
+        {slug && exportStatus === "pending" && (
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating PDF…
+          </p>
+        )}
+
+        {slug && exportStatus === "success" && exportExpiresAt && (
+          <p className="text-sm text-muted-foreground">
+            Download link expires {exportExpiresAt.toLocaleString()}.
+          </p>
+        )}
 
         {!slug && (
           <Alert>
@@ -159,6 +228,13 @@ export default function Dashboard() {
                 <AlertDescription>
                   {rebuildError?.message || "We couldn't rebuild the report. Please try again."}
                 </AlertDescription>
+              </Alert>
+            )}
+
+            {exportStatus === "error" && exportErrorMessage && (
+              <Alert variant="destructive">
+                <AlertTitle>Export failed</AlertTitle>
+                <AlertDescription>{exportErrorMessage}</AlertDescription>
               </Alert>
             )}
 
