@@ -147,14 +147,25 @@ export const useUpdateProfileStatus = () => {
       }
 
       if (!data || data.length === 0) {
-        const missingProfileError = Object.assign(new Error("Profile not found"), {
-          message: "Profile not found",
-          details: `No profile row exists for user ${userId}`,
-          hint: "Create a profile before updating status.",
-          code: "PGRST116",
-        });
+        const { data: upsertedProfile, error: upsertError } = await supabase
+          .from("profiles")
+          .upsert({ id: userId, status }, { onConflict: "id" })
+          .select("id");
 
-        throw missingProfileError as PostgrestError;
+        if (upsertError) {
+          throw upsertError;
+        }
+
+        if (!upsertedProfile || upsertedProfile.length === 0) {
+          const missingProfileError = Object.assign(new Error("Profile not found"), {
+            message: "Profile not found",
+            details: `Failed to create or update profile row for user ${userId}`,
+            hint: "Create a profile before updating status.",
+            code: "PGRST116",
+          });
+
+          throw missingProfileError as PostgrestError;
+        }
       }
     },
     onMutate: async ({ userId, status }) => {
