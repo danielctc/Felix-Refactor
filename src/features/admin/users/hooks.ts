@@ -88,9 +88,9 @@ export const useUpdateProfileStatus = () => {
   >({
     mutationFn: async ({ userId, status }) => {
       const { error } = await supabase
-        .from("user_profiles")
+        .from("profiles")
         .update({ status })
-        .eq("user_id", userId);
+        .eq("id", userId);
 
       if (error) {
         throw error;
