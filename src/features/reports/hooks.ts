@@ -3,7 +3,19 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { extractTenantIds } from "./tenant-utils";
 
-export type ReportRow = Tables<"report">;
+type BaseReportRow = Tables<"report">;
+
+export type ReportRow = BaseReportRow & {
+  subject?: string | null;
+  status?: string | null;
+  summary?: string | null;
+  content?: Record<string, unknown> | null;
+  prompt_version?: number | null;
+  prompt_sha256?: string | null;
+  updated_at?: string | null;
+  type?: string | null;
+  report_type?: string | null;
+};
 
 const fetchReports = async () => {
   const {
