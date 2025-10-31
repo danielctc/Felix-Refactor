@@ -1,4 +1,6 @@
+import { Link } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { Button } from "@/components/ui/button";
 import { ReportsTable } from "@/features/reports";
 
 const Reports = () => {
@@ -10,6 +12,11 @@ const Reports = () => {
           <p className="text-muted-foreground">
             Browse generated report files and inspect their delivery status.
           </p>
+        </div>
+        <div>
+          <Button asChild>
+            <Link to="/reports/build">Launch report builder</Link>
+          </Button>
         </div>
         <ReportsTable />
       </div>

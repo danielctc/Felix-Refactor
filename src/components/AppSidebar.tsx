@@ -11,6 +11,7 @@ import {
   Megaphone,
   BarChart3,
   Building2,
+  Wand2,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -29,6 +30,7 @@ import { toast } from "sonner";
 
 const mainItems = [
   { title: "Home", url: "/home", icon: Home },
+  { title: "Build report", url: "/reports/build", icon: Wand2 },
   { title: "Reports", url: "/reports", icon: FileText },
   { title: "Partners", url: "/partners", icon: Users },
 ];
