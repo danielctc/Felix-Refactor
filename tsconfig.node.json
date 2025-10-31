@@ -18,5 +18,10 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "src/test/**/*.ts",
+    "src/pages/__tests__/**/*.ts",
+    "src/pages/__tests__/**/*.tsx"
+  ]
 }
