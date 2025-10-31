@@ -8,7 +8,32 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { useAnalyticsEvents } from "./hooks";
+import { useAnalyticsEvents, type AnalyticsEventWithProfile } from "./hooks";
+
+const resolveUserDisplay = (event: AnalyticsEventWithProfile) => {
+  const profile = event.profile;
+  if (!profile) {
+    return null;
+  }
+
+  const name = [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim();
+
+  if (name.length > 0) {
+    return {
+      primary: name,
+      secondary: profile.email ?? null,
+    };
+  }
+
+  if (profile.email) {
+    return {
+      primary: profile.email,
+      secondary: null,
+    };
+  }
+
+  return null;
+};
 
 const CHART_CONFIG = {
   events: {
@@ -232,7 +257,32 @@ export const AnalyticsDashboard = () => {
                     <Badge variant="outline">{event.event}</Badge>
                   </TableCell>
                   <TableCell className="font-mono text-xs">{event.route ?? "—"}</TableCell>
-                  <TableCell className="font-mono text-xs">{event.user_id}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      {(() => {
+                        const display = resolveUserDisplay(event);
+
+                        if (display) {
+                          return (
+                            <>
+                              <span className="font-medium leading-tight">{display.primary}</span>
+                              {display.secondary && (
+                                <span className="text-xs text-muted-foreground">
+                                  {display.secondary}
+                                </span>
+                              )}
+                            </>
+                          );
+                        }
+
+                        return (
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {event.user_id}
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  </TableCell>
                   <TableCell className="font-mono text-xs">{event.report_slug ?? "—"}</TableCell>
                 </TableRow>
               ))}
