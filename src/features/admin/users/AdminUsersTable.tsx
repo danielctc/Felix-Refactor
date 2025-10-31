@@ -1,7 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { format } from "date-fns";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw, Search, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -10,15 +13,24 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -26,38 +38,65 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ADMIN_AVAILABLE_ROLES,
   useAdminUsers,
+  useInviteUser,
   useToggleAdminRole,
   useUpdateProfileStatus,
+  useUpdateUserRoles,
+  useUpdateUserTenants,
+  type AdminUserActivityLog,
   type AdminUserRecord,
   type AdminUsersError,
+  type AppRole,
   type ProfileStatus,
 } from "./hooks";
 
 const STATUS_OPTIONS: ProfileStatus[] = ["pending", "active", "disabled"];
-
 const STATUS_BADGE_VARIANT: Record<ProfileStatus, "default" | "secondary" | "outline" | "destructive"> = {
   pending: "secondary",
   active: "default",
   disabled: "outline",
 };
-
 const STATUS_PRIORITY: Record<ProfileStatus, number> = {
   pending: 0,
   active: 1,
   disabled: 2,
 };
+type StatusFilter = ProfileStatus | "invited" | "all";
+
+const STATUS_FILTER_ITEMS: Array<{ value: StatusFilter; label: string }> = [
+  { value: "all", label: "All statuses" },
+  { value: "pending", label: "Pending" },
+  { value: "active", label: "Active" },
+  { value: "disabled", label: "Disabled" },
+  { value: "invited", label: "Invited" },
+];
 
 const formatDate = (value: string | null) => {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return format(date, "PP");
+};
+
+const formatDateTime = (value: string | null) => {
+  if (!value) return "Unknown";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return format(date, "PPpp");
 };
 
 const isMissingTableError = (error: AdminUsersError | null): boolean =>
@@ -103,18 +142,420 @@ const getDisplayName = (record: AdminUserRecord) => {
 const getProfileId = (record: AdminUserRecord) =>
   record.profile.user_id ?? record.profile.id ?? "";
 
+interface RoleManagerProps {
+  roles: AppRole[];
+  onChange: (roles: AppRole[]) => void;
+  isUpdating: boolean;
+}
+
+const RoleManager = ({ roles, onChange, isUpdating }: RoleManagerProps) => {
+  const toggleRole = (role: AppRole, checked: boolean) => {
+    const nextRoles = checked
+      ? Array.from(new Set([...(roles ?? []), role]))
+      : (roles ?? []).filter((current) => current !== role);
+    onChange(nextRoles);
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {roles?.length ? (
+        roles.map((role) => (
+          <Badge key={role} variant="secondary" className="capitalize">
+            {role.replace(/_/g, " ")}
+          </Badge>
+        ))
+      ) : (
+        <Badge variant="outline">member</Badge>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" disabled={isUpdating}>
+            Manage
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-56">
+          {ADMIN_AVAILABLE_ROLES.map((role) => (
+            <DropdownMenuCheckboxItem
+              key={role}
+              checked={roles?.includes(role) ?? false}
+              onCheckedChange={(checked) => toggleRole(role, Boolean(checked))}
+            >
+              {role.replace(/_/g, " ")}
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+};
+
+interface TenantManagerProps {
+  tenants: string[];
+  onChange: (tenants: string[]) => void;
+  isUpdating: boolean;
+  knownTenants: string[];
+}
+
+const TenantManager = ({ tenants, onChange, isUpdating, knownTenants }: TenantManagerProps) => {
+  const [open, setOpen] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+
+  const handleAddTenant = (value: string) => {
+    const normalized = value.trim();
+    if (!normalized) return;
+    if (tenants.includes(normalized)) {
+      setInputValue("");
+      return;
+    }
+
+    const nextTenants = [...tenants, normalized];
+    onChange(nextTenants);
+    setInputValue("");
+  };
+
+  const handleRemoveTenant = (tenant: string) => {
+    const nextTenants = tenants.filter((current) => current !== tenant);
+    onChange(nextTenants);
+  };
+
+  const availableSuggestions = knownTenants.filter((tenant) => !tenants.includes(tenant));
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {tenants.length > 0 ? (
+        tenants.map((tenant) => (
+          <Badge key={tenant} variant="secondary" className="flex items-center gap-1">
+            <span>{tenant}</span>
+            <button
+              type="button"
+              onClick={() => handleRemoveTenant(tenant)}
+              disabled={isUpdating}
+              className="-mr-1 ml-1 rounded p-0.5 text-muted-foreground transition hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label={`Remove tenant ${tenant}`}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </Badge>
+        ))
+      ) : (
+        <span className="text-sm text-muted-foreground">—</span>
+      )}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="outline" size="sm" disabled={isUpdating}>
+            Assign
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-72 space-y-3">
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleAddTenant(inputValue);
+            }}
+          >
+            <Input
+              value={inputValue}
+              onChange={(event) => setInputValue(event.target.value)}
+              placeholder="Add tenant ID"
+              autoFocus
+            />
+            <Button type="submit" size="sm" disabled={inputValue.trim().length === 0}>
+              Add
+            </Button>
+          </form>
+          {availableSuggestions.length > 0 ? (
+            <div className="space-y-1">
+              <p className="text-xs font-medium uppercase text-muted-foreground">Recent tenants</p>
+              <div className="flex flex-wrap gap-1.5">
+                {availableSuggestions.map((tenant) => (
+                  <Button
+                    key={tenant}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => handleAddTenant(tenant)}
+                  >
+                    {tenant}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+};
+
+interface ActivityLogDialogProps {
+  logs: AdminUserActivityLog[];
+  userName: string;
+}
+
+const ActivityLogDialog = ({ logs, userName }: ActivityLogDialogProps) => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm">
+          View log
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Activity log</DialogTitle>
+          <DialogDescription>
+            Recent analytics events associated with <span className="font-medium">{userName}</span>.
+          </DialogDescription>
+        </DialogHeader>
+        <ScrollArea className="max-h-72 pr-4">
+          {logs.length > 0 ? (
+            <ul className="space-y-3">
+              {logs.map((entry) => (
+                <li key={entry.id} className="space-y-1 rounded-lg border p-3">
+                  <div className="flex items-center justify-between gap-4 text-sm font-medium">
+                    <span>{entry.event}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDateTime(entry.createdAt)}
+                    </span>
+                  </div>
+                  {entry.route ? (
+                    <div className="text-xs text-muted-foreground">Route: {entry.route}</div>
+                  ) : null}
+                  {entry.meta && Object.keys(entry.meta).length > 0 ? (
+                    <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">
+                      {JSON.stringify(entry.meta, null, 2)}
+                    </pre>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="py-6 text-sm text-muted-foreground">No analytics events recorded yet.</div>
+          )}
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+interface InviteFormValues {
+  email: string;
+  roles: AppRole[];
+  tenants: string[];
+}
+
+interface InviteUserDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (values: InviteFormValues) => Promise<void>;
+  isLoading: boolean;
+  knownTenants: string[];
+}
+
+const InviteUserDialog = ({ open, onOpenChange, onSubmit, isLoading, knownTenants }: InviteUserDialogProps) => {
+  const [email, setEmail] = useState("");
+  const [roles, setRoles] = useState<AppRole[]>([]);
+  const [tenants, setTenants] = useState<string[]>([]);
+  const [tenantInput, setTenantInput] = useState("");
+
+  const toggleRole = (role: AppRole) => {
+    setRoles((current) => {
+      if (current.includes(role)) {
+        return current.filter((item) => item !== role);
+      }
+      return [...current, role];
+    });
+  };
+
+  const handleAddTenant = (value: string) => {
+    const normalized = value.trim();
+    if (!normalized) return;
+    setTenants((current) => {
+      if (current.includes(normalized)) {
+        return current;
+      }
+      return [...current, normalized];
+    });
+    setTenantInput("");
+  };
+
+  const handleRemoveTenant = (tenant: string) => {
+    setTenants((current) => current.filter((item) => item !== tenant));
+  };
+
+  const availableSuggestions = knownTenants.filter((tenant) => !tenants.includes(tenant));
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    try {
+      await onSubmit({
+        email,
+        roles,
+        tenants,
+      });
+      setEmail("");
+      setRoles([]);
+      setTenants([]);
+      setTenantInput("");
+      onOpenChange(false);
+    } catch (error) {
+      // Errors are surfaced via toast in the parent component.
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Send magic link invitation</DialogTitle>
+            <DialogDescription>
+              Email a one-time sign-in link and optionally pre-assign the user's roles and tenant access.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="invite-email">Email address</Label>
+            <Input
+              id="invite-email"
+              type="email"
+              placeholder="user@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Assign roles</Label>
+            <div className="flex flex-wrap gap-2">
+              {ADMIN_AVAILABLE_ROLES.map((role) => {
+                const isActive = roles.includes(role);
+                return (
+                  <Button
+                    key={role}
+                    type="button"
+                    size="sm"
+                    variant={isActive ? "default" : "outline"}
+                    onClick={() => toggleRole(role)}
+                  >
+                    {role.replace(/_/g, " ")}
+                  </Button>
+                );
+              })}
+            </div>
+            {roles.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No additional roles selected. The user will default to member access.
+              </p>
+            ) : null}
+          </div>
+          <div className="space-y-2">
+            <Label>Tenant IDs</Label>
+            <div className="flex flex-wrap items-center gap-2">
+              {tenants.length > 0 ? (
+                tenants.map((tenant) => (
+                  <Badge key={tenant} variant="secondary" className="flex items-center gap-1">
+                    <span>{tenant}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveTenant(tenant)}
+                      className="-mr-1 ml-1 rounded p-0.5 text-muted-foreground transition hover:bg-background hover:text-foreground"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))
+              ) : (
+                <span className="text-sm text-muted-foreground">No tenants selected</span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                value={tenantInput}
+                onChange={(event) => setTenantInput(event.target.value)}
+                placeholder="Tenant ID"
+              />
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => handleAddTenant(tenantInput)}
+                disabled={tenantInput.trim().length === 0}
+              >
+                Add
+              </Button>
+            </div>
+            {availableSuggestions.length > 0 ? (
+              <div className="space-y-1">
+                <p className="text-xs font-medium uppercase text-muted-foreground">Recent tenants</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {availableSuggestions.map((tenant) => (
+                    <Button
+                      key={tenant}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => handleAddTenant(tenant)}
+                    >
+                      {tenant}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isLoading || email.trim().length === 0}>
+              {isLoading ? "Sending..." : "Send invite"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 export const AdminUsersTable = () => {
   const { data, isLoading, isError, error, refetch, isRefetching } = useAdminUsers();
   const updateStatus = useUpdateProfileStatus();
   const toggleAdmin = useToggleAdminRole();
+  const updateRoles = useUpdateUserRoles();
+  const updateTenants = useUpdateUserTenants();
+  const inviteUser = useInviteUser();
+
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [roleFilter, setRoleFilter] = useState<AppRole | "all">("all");
+  const [tenantFilter, setTenantFilter] = useState<string>("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
+
+  const knownTenants = useMemo(() => {
+    const tenantSet = new Set<string>();
+    for (const record of data ?? []) {
+      for (const tenant of record.tenants ?? []) {
+        if (tenant) {
+          tenantSet.add(tenant);
+        }
+      }
+    }
+    return Array.from(tenantSet).sort();
+  }, [data]);
 
   const stats = useMemo(() => {
-    const base: Record<ProfileStatus | "admins" | "total", number> = {
+    const base: Record<ProfileStatus | "admins" | "total" | "invited", number> = {
       pending: 0,
       active: 0,
       disabled: 0,
       admins: 0,
       total: 0,
+      invited: 0,
     };
 
     for (const record of data ?? []) {
@@ -123,6 +564,9 @@ export const AdminUsersTable = () => {
       base.total += 1;
       if (record.isAdmin) {
         base.admins += 1;
+      }
+      if (record.pendingInvite) {
+        base.invited += 1;
       }
     }
 
@@ -133,6 +577,10 @@ export const AdminUsersTable = () => {
     if (!data) return [] as AdminUserRecord[];
 
     return [...data].sort((a, b) => {
+      if (a.pendingInvite !== b.pendingInvite) {
+        return a.pendingInvite ? -1 : 1;
+      }
+
       const aStatus = a.profile.status as ProfileStatus;
       const bStatus = b.profile.status as ProfileStatus;
       const statusComparison =
@@ -149,6 +597,54 @@ export const AdminUsersTable = () => {
       return bDate - aDate;
     });
   }, [data]);
+
+  const filteredUsers = useMemo(() => {
+    const search = searchTerm.trim().toLowerCase();
+
+    return sortedUsers.filter((record) => {
+      const status = record.profile.status as ProfileStatus;
+      const matchesStatus =
+        statusFilter === "all"
+          ? true
+          : statusFilter === "invited"
+            ? record.pendingInvite
+            : status === statusFilter;
+
+      if (!matchesStatus) {
+        return false;
+      }
+
+      const matchesRole =
+        roleFilter === "all" ? true : record.roles.includes(roleFilter);
+
+      if (!matchesRole) {
+        return false;
+      }
+
+      const matchesTenant =
+        tenantFilter === "all" ? true : record.tenants.includes(tenantFilter);
+
+      if (!matchesTenant) {
+        return false;
+      }
+
+      if (search.length === 0) {
+        return true;
+      }
+
+      const displayName = getDisplayName(record).toLowerCase();
+      const email = (record.profile.email ?? "").toLowerCase();
+      const tenantMatch = record.tenants.some((tenant) => tenant.toLowerCase().includes(search));
+      const roleMatch = record.roles.some((role) => role.toLowerCase().includes(search));
+
+      return (
+        displayName.includes(search) ||
+        email.includes(search) ||
+        tenantMatch ||
+        roleMatch
+      );
+    });
+  }, [sortedUsers, statusFilter, roleFilter, tenantFilter, searchTerm]);
 
   const handleStatusChange = async (
     userId: string,
@@ -190,6 +686,46 @@ export const AdminUsersTable = () => {
     }
   };
 
+  const handleRolesChange = async (userId: string, roles: AppRole[]) => {
+    try {
+      await updateRoles.mutateAsync({ userId, roles });
+      toast.success("Roles updated");
+    } catch (mutationError) {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Failed to update roles";
+      toast.error(message);
+    }
+  };
+
+  const handleTenantsChange = async (userId: string, tenants: string[]) => {
+    try {
+      await updateTenants.mutateAsync({ userId, tenants });
+      toast.success("Tenant assignments updated");
+    } catch (mutationError) {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Failed to update tenant assignments";
+      toast.error(message);
+    }
+  };
+
+  const handleInviteSubmit = async (values: InviteFormValues) => {
+    try {
+      await inviteUser.mutateAsync(values);
+      toast.success(`Invitation sent to ${values.email}`);
+    } catch (mutationError) {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Failed to send invitation";
+      toast.error(message);
+      throw mutationError;
+    }
+  };
+
   if (isError) {
     const missingTableMessage = resolveMissingTableMessage(error ?? null);
 
@@ -208,18 +744,24 @@ export const AdminUsersTable = () => {
     <Card>
       <CardHeader className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <CardTitle>User approvals</CardTitle>
+          <CardTitle>User management</CardTitle>
           <CardDescription>
-            Approve pending accounts, toggle admin access, and monitor registration status.
+            Approve pending accounts, manage tenant access, send invitations, and review audit activity.
           </CardDescription>
         </div>
-        <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+          <Button onClick={() => setInviteOpen(true)}>
+            <UserPlus className="mr-2 h-4 w-4" />
+            Invite user
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-5">
           <div className="rounded-lg border bg-muted/30 p-4">
             <div className="text-xs uppercase text-muted-foreground">Pending approval</div>
             <div className="text-2xl font-semibold">{stats.pending}</div>
@@ -236,9 +778,78 @@ export const AdminUsersTable = () => {
             <div className="text-xs uppercase text-muted-foreground">Admins</div>
             <div className="text-2xl font-semibold">{stats.admins}</div>
           </div>
+          <div className="rounded-lg border bg-muted/30 p-4">
+            <div className="text-xs uppercase text-muted-foreground">Pending invites</div>
+            <div className="text-2xl font-semibold">{stats.invited}</div>
+          </div>
         </div>
 
         <Separator />
+
+        <div className="grid gap-4 md:grid-cols-4">
+          <div className="space-y-2">
+            <Label htmlFor="user-search" className="text-xs font-medium uppercase text-muted-foreground">
+              Search
+            </Label>
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="user-search"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Name, email, role, or tenant"
+                className="pl-8"
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs font-medium uppercase text-muted-foreground">Status</Label>
+            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_FILTER_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs font-medium uppercase text-muted-foreground">Role</Label>
+            <Select value={roleFilter} onValueChange={(value) => setRoleFilter(value as AppRole | "all") }>
+              <SelectTrigger>
+                <SelectValue placeholder="Role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All roles</SelectItem>
+                {ADMIN_AVAILABLE_ROLES.map((role) => (
+                  <SelectItem key={role} value={role}>
+                    {role.replace(/_/g, " ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs font-medium uppercase text-muted-foreground">Tenant</Label>
+            <Select value={tenantFilter} onValueChange={(value) => setTenantFilter(value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Tenant" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All tenants</SelectItem>
+                {knownTenants.map((tenant) => (
+                  <SelectItem key={tenant} value={tenant}>
+                    {tenant}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
         {isLoading ? (
           <div className="space-y-2">
@@ -246,9 +857,9 @@ export const AdminUsersTable = () => {
               <Skeleton key={index} className="h-12 w-full" />
             ))}
           </div>
-        ) : sortedUsers.length === 0 ? (
+        ) : filteredUsers.length === 0 ? (
           <div className="py-10 text-center text-sm text-muted-foreground">
-            No users found yet.
+            No users matched the current filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -258,12 +869,15 @@ export const AdminUsersTable = () => {
                   <TableHead>User</TableHead>
                   <TableHead>Company</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Roles</TableHead>
+                  <TableHead>Tenants</TableHead>
                   <TableHead>Admin</TableHead>
+                  <TableHead>Activity</TableHead>
                   <TableHead>Joined</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedUsers.map((record) => {
+                {filteredUsers.map((record) => {
                   const currentStatus = record.profile.status as ProfileStatus;
                   const displayName = getDisplayName(record);
                   const isStatusUpdating =
@@ -272,6 +886,12 @@ export const AdminUsersTable = () => {
                   const isAdminUpdating =
                     toggleAdmin.isPending &&
                     toggleAdmin.variables?.userId === getProfileId(record);
+                  const isRolesUpdating =
+                    updateRoles.isPending &&
+                    updateRoles.variables?.userId === getProfileId(record);
+                  const isTenantsUpdating =
+                    updateTenants.isPending &&
+                    updateTenants.variables?.userId === getProfileId(record);
 
                   return (
                     <TableRow key={getProfileId(record)}>
@@ -281,6 +901,14 @@ export const AdminUsersTable = () => {
                           <span className="text-sm text-muted-foreground">
                             {record.profile.email}
                           </span>
+                          {record.pendingInvite ? (
+                            <span className="mt-1 inline-flex items-center text-xs text-muted-foreground">
+                              <Badge variant="outline" className="mr-2 border-dashed">
+                                invited
+                              </Badge>
+                              Sent {formatDateTime(record.invitedAt ?? null)}
+                            </span>
+                          ) : null}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -296,64 +924,55 @@ export const AdminUsersTable = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant={STATUS_BADGE_VARIANT[currentStatus]}>
-                            {currentStatus}
-                          </Badge>
-                          <Select
-                            value={currentStatus}
-                            onValueChange={(value) =>
-                              handleStatusChange(
-                                getProfileId(record),
-                                value as ProfileStatus,
-                                currentStatus,
-                              )
-                            }
-                            disabled={isStatusUpdating}
-                          >
-                            <SelectTrigger className="h-8 w-36">
-                              <SelectValue placeholder="Update status" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {STATUS_OPTIONS.map((option) => (
-                                <SelectItem key={option} value={option}>
-                                  {option}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          {currentStatus === "pending" && (
-                            <Button
-                              size="sm"
-                              onClick={() =>
+                        <div className="flex flex-col gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant={STATUS_BADGE_VARIANT[currentStatus]}>
+                              {currentStatus}
+                            </Badge>
+                            <Select
+                              value={currentStatus}
+                              onValueChange={(value) =>
                                 handleStatusChange(
                                   getProfileId(record),
-                                  "active",
+                                  value as ProfileStatus,
                                   currentStatus,
                                 )
                               }
                               disabled={isStatusUpdating}
                             >
-                              Approve
-                            </Button>
-                          )}
-                          {currentStatus === "disabled" && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                handleStatusChange(
-                                  getProfileId(record),
-                                  "active",
-                                  currentStatus,
-                                )
-                              }
-                              disabled={isStatusUpdating}
-                            >
-                              Activate
-                            </Button>
-                          )}
+                              <SelectTrigger className="h-8 w-36">
+                                <SelectValue placeholder="Update status" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {STATUS_OPTIONS.map((option) => (
+                                  <SelectItem key={option} value={option}>
+                                    {option}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          {record.lastSignInAt ? (
+                            <span className="text-xs text-muted-foreground">
+                              Last activity {formatDateTime(record.lastSignInAt)}
+                            </span>
+                          ) : null}
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <RoleManager
+                          roles={record.roles}
+                          onChange={(roles) => handleRolesChange(getProfileId(record), roles)}
+                          isUpdating={isRolesUpdating}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <TenantManager
+                          tenants={record.tenants}
+                          onChange={(tenants) => handleTenantsChange(getProfileId(record), tenants)}
+                          isUpdating={isTenantsUpdating}
+                          knownTenants={knownTenants}
+                        />
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -370,6 +989,9 @@ export const AdminUsersTable = () => {
                           </span>
                         </div>
                       </TableCell>
+                      <TableCell>
+                        <ActivityLogDialog logs={record.activity} userName={displayName} />
+                      </TableCell>
                       <TableCell>{formatDate(record.profile.created_at)}</TableCell>
                     </TableRow>
                   );
@@ -379,6 +1001,13 @@ export const AdminUsersTable = () => {
           </div>
         )}
       </CardContent>
+      <InviteUserDialog
+        open={inviteOpen}
+        onOpenChange={setInviteOpen}
+        onSubmit={handleInviteSubmit}
+        isLoading={inviteUser.isPending}
+        knownTenants={knownTenants}
+      />
     </Card>
   );
 };
