@@ -86,7 +86,7 @@ serve(async (req) => {
     return respond(authResult.status, { error: authResult.message });
   }
 
-  const { user, supabase } = authResult;
+  const { user } = authResult;
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -95,7 +95,7 @@ serve(async (req) => {
     return respond(500, { error: "Server configuration error" });
   }
 
-  const supabaseAdminClient = createClient(supabaseUrl, serviceRoleKey);
+  const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
 
   try {
     let parsedRequest: BuildRequest;
@@ -128,93 +128,82 @@ serve(async (req) => {
       ? normalizedReportType
       : null;
 
-    const supabase = supabaseAdminClient;
-
     const promptKey = "universal_report";
-    const resolvedReportType = report_type ?? null;
 
     console.log(
       `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, report_type: ${resolvedReportType || "(none)"}`
     );
 
-    type PromptCandidate = {
-      scope: "tenant" | "type" | "global";
-      tenant_id?: string;
-      type?: string | null;
-    };
+    type PromptScope = "tenant" | "type" | "global";
+    type PromptFilters = { tenant_id?: string | null; type?: string | null };
+    type PromptCandidate = { scope: PromptScope; filters: PromptFilters };
 
-    const promptCandidates: PromptCandidate[] = [];
-
-    if (tenant_id && resolvedReportType) {
-      promptCandidates.push({ scope: "tenant", tenant_id, type: resolvedReportType });
-    }
-
-    if (tenant_id) {
-      promptCandidates.push({ scope: "tenant", tenant_id, type: null });
-    }
-
-    if (resolvedReportType) {
-      promptCandidates.push({ scope: "type", type: resolvedReportType });
-      promptCandidates.push({ scope: "global", type: resolvedReportType });
-    }
-
-    promptCandidates.push({ scope: "global", type: null });
-
-    let activePrompt: { content: string; sha256: string; version: number } | null = null;
-
-    for (const candidate of promptCandidates) {
-      let query = supabase
+    const getPromptByScope = async (
+      scope: PromptScope,
+      filters: PromptFilters = {}
+    ): Promise<{ content: string; sha256: string; version: number } | null> => {
+      let query = adminSupabase
         .from("prompt")
-        .select("*")
+        .select("content, sha256, version")
         .eq("is_active", true)
         .eq("prompt_key", promptKey)
         .eq("scope", scope)
         .order("created_at", { ascending: false })
         .limit(1);
 
-      for (const [key, value] of Object.entries(filters)) {
-        if (value === undefined) continue;
-        if (value === null) {
-          query = query.is(key as never, null);
-        } else {
-          query = query.eq(key as never, value as never);
-        }
+      if (filters.tenant_id !== undefined) {
+        query = filters.tenant_id === null
+          ? query.is("tenant_id", null)
+          : query.eq("tenant_id", filters.tenant_id);
+      }
+
+      if (filters.type !== undefined) {
+        query = filters.type === null
+          ? query.is("type", null)
+          : query.eq("type", filters.type);
       }
 
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
+
       return data?.[0] ?? null;
     };
 
-    // Resolve prompts by priority: tenant -> tenant default -> type -> global (typed) -> global (fallback)
-    let activePrompt = null;
+    const promptCandidates: PromptCandidate[] = [];
+
+    if (tenant_id && resolvedReportType) {
+      promptCandidates.push({
+        scope: "tenant",
+        filters: { tenant_id, type: resolvedReportType }
+      });
+    }
 
     if (tenant_id) {
-      if (resolvedReportType) {
-        activePrompt = await getPromptByScope("tenant", {
-          tenant_id,
-          type: resolvedReportType
-        });
-      }
-
-      if (!activePrompt) {
-        activePrompt = await getPromptByScope("tenant", { tenant_id });
-      }
+      promptCandidates.push({ scope: "tenant", filters: { tenant_id, type: null } });
     }
 
-    if (!activePrompt && resolvedReportType) {
-      activePrompt = await getPromptByScope("type", { type: resolvedReportType });
+    if (resolvedReportType) {
+      promptCandidates.push({ scope: "type", filters: { type: resolvedReportType } });
+      promptCandidates.push({ scope: "global", filters: { type: resolvedReportType } });
     }
 
-    if (!activePrompt && resolvedReportType) {
-      activePrompt = await getPromptByScope("global", { type: resolvedReportType });
+    promptCandidates.push({ scope: "global", filters: {} });
+
+    let activePrompt: { content: string; sha256: string; version: number } | null = null;
+
+    for (const candidate of promptCandidates) {
+      const prompt = await getPromptByScope(candidate.scope, candidate.filters);
+      if (prompt) {
+        activePrompt = prompt;
+        break;
+      }
     }
 
     if (!activePrompt) {
-      activePrompt = await getPromptByScope("global");
+      throw new Error("No suitable prompt found");
     }
-
-    if (!activePrompt) throw new Error("No suitable prompt found");
 
     // Apply placeholder substitutions
     let systemPrompt = system_prompt_override || activePrompt.content;
@@ -241,7 +230,7 @@ serve(async (req) => {
       .join("");
 
     // Check if cached dashboard exists
-    const { data: existingDashboard } = await supabase
+    const { data: existingDashboard } = await adminSupabase
       .from("dashboard")
       .select("*")
       .eq("slug", slug)
@@ -252,7 +241,7 @@ serve(async (req) => {
       console.log(`Cache hit for slug: ${slug}`);
       
       // Track analytics
-      await supabase.from("analytics_event").insert({
+      await adminSupabase.from("analytics_event").insert({
         tenant_id,
         user_id: user.id,
         event: "dashboard_viewed",
@@ -355,7 +344,7 @@ serve(async (req) => {
     console.log("C1 response received");
 
     // Upsert dashboard
-    const { error: upsertError } = await supabase
+    const { error: upsertError } = await adminSupabase
       .from("dashboard")
       .upsert(
         {
@@ -373,7 +362,7 @@ serve(async (req) => {
     if (upsertError) throw upsertError;
 
     // Track analytics
-    await supabase.from("analytics_event").insert({
+    await adminSupabase.from("analytics_event").insert({
       tenant_id,
       user_id: user.id,
       event: "dashboard_built",
