@@ -136,13 +136,27 @@ export const useUpdateProfileStatus = () => {
     { previous?: AdminUserRecord[] }
   >({
     mutationFn: async ({ userId, status }) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .update({ status })
-        .eq("id", userId);
+        .eq("id", userId)
+        .select("id");
 
       if (error) {
         throw error;
+      }
+
+      if (!data || data.length === 0) {
+        const noProfileError = Object.assign(
+          new Error("Profile not found"),
+          {
+            details: `No profile row exists for user ${userId}`,
+            hint: "Create a profile before updating status.",
+            code: "PGRST116",
+          },
+        ) as PostgrestError;
+
+        throw noProfileError;
       }
     },
     onMutate: async ({ userId, status }) => {
