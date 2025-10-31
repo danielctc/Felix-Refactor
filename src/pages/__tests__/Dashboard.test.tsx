@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Route, Routes } from "react-router-dom";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import Dashboard from "../Dashboard";
 import type { DashboardRow } from "@/lib/reports";
 import { fetchDashboardBySlug } from "@/lib/reports";
+import { supabase } from "@/integrations/supabase/client";
+import { renderWithProviders } from "@/test/utils";
 
 vi.mock("@/lib/reports", () => ({
   fetchDashboardBySlug: vi.fn(),
@@ -21,61 +23,58 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 describe("Dashboard page", () => {
   const mockFetchDashboardBySlug = vi.mocked(fetchDashboardBySlug);
+  const mockInvoke = vi.mocked(supabase.functions.invoke);
+
+  const renderDashboard = (initialEntry = "/d/acme") =>
+    renderWithProviders(
+      <Routes>
+        <Route path="/d" element={<Dashboard />} />
+        <Route path="/d/:slug" element={<Dashboard />} />
+      </Routes>,
+      {
+        routerProps: { initialEntries: [initialEntry] },
+      },
+    );
+
+  const createReport = (overrides: Partial<DashboardRow> = {}): DashboardRow => ({
+    slug: "acme",
+    tenant_id: null,
+    c1_response: {
+      title: "Acme Observability Report",
+      summary: "Streaming telemetry across the stack.",
+      sentiment: { score: 0.87 },
+    },
+    hash: "hash",
+    prompt_version: "v1",
+    prompt_sha256: "sha",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    is_stale: false,
+    ...overrides,
+  });
 
   beforeEach(() => {
     mockFetchDashboardBySlug.mockReset();
+    mockInvoke.mockReset();
   });
 
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  const renderWithProviders = (slug: string) => {
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        queries: {
-          retry: false,
-        },
-      },
-    });
-
-    return render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[`/d/${slug}`]}>
-          <Routes>
-            <Route path="/d/:slug" element={<Dashboard />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-  };
-
   it("renders report data for the provided slug", async () => {
-    const report: DashboardRow = {
-      slug: "acme",
-      tenant_id: null,
-      c1_response: {
-        title: "Acme Observability Report",
-        summary: "Streaming telemetry across the stack.",
-        sentiment: { score: 0.87 },
-      },
-      hash: "hash",
-      prompt_version: "v1",
-      prompt_sha256: "sha",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      is_stale: false,
-    };
+    mockFetchDashboardBySlug.mockResolvedValue(createReport());
 
-    mockFetchDashboardBySlug.mockResolvedValue(report);
-
-    renderWithProviders("acme");
+    renderDashboard("/d/acme");
 
     expect(mockFetchDashboardBySlug).toHaveBeenCalledWith("acme");
 
     await screen.findByText("Acme Observability Report");
 
-    expect(screen.getByText("Streaming telemetry across the stack.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Streaming telemetry across the stack."),
+    ).toBeInTheDocument();
+
     await waitFor(() => {
       expect(screen.queryByText(/Select or build a report/i)).not.toBeInTheDocument();
     });
@@ -84,9 +83,53 @@ describe("Dashboard page", () => {
   it("shows an error alert when the report fails to load", async () => {
     mockFetchDashboardBySlug.mockRejectedValue(new Error("Report missing"));
 
-    renderWithProviders("missing");
+    renderDashboard("/d/missing");
 
     await screen.findByText(/Unable to load report/i);
     expect(screen.getByText(/Report missing/i)).toBeInTheDocument();
+  });
+
+  it("displays a stale warning when the cached report is flagged", async () => {
+    mockFetchDashboardBySlug.mockResolvedValue(
+      createReport({ is_stale: true }),
+    );
+
+    renderDashboard();
+
+    await screen.findByText(/Stale data/i);
+    expect(
+      screen.getByText(/Use the refresh control to rebuild it/i),
+    ).toBeInTheDocument();
+  });
+
+  it("shows an error alert if the refresh mutation fails", async () => {
+    mockFetchDashboardBySlug.mockResolvedValue(createReport());
+    mockInvoke.mockResolvedValue({
+      data: null,
+      error: { message: "Function failure" },
+    });
+
+    renderDashboard();
+
+    await screen.findByText("Acme Observability Report");
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Refresh report/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Refresh failed/i)).toBeInTheDocument();
+      expect(screen.getByText(/Function failure/i)).toBeInTheDocument();
+    });
+  });
+
+  it("renders the slug missing alert when no slug parameter is provided", async () => {
+    renderDashboard("/d");
+
+    expect(mockFetchDashboardBySlug).not.toHaveBeenCalled();
+
+    await screen.findByText(/Missing slug/i);
+    expect(
+      screen.getByText(/Provide a report slug in the URL/i),
+    ).toBeInTheDocument();
   });
 });
