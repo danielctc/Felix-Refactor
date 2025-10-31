@@ -20,5 +20,11 @@ export default defineConfig(({ mode }) => ({
     environment: "jsdom",
     setupFiles: [path.resolve(__dirname, "./src/test/setup.ts")],
     css: true,
+    resolveSnapshotPath: (testPath, snapshotExtension) =>
+      path.join(
+        path.dirname(testPath),
+        "__snapshots__",
+        `${path.basename(testPath)}${snapshotExtension}`,
+      ),
   },
 }));
