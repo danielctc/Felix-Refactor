@@ -1,6 +1,167 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
+export type ReportExportStatus = "idle" | "pending" | "success" | "error";
+
+export type DashboardExportRecord = {
+  slug: string;
+  status: ReportExportStatus;
+  requestedAt: string;
+  dashboardUpdatedAt: string | null;
+  signedUrl?: string;
+  signedUrlExpiresAt?: string;
+  storagePath?: string;
+  bucket?: string;
+  errorMessage?: string | null;
+};
+
+const REPORT_EXPORT_EXPIRY_BUFFER_MS = 30 * 1000;
+
+const reportExportCache = new Map<string, DashboardExportRecord>();
+const reportExportListeners = new Map<string, Set<() => void>>();
+
+function notifyReportExportListeners(slug: string) {
+  const listeners = reportExportListeners.get(slug);
+  if (!listeners) return;
+
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function setReportExport(slug: string, record: DashboardExportRecord) {
+  reportExportCache.set(slug, record);
+  notifyReportExportListeners(slug);
+}
+
+function ensureListenerSet(slug: string) {
+  if (!reportExportListeners.has(slug)) {
+    reportExportListeners.set(slug, new Set());
+  }
+}
+
+export function subscribeToReportExport(slug: string, listener: () => void) {
+  ensureListenerSet(slug);
+  const listeners = reportExportListeners.get(slug)!;
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      reportExportListeners.delete(slug);
+    }
+  };
+}
+
+export function getReportExport(slug: string | undefined) {
+  if (!slug) return undefined;
+  return reportExportCache.get(slug);
+}
+
+function isSignedUrlFresh(record: DashboardExportRecord, dashboardUpdatedAt: string | null) {
+  if (record.status !== "success") return false;
+  if (record.dashboardUpdatedAt !== (dashboardUpdatedAt ?? null)) {
+    return false;
+  }
+
+  if (!record.signedUrl || !record.signedUrlExpiresAt) {
+    return false;
+  }
+
+  const expiresAt = new Date(record.signedUrlExpiresAt).getTime();
+  if (Number.isNaN(expiresAt)) return false;
+
+  return expiresAt - REPORT_EXPORT_EXPIRY_BUFFER_MS > Date.now();
+}
+
+export async function exportDashboardPdf({
+  slug,
+  dashboardUpdatedAt = null,
+  force = false,
+}: {
+  slug: string;
+  dashboardUpdatedAt?: string | null;
+  force?: boolean;
+}) {
+  const normalizedUpdatedAt = dashboardUpdatedAt ?? null;
+  const existing = reportExportCache.get(slug);
+
+  if (!force && existing && isSignedUrlFresh(existing, normalizedUpdatedAt)) {
+    return existing;
+  }
+
+  const requestTime = new Date().toISOString();
+  setReportExport(slug, {
+    slug,
+    status: "pending",
+    requestedAt: requestTime,
+    dashboardUpdatedAt: normalizedUpdatedAt,
+    errorMessage: null,
+  });
+
+  try {
+    const { data, error } = await supabase.functions.invoke("export-pdf", {
+      body: { slug },
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    if (!data || typeof data !== "object") {
+      throw new Error("The export function returned an unexpected response");
+    }
+
+    const {
+      signed_url: signedUrl,
+      expires_at: expiresAt,
+      storage_path: storagePath,
+      bucket,
+    } = data as {
+      signed_url?: string;
+      expires_at?: string;
+      storage_path?: string;
+      bucket?: string;
+    };
+
+    if (!signedUrl || !expiresAt) {
+      throw new Error("The export function did not return a signed URL");
+    }
+
+    const record: DashboardExportRecord = {
+      slug,
+      status: "success",
+      requestedAt: requestTime,
+      dashboardUpdatedAt: normalizedUpdatedAt,
+      signedUrl,
+      signedUrlExpiresAt: expiresAt,
+      storagePath,
+      bucket,
+      errorMessage: null,
+    };
+
+    setReportExport(slug, record);
+    return record;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to export report";
+    const errorRecord: DashboardExportRecord = {
+      slug,
+      status: "error",
+      requestedAt: requestTime,
+      dashboardUpdatedAt: normalizedUpdatedAt,
+      errorMessage: message,
+    };
+
+    setReportExport(slug, errorRecord);
+    throw err;
+  }
+}
+
+export function clearReportExport(slug: string) {
+  reportExportCache.delete(slug);
+  notifyReportExportListeners(slug);
+}
+
 export type ReportRow = Tables<"report">;
 export type DashboardRow = Tables<"dashboard">;
 export type AnalyticsEventRow = Tables<"analytics_event">;
