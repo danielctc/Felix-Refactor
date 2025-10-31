@@ -1,0 +1,122 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { toast } from "@/components/ui/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import type { ReportRow } from "./hooks";
+
+const REPORTS_QUERY_KEY = ["reports"] as const;
+
+const trackReportEvent = async (
+  event: string,
+  report: ReportRow,
+  meta: Record<string, unknown> = {},
+) => {
+  const { error } = await supabase.functions.invoke("track", {
+    body: {
+      event,
+      report_slug: report.slug,
+      route: "/reports",
+      tenant_id: report.tenant_id ?? undefined,
+      meta,
+    },
+  });
+
+  if (error) {
+    throw error;
+  }
+};
+
+export const useReportActions = () => {
+  const queryClient = useQueryClient();
+
+  const openInCanvasMutation = useMutation({
+    mutationFn: async (report: ReportRow) => {
+      await trackReportEvent("report_opened", report);
+      return report;
+    },
+  });
+
+  const emailSummaryMutation = useMutation({
+    mutationFn: async (report: ReportRow) => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const recipient = session?.user?.email;
+
+      if (!recipient) {
+        throw new Error("We couldn't find an email address for your account.");
+      }
+
+      const { error } = await supabase.functions.invoke("email-summary", {
+        body: {
+          slug: report.slug,
+          to: recipient,
+          tenant_id: report.tenant_id ?? undefined,
+          subject: report.subject ?? `Report summary for ${report.slug}`,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      await trackReportEvent("report_email_requested", report, {
+        recipient,
+      });
+
+      toast({
+        title: "Summary email scheduled",
+        description: `We'll send the latest insights for ${report.slug}.`,
+      });
+
+      return report;
+    },
+  });
+
+  const exportPdfMutation = useMutation({
+    mutationFn: async (report: ReportRow) => {
+      await trackReportEvent("report_export_requested", report);
+
+      toast({
+        title: "Export requested",
+        description: `We'll prepare a PDF export for ${report.slug}.`,
+      });
+
+      return report;
+    },
+  });
+
+  const deleteReportMutation = useMutation({
+    mutationFn: async (report: ReportRow) => {
+      const { error } = await supabase.from("report").delete().eq("id", report.id);
+
+      if (error) {
+        throw error;
+      }
+
+      await trackReportEvent("report_deleted", report);
+
+      toast({
+        title: "Report deleted",
+        description: `${report.slug} was removed from the cache.`,
+      });
+
+      return report;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: REPORTS_QUERY_KEY });
+    },
+  });
+
+  return {
+    openInCanvas: openInCanvasMutation.mutateAsync,
+    emailSummary: emailSummaryMutation.mutateAsync,
+    exportPdf: exportPdfMutation.mutateAsync,
+    deleteReport: deleteReportMutation.mutateAsync,
+    isOpening: openInCanvasMutation.isPending,
+    isEmailing: emailSummaryMutation.isPending,
+    isExporting: exportPdfMutation.isPending,
+    isDeleting: deleteReportMutation.isPending,
+  };
+};

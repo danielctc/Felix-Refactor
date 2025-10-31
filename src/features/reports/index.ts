@@ -1,2 +1,3 @@
 export * from "./hooks";
-export * from "./ReportsTable";
+export * from "./ReportsGrid";
+export * from "./useReportActions";

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
-import { ReportsTable } from "@/features/reports";
+import { ReportsGrid } from "@/features/reports";
 
 const Reports = () => {
   return (
@@ -18,7 +18,7 @@ const Reports = () => {
             <Link to="/reports/build">Launch report builder</Link>
           </Button>
         </div>
-        <ReportsTable />
+        <ReportsGrid />
       </div>
     </DashboardLayout>
   );
