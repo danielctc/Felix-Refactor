@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -199,38 +199,51 @@ const DEFAULT_COMPARISON_WEIGHTS = {
   operability: 15,
 };
 
+const createDefaultFormValues = (): FormValues => ({
+  subjectType: "comparison",
+  subjectName: "",
+  slug: "",
+  subjectSynonyms: "",
+  subjectScope: "",
+  subjectRegion: "UK",
+  subjectTimeframe: "",
+  technologyFocus: "",
+  comparisonEntities: "",
+  comparisonWeights: { ...DEFAULT_COMPARISON_WEIGHTS },
+  dataMode: "light",
+  pilotScope: "",
+  sentimentLookback: 90,
+  sentimentPlatforms: "reddit",
+  sheetUrl: "",
+  sheetRanges: "",
+  systemPromptOverride: "",
+  contextItems: [],
+});
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
+
+const isValidReportType = (
+  value: string | null,
+): value is FormValues["subjectType"] =>
+  value === "comparison" || value === "vendor" || value === "technology" || value === "practice";
+
 const ReportBuilder = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      subjectType: "comparison",
-      subjectName: "",
-      slug: "",
-      subjectSynonyms: "",
-      subjectScope: "",
-      subjectRegion: "UK",
-      subjectTimeframe: "",
-      technologyFocus: "",
-      comparisonEntities: "",
-      comparisonWeights: DEFAULT_COMPARISON_WEIGHTS,
-      dataMode: "light",
-      pilotScope: "",
-      sentimentLookback: 90,
-      sentimentPlatforms: "reddit",
-      sheetUrl: "",
-      sheetRanges: "",
-      systemPromptOverride: "",
-      contextItems: [],
-    },
+    defaultValues: createDefaultFormValues(),
   });
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "contextItems",
   });
+
+  const lastAppliedPrefill = useRef<string | null>(null);
 
   const subjectName = form.watch("subjectName");
 
@@ -240,6 +253,83 @@ const ReportBuilder = () => {
       form.setValue("slug", generated);
     }
   }, [subjectName, slugManuallyEdited, form]);
+
+  useEffect(() => {
+    const query = searchParams.toString();
+    if (!query) return;
+    if (lastAppliedPrefill.current === query) return;
+
+    const baseValues = createDefaultFormValues();
+
+    const typeParam = searchParams.get("type") ?? searchParams.get("prefill");
+    if (isValidReportType(typeParam)) {
+      baseValues.subjectType = typeParam;
+    }
+
+    const nameParam = searchParams.get("name");
+    if (nameParam) {
+      baseValues.subjectName = nameParam;
+    }
+
+    const regionParam = searchParams.get("region");
+    if (regionParam) {
+      baseValues.subjectRegion = regionParam;
+    }
+
+    const focusParam = searchParams.get("focus");
+    if (focusParam) {
+      baseValues.technologyFocus = focusParam;
+    }
+
+    const modeParam = searchParams.get("mode");
+    if (modeParam === "light" || modeParam === "rich") {
+      baseValues.dataMode = modeParam;
+    }
+
+    const timeframeParam = searchParams.get("timeframe");
+    if (timeframeParam) {
+      baseValues.subjectTimeframe = timeframeParam;
+    }
+
+    const synonymsParam = searchParams.get("synonyms");
+    if (synonymsParam) {
+      baseValues.subjectSynonyms = synonymsParam;
+    }
+
+    const pilotParam = searchParams.get("pilot");
+    if (pilotParam) {
+      baseValues.pilotScope = pilotParam;
+    }
+
+    const platformsParam = searchParams.get("platforms");
+    if (platformsParam) {
+      baseValues.sentimentPlatforms = platformsParam;
+    }
+
+    const lookbackParam = searchParams.get("lookback");
+    if (lookbackParam) {
+      const parsed = Number.parseInt(lookbackParam, 10);
+      if (!Number.isNaN(parsed)) {
+        baseValues.sentimentLookback = clamp(parsed, 30, 365);
+      }
+    }
+
+    const entitiesParam = searchParams.get("entities");
+    if (entitiesParam && baseValues.subjectType === "comparison") {
+      baseValues.comparisonEntities = entitiesParam;
+    }
+
+    const slugParam = searchParams.get("slug");
+    if (slugParam) {
+      baseValues.slug = slugParam;
+      setSlugManuallyEdited(true);
+    } else {
+      setSlugManuallyEdited(false);
+    }
+
+    form.reset(baseValues);
+    lastAppliedPrefill.current = query;
+  }, [form, searchParams]);
 
   const isComparison = form.watch("subjectType") === "comparison";
   const isSubmitting = form.formState.isSubmitting;
