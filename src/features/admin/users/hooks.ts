@@ -14,6 +14,7 @@ export type ProfileRow = UserProfilesRow & {
   company_name?: string | null;
   job_title?: string | null;
   created_at?: string | null;
+  id?: string | null;
 };
 
 export interface AdminUserRecord {
@@ -21,7 +22,7 @@ export interface AdminUserRecord {
   isAdmin: boolean;
 }
 
-export type AdminUsersErrorContext = "user_profiles" | "user_roles";
+export type AdminUsersErrorContext = "profiles" | "user_profiles" | "user_roles";
 
 export type AdminUsersError = PostgrestError & {
   context?: AdminUsersErrorContext;
@@ -31,16 +32,23 @@ const ADMIN_USERS_QUERY_KEY = ["admin-users"] as const;
 const DEFAULT_STATUS: ProfileStatus = "pending";
 
 const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
-  const [profilesResult, rolesResult] = await Promise.all([
+  const [profilesResult, userProfilesResult, rolesResult] = await Promise.all([
     supabase
-      .from("user_profiles")
+      .from("profiles")
       .select("*")
       .order("updated_at", { ascending: true }),
+    supabase.from("user_profiles").select("user_id, interest_tags, updated_at"),
     supabase.from("user_roles").select("user_id, role"),
   ]);
 
   if (profilesResult.error) {
     throw Object.assign(profilesResult.error, {
+      context: "profiles" as AdminUsersErrorContext,
+    });
+  }
+
+  if (userProfilesResult.error) {
+    throw Object.assign(userProfilesResult.error, {
       context: "user_profiles" as AdminUsersErrorContext,
     });
   }
@@ -57,17 +65,58 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       .map((role) => role.user_id),
   );
 
-  return (profilesResult.data ?? []).map((profile) => {
-    const profileId = profile.user_id ?? (profile as { id?: string | null }).id ?? "";
+  const userProfilesById = new Map(
+    (userProfilesResult.data ?? []).map((userProfile) => [userProfile.user_id, userProfile]),
+  );
+
+  const combinedProfiles: AdminUserRecord[] = (profilesResult.data ?? []).map((profile) => {
+    const userProfile = userProfilesById.get(profile.id);
+    const userId = userProfile?.user_id ?? profile.id ?? "";
+
+    if (userProfile) {
+      userProfilesById.delete(userProfile.user_id);
+    }
+
+    const mergedProfile: ProfileRow = {
+      ...(userProfile ?? {
+        user_id: userId,
+        interest_tags: [],
+        updated_at: profile.updated_at,
+      }),
+      ...profile,
+      id: profile.id,
+      user_id: userId,
+      interest_tags: userProfile?.interest_tags ?? [],
+      updated_at: userProfile?.updated_at ?? profile.updated_at,
+      status: (profile.status ?? DEFAULT_STATUS) as ProfileStatus,
+    };
 
     return {
-      profile: {
-        ...profile,
-        status: (profile.status ?? DEFAULT_STATUS) as ProfileStatus,
-      },
-      isAdmin: adminSet.has(profileId),
+      profile: mergedProfile,
+      isAdmin: adminSet.has(userId),
     };
   });
+
+  for (const userProfile of userProfilesById.values()) {
+    const userId = userProfile.user_id ?? "";
+
+    combinedProfiles.push({
+      profile: {
+        ...userProfile,
+        id: userId,
+        status: DEFAULT_STATUS,
+        email: null,
+        first_name: null,
+        last_name: null,
+        company_name: null,
+        job_title: null,
+        created_at: null,
+      },
+      isAdmin: adminSet.has(userId),
+    });
+  }
+
+  return combinedProfiles;
 };
 
 export const useAdminUsers = () =>
@@ -88,9 +137,9 @@ export const useUpdateProfileStatus = () => {
   >({
     mutationFn: async ({ userId, status }) => {
       const { error } = await supabase
-        .from("user_profiles")
+        .from("profiles")
         .update({ status })
-        .eq("user_id", userId);
+        .eq("id", userId);
 
       if (error) {
         throw error;
