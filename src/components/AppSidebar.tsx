@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { type ComponentType, useEffect, useState } from "react";
 import {
-  Home,
+  GaugeCircle,
+  LayoutDashboard,
   FileText,
+  Search,
   Users,
   Settings,
   LogOut,
@@ -11,9 +13,8 @@ import {
   Megaphone,
   BarChart3,
   Building2,
-  Wand2,
 } from "lucide-react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Sidebar,
   SidebarContent,
@@ -28,11 +29,44 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-const mainItems = [
-  { title: "Home", url: "/home", icon: Home },
-  { title: "Build report", url: "/reports/build", icon: Wand2 },
-  { title: "Reports", url: "/reports", icon: FileText },
-  { title: "Partners", url: "/partners", icon: Users },
+type MainNavItem = {
+  title: string;
+  url: string;
+  icon: ComponentType<{ className?: string }>;
+  exact?: boolean;
+  isActive?: (pathname: string) => boolean;
+};
+
+const mainItems: MainNavItem[] = [
+  {
+    title: "Overview",
+    url: "/home",
+    icon: GaugeCircle,
+    exact: true,
+  },
+  {
+    title: "Dashboards",
+    url: "/dashboards",
+    icon: LayoutDashboard,
+    isActive: (pathname) =>
+      pathname === "/dashboards" || pathname.startsWith("/d/"),
+  },
+  {
+    title: "Searches",
+    url: "/searches",
+    icon: Search,
+  },
+  {
+    title: "Reports",
+    url: "/reports",
+    icon: FileText,
+  },
+  {
+    title: "Partners",
+    url: "/partners",
+    icon: Users,
+    exact: true,
+  },
 ];
 
 const adminItems = [
@@ -53,6 +87,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [hasAdminAccess, setHasAdminAccess] = useState(
     initialIsAdmin || FORCE_ADMIN_VISIBILITY
   );
@@ -115,16 +150,29 @@ export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps)
           <SidebarGroupLabel>Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mainItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink to={item.url} end className={getNavCls}>
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {mainItems.map((item) => {
+                const navLinkProps = item.exact ? { end: true } : {};
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild>
+                      <NavLink
+                        to={item.url}
+                        {...navLinkProps}
+                        className={({ isActive }) =>
+                          getNavCls({
+                            isActive:
+                              isActive ||
+                              Boolean(item.isActive?.(location.pathname)),
+                          })
+                        }
+                      >
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
