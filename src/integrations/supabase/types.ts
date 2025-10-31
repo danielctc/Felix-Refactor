@@ -221,6 +221,39 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_weights: {
+        Row: {
+          created_at: string
+          engagement_weight: number
+          evidence_weight: number
+          freshness_weight: number
+          id: string
+          tag_match_weight: number
+          tier_boost_weight: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          engagement_weight?: number
+          evidence_weight?: number
+          freshness_weight?: number
+          id?: string
+          tag_match_weight?: number
+          tier_boost_weight?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          engagement_weight?: number
+          evidence_weight?: number
+          freshness_weight?: number
+          id?: string
+          tag_match_weight?: number
+          tier_boost_weight?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       partners: {
         Row: {
           created_at: string
