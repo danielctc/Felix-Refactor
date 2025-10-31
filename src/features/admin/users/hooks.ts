@@ -136,13 +136,36 @@ export const useUpdateProfileStatus = () => {
     { previous?: AdminUserRecord[] }
   >({
     mutationFn: async ({ userId, status }) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .update({ status })
-        .eq("id", userId);
+        .eq("id", userId)
+        .select("id");
 
       if (error) {
         throw error;
+      }
+
+      if (!data || data.length === 0) {
+        const { data: upsertedProfile, error: upsertError } = await supabase
+          .from("profiles")
+          .upsert({ id: userId, status }, { onConflict: "id" })
+          .select("id");
+
+        if (upsertError) {
+          throw upsertError;
+        }
+
+        if (!upsertedProfile || upsertedProfile.length === 0) {
+          const missingProfileError = Object.assign(new Error("Profile not found"), {
+            message: "Profile not found",
+            details: `Failed to create or update profile row for user ${userId}`,
+            hint: "Create a profile before updating status.",
+            code: "PGRST116",
+          });
+
+          throw missingProfileError as PostgrestError;
+        }
       }
     },
     onMutate: async ({ userId, status }) => {
