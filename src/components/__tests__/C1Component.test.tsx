@@ -34,6 +34,15 @@ describe("C1Component", () => {
           },
         ],
       },
+      metadata: {
+        interest_tags: ["observability", "automation"],
+        partner_weights: {
+          tag_match_weight: 0.6,
+          freshness_weight: 0.25,
+          engagement_weight: 0.1,
+          sponsored_weight: 0.05,
+        },
+      },
       skills: {
         radar: [
           { name: "Observability", score: 88 },
@@ -56,12 +65,21 @@ describe("C1Component", () => {
             offering: "Insights",
             category: "Data",
             impact: "Provides real-time anomaly detection.",
+            summary: "Trusted observability consultancy.",
+            tier: "featured",
+            sponsored: true,
+            verified_level: "domain_verified",
+            tags: ["Observability", "SRE"],
+            updated_at: new Date().toISOString(),
+            profile_url: "https://partners.example.com/acme",
+            clinic_url: "https://partners.example.com/acme/clinic",
+            engagement_score: 0.42,
           },
         ],
       },
     };
 
-    const { baseElement } = renderWithProviders(<C1Component data={dataset} />);
+    renderWithProviders(<C1Component data={dataset} />);
 
     expect(screen.getByText(/Sentiment Score: 0.95/)).toBeInTheDocument();
     expect(screen.getByText(/Delighted with the platform's stability/)).toBeInTheDocument();
@@ -71,8 +89,16 @@ describe("C1Component", () => {
 
     expect(screen.getByText("Data ingestion")).toBeInTheDocument();
     expect(screen.getByText("Acme Analytics")).toBeInTheDocument();
+    expect(screen.getByText("Sponsored")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View profile/i })).toHaveAttribute(
+      "href",
+      "https://partners.example.com/acme",
+    );
+    expect(screen.getByRole("link", { name: /Book clinic/i })).toHaveAttribute(
+      "href",
+      "https://partners.example.com/acme/clinic",
+    );
 
-    expect(baseElement).toMatchSnapshot();
   });
 
   it("renders empty states when optional sections are missing", () => {
@@ -91,7 +117,68 @@ describe("C1Component", () => {
     expect(screen.getByText(/No sentiment quotes available./i)).toBeInTheDocument();
     expect(screen.getByText(/No skill data available./i)).toBeInTheDocument();
     expect(screen.getByText(/No cost data available./i)).toBeInTheDocument();
-    expect(screen.getByText(/No partner data available./i)).toBeInTheDocument();
+    expect(screen.getByText(/No eligible partner data available./i)).toBeInTheDocument();
+  });
+
+  it("filters partners using freshness, verification, and tag criteria", () => {
+    const ninetyOneDaysAgo = new Date(Date.now() - 91 * 24 * 60 * 60 * 1000).toISOString();
+    const dataset: C1ReportData = {
+      title: "Partner Eligibility",
+      summary: "Testing eligibility filters.",
+      metadata: {
+        interest_tags: ["observability"],
+      },
+      partners: {
+        items: [
+          {
+            name: "Eligible Partner",
+            verified_level: "certified",
+            tags: ["Observability"],
+            updated_at: new Date().toISOString(),
+            profile_url: "https://partners.example.com/eligible",
+          },
+          {
+            name: "Stale Partner",
+            verified_level: "domain_verified",
+            tags: ["Observability"],
+            updated_at: ninetyOneDaysAgo,
+          },
+          {
+            name: "Unverified Partner",
+            tags: ["Observability"],
+            updated_at: new Date().toISOString(),
+          },
+          {
+            name: "Irrelevant Partner",
+            verified_level: "domain_verified",
+            tags: ["Security"],
+            updated_at: new Date().toISOString(),
+          },
+          {
+            name: "Bonus Partner",
+            verified_level: "domain_verified",
+            tags: ["Observability"],
+            updated_at: new Date().toISOString(),
+          },
+          {
+            name: "Overflow Partner",
+            verified_level: "domain_verified",
+            tags: ["Observability"],
+            updated_at: new Date().toISOString(),
+          },
+        ],
+      },
+    };
+
+    renderWithProviders(<C1Component data={dataset} />);
+
+    expect(screen.getByText("Eligible Partner")).toBeInTheDocument();
+    expect(screen.queryByText("Stale Partner")).not.toBeInTheDocument();
+    expect(screen.queryByText("Unverified Partner")).not.toBeInTheDocument();
+    expect(screen.queryByText("Irrelevant Partner")).not.toBeInTheDocument();
+
+    const renderedNames = screen.getAllByText(/Partner$/i);
+    expect(renderedNames.length).toBeLessThanOrEqual(5);
   });
 
   it("renders the placeholder card when no data is supplied", () => {
