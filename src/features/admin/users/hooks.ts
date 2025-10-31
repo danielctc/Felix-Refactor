@@ -1,10 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PostgrestError } from "@supabase/supabase-js";
+import type {
+  AdminUserAttributes,
+  PostgrestError,
+  User,
+} from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { Enums, Tables } from "@/integrations/supabase/types";
+import { Constants, type Enums, type Tables } from "@/integrations/supabase/types";
 
 type UserProfilesRow = Tables<"user_profiles">;
 export type ProfileStatus = Enums<"profile_status">;
+export type AppRole = Enums<"app_role">;
+
+export interface AdminUserActivityLog {
+  id: string;
+  event: string;
+  createdAt: string | null;
+  route?: string | null;
+  meta?: Record<string, unknown> | null;
+}
 
 export type ProfileRow = UserProfilesRow & {
   status?: ProfileStatus | null;
@@ -20,9 +33,20 @@ export type ProfileRow = UserProfilesRow & {
 export interface AdminUserRecord {
   profile: ProfileRow;
   isAdmin: boolean;
+  roles: AppRole[];
+  tenants: string[];
+  invitedAt?: string | null;
+  lastSignInAt?: string | null;
+  pendingInvite: boolean;
+  activity: AdminUserActivityLog[];
+  authUser?: User | null;
 }
 
-export type AdminUsersErrorContext = "profiles" | "user_profiles" | "user_roles";
+export type AdminUsersErrorContext =
+  | "profiles"
+  | "user_profiles"
+  | "user_roles"
+  | "analytics_event";
 
 export type AdminUsersError = PostgrestError & {
   context?: AdminUsersErrorContext;
@@ -30,15 +54,62 @@ export type AdminUsersError = PostgrestError & {
 
 const ADMIN_USERS_QUERY_KEY = ["admin-users"] as const;
 const DEFAULT_STATUS: ProfileStatus = "pending";
+const DEFAULT_ROLES: AppRole[] = [];
+
+const AVAILABLE_ROLES = Constants.public.Enums.app_role as readonly AppRole[];
+export const ADMIN_AVAILABLE_ROLES = AVAILABLE_ROLES;
+
+const extractTenantList = (user: User | null | undefined): string[] => {
+  if (!user) return [];
+
+  const tenantIds = new Set<string>();
+
+  const addTenantValue = (value: unknown) => {
+    if (typeof value === "string" && value.trim().length > 0) {
+      tenantIds.add(value.trim());
+      return;
+    }
+
+    if (Array.isArray(value)) {
+      for (const entry of value) {
+        if (typeof entry === "string" && entry.trim().length > 0) {
+          tenantIds.add(entry.trim());
+        }
+      }
+    }
+  };
+
+  const record = user as unknown as Record<string, unknown>;
+  addTenantValue(record["tenant_id"]);
+  addTenantValue(record["tenants"]);
+  addTenantValue(user.app_metadata?.tenant_id);
+  addTenantValue((user.app_metadata as Record<string, unknown> | undefined)?.tenants);
+  addTenantValue(user.user_metadata?.tenant_id);
+  addTenantValue((user.user_metadata as Record<string, unknown> | undefined)?.tenants);
+
+  return Array.from(tenantIds);
+};
 
 const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
-  const [profilesResult, userProfilesResult, rolesResult] = await Promise.all([
+  const [
+    profilesResult,
+    userProfilesResult,
+    rolesResult,
+    activityResult,
+    authUsersResult,
+  ] = await Promise.all([
     supabase
       .from("profiles")
       .select("*")
       .order("updated_at", { ascending: true }),
     supabase.from("user_profiles").select("user_id, interest_tags, updated_at"),
     supabase.from("user_roles").select("user_id, role"),
+    supabase
+      .from("analytics_event")
+      .select("id, user_id, event, route, created_at, meta")
+      .order("created_at", { ascending: false })
+      .limit(500),
+    supabase.auth.admin.listUsers({ page: 1, perPage: 200 }),
   ]);
 
   if (profilesResult.error) {
@@ -59,11 +130,49 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
     });
   }
 
+  if (activityResult.error) {
+    throw Object.assign(activityResult.error, {
+      context: "analytics_event" as AdminUsersErrorContext,
+    });
+  }
+
+  if (authUsersResult.error) {
+    throw authUsersResult.error;
+  }
+
+  const rolesByUser = new Map<string, AppRole[]>();
+  for (const entry of rolesResult.data ?? []) {
+    const role = entry.role as AppRole;
+    if (!rolesByUser.has(entry.user_id)) {
+      rolesByUser.set(entry.user_id, []);
+    }
+    rolesByUser.get(entry.user_id)?.push(role);
+  }
+
   const adminSet = new Set(
     (rolesResult.data ?? [])
       .filter((role) => role.role === "admin")
       .map((role) => role.user_id),
   );
+
+  const activityByUser = new Map<string, AdminUserActivityLog[]>();
+  for (const log of activityResult.data ?? []) {
+    if (!activityByUser.has(log.user_id)) {
+      activityByUser.set(log.user_id, []);
+    }
+    activityByUser.get(log.user_id)?.push({
+      id: log.id,
+      event: log.event,
+      createdAt: log.created_at,
+      route: log.route,
+      meta: log.meta as Record<string, unknown> | null,
+    });
+  }
+
+  const authUsersById = new Map<string, User>();
+  for (const user of authUsersResult.data?.users ?? []) {
+    authUsersById.set(user.id, user);
+  }
 
   const userProfilesById = new Map(
     (userProfilesResult.data ?? []).map((userProfile) => [userProfile.user_id, userProfile]),
@@ -72,6 +181,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
   const combinedProfiles: AdminUserRecord[] = (profilesResult.data ?? []).map((profile) => {
     const userProfile = userProfilesById.get(profile.id);
     const userId = userProfile?.user_id ?? profile.id ?? "";
+    const authUser = authUsersById.get(userId) ?? null;
 
     if (userProfile) {
       userProfilesById.delete(userProfile.user_id);
@@ -91,14 +201,27 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       status: (profile.status ?? DEFAULT_STATUS) as ProfileStatus,
     };
 
+    const roles = rolesByUser.get(userId) ?? DEFAULT_ROLES;
+    const tenants = extractTenantList(authUser);
+    const invitedAt = authUser?.invited_at ?? null;
+    const pendingInvite = Boolean(invitedAt && !authUser?.email_confirmed_at);
+
     return {
       profile: mergedProfile,
       isAdmin: adminSet.has(userId),
+      roles,
+      tenants,
+      invitedAt,
+      lastSignInAt: authUser?.last_sign_in_at ?? null,
+      pendingInvite,
+      activity: activityByUser.get(userId) ?? [],
+      authUser,
     };
   });
 
   for (const userProfile of userProfilesById.values()) {
     const userId = userProfile.user_id ?? "";
+    const authUser = authUsersById.get(userId) ?? null;
 
     combinedProfiles.push({
       profile: {
@@ -113,6 +236,55 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
         created_at: null,
       },
       isAdmin: adminSet.has(userId),
+      roles: rolesByUser.get(userId) ?? DEFAULT_ROLES,
+      tenants: extractTenantList(authUser),
+      invitedAt: authUser?.invited_at ?? null,
+      lastSignInAt: authUser?.last_sign_in_at ?? null,
+      pendingInvite: Boolean(authUser?.invited_at && !authUser?.email_confirmed_at),
+      activity: activityByUser.get(userId) ?? [],
+      authUser,
+    });
+  }
+
+  for (const authUser of authUsersById.values()) {
+    if (combinedProfiles.some((record) => record.profile.id === authUser.id)) {
+      continue;
+    }
+
+    const tenants = extractTenantList(authUser);
+    const invitedAt = authUser.invited_at ?? null;
+    const pendingInvite = Boolean(invitedAt && !authUser.email_confirmed_at);
+
+    combinedProfiles.push({
+      profile: {
+        user_id: authUser.id,
+        id: authUser.id,
+        email: authUser.email ?? null,
+        status: DEFAULT_STATUS,
+        interest_tags: [],
+        search_credits: 0,
+        search_credits_refresh_at: new Date().toISOString(),
+        updated_at: authUser.updated_at ?? new Date().toISOString(),
+        first_name: (authUser.user_metadata as Record<string, unknown> | undefined)?.first_name as
+          | string
+          | null
+          | undefined,
+        last_name: (authUser.user_metadata as Record<string, unknown> | undefined)?.last_name as
+          | string
+          | null
+          | undefined,
+        company_name: null,
+        job_title: null,
+        created_at: authUser.created_at ?? null,
+      },
+      isAdmin: rolesByUser.get(authUser.id)?.includes("admin") ?? false,
+      roles: rolesByUser.get(authUser.id) ?? DEFAULT_ROLES,
+      tenants,
+      invitedAt,
+      lastSignInAt: authUser.last_sign_in_at ?? null,
+      pendingInvite,
+      activity: activityByUser.get(authUser.id) ?? [],
+      authUser,
     });
   }
 
@@ -239,7 +411,19 @@ export const useToggleAdminRole = () => {
           const recordId =
             record.profile.user_id ?? (record.profile as { id?: string | null }).id ?? "";
 
-          return recordId === userId ? { ...record, isAdmin } : record;
+          if (recordId !== userId) {
+            return record;
+          }
+
+          const nextRoles = isAdmin
+            ? Array.from(new Set([...(record.roles ?? []), "admin" as AppRole]))
+            : (record.roles ?? []).filter((role) => role !== "admin");
+
+          return {
+            ...record,
+            isAdmin,
+            roles: nextRoles,
+          };
         }),
       );
 
@@ -251,6 +435,229 @@ export const useToggleAdminRole = () => {
       }
     },
     onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+    },
+  });
+};
+
+export const useUpdateUserRoles = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    void,
+    PostgrestError,
+    { userId: string; roles: AppRole[] },
+    { previous?: AdminUserRecord[] }
+  >({
+    mutationFn: async ({ userId, roles }) => {
+      const normalizedRoles = Array.from(new Set(roles));
+
+      const { error: deleteError } = await supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", userId);
+
+      if (deleteError) {
+        throw deleteError;
+      }
+
+      if (normalizedRoles.length === 0) {
+        return;
+      }
+
+      const { error: insertError } = await supabase.from("user_roles").insert(
+        normalizedRoles.map((role) => ({ user_id: userId, role })),
+      );
+
+      if (insertError) {
+        throw insertError;
+      }
+    },
+    onMutate: async ({ userId, roles }) => {
+      await queryClient.cancelQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+
+      const previous = queryClient.getQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY);
+
+      queryClient.setQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY, (current) =>
+        (current ?? []).map((record) => {
+          const recordId =
+            record.profile.user_id ?? (record.profile as { id?: string | null }).id ?? "";
+
+          if (recordId !== userId) {
+            return record;
+          }
+
+          const normalizedRoles = Array.from(new Set(roles));
+
+          return {
+            ...record,
+            roles: normalizedRoles,
+            isAdmin: normalizedRoles.includes("admin"),
+          };
+        }),
+      );
+
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ADMIN_USERS_QUERY_KEY, context.previous);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+    },
+  });
+};
+
+export const useUpdateUserTenants = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    void,
+    Error,
+    { userId: string; tenants: string[] },
+    { previous?: AdminUserRecord[] }
+  >({
+    mutationFn: async ({ userId, tenants }) => {
+      const normalizedTenants = Array.from(
+        new Set(
+          tenants
+            .map((tenant) => tenant.trim())
+            .filter((tenant) => tenant.length > 0),
+        ),
+      );
+
+      const primaryTenant = normalizedTenants[0] ?? null;
+
+      const attributes: AdminUserAttributes = {
+        app_metadata: {
+          ...((primaryTenant ? { tenant_id: primaryTenant } : { tenant_id: null }) as Record<
+            string,
+            unknown
+          >),
+          tenants: normalizedTenants,
+        },
+        user_metadata: {
+          ...((primaryTenant ? { tenant_id: primaryTenant } : { tenant_id: null }) as Record<
+            string,
+            unknown
+          >),
+          tenants: normalizedTenants,
+        },
+      };
+
+      const { error } = await supabase.auth.admin.updateUserById(userId, attributes);
+
+      if (error) {
+        throw error;
+      }
+    },
+    onMutate: async ({ userId, tenants }) => {
+      await queryClient.cancelQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+
+      const previous = queryClient.getQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY);
+
+      const normalizedTenants = Array.from(
+        new Set(
+          tenants
+            .map((tenant) => tenant.trim())
+            .filter((tenant) => tenant.length > 0),
+        ),
+      );
+
+      queryClient.setQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY, (current) =>
+        (current ?? []).map((record) => {
+          const recordId =
+            record.profile.user_id ?? (record.profile as { id?: string | null }).id ?? "";
+
+          return recordId === userId ? { ...record, tenants: normalizedTenants } : record;
+        }),
+      );
+
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ADMIN_USERS_QUERY_KEY, context.previous);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+    },
+  });
+};
+
+interface InviteUserVariables {
+  email: string;
+  roles?: AppRole[];
+  tenants?: string[];
+}
+
+export const useInviteUser = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<User | null, Error, InviteUserVariables>({
+    mutationFn: async ({ email, roles, tenants }) => {
+      const normalizedEmail = email.trim();
+
+      if (normalizedEmail.length === 0) {
+        throw new Error("Email address is required");
+      }
+
+      const normalizedRoles = Array.from(new Set(roles ?? []));
+      const normalizedTenants = Array.from(
+        new Set(
+          (tenants ?? [])
+            .map((tenant) => tenant.trim())
+            .filter((tenant) => tenant.length > 0),
+        ),
+      );
+
+      const primaryTenant = normalizedTenants[0] ?? null;
+
+      const { data, error } = await supabase.auth.admin.inviteUserByEmail(normalizedEmail, {
+        data: {
+          tenants: normalizedTenants,
+          tenant_id: primaryTenant,
+          roles: normalizedRoles,
+        },
+        app_metadata: {
+          tenants: normalizedTenants,
+          tenant_id: primaryTenant,
+          roles: normalizedRoles,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      const invitedUser = data.user ?? null;
+
+      if (invitedUser?.id && normalizedRoles.length > 0) {
+        await supabase.from("user_roles").upsert(
+          normalizedRoles.map((role) => ({ user_id: invitedUser.id, role })),
+          { onConflict: "user_id,role" },
+        );
+      }
+
+      if (invitedUser?.id) {
+        await supabase
+          .from("profiles")
+          .upsert(
+            {
+              id: invitedUser.id,
+              email: normalizedEmail,
+              status: DEFAULT_STATUS,
+            },
+            { onConflict: "id" },
+          );
+      }
+
+      return invitedUser;
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
     },
   });
