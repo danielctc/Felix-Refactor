@@ -19,6 +19,10 @@ DECLARE
   profile public.user_profiles;
   target_default integer := GREATEST(p_default, 0);
 BEGIN
+  IF auth.uid() IS DISTINCT FROM p_user_id THEN
+    RAISE EXCEPTION 'refresh_user_search_credits: caller must match target user (got % expected %)', auth.uid(), p_user_id;
+  END IF;
+
   INSERT INTO public.user_profiles (user_id, interest_tags, search_credits, search_credits_refresh_at)
   VALUES (p_user_id, '{}'::text[], target_default, timezone('utc', now()) + INTERVAL '30 days')
   ON CONFLICT (user_id) DO NOTHING;
