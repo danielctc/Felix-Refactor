@@ -92,3 +92,16 @@ flowchart TD
   end
 ```
 
+## Report sharing and tenant visibility
+
+- Reports live in the `public.report` table. Rows tagged with a specific `tenant_id`
+  are only visible to authenticated users whose JWT includes the same tenant. The
+  edge build function and client helpers should continue to write and filter on
+  `tenant_id` to scope tenant data correctly.
+- Rows that should be globally visible can be marked by setting `tenant_id` to
+  `NULL`. Authenticated users automatically gain read access to these global rows
+  through the updated row-level security policy. No additional flag is required.
+- When querying from the client (`useReports`) always include both the active
+  tenant identifiers and the `tenant_id IS NULL` clause so that users can see
+  their tenant data alongside any shared, global reports.
+
