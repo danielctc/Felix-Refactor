@@ -147,16 +147,12 @@ export const useUpdateProfileStatus = () => {
       }
 
       if (!data || data.length === 0) {
-        const noProfileError = Object.assign(
-          new Error("Profile not found"),
-          {
-            details: `No profile row exists for user ${userId}`,
-            hint: "Create a profile before updating status.",
-            code: "PGRST116",
-          },
-        ) as PostgrestError;
-
-        throw noProfileError;
+        throw {
+          message: "Profile not found",
+          details: `No profile row exists for user ${userId}`,
+          hint: "Create a profile before updating status.",
+          code: "PGRST116",
+        } satisfies PostgrestError;
       }
     },
     onMutate: async ({ userId, status }) => {
