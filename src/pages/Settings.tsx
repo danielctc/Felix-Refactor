@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,12 +12,44 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { formatDistanceToNow } from "date-fns";
+import { MailCheck, SendHorizontal, TimerReset } from "lucide-react";
+
+type EmailScheduleDay =
+  | "monday"
+  | "tuesday"
+  | "wednesday"
+  | "thursday"
+  | "friday"
+  | "saturday"
+  | "sunday";
+
+interface EmailPreferencesFormValues {
+  sendOnFirstBuild: boolean;
+  sendOnRefresh: boolean;
+  sendOnWeekly: boolean;
+  sendOnMajorChange: boolean;
+  weeklyDay: EmailScheduleDay;
+  sendTime: string;
+  timezone: string;
+  subjectTemplate: string;
+}
 
 interface SettingsFormValues {
   fullName: string;
   company: string;
   jobTitle: string;
   interestTags: string;
+  emailPreferences: EmailPreferencesFormValues;
 }
 
 type UserProfileRow = Tables<"user_profiles"> | null;
@@ -47,6 +79,108 @@ const parseInterestTags = (value: string) =>
     .map((tag) => tag.trim())
     .filter((tag, index, array) => tag.length > 0 && array.indexOf(tag) === index);
 
+const getBrowserTimezone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
+  } catch (_) {
+    return "UTC";
+  }
+};
+
+const createDefaultEmailPreferences = (): EmailPreferencesFormValues => ({
+  sendOnFirstBuild: true,
+  sendOnRefresh: true,
+  sendOnWeekly: false,
+  sendOnMajorChange: true,
+  weeklyDay: "monday",
+  sendTime: "09:00",
+  timezone: getBrowserTimezone(),
+  subjectTemplate: "[Report] {{title}} — {{date}}",
+});
+
+const EMAIL_DAYS: EmailScheduleDay[] = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+];
+
+const mergeEmailPreferences = (
+  candidate: unknown,
+  fallback: EmailPreferencesFormValues,
+): EmailPreferencesFormValues => {
+  if (!candidate || typeof candidate !== "object") {
+    return fallback;
+  }
+
+  const value = candidate as Record<string, unknown>;
+
+  const ensureBoolean = (key: keyof EmailPreferencesFormValues, defaultValue: boolean) => {
+    const raw = value[key as string];
+    return typeof raw === "boolean" ? raw : defaultValue;
+  };
+
+  const ensureDay = (): EmailScheduleDay => {
+    const raw = value.weeklyDay;
+    return EMAIL_DAYS.includes(raw as EmailScheduleDay)
+      ? (raw as EmailScheduleDay)
+      : fallback.weeklyDay;
+  };
+
+  const ensureTime = () => {
+    const raw = value.sendTime;
+    return typeof raw === "string" && /^\d{2}:\d{2}$/.test(raw) ? raw : fallback.sendTime;
+  };
+
+  const ensureString = (key: keyof EmailPreferencesFormValues, defaultValue: string) => {
+    const raw = value[key as string];
+    return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : defaultValue;
+  };
+
+  return {
+    sendOnFirstBuild: ensureBoolean("sendOnFirstBuild", fallback.sendOnFirstBuild),
+    sendOnRefresh: ensureBoolean("sendOnRefresh", fallback.sendOnRefresh),
+    sendOnWeekly: ensureBoolean("sendOnWeekly", fallback.sendOnWeekly),
+    sendOnMajorChange: ensureBoolean("sendOnMajorChange", fallback.sendOnMajorChange),
+    weeklyDay: ensureDay(),
+    sendTime: ensureTime(),
+    timezone: ensureString("timezone", fallback.timezone),
+    subjectTemplate: ensureString("subjectTemplate", fallback.subjectTemplate),
+  };
+};
+
+const sanitizeEmailPreferences = (
+  values: EmailPreferencesFormValues,
+  fallback: EmailPreferencesFormValues,
+): EmailPreferencesFormValues => ({
+  sendOnFirstBuild: Boolean(values.sendOnFirstBuild),
+  sendOnRefresh: Boolean(values.sendOnRefresh),
+  sendOnWeekly: Boolean(values.sendOnWeekly),
+  sendOnMajorChange: Boolean(values.sendOnMajorChange),
+  weeklyDay: EMAIL_DAYS.includes(values.weeklyDay) ? values.weeklyDay : fallback.weeklyDay,
+  sendTime: /^\d{2}:\d{2}$/.test(values.sendTime) ? values.sendTime : fallback.sendTime,
+  timezone: values.timezone.trim().length > 0 ? values.timezone.trim() : fallback.timezone,
+  subjectTemplate:
+    values.subjectTemplate.trim().length > 0
+      ? values.subjectTemplate.trim()
+      : fallback.subjectTemplate,
+});
+
+const capitalise = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+interface EmailSummaryResponse {
+  slug: string;
+  emailId: string | null;
+  subject: string | null;
+  skipped?: boolean;
+  reason?: string | null;
+  trigger?: string | null;
+  preferences?: EmailPreferencesFormValues;
+}
+
 const normalizeSupabaseError = (
   supabaseError: { message?: string } | null,
   fallbackMessage: string,
@@ -63,12 +197,20 @@ const normalizeSupabaseError = (
 
 const Settings = () => {
   const queryClient = useQueryClient();
+  const defaultEmailPreferences = useMemo(() => createDefaultEmailPreferences(), []);
+  const [testSlug, setTestSlug] = useState("");
+  const [testResult, setTestResult] = useState<
+    | { status: "success"; emailId: string | null; subject: string | null; sentAt: string }
+    | { status: "skipped"; subject: string | null; reason: string; sentAt: string }
+    | null
+  >(null);
   const form = useForm<SettingsFormValues>({
     defaultValues: {
       fullName: "",
       company: "",
       jobTitle: "",
       interestTags: "",
+      emailPreferences: defaultEmailPreferences,
     },
   });
 
@@ -126,8 +268,12 @@ const Settings = () => {
           ? metadata.job_title
           : "") || "",
       interestTags: data.profile?.interest_tags?.join(", ") ?? "",
+      emailPreferences: mergeEmailPreferences(
+        data.profile?.email_preferences ?? null,
+        defaultEmailPreferences,
+      ),
     });
-  }, [data, form]);
+  }, [data, form, defaultEmailPreferences]);
 
   const updateSettings = useMutation({
     mutationFn: async (values: SettingsFormValues) => {
@@ -149,12 +295,18 @@ const Settings = () => {
 
       const interestTags = parseInterestTags(values.interestTags);
 
+      const emailPreferences = sanitizeEmailPreferences(
+        values.emailPreferences,
+        defaultEmailPreferences,
+      );
+
       const { error: profileError } = await supabase
         .from("user_profiles")
         .upsert({
           user_id: data.user.id,
           interest_tags: interestTags,
           updated_at: new Date().toISOString(),
+          email_preferences: emailPreferences,
         });
 
       if (profileError) {
@@ -163,7 +315,13 @@ const Settings = () => {
     },
     onSuccess: (_, variables) => {
       toast.success("Settings saved");
-      form.reset(variables);
+      form.reset({
+        ...variables,
+        emailPreferences: sanitizeEmailPreferences(
+          variables.emailPreferences,
+          defaultEmailPreferences,
+        ),
+      });
       queryClient.invalidateQueries({ queryKey: ["settings", "profile"] });
     },
     onError: (mutationError: unknown) => {
@@ -193,6 +351,96 @@ const Settings = () => {
           day: "numeric",
         })
       : null;
+
+  const emailPreferences = form.watch("emailPreferences");
+
+  const triggerBadges = useMemo(() => {
+    const prefs = emailPreferences ?? defaultEmailPreferences;
+    const badges: { label: string; variant?: "default" | "secondary" }[] = [];
+
+    if (prefs.sendOnFirstBuild) badges.push({ label: "First build" });
+    if (prefs.sendOnRefresh) badges.push({ label: "On refresh" });
+    if (prefs.sendOnWeekly) badges.push({ label: "Weekly digest" });
+    if (prefs.sendOnMajorChange) badges.push({ label: "Major change" });
+
+    if (badges.length === 0) {
+      return [{ label: "Email summaries disabled", variant: "secondary" as const }];
+    }
+
+    return badges;
+  }, [emailPreferences, defaultEmailPreferences]);
+
+  const weeklyScheduleSummary = useMemo(() => {
+    const prefs = emailPreferences ?? defaultEmailPreferences;
+    if (!prefs.sendOnWeekly) {
+      return "Weekly digest is currently disabled.";
+    }
+
+    const timezone = prefs.timezone || "UTC";
+    return `Sends every ${capitalise(prefs.weeklyDay)} at ${prefs.sendTime} (${timezone}).`;
+  }, [emailPreferences, defaultEmailPreferences]);
+
+  const testEmail = useMutation({
+    mutationFn: async (slug: string) => {
+      if (!data?.user?.email || !data.user.id) {
+        throw new Error("Unable to resolve your email address");
+      }
+
+      const trimmedSlug = slug.trim();
+      if (!trimmedSlug) {
+        throw new Error("Provide a report slug to send a test email");
+      }
+
+      const payload = {
+        slug: trimmedSlug,
+        to: data.user.email,
+        preference_user_id: data.user.id,
+        trigger: "test",
+        respect_preferences: false,
+      };
+
+      const { data: response, error: invokeError } = await supabase.functions.invoke<EmailSummaryResponse>(
+        "email-summary",
+        {
+          body: payload,
+        },
+      );
+
+      if (invokeError) {
+        throw invokeError;
+      }
+
+      return response ?? null;
+    },
+    onSuccess: (response) => {
+      const sentAt = new Date().toISOString();
+      if (response?.skipped) {
+        toast.info(response.reason ?? "Email skipped due to preferences");
+        setTestResult({
+          status: "skipped",
+          reason: response.reason ?? "Skipped by preferences",
+          subject: response.subject ?? null,
+          sentAt,
+        });
+        return;
+      }
+
+      toast.success("Test email sent via Resend");
+      setTestResult({
+        status: "success",
+        emailId: response?.emailId ?? null,
+        subject: response?.subject ?? null,
+        sentAt,
+      });
+    },
+    onError: (mutationError: unknown) => {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Failed to send test email";
+      toast.error(message);
+    },
+  });
 
   return (
     <DashboardLayout>
@@ -283,6 +531,221 @@ const Settings = () => {
                     <p className="text-sm text-muted-foreground">
                       Comma-separated list used to personalise partner suggestions.
                     </p>
+                  </div>
+                </div>
+                <div className="space-y-4 rounded-lg border bg-muted/20 p-4">
+                  <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                    <div className="space-y-1">
+                      <h3 className="text-lg font-semibold">Email summary schedule</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Decide when Canvas Lens sends report summaries on your behalf.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {triggerBadges.map((badge) => (
+                        <Badge
+                          key={badge.label}
+                          variant={badge.variant ?? "default"}
+                          className="uppercase"
+                        >
+                          {badge.label}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <TimerReset className="h-4 w-4" />
+                    <span>{weeklyScheduleSummary}</span>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div className="flex items-center justify-between gap-4 rounded-md border bg-background p-3">
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">After first build</p>
+                        <p className="text-sm text-muted-foreground">
+                          Send a one-off summary when a dashboard is created.
+                        </p>
+                      </div>
+                      <Controller
+                        control={form.control}
+                        name="emailPreferences.sendOnFirstBuild"
+                        render={({ field }) => (
+                          <Switch
+                            checked={Boolean(field.value)}
+                            onCheckedChange={field.onChange}
+                            disabled={updateSettings.isLoading}
+                          />
+                        )}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-4 rounded-md border bg-background p-3">
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">On refresh</p>
+                        <p className="text-sm text-muted-foreground">
+                          Deliver an update whenever the report is rebuilt manually.
+                        </p>
+                      </div>
+                      <Controller
+                        control={form.control}
+                        name="emailPreferences.sendOnRefresh"
+                        render={({ field }) => (
+                          <Switch
+                            checked={Boolean(field.value)}
+                            onCheckedChange={field.onChange}
+                            disabled={updateSettings.isLoading}
+                          />
+                        )}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-4 rounded-md border bg-background p-3">
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">Weekly digest</p>
+                        <p className="text-sm text-muted-foreground">
+                          Schedule a recurring summary at your preferred slot.
+                        </p>
+                      </div>
+                      <Controller
+                        control={form.control}
+                        name="emailPreferences.sendOnWeekly"
+                        render={({ field }) => (
+                          <Switch
+                            checked={Boolean(field.value)}
+                            onCheckedChange={field.onChange}
+                            disabled={updateSettings.isLoading}
+                          />
+                        )}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-4 rounded-md border bg-background p-3">
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">Major change alerts</p>
+                        <p className="text-sm text-muted-foreground">
+                          Only trigger when KPIs move materially or risk status changes.
+                        </p>
+                      </div>
+                      <Controller
+                        control={form.control}
+                        name="emailPreferences.sendOnMajorChange"
+                        render={({ field }) => (
+                          <Switch
+                            checked={Boolean(field.value)}
+                            onCheckedChange={field.onChange}
+                            disabled={updateSettings.isLoading}
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="weeklyDay">Weekly send day</Label>
+                      <Controller
+                        control={form.control}
+                        name="emailPreferences.weeklyDay"
+                        render={({ field }) => (
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            disabled={updateSettings.isLoading || !emailPreferences?.sendOnWeekly}
+                          >
+                            <SelectTrigger id="weeklyDay">
+                              <SelectValue placeholder="Select a day" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {EMAIL_DAYS.map((day) => (
+                                <SelectItem key={day} value={day}>
+                                  {capitalise(day)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="sendTime">Send time</Label>
+                      <Input
+                        id="sendTime"
+                        type="time"
+                        step="60"
+                        disabled={updateSettings.isLoading || !emailPreferences?.sendOnWeekly}
+                        {...form.register("emailPreferences.sendTime")}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="timezone">Timezone</Label>
+                      <Input
+                        id="timezone"
+                        placeholder="Europe/London"
+                        disabled={updateSettings.isLoading}
+                        {...form.register("emailPreferences.timezone")}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Use an IANA timezone identifier (e.g. Europe/London).
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="subjectTemplate">Subject format</Label>
+                    <Input
+                      id="subjectTemplate"
+                      placeholder="[Report] {{title}} — {{date}}"
+                      disabled={updateSettings.isLoading}
+                      {...form.register("emailPreferences.subjectTemplate")}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Available tokens: <code>{"{{title}}"}</code>, <code>{"{{date}}"}</code>, and <code>{"{{slug}}"}</code>.
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-dashed bg-background/70 p-4">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                      <div className="space-y-1">
+                        <p className="flex items-center gap-2 text-sm font-medium">
+                          <MailCheck className="h-4 w-4" /> Send a test summary
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          We will email {data?.user?.email ?? "your account email"} via Resend using the template above.
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2 md:flex-row md:items-center">
+                        <Input
+                          value={testSlug}
+                          onChange={(event) => setTestSlug(event.target.value)}
+                          placeholder="report-slug"
+                          className="md:w-60"
+                          disabled={testEmail.isPending}
+                        />
+                        <Button
+                          type="button"
+                          onClick={() => testEmail.mutate(testSlug)}
+                          disabled={testEmail.isPending || !testSlug.trim()}
+                        >
+                          {testEmail.isPending ? "Sending..." : "Send test"}
+                          <SendHorizontal className="ml-2 h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                    {testResult && (
+                      <Alert
+                        className="mt-3"
+                        variant={testResult.status === "success" ? "default" : "secondary"}
+                      >
+                        <MailCheck className="h-4 w-4" />
+                        <AlertTitle>
+                          {testResult.status === "success"
+                            ? "Test email sent"
+                            : "Delivery skipped by preferences"}
+                        </AlertTitle>
+                        <AlertDescription>
+                          {testResult.subject ? `Subject: ${testResult.subject}` : "Subject will follow your template."}
+                          <br />
+                          {`Triggered ${formatDistanceToNow(new Date(testResult.sentAt), { addSuffix: true })}`}
+                          {testResult.status === "success" && testResult.emailId
+                            ? ` • Resend ID ${testResult.emailId}`
+                            : null}
+                          {testResult.status === "skipped" ? ` • ${testResult.reason}` : null}
+                        </AlertDescription>
+                      </Alert>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2">

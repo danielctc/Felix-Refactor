@@ -1,12 +1,43 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
+type EmailSummaryTrigger =
+  | "manual"
+  | "first_build"
+  | "refresh"
+  | "weekly"
+  | "major_change"
+  | "test";
+
 type EmailSummaryRequest = {
   slug: string;
   to: string | string[];
   tenant_id?: string;
   subject?: string;
   sender?: string;
+  preference_user_id?: string;
+  trigger?: EmailSummaryTrigger;
+  respect_preferences?: boolean;
+};
+
+type EmailScheduleDay =
+  | "monday"
+  | "tuesday"
+  | "wednesday"
+  | "thursday"
+  | "friday"
+  | "saturday"
+  | "sunday";
+
+type EmailPreferences = {
+  sendOnFirstBuild: boolean;
+  sendOnRefresh: boolean;
+  sendOnWeekly: boolean;
+  sendOnMajorChange: boolean;
+  weeklyDay: EmailScheduleDay;
+  sendTime: string;
+  timezone: string;
+  subjectTemplate: string;
 };
 
 type StructuredSummary = {
@@ -42,6 +73,195 @@ function jsonResponse(
 }
 
 const DEFAULT_PLACEHOLDER = "No data provided";
+
+const EMAIL_DAYS = new Set<EmailScheduleDay>([
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+]);
+
+const DEFAULT_EMAIL_PREFERENCES: EmailPreferences = {
+  sendOnFirstBuild: true,
+  sendOnRefresh: true,
+  sendOnWeekly: false,
+  sendOnMajorChange: true,
+  weeklyDay: "monday",
+  sendTime: "09:00",
+  timezone: "UTC",
+  subjectTemplate: "[Report] {{title}} — {{date}}",
+};
+
+const TRIGGER_KEYS: Record<EmailSummaryTrigger, keyof EmailPreferences | null> = {
+  manual: null,
+  test: null,
+  first_build: "sendOnFirstBuild",
+  refresh: "sendOnRefresh",
+  weekly: "sendOnWeekly",
+  major_change: "sendOnMajorChange",
+};
+
+function coerceTrigger(value: unknown): EmailSummaryTrigger {
+  if (
+    value === "first_build" ||
+    value === "refresh" ||
+    value === "weekly" ||
+    value === "major_change" ||
+    value === "test"
+  ) {
+    return value;
+  }
+
+  return "manual";
+}
+
+function parseEmailPreferences(value: unknown): EmailPreferences {
+  const preferences: EmailPreferences = { ...DEFAULT_EMAIL_PREFERENCES };
+
+  if (!value || typeof value !== "object") {
+    return preferences;
+  }
+
+  const candidate = value as Record<string, unknown>;
+
+  const ensureBoolean = (key: keyof EmailPreferences, fallback: boolean) => {
+    const raw = candidate[key as string];
+    return typeof raw === "boolean" ? raw : fallback;
+  };
+
+  const ensureDay = (fallback: EmailScheduleDay) => {
+    const raw = candidate.weeklyDay;
+    return EMAIL_DAYS.has(raw as EmailScheduleDay) ? (raw as EmailScheduleDay) : fallback;
+  };
+
+  const ensureTime = (fallback: string) => {
+    const raw = candidate.sendTime;
+    return typeof raw === "string" && /^\d{2}:\d{2}$/.test(raw) ? raw : fallback;
+  };
+
+  const ensureString = (key: keyof EmailPreferences, fallback: string) => {
+    const raw = candidate[key as string];
+    return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : fallback;
+  };
+
+  return {
+    sendOnFirstBuild: ensureBoolean("sendOnFirstBuild", preferences.sendOnFirstBuild),
+    sendOnRefresh: ensureBoolean("sendOnRefresh", preferences.sendOnRefresh),
+    sendOnWeekly: ensureBoolean("sendOnWeekly", preferences.sendOnWeekly),
+    sendOnMajorChange: ensureBoolean("sendOnMajorChange", preferences.sendOnMajorChange),
+    weeklyDay: ensureDay(preferences.weeklyDay),
+    sendTime: ensureTime(preferences.sendTime),
+    timezone: ensureString("timezone", preferences.timezone),
+    subjectTemplate: ensureString("subjectTemplate", preferences.subjectTemplate),
+  };
+}
+
+function isTriggerAllowed(preferences: EmailPreferences, trigger: EmailSummaryTrigger): boolean {
+  const key = TRIGGER_KEYS[trigger];
+  if (!key) return true;
+  return Boolean(preferences[key]);
+}
+
+type DashboardMetadata = {
+  title: string | null;
+  asOf: string | null;
+};
+
+function extractDashboardMetadata(raw: unknown): DashboardMetadata {
+  const fallback: DashboardMetadata = { title: null, asOf: null };
+  if (!raw) return fallback;
+
+  let payload: Record<string, unknown> | null = null;
+
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        payload = parsed as Record<string, unknown>;
+      }
+    } catch (_error) {
+      return fallback;
+    }
+  } else if (typeof raw === "object") {
+    payload = raw as Record<string, unknown>;
+  }
+
+  if (!payload) return fallback;
+
+  const titleCandidate = payload.title;
+  const asOfCandidate = payload.as_of;
+
+  const title =
+    typeof titleCandidate === "string" && titleCandidate.trim().length > 0
+      ? titleCandidate.trim()
+      : null;
+  const asOf =
+    typeof asOfCandidate === "string" && asOfCandidate.trim().length > 0
+      ? asOfCandidate.trim()
+      : null;
+
+  return { title, asOf };
+}
+
+function formatDateWithTimezone(date: Date, timezone: string): string {
+  const fallbackDate = Number.isNaN(date.getTime()) ? new Date() : date;
+  const safeTimezone = timezone && typeof timezone === "string" && timezone.trim().length > 0
+    ? timezone.trim()
+    : DEFAULT_EMAIL_PREFERENCES.timezone;
+
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: safeTimezone,
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }).format(fallbackDate);
+  } catch (_error) {
+    return new Intl.DateTimeFormat("en-GB", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }).format(fallbackDate);
+  }
+}
+
+function resolveSubjectTemplate(
+  template: string,
+  slug: string,
+  metadata: DashboardMetadata,
+  fallbackSubject: string | null,
+  timezone: string,
+): string {
+  const trimmedTemplate = template.trim().length > 0
+    ? template.trim()
+    : DEFAULT_EMAIL_PREFERENCES.subjectTemplate;
+
+  const title =
+    metadata.title && metadata.title.trim().length > 0
+      ? metadata.title.trim()
+      : fallbackSubject && fallbackSubject.trim().length > 0
+        ? fallbackSubject.trim()
+        : slug;
+
+  const asOfDate = metadata.asOf ? new Date(metadata.asOf) : new Date();
+  const formattedDate = formatDateWithTimezone(asOfDate, timezone);
+
+  const replacements: Record<string, string> = {
+    "{{title}}": title,
+    "{{date}}": formattedDate,
+    "{{slug}}": slug,
+  };
+
+  let subject = trimmedTemplate;
+  for (const [token, value] of Object.entries(replacements)) {
+    subject = subject.split(token).join(value);
+  }
+
+  return subject;
+}
 
 function flattenC1Content(c1Response: unknown): string {
   if (!c1Response || typeof c1Response !== "object") {
@@ -273,7 +493,16 @@ serve(async (req) => {
     }
 
     const requestBody: EmailSummaryRequest = await req.json();
-    const { slug, to, tenant_id, subject, sender } = requestBody;
+    const {
+      slug,
+      to,
+      tenant_id,
+      subject,
+      sender,
+      preference_user_id,
+      respect_preferences,
+    } = requestBody;
+    const trigger = coerceTrigger(requestBody.trigger);
 
     if (!slug) {
       throw new Error("Missing slug in request body");
@@ -302,6 +531,27 @@ serve(async (req) => {
 
     const fromEmail = sender ?? Deno.env.get("RESEND_FROM_EMAIL") ?? "reports@canvaslens.ai";
 
+    const targetPreferenceUserId =
+      typeof preference_user_id === "string" && preference_user_id.trim().length > 0
+        ? preference_user_id.trim()
+        : user.id;
+
+    let emailPreferences = { ...DEFAULT_EMAIL_PREFERENCES };
+
+    if (targetPreferenceUserId) {
+      const { data: preferenceRow, error: preferenceError } = await supabaseAdmin
+        .from("user_profiles")
+        .select("email_preferences")
+        .eq("user_id", targetPreferenceUserId)
+        .maybeSingle();
+
+      if (preferenceError) {
+        throw preferenceError;
+      }
+
+      emailPreferences = parseEmailPreferences(preferenceRow?.email_preferences ?? null);
+    }
+
     const { data: dashboard, error: dashboardError } = await supabaseAdmin
       .from("dashboard")
       .select("slug, subject, c1_response, tenant_id")
@@ -328,12 +578,42 @@ serve(async (req) => {
       return jsonResponse({ error: "Tenant context required" }, { status: 403 });
     }
 
+    const shouldRespectPreferences =
+      typeof respect_preferences === "boolean"
+        ? respect_preferences
+        : trigger !== "manual" && trigger !== "test";
+
+    if (shouldRespectPreferences && !isTriggerAllowed(emailPreferences, trigger)) {
+      return jsonResponse(
+        {
+          slug,
+          trigger,
+          skipped: true,
+          reason: `Trigger "${trigger}" disabled by user preferences`,
+          subject: null,
+          preferences: emailPreferences,
+        },
+        { status: 202 },
+      );
+    }
+
     const rawContent = flattenC1Content(dashboard.c1_response);
     const structured = parseStructuredSummary(rawContent);
 
-    const emailSubject = subject ?? dashboard.subject ?? `Report Summary: ${slug}`;
-    const html = buildHtmlEmail(emailSubject, structured);
-    const text = buildTextEmail(emailSubject, structured);
+    const metadata = extractDashboardMetadata(dashboard.c1_response);
+    const subjectOverride = typeof subject === "string" && subject.trim().length > 0 ? subject.trim() : null;
+    const emailSubject = subjectOverride
+      ? subjectOverride
+      : resolveSubjectTemplate(
+          emailPreferences.subjectTemplate,
+          slug,
+          metadata,
+          typeof dashboard.subject === "string" ? dashboard.subject : null,
+          emailPreferences.timezone,
+        );
+    const emailHeading = metadata.title ?? emailSubject;
+    const html = buildHtmlEmail(emailHeading, structured);
+    const text = buildTextEmail(emailHeading, structured);
 
     const toList = Array.isArray(to) ? to : [to];
 
@@ -366,6 +646,8 @@ serve(async (req) => {
       meta: {
         to: toList,
         email_id: emailData?.id ?? null,
+        trigger,
+        subject: emailSubject,
       },
     });
 
@@ -373,6 +655,8 @@ serve(async (req) => {
       slug,
       emailId: emailData?.id ?? null,
       subject: emailSubject,
+      trigger,
+      preferences: emailPreferences,
     });
   } catch (error) {
     console.error("Error in email-summary function:", error);

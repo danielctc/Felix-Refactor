@@ -441,6 +441,7 @@ export type Database = {
       }
       user_profiles: {
         Row: {
+          email_preferences: Json
           interest_tags: string[]
           search_credits: number
           search_credits_refresh_at: string
@@ -448,6 +449,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          email_preferences?: Json
           interest_tags?: string[]
           search_credits?: number
           search_credits_refresh_at?: string
@@ -455,6 +457,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          email_preferences?: Json
           interest_tags?: string[]
           search_credits?: number
           search_credits_refresh_at?: string
