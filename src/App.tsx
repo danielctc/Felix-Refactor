@@ -12,6 +12,8 @@ import Reports from "./pages/Reports";
 import ReportBuilder from "./pages/ReportBuilder";
 import Partners from "./pages/Partners";
 import Settings from "./pages/Settings";
+import Dashboards from "./pages/Dashboards";
+import Searches from "./pages/Searches";
 import AdminUsers from "./pages/AdminUsers";
 import AdminDesigner from "./pages/AdminDesigner";
 import AdminAdvertisements from "./pages/AdminAdvertisements";
@@ -33,6 +35,8 @@ const App = () => (
           <Route path="/home" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/d/:slug" element={<Dashboard />} />
+          <Route path="/dashboards" element={<Dashboards />} />
+          <Route path="/searches" element={<Searches />} />
           <Route path="/reports/build" element={<ReportBuilder />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/partners" element={<Partners />} />
