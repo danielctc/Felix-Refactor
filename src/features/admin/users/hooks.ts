@@ -3,31 +3,45 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Enums, Tables } from "@/integrations/supabase/types";
 
-export type ProfileRow = Tables<"profiles">;
+type UserProfilesRow = Tables<"user_profiles">;
 export type ProfileStatus = Enums<"profile_status">;
+
+export type ProfileRow = UserProfilesRow & {
+  status?: ProfileStatus | null;
+  email?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  company_name?: string | null;
+  job_title?: string | null;
+  created_at?: string | null;
+};
 
 export interface AdminUserRecord {
   profile: ProfileRow;
   isAdmin: boolean;
 }
 
-export type AdminUsersErrorContext = "profiles" | "user_roles";
+export type AdminUsersErrorContext = "user_profiles" | "user_roles";
 
 export type AdminUsersError = PostgrestError & {
   context?: AdminUsersErrorContext;
 };
 
 const ADMIN_USERS_QUERY_KEY = ["admin-users"] as const;
+const DEFAULT_STATUS: ProfileStatus = "pending";
 
 const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
   const [profilesResult, rolesResult] = await Promise.all([
-    supabase.from("profiles").select("*").order("created_at", { ascending: true }),
+    supabase
+      .from("user_profiles")
+      .select("*")
+      .order("updated_at", { ascending: true }),
     supabase.from("user_roles").select("user_id, role"),
   ]);
 
   if (profilesResult.error) {
     throw Object.assign(profilesResult.error, {
-      context: "profiles" as AdminUsersErrorContext,
+      context: "user_profiles" as AdminUsersErrorContext,
     });
   }
 
@@ -43,10 +57,17 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       .map((role) => role.user_id),
   );
 
-  return (profilesResult.data ?? []).map((profile) => ({
-    profile,
-    isAdmin: adminSet.has(profile.id),
-  }));
+  return (profilesResult.data ?? []).map((profile) => {
+    const profileId = profile.user_id ?? (profile as { id?: string | null }).id ?? "";
+
+    return {
+      profile: {
+        ...profile,
+        status: (profile.status ?? DEFAULT_STATUS) as ProfileStatus,
+      },
+      isAdmin: adminSet.has(profileId),
+    };
+  });
 };
 
 export const useAdminUsers = () =>
@@ -66,7 +87,10 @@ export const useUpdateProfileStatus = () => {
     { previous?: AdminUserRecord[] }
   >({
     mutationFn: async ({ userId, status }) => {
-      const { error } = await supabase.from("profiles").update({ status }).eq("id", userId);
+      const { error } = await supabase
+        .from("user_profiles")
+        .update({ status })
+        .eq("user_id", userId);
 
       if (error) {
         throw error;
@@ -78,11 +102,14 @@ export const useUpdateProfileStatus = () => {
       const previous = queryClient.getQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY);
 
       queryClient.setQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY, (current) =>
-        (current ?? []).map((record) =>
-          record.profile.id === userId
+        (current ?? []).map((record) => {
+          const recordId =
+            record.profile.user_id ?? (record.profile as { id?: string | null }).id ?? "";
+
+          return recordId === userId
             ? { ...record, profile: { ...record.profile, status } }
-            : record,
-        ),
+            : record;
+        }),
       );
 
       return { previous };
@@ -136,9 +163,12 @@ export const useToggleAdminRole = () => {
       const previous = queryClient.getQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY);
 
       queryClient.setQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY, (current) =>
-        (current ?? []).map((record) =>
-          record.profile.id === userId ? { ...record, isAdmin } : record,
-        ),
+        (current ?? []).map((record) => {
+          const recordId =
+            record.profile.user_id ?? (record.profile as { id?: string | null }).id ?? "";
+
+          return recordId === userId ? { ...record, isAdmin } : record;
+        }),
       );
 
       return { previous };

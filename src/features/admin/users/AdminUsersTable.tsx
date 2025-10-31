@@ -67,11 +67,11 @@ const resolveMissingTableMessage = (error: AdminUsersError | null) => {
   if (!isMissingTableError(error)) return null;
 
   switch (error?.context) {
-    case "profiles":
+    case "user_profiles":
       return (
         <>
           The Supabase project does not currently expose a
-          <code className="mx-1 rounded bg-muted px-1">profiles</code> table. Ensure the
+          <code className="mx-1 rounded bg-muted px-1">user_profiles</code> table. Ensure the
           latest database migrations have been applied.
         </>
       );
@@ -93,8 +93,15 @@ const resolveMissingTableMessage = (error: AdminUsersError | null) => {
 const getDisplayName = (record: AdminUserRecord) => {
   const { first_name, last_name } = record.profile;
   const name = [first_name, last_name].filter(Boolean).join(" ").trim();
-  return name.length > 0 ? name : record.profile.email;
+  if (name.length > 0) {
+    return name;
+  }
+
+  return record.profile.email ?? record.profile.user_id ?? "Unknown user";
 };
+
+const getProfileId = (record: AdminUserRecord) =>
+  record.profile.user_id ?? record.profile.id ?? "";
 
 export const AdminUsersTable = () => {
   const { data, isLoading, isError, error, refetch, isRefetching } = useAdminUsers();
@@ -261,13 +268,13 @@ export const AdminUsersTable = () => {
                   const displayName = getDisplayName(record);
                   const isStatusUpdating =
                     updateStatus.isPending &&
-                    updateStatus.variables?.userId === record.profile.id;
+                    updateStatus.variables?.userId === getProfileId(record);
                   const isAdminUpdating =
                     toggleAdmin.isPending &&
-                    toggleAdmin.variables?.userId === record.profile.id;
+                    toggleAdmin.variables?.userId === getProfileId(record);
 
                   return (
-                    <TableRow key={record.profile.id}>
+                    <TableRow key={getProfileId(record)}>
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-medium leading-tight">{displayName}</span>
@@ -297,7 +304,7 @@ export const AdminUsersTable = () => {
                             value={currentStatus}
                             onValueChange={(value) =>
                               handleStatusChange(
-                                record.profile.id,
+                                getProfileId(record),
                                 value as ProfileStatus,
                                 currentStatus,
                               )
@@ -320,7 +327,7 @@ export const AdminUsersTable = () => {
                               size="sm"
                               onClick={() =>
                                 handleStatusChange(
-                                  record.profile.id,
+                                  getProfileId(record),
                                   "active",
                                   currentStatus,
                                 )
@@ -336,7 +343,7 @@ export const AdminUsersTable = () => {
                               variant="outline"
                               onClick={() =>
                                 handleStatusChange(
-                                  record.profile.id,
+                                  getProfileId(record),
                                   "active",
                                   currentStatus,
                                 )
@@ -353,7 +360,7 @@ export const AdminUsersTable = () => {
                           <Switch
                             checked={record.isAdmin}
                             onCheckedChange={(checked) =>
-                              handleAdminToggle(record.profile.id, checked)
+                              handleAdminToggle(getProfileId(record), checked)
                             }
                             disabled={isAdminUpdating}
                             aria-label="Toggle admin access"
