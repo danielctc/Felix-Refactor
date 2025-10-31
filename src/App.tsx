@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Reports from "./pages/Reports";
+import ReportBuilder from "./pages/ReportBuilder";
 import Partners from "./pages/Partners";
 import Settings from "./pages/Settings";
 import AdminUsers from "./pages/AdminUsers";
@@ -31,6 +32,7 @@ const App = () => (
           <Route path="/home" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/d/:slug" element={<Dashboard />} />
+          <Route path="/reports/build" element={<ReportBuilder />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/partners" element={<Partners />} />
           <Route path="/settings" element={<Settings />} />
