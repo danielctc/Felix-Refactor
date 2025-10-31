@@ -18,6 +18,7 @@ import AdminAdvertisements from "./pages/AdminAdvertisements";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import AdminDesignSystem from "./pages/AdminDesignSystem";
 import AdminPartners from "./pages/AdminPartners";
+import AdminPrompts from "./pages/AdminPrompts";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +43,7 @@ const App = () => (
           <Route path="/admin/advertisements" element={<AdminAdvertisements />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/partners" element={<AdminPartners />} />
+          <Route path="/admin/prompts" element={<AdminPrompts />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
