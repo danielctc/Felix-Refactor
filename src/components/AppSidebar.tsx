@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Palette,
   PenSquare,
+  FileCode2,
   Megaphone,
   BarChart3,
   Building2,
@@ -38,6 +39,7 @@ const mainItems = [
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
+  { title: "Prompts", url: "/admin/prompts", icon: FileCode2 },
   { title: "Report designer", url: "/admin/designer", icon: PenSquare },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Partners", url: "/admin/partners", icon: Building2 },
