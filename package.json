@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "check:github-tasks": "node ./scripts/check-github-comments.mjs"
+    "check:github-tasks": "node ./scripts/check-github-comments.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@crayonai/react-core": "^0.7.6",
