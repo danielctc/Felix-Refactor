@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Landing from "./pages/Landing";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
+import GeneratedDashboard from "./pages/GeneratedDashboard";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Reports from "./pages/Reports";
@@ -34,6 +35,7 @@ const App = () => (
           <Route path="/" element={<Landing />} />
           <Route path="/home" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/dashboard" element={<GeneratedDashboard />} />
           <Route path="/d/:slug" element={<Dashboard />} />
           <Route path="/dashboards" element={<Dashboards />} />
           <Route path="/searches" element={<Searches />} />
