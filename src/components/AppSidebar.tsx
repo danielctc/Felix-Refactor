@@ -14,6 +14,7 @@ import {
   Megaphone,
   BarChart3,
   Building2,
+  Sparkles,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -74,6 +75,7 @@ const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Prompts", url: "/admin/prompts", icon: FileCode2 },
+  { title: "Thesys designer", url: "/admin/thesys", icon: Sparkles },
   { title: "Report designer", url: "/admin/designer", icon: PenSquare },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Partners", url: "/admin/partners", icon: Building2 },

@@ -5,24 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { requestC1 } from "@/lib/thesys";
+
 const DEFAULT_PROMPT = "Show KPI cards and a line chart for weekly signups";
-
-async function requestC1(prompt: string): Promise<string> {
-  const response = await fetch("/api/c1", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      errorText || `Request failed with status ${response.status}`,
-    );
-  }
-
-  return response.text();
-}
 
 export default function GeneratedDashboard() {
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
