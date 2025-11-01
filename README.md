@@ -36,6 +36,36 @@ npm i
 npm run dev
 ```
 
+### Troubleshooting Lovable automation
+
+Lovable's GitHub App works best when the working branch exists on the same
+repository as `main`. If a Codex-generated branch only lives on the upstream
+`codex` remote, mirror it to your fork before asking Lovable to create a PR:
+
+```sh
+git remote -v                               # ensure "origin" points at your fork
+git ls-remote --heads origin <branch>       # confirm the branch exists on origin
+git fetch codex <branch>                    # fetch the branch from Codex' fork
+git checkout -b codex-<branch> codex/<branch>
+git push -u origin codex-<branch>           # push to origin so Lovable can PR
+```
+
+Once the branch is available on `origin`, rerun the Lovable PR workflow.
+
+Private npm packages (for example `@crayonai/react-ui`) also require explicit
+authentication when installing dependencies locally or in CI. The repository
+contains a `.npmrc` that expects a GitHub token via the `GITHUB_TOKEN`
+environment variable. Provide a token with read access to the `@crayonai`
+scope before running `npm install`:
+
+```sh
+export GITHUB_TOKEN=ghp_your_token
+npm install
+```
+
+Alternatively, configure the token in your CI/CD secret manager (Lovable
+supports `GITHUB_TOKEN`, `NODE_AUTH_TOKEN`, or `NPM_TOKEN`).
+
 ### Crayon UI setup (React)
 
 The product spec expects the Canvas experience to follow the Crayon design system. To wire this up in the current React/Vite project:
