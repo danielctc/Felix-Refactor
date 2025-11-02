@@ -37,7 +37,7 @@ const heroStats = [
   {
     label: "Average build time",
     value: "<5 minutes",
-    description: "From prompt to shareable Canvas dashboard backed by C1 (GPT-5).",
+    description: "From prompt to shareable Canvas dashboard backed by our analysis engine.",
   },
   {
     label: "Decision confidence",
@@ -55,7 +55,7 @@ interface FeatureHighlight {
 
 const featureHighlights: FeatureHighlight[] = [
   {
-    title: "C1-guided comparisons",
+    title: "Guided comparisons",
     description:
       "Blend owned evidence, Reddit sentiment, and partner telemetry to surface balanced recommendations for any report type.",
     detail: "Comparison, Vendor, Technology, and Practice flows tailored for UK buyers.",
@@ -100,7 +100,7 @@ const workflowSteps: WorkflowStep[] = [
   {
     title: "Review the build",
     description:
-      "C1 assembles evidence, sentiment, and partner matches. Tweak prompts or override cost inputs before publishing.",
+      "The analysis engine assembles evidence, sentiment, and partner matches. Tweak prompts or override cost inputs before publishing.",
     icon: Timer,
   },
   {
@@ -190,7 +190,7 @@ const Landing = () => {
         <section className="container mx-auto grid gap-12 px-4 pb-20 pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
           <div className="space-y-8">
             <Badge variant="secondary" className="w-fit">
-              Powered by C1 (GPT-5)
+              Powered by the Canvas analysis engine
             </Badge>
             <div className="space-y-6">
               <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">

@@ -107,7 +107,7 @@ const contextItemSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["capturedAt"],
-        message: "Captured date helps C1 prioritise fresh evidence.",
+        message: "Captured date helps the analysis engine prioritise fresh evidence.",
       });
     }
 
@@ -144,7 +144,7 @@ const formSchema = z
       .string()
       .min(
         10,
-        "Outline the primary technology question so C1 knows where to focus.",
+        "Outline the primary technology question so the analysis engine knows where to focus.",
       ),
     comparisonEntities: z.string().optional(),
     comparisonWeights: comparisonWeightsSchema,
@@ -336,7 +336,7 @@ const ReportBuilder = () => {
 
   const helperSummary = useMemo(
     () =>
-      `Structure the inputs exactly how the C1 system prompt expects them. Subject metadata, comparison targets, and focus areas are stitched into the build payload without further editing.`,
+      `Structure the inputs exactly how the report pipeline expects them. Subject metadata, comparison targets, and focus areas are stitched into the build payload without further editing.`,
     [],
   );
 
@@ -521,7 +521,7 @@ const ReportBuilder = () => {
           <CardHeader>
             <CardTitle>Build inputs</CardTitle>
             <CardDescription>
-              Define the subject, comparison parameters, and evidence so the universal prompt can assemble a C1-ready payload.
+              Define the subject, comparison parameters, and evidence so the universal prompt can assemble a build-ready payload.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -623,7 +623,7 @@ const ReportBuilder = () => {
                             <Input placeholder="UK" {...field} />
                           </FormControl>
                           <FormDescription>
-                            Defaults to UK to match the C1 audience instructions.
+                            Defaults to UK to match the audience instructions.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -825,7 +825,7 @@ const ReportBuilder = () => {
                   <div className="space-y-2">
                     <h2 className="text-xl font-semibold">Evidence & context</h2>
                     <p className="text-sm text-muted-foreground">
-                      Add curated context items so C1 can cite verifiable UK sources. Leave blank to build from stored dashboards.
+                      Add curated context items so the engine can cite verifiable UK sources. Leave blank to build from stored dashboards.
                     </p>
                   </div>
                   <div className="space-y-4">
@@ -983,7 +983,7 @@ const ReportBuilder = () => {
                             </SelectContent>
                           </Select>
                           <FormDescription>
-                            Tells C1 whether to expect qualitative (light) or metric-heavy (rich) responses.
+                            Tells the engine whether to expect qualitative (light) or metric-heavy (rich) responses.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -1033,7 +1033,7 @@ const ReportBuilder = () => {
                             <Input placeholder="reddit, linkedin" {...field} />
                           </FormControl>
                           <FormDescription>
-                            Provide comma-separated platforms. Reddit is required for C1 compatibility.
+                            Provide comma-separated platforms. Reddit is required for compatibility with the sentiment pipeline.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -1067,7 +1067,7 @@ const ReportBuilder = () => {
                             <Input placeholder="Sheet1!A1:D20, Sheet2!B1:C10" {...field} />
                           </FormControl>
                           <FormDescription>
-                            Comma-separated A1 ranges that C1 should ingest from the sheet.
+                            Comma-separated A1 ranges that the engine should ingest from the sheet.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

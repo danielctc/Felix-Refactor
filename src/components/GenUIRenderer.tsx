@@ -62,13 +62,13 @@ function normaliseWidgetTitle(widget: {
 
 export interface GenUIRendererProps {
   /**
-   * Raw response returned by the Thesys C1 endpoint.
+   * Raw response returned by the internal analysis endpoint.
    */
   c1Response: string;
 }
 
 /**
- * Lightweight renderer that provides feedback about the C1 response without
+ * Lightweight renderer that provides feedback about the analysis response without
  * depending on the closed-source GenUI SDK. It surfaces a human readable
  * summary and falls back to a formatted JSON preview when the structure is
  * unknown.
@@ -100,7 +100,7 @@ export function GenUIRenderer({ c1Response }: GenUIRendererProps) {
         <Alert variant="destructive">
           <AlertTitle>Unrecognised response</AlertTitle>
           <AlertDescription>
-            The preview could not parse the data from the C1 endpoint. Showing
+            The preview could not parse the data from the analysis endpoint. Showing
             the raw response below.
           </AlertDescription>
         </Alert>

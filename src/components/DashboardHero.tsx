@@ -1,12 +1,31 @@
+import { useMemo } from "react";
+
 import { HeroArtwork } from "@/components/HeroArtwork";
 import { useAppSettings } from "@/components/useAppSettings";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useDashboardAuth } from "@/components/DashboardLayout";
 
 export const DashboardHero = () => {
   const { data: appSettings, isPending } = useAppSettings();
+  const { session } = useDashboardAuth();
 
-  const loginUrl = appSettings?.loginUrl ?? "/auth";
+  const displayName = useMemo(() => {
+    const metadata = session?.user?.user_metadata as { first_name?: string; last_name?: string } | undefined;
+    const firstName = metadata?.first_name?.toString().trim();
+    const lastName = metadata?.last_name?.toString().trim();
+
+    if (firstName && lastName) {
+      return `${firstName} ${lastName}`;
+    }
+
+    if (firstName) {
+      return firstName;
+    }
+
+    return session?.user?.email ?? null;
+  }, [session]);
+
   const heroImageUrl = appSettings?.heroImageUrl ?? undefined;
   const heroImageAlt = appSettings?.heroImageAlt ?? undefined;
 
@@ -18,7 +37,7 @@ export const DashboardHero = () => {
             Analyst workspace
           </Badge>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Build universal technology reports in minutes
+            {displayName ? `Welcome back, ${displayName}` : "Build universal technology reports in minutes"}
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground">
             Canvas Lens assembles the guardrails our Compare the Cloud analysts rely on. Launch comparison, vendor, technology,
@@ -28,10 +47,11 @@ export const DashboardHero = () => {
 
         <div className="space-y-3">
           <Button asChild size="lg" className="shadow-sm">
-            <a href={loginUrl}>Sign in to start building</a>
+            <a href="/reports/build">Start a new build</a>
           </Button>
           <p className="text-sm text-muted-foreground">
-            Email verification is delivered via Resend after registration so you can save, export, and share builds securely.
+            Every build is stored in your workspace so you can refresh, export, or share it without exposing the underlying
+            automation.
           </p>
         </div>
       </div>

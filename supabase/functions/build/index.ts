@@ -229,15 +229,18 @@ serve(async (req) => {
       .map(b => b.toString(16).padStart(2, "0"))
       .join("");
 
-    // Check if cached dashboard exists
-    const { data: existingDashboard } = await adminSupabase
+    // Check if cached dashboard exists and capture owner assignments
+    const { data: existingDashboard, error: existingError } = await adminSupabase
       .from("dashboard")
       .select("*")
       .eq("slug", slug)
-      .eq("hash", hash)
       .maybeSingle();
 
-    if (existingDashboard) {
+    if (existingError) {
+      throw existingError;
+    }
+
+    if (existingDashboard && existingDashboard.hash === hash) {
       console.log(`Cache hit for slug: ${slug}`);
       
       // Track analytics
@@ -264,9 +267,9 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Cache miss for slug: ${slug}, calling C1 API`);
+    console.log(`Cache miss for slug: ${slug}, invoking analysis service`);
 
-    // Call C1 API
+    // Call analysis service
     const THESYS_API_KEY = Deno.env.get("THESYS_API_KEY");
     if (!THESYS_API_KEY) {
       throw new Error("THESYS_API_KEY not configured");
@@ -336,14 +339,16 @@ serve(async (req) => {
 
     if (!c1Response.ok) {
       const errorText = await c1Response.text();
-      console.error("C1 API error:", errorText);
-      throw new Error(`C1 API request failed: ${c1Response.status} ${errorText}`);
+      console.error("Analysis service error:", errorText);
+      throw new Error(`Analysis service request failed: ${c1Response.status} ${errorText}`);
     }
 
     const c1Data = await c1Response.json();
-    console.log("C1 response received");
+    console.log("Analysis response received");
 
     // Upsert dashboard
+    const ownerId = existingDashboard?.owner_id ?? user.id;
+
     const { error: upsertError } = await adminSupabase
       .from("dashboard")
       .upsert(
@@ -354,6 +359,7 @@ serve(async (req) => {
           prompt_sha256: activePrompt.sha256,
           prompt_version: activePrompt.version,
           tenant_id,
+          owner_id: ownerId,
           updated_at: new Date().toISOString()
         },
         { onConflict: "slug" }

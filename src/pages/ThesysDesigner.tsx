@@ -1,5 +1,7 @@
-import { FormEvent, useCallback, useMemo, useState } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { GenUIRenderer } from "@/components/GenUIRenderer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +27,8 @@ const REPORT_TYPES = [
 ];
 
 export default function ThesysDesigner() {
+  const { isAdmin } = useDashboardAuth();
+  const navigate = useNavigate();
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [slug, setSlug] = useState(DEFAULT_SLUG);
   const [subject, setSubject] = useState(DEFAULT_SUBJECT);
@@ -50,6 +54,12 @@ export default function ThesysDesigner() {
       subject.trim().length === 0
     );
   }, [c1Response, isPublishing, slug, subject]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      navigate("/home", { replace: true });
+    }
+  }, [isAdmin, navigate]);
 
   const handleRunPrompt = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -117,13 +127,27 @@ export default function ThesysDesigner() {
     [prompt, reportType, slug, subject, tenantId],
   );
 
+  if (!isAdmin) {
+    return (
+      <DashboardLayout>
+        <Alert>
+          <AlertTitle>Restricted area</AlertTitle>
+          <AlertDescription>
+            The prompt designer is limited to administrators. Use the standard report builder to create dashboards.
+          </AlertDescription>
+        </Alert>
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Thesys C1 designer</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Prompt designer</h1>
           <p className="text-muted-foreground">
-            Iterate on prompts with the Thesys GenUI SDK and push builds through the Supabase edge function.
+            Iterate on prompts with the GenUI SDK and push builds through the Supabase edge function without exposing the
+            underlying automation.
           </p>
         </div>
 
@@ -133,7 +157,8 @@ export default function ThesysDesigner() {
               <CardHeader>
                 <CardTitle>Prompt</CardTitle>
                 <CardDescription>
-                  Describe the dashboard or report you want C1 to assemble. Running the prompt fetches a new C1 layout.
+                  Describe the dashboard or report you want the analysis engine to assemble. Running the prompt fetches a new
+                  layout.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -243,7 +268,7 @@ export default function ThesysDesigner() {
             <CardHeader>
               <CardTitle>Live preview</CardTitle>
               <CardDescription>
-                The preview uses the Thesys GenUI SDK to render the latest C1 response.
+                The preview uses the GenUI SDK to render the latest response produced by the analysis engine.
               </CardDescription>
             </CardHeader>
             <CardContent>

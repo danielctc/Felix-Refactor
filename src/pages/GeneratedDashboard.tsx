@@ -1,14 +1,19 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { GenUIRenderer } from "@/components/GenUIRenderer";
 import { requestC1 } from "@/lib/thesys";
 
 const DEFAULT_PROMPT = "Show KPI cards and a line chart for weekly signups";
 
 export default function GeneratedDashboard() {
+  const { isAdmin } = useDashboardAuth();
+  const navigate = useNavigate();
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [c1Response, setC1Response] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,13 +61,33 @@ export default function GeneratedDashboard() {
     [fetchDashboard, prompt],
   );
 
+  useEffect(() => {
+    if (!isAdmin) {
+      navigate("/home", { replace: true });
+    }
+  }, [isAdmin, navigate]);
+
+  if (!isAdmin) {
+    return (
+      <DashboardLayout>
+        <Alert>
+          <AlertTitle>Restricted area</AlertTitle>
+          <AlertDescription>
+            The prompt lab is only available to administrators. Use the report builder instead to generate new dashboards.
+          </AlertDescription>
+        </Alert>
+      </DashboardLayout>
+    );
+  }
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-6 py-10">
+    <DashboardLayout>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10">
         <header className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Canvas prompt lab</h1>
           <p className="text-sm text-muted-foreground">
-            Render a generated canvas using Thesys C1 responses. Update the
-            prompt below to regenerate the layout.
+            Render a generated canvas using the internal analysis engine. Update the prompt below to iterate on layouts before
+            publishing.
           </p>
         </header>
 
@@ -112,5 +137,6 @@ export default function GeneratedDashboard() {
           )}
         </section>
       </main>
+    </DashboardLayout>
   );
 }
