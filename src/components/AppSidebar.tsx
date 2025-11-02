@@ -74,7 +74,7 @@ const mainItems: MainNavItem[] = [
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
-  { title: "Prompts", url: "/admin/prompts", icon: FileCode2 },
+  // { title: "Prompts", url: "/admin/prompts", icon: FileCode2 }, // Temporarily disabled - database schema mismatch
   { title: "Thesys designer", url: "/admin/thesys", icon: Sparkles },
   { title: "Report designer", url: "/admin/designer", icon: PenSquare },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
@@ -92,7 +92,7 @@ interface AppSidebarProps {
 export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [hasAdminAccess, setHasAdminAccess] = useState(
+  const [hasAdminAccess, setHasAdminAccess] = useState<boolean>(
     initialIsAdmin || FORCE_ADMIN_VISIBILITY
   );
 

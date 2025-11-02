@@ -168,7 +168,7 @@ export const AdvertisementsTable = () => {
                           onValueChange={(value) =>
                             handleStatusChange(ad.id, value as AdvertisementStatus)
                           }
-                          disabled={updateStatus.isLoading}
+                          disabled={updateStatus.isPending}
                         >
                           <SelectTrigger className="h-8 w-32">
                             <SelectValue />

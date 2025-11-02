@@ -139,11 +139,11 @@ export const ManualVetoQueue = () => {
                     <Button
                       variant="outline"
                       onClick={() => handleKeepHidden(partner)}
-                      disabled={updatePartner.isLoading}
+                  disabled={updatePartner.isPending}
                     >
                       Keep hidden
                     </Button>
-                    <Button onClick={() => handleOverride(partner)} disabled={updatePartner.isLoading}>
+                    <Button onClick={() => handleOverride(partner)} disabled={updatePartner.isPending}>
                       Restore visibility
                     </Button>
                   </div>

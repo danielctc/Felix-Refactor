@@ -320,7 +320,7 @@ export const PartnerAdminTable = () => {
                             id={`sponsored-${partner.id}`}
                             checked={partner.sponsored}
                             onCheckedChange={(checked) => handleSponsoredChange(partner, checked)}
-                            disabled={updatePartner.isLoading}
+                        disabled={updatePartner.isPending}
                             aria-label={`Toggle sponsored status for ${partner.name}`}
                           />
                           <div className="text-sm text-muted-foreground">
@@ -349,7 +349,7 @@ export const PartnerAdminTable = () => {
                             id={`visibility-${partner.id}`}
                             checked={!partner.hidden}
                             onCheckedChange={(checked) => handleVisibilityChange(partner, checked)}
-                            disabled={updatePartner.isLoading}
+                            disabled={updatePartner.isPending}
                             aria-label={`Toggle visibility for ${partner.name}`}
                           />
                           <div className="text-sm text-muted-foreground">

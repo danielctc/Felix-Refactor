@@ -175,8 +175,8 @@ export const PartnerWeightingSettings = () => {
               ))}
             </div>
             <div className="flex justify-end gap-2">
-              <Button type="submit" disabled={!hasChanges || upsertWeights.isLoading}>
-                {upsertWeights.isLoading ? "Saving..." : "Save weighting"}
+              <Button type="submit" disabled={!hasChanges || upsertWeights.isPending}>
+                {upsertWeights.isPending ? "Saving..." : "Save weighting"}
               </Button>
             </div>
           </form>
