@@ -1,10 +1,9 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ThemeProvider, C1Component as GenUIC1Component } from "@thesysai/genui-sdk";
-
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { GenUIRenderer } from "@/components/GenUIRenderer";
 import { requestC1 } from "@/lib/thesys";
 
 const DEFAULT_PROMPT = "Show KPI cards and a line chart for weekly signups";
@@ -58,8 +57,7 @@ export default function GeneratedDashboard() {
   );
 
   return (
-    <ThemeProvider>
-      <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-6 py-10">
         <header className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
@@ -104,7 +102,7 @@ export default function GeneratedDashboard() {
           )}
 
           {!isLoading && !error && c1Response && (
-            <GenUIC1Component c1Response={c1Response} />
+            <GenUIRenderer c1Response={c1Response} />
           )}
 
           {!isLoading && !error && !c1Response && (
@@ -114,6 +112,5 @@ export default function GeneratedDashboard() {
           )}
         </section>
       </main>
-    </ThemeProvider>
   );
 }
