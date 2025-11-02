@@ -56,6 +56,18 @@ const ADMIN_USERS_QUERY_KEY = ["admin-users"] as const;
 const DEFAULT_STATUS: ProfileStatus = "pending";
 const DEFAULT_ROLES: AppRole[] = [];
 
+const createUserProfileDefaults = (
+  profile: Partial<UserProfilesRow> & { user_id: string },
+): UserProfilesRow => ({
+  email_preferences: profile.email_preferences ?? {},
+  interest_tags: profile.interest_tags ?? [],
+  search_credits: profile.search_credits ?? 0,
+  search_credits_refresh_at:
+    profile.search_credits_refresh_at ?? new Date().toISOString(),
+  updated_at: profile.updated_at ?? new Date().toISOString(),
+  user_id: profile.user_id,
+});
+
 const AVAILABLE_ROLES = Constants.public.Enums.app_role as readonly AppRole[];
 export const ADMIN_AVAILABLE_ROLES = AVAILABLE_ROLES;
 
@@ -102,7 +114,11 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       .from("profiles")
       .select("*")
       .order("updated_at", { ascending: true }),
-    supabase.from("user_profiles").select("user_id, interest_tags, updated_at"),
+    supabase
+      .from("user_profiles")
+      .select(
+        "user_id, interest_tags, updated_at, email_preferences, search_credits, search_credits_refresh_at",
+      ),
     supabase.from("user_roles").select("user_id, role"),
     supabase
       .from("analytics_event")
@@ -175,7 +191,10 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
   }
 
   const userProfilesById = new Map(
-    (userProfilesResult.data ?? []).map((userProfile) => [userProfile.user_id, userProfile]),
+    (userProfilesResult.data ?? []).map((userProfile) => [
+      userProfile.user_id,
+      createUserProfileDefaults({ ...userProfile, user_id: userProfile.user_id }),
+    ]),
   );
 
   const combinedProfiles: AdminUserRecord[] = (profilesResult.data ?? []).map((profile) => {
@@ -187,17 +206,24 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       userProfilesById.delete(userProfile.user_id);
     }
 
+    const baseProfile = userProfile
+      ? createUserProfileDefaults(userProfile)
+      : createUserProfileDefaults({
+          user_id: userId,
+          updated_at: profile.updated_at,
+        });
+
     const mergedProfile: ProfileRow = {
-      ...(userProfile ?? {
-        user_id: userId,
-        interest_tags: [],
-        updated_at: profile.updated_at,
-      }),
+      ...baseProfile,
       ...profile,
       id: profile.id,
       user_id: userId,
-      interest_tags: userProfile?.interest_tags ?? [],
-      updated_at: userProfile?.updated_at ?? profile.updated_at,
+      interest_tags: baseProfile.interest_tags ?? [],
+      email_preferences: baseProfile.email_preferences ?? {},
+      search_credits: baseProfile.search_credits ?? 0,
+      search_credits_refresh_at:
+        baseProfile.search_credits_refresh_at ?? new Date().toISOString(),
+      updated_at: baseProfile.updated_at ?? profile.updated_at,
       status: (profile.status ?? DEFAULT_STATUS) as ProfileStatus,
     };
 
@@ -223,9 +249,14 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
     const userId = userProfile.user_id ?? "";
     const authUser = authUsersById.get(userId) ?? null;
 
+    const normalizedProfile = createUserProfileDefaults({
+      ...userProfile,
+      user_id: userId,
+    });
+
     combinedProfiles.push({
       profile: {
-        ...userProfile,
+        ...normalizedProfile,
         id: userId,
         status: DEFAULT_STATUS,
         email: null,
@@ -255,16 +286,18 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
     const invitedAt = authUser.invited_at ?? null;
     const pendingInvite = Boolean(invitedAt && !authUser.email_confirmed_at);
 
+    const baseProfile = createUserProfileDefaults({
+      user_id: authUser.id,
+      interest_tags: [],
+      updated_at: authUser.updated_at ?? new Date().toISOString(),
+    });
+
     combinedProfiles.push({
       profile: {
-        user_id: authUser.id,
+        ...baseProfile,
         id: authUser.id,
         email: authUser.email ?? null,
         status: DEFAULT_STATUS,
-        interest_tags: [],
-        search_credits: 0,
-        search_credits_refresh_at: new Date().toISOString(),
-        updated_at: authUser.updated_at ?? new Date().toISOString(),
         first_name: (authUser.user_metadata as Record<string, unknown> | undefined)?.first_name as
           | string
           | null
@@ -622,11 +655,6 @@ export const useInviteUser = () => {
           tenant_id: primaryTenant,
           roles: normalizedRoles,
         },
-        app_metadata: {
-          tenants: normalizedTenants,
-          tenant_id: primaryTenant,
-          roles: normalizedRoles,
-        },
       });
 
       if (error) {
@@ -634,6 +662,23 @@ export const useInviteUser = () => {
       }
 
       const invitedUser = data.user ?? null;
+
+      if (invitedUser?.id) {
+        const { error: metadataError } = await supabase.auth.admin.updateUserById(invitedUser.id, {
+          app_metadata: {
+            tenants: normalizedTenants,
+            tenant_id: primaryTenant,
+            roles: normalizedRoles,
+          },
+        });
+
+        if (metadataError) {
+          console.warn(
+            "Failed to update invited user's app metadata",
+            metadataError,
+          );
+        }
+      }
 
       if (invitedUser?.id && normalizedRoles.length > 0) {
         await supabase.from("user_roles").upsert(

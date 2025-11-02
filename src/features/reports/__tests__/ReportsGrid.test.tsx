@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent from "@/test/user-event";
+import type { UseQueryResult } from "@tanstack/react-query";
 
 import { ReportsGrid, REPORT_CACHE_TTL_SECONDS } from "../ReportsGrid";
 import { useReports, type ReportRow } from "../hooks";
@@ -34,14 +35,18 @@ const mockUseReports = vi.mocked(useReports);
 const mockUseReportActions = vi.mocked(useReportActions);
 const mockToast = vi.mocked(toast);
 
-const createBaseQueryResult = () => ({
-  data: [] as ReportRow[] | undefined,
-  isPending: false,
-  isError: false,
-  error: null as Error | null,
-  refetch: vi.fn(),
-  isRefetching: false,
-});
+const createBaseQueryResult = (
+  overrides: Partial<UseQueryResult<ReportRow[], Error>> = {},
+): UseQueryResult<ReportRow[], Error> =>
+  ({
+    data: [] as ReportRow[],
+    isPending: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+    isRefetching: false,
+    ...overrides,
+  } as unknown as UseQueryResult<ReportRow[], Error>);
 
 const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   id: "report-id",
@@ -79,10 +84,9 @@ beforeEach(() => {
 
 describe("ReportsGrid", () => {
   it("renders loading skeletons while reports are loading", () => {
-    mockUseReports.mockReturnValue({
-      ...createBaseQueryResult(),
+    mockUseReports.mockReturnValue(createBaseQueryResult({
       isPending: true,
-    });
+    }));
 
     const { container } = renderWithProviders(<ReportsGrid />);
 
@@ -90,11 +94,12 @@ describe("ReportsGrid", () => {
   });
 
   it("shows an error state when the reports query fails", () => {
-    mockUseReports.mockReturnValue({
-      ...createBaseQueryResult(),
-      isError: true,
-      error: new Error("Network unavailable"),
-    });
+    mockUseReports.mockReturnValue(
+      createBaseQueryResult({
+        isError: true,
+        error: new Error("Network unavailable"),
+      }),
+    );
 
     renderWithProviders(<ReportsGrid />);
 
@@ -133,10 +138,7 @@ describe("ReportsGrid", () => {
       }),
     ];
 
-    mockUseReports.mockReturnValue({
-      ...createBaseQueryResult(),
-      data: reports,
-    });
+    mockUseReports.mockReturnValue(createBaseQueryResult({ data: reports }));
 
     const { container } = renderWithProviders(<ReportsGrid />);
     const user = userEvent.setup();
@@ -174,10 +176,7 @@ describe("ReportsGrid", () => {
   it("invokes card-level actions", async () => {
     const report = createReport({ id: "action-1", slug: "action-report" });
 
-    mockUseReports.mockReturnValue({
-      ...createBaseQueryResult(),
-      data: [report],
-    });
+    mockUseReports.mockReturnValue(createBaseQueryResult({ data: [report] }));
 
     const openInCanvas = vi.fn().mockResolvedValue(undefined);
     const emailSummary = vi.fn().mockResolvedValue(undefined);

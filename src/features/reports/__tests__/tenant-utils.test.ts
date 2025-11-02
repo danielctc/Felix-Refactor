@@ -3,15 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import { extractTenantIds, type SupabaseSession } from "../tenant-utils";
 
-const buildSession = (overrides: Partial<Session> = {}): SupabaseSession => ({
-  expires_at: null,
-  expires_in: null,
-  provider_token: null,
-  provider_refresh_token: null,
-  token_type: "bearer",
-  access_token: "token",
-  refresh_token: "refresh",
-  user: {
+const buildSession = (overrides: Partial<Session> = {}): SupabaseSession => {
+  const { user: overrideUser, ...restOverrides } = overrides;
+
+  const baseUser = {
     id: "user-id",
     app_metadata: {},
     user_metadata: {},
@@ -19,10 +14,27 @@ const buildSession = (overrides: Partial<Session> = {}): SupabaseSession => ({
     email: "user@example.com",
     created_at: new Date().toISOString(),
     role: "authenticated",
-    ...((overrides.user as Record<string, unknown>) ?? {}),
-  },
-  ...overrides,
-} as Session);
+  };
+
+  const mergedUser = {
+    ...baseUser,
+    ...((overrideUser as Record<string, unknown>) ?? {}),
+  };
+
+  const session = {
+    expires_at: null,
+    expires_in: null,
+    provider_token: null,
+    provider_refresh_token: null,
+    token_type: "bearer",
+    access_token: "token",
+    refresh_token: "refresh",
+    user: mergedUser,
+    ...restOverrides,
+  };
+
+  return session as unknown as Session;
+};
 
 describe("extractTenantIds", () => {
   it("returns an empty array when no session is provided", () => {

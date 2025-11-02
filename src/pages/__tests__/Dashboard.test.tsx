@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Route, Routes } from "react-router-dom";
 import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent from "@/test/user-event";
 
 import Dashboard from "../Dashboard";
 import type { DashboardRow } from "@/lib/reports";

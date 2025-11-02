@@ -72,7 +72,7 @@ const applyCssVariables = (tokens: DesignTokens) => {
   styleElement.innerHTML = `:root {\n${lightVars}\n${fonts}\n${radius}\n}\n\n.dark {\n${darkVars}\n${fonts}\n${radius}\n}\n\n${metrics}`;
 };
 
-type DesignTokensRow = Tables<"design_tokens">["Row"];
+type DesignTokensRow = Tables<"design_tokens">;
 
 const getDesignTokensRecord = async (): Promise<
   Pick<DesignTokensRow, "id" | "tokens"> | null
@@ -244,7 +244,7 @@ export const DesignSystemProvider = ({
       const payload: TablesInsert<"design_tokens"> = {
         id: recordId ?? undefined,
         name: "default",
-        tokens,
+        tokens: tokens as unknown as TablesInsert<"design_tokens">["tokens"],
       };
       const { data, error: upsertError } = await supabase
         .from("design_tokens")
