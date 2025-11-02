@@ -1,4 +1,4 @@
-import { type ComponentType, useEffect, useState } from "react";
+import { type ComponentType } from "react";
 import {
   GaugeCircle,
   LayoutDashboard,
@@ -82,9 +82,6 @@ const adminItems = [
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
 ];
 
-// Temporary override to keep admin pages visible while they are being built.
-const FORCE_ADMIN_VISIBILITY = true;
-
 interface AppSidebarProps {
   isAdmin?: boolean;
 }
@@ -92,9 +89,7 @@ interface AppSidebarProps {
 export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [hasAdminAccess, setHasAdminAccess] = useState<boolean>(
-    initialIsAdmin || FORCE_ADMIN_VISIBILITY
-  );
+  const hasAdminAccess = Boolean(initialIsAdmin);
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -108,44 +103,6 @@ export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps)
 
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
     isActive ? "bg-accent text-accent-foreground" : "hover:bg-accent/50";
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const resolveRole = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session) {
-        if (!cancelled)
-          setHasAdminAccess(FORCE_ADMIN_VISIBILITY || initialIsAdmin);
-        return;
-      }
-
-      const { data, error } = await supabase.rpc("has_role", {
-        _role: "admin",
-        _user_id: session.user.id,
-      });
-
-      if (!cancelled) {
-        setHasAdminAccess(FORCE_ADMIN_VISIBILITY || (!error && Boolean(data)));
-      }
-    };
-
-    resolveRole();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      resolveRole();
-    });
-
-    return () => {
-      cancelled = true;
-      subscription.unsubscribe();
-    };
-  }, [initialIsAdmin]);
 
   return (
     <Sidebar collapsible="icon">
