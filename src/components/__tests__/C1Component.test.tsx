@@ -1,6 +1,5 @@
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { screen } from "@testing-library/react";
 
 import C1Component, { type C1ReportData } from "../C1Component";
 import { renderWithProviders } from "@/test/utils";
@@ -79,22 +78,22 @@ describe("C1Component", () => {
       },
     };
 
-    renderWithProviders(<C1Component data={dataset} />);
+    const view = renderWithProviders(<C1Component data={dataset} />);
 
-    expect(screen.getByText(/Sentiment Score: 0.95/)).toBeInTheDocument();
-    expect(screen.getByText(/Delighted with the platform's stability/)).toBeInTheDocument();
+    expect(view.getByText(/Sentiment Score: 0.95/)).toBeInTheDocument();
+    expect(view.getByText(/Delighted with the platform's stability/)).toBeInTheDocument();
 
-    const chartContainer = screen.getByTestId("responsive-container");
+    const chartContainer = view.getByTestId("responsive-container");
     expect(chartContainer.querySelector("svg")).not.toBeNull();
 
-    expect(screen.getByText("Data ingestion")).toBeInTheDocument();
-    expect(screen.getByText("Acme Analytics")).toBeInTheDocument();
-    expect(screen.getByText("Sponsored")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /View profile/i })).toHaveAttribute(
+    expect(view.getByText("Data ingestion")).toBeInTheDocument();
+    expect(view.getByText("Acme Analytics")).toBeInTheDocument();
+    expect(view.getByText("Sponsored")).toBeInTheDocument();
+    expect(view.getByRole("link", { name: /View profile/i })).toHaveAttribute(
       "href",
       "https://partners.example.com/acme",
     );
-    expect(screen.getByRole("link", { name: /Book clinic/i })).toHaveAttribute(
+    expect(view.getByRole("link", { name: /Book clinic/i })).toHaveAttribute(
       "href",
       "https://partners.example.com/acme/clinic",
     );
@@ -111,13 +110,13 @@ describe("C1Component", () => {
       partners: {},
     };
 
-    renderWithProviders(<C1Component data={dataset} />);
+    const view = renderWithProviders(<C1Component data={dataset} />);
 
-    expect(screen.getByText("No summary provided.")).toBeInTheDocument();
-    expect(screen.getByText(/No sentiment quotes available./i)).toBeInTheDocument();
-    expect(screen.getByText(/No skill data available./i)).toBeInTheDocument();
-    expect(screen.getByText(/No cost data available./i)).toBeInTheDocument();
-    expect(screen.getByText(/No eligible partner data available./i)).toBeInTheDocument();
+    expect(view.getByText("No summary provided.")).toBeInTheDocument();
+    expect(view.getByText(/No sentiment quotes available./i)).toBeInTheDocument();
+    expect(view.getByText(/No skill data available./i)).toBeInTheDocument();
+    expect(view.getByText(/No cost data available./i)).toBeInTheDocument();
+    expect(view.getByText(/No eligible partner data available./i)).toBeInTheDocument();
   });
 
   it("filters partners using freshness, verification, and tag criteria", () => {
@@ -170,22 +169,22 @@ describe("C1Component", () => {
       },
     };
 
-    renderWithProviders(<C1Component data={dataset} />);
+    const view = renderWithProviders(<C1Component data={dataset} />);
 
-    expect(screen.getByText("Eligible Partner")).toBeInTheDocument();
-    expect(screen.queryByText("Stale Partner")).not.toBeInTheDocument();
-    expect(screen.queryByText("Unverified Partner")).not.toBeInTheDocument();
-    expect(screen.queryByText("Irrelevant Partner")).not.toBeInTheDocument();
+    expect(view.getByText("Eligible Partner")).toBeInTheDocument();
+    expect(view.queryByText("Stale Partner")).not.toBeInTheDocument();
+    expect(view.queryByText("Unverified Partner")).not.toBeInTheDocument();
+    expect(view.queryByText("Irrelevant Partner")).not.toBeInTheDocument();
 
-    const renderedNames = screen.getAllByText(/Partner$/i);
+    const renderedNames = view.getAllByText(/Partner$/i);
     expect(renderedNames.length).toBeLessThanOrEqual(5);
   });
 
   it("renders the placeholder card when no data is supplied", () => {
-    renderWithProviders(<C1Component data={null} />);
+    const view = renderWithProviders(<C1Component data={null} />);
 
     expect(
-      screen.getByText(/Select or build a report to view the canvas./i),
+      view.getByText(/Select or build a report to view the canvas./i),
     ).toBeInTheDocument();
   });
 });
