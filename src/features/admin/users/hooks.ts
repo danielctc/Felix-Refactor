@@ -359,7 +359,7 @@ export const useUpdateProfileStatus = () => {
       if (!data || data.length === 0) {
         const { data: upsertedProfile, error: upsertError } = await supabase
           .from("profiles")
-          .upsert<TablesUpdate<"profiles">>({ id: userId, status }, { onConflict: "id" })
+          .upsert({ id: userId, status } as any, { onConflict: "id" })
           .select("id");
 
         if (upsertError) {

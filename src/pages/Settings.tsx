@@ -307,7 +307,7 @@ const Settings = () => {
           interest_tags: interestTags,
           updated_at: new Date().toISOString(),
           email_preferences: emailPreferences,
-        });
+        } as any);
 
       if (profileError) {
         throw normalizeSupabaseError(profileError, "Failed to update profile preferences");
