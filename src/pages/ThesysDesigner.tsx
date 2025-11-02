@@ -1,7 +1,6 @@
 import { FormEvent, useCallback, useMemo, useState } from "react";
-import { ThemeProvider, C1Component as GenUIC1Component } from "@thesysai/genui-sdk";
-
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { GenUIRenderer } from "@/components/GenUIRenderer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -248,24 +247,22 @@ export default function ThesysDesigner() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ThemeProvider>
-                <div className="min-h-[360px] rounded-md border bg-card p-4">
-                  {isLoading && (
-                    <p className="text-sm text-muted-foreground">Loading preview…</p>
-                  )}
-                  {!isLoading && error && (
-                    <p className="text-sm text-destructive">{error}</p>
-                  )}
-                  {!isLoading && !error && c1Response && (
-                    <GenUIC1Component c1Response={c1Response} />
-                  )}
-                  {!isLoading && !error && !c1Response && (
-                    <p className="text-sm text-muted-foreground">
-                      Submit a prompt to see the generated layout.
-                    </p>
-                  )}
-                </div>
-              </ThemeProvider>
+              <div className="min-h-[360px] rounded-md border bg-card p-4">
+                {isLoading && (
+                  <p className="text-sm text-muted-foreground">Loading preview…</p>
+                )}
+                {!isLoading && error && (
+                  <p className="text-sm text-destructive">{error}</p>
+                )}
+                {!isLoading && !error && c1Response && (
+                  <GenUIRenderer c1Response={c1Response} />
+                )}
+                {!isLoading && !error && !c1Response && (
+                  <p className="text-sm text-muted-foreground">
+                    Submit a prompt to see the generated layout.
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
