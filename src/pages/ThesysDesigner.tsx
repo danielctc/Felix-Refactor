@@ -19,7 +19,7 @@ const DEFAULT_SUBJECT = "Prototype comparison dashboard";
 const DEFAULT_SLUG = "lovable-prototype-dashboard";
 
 const REPORT_TYPES = [
-  { label: "None", value: "" },
+  { label: "None", value: "none" },
   { label: "Comparison", value: "comparison" },
   { label: "Vendor", value: "vendor" },
   { label: "Technology", value: "technology" },
@@ -32,7 +32,7 @@ export default function ThesysDesigner() {
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [slug, setSlug] = useState(DEFAULT_SLUG);
   const [subject, setSubject] = useState(DEFAULT_SUBJECT);
-  const [reportType, setReportType] = useState<string>(REPORT_TYPES[1]?.value ?? "");
+  const [reportType, setReportType] = useState<string>(REPORT_TYPES[1]?.value ?? "none");
   const [tenantId, setTenantId] = useState("");
   const [c1Response, setC1Response] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
