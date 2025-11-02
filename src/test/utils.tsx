@@ -46,10 +46,8 @@ export function renderWithProviders(
     </QueryClientProvider>
   );
 
-  const result = render(ui, { wrapper: Wrapper, ...renderOptions });
-
   return {
     queryClient: client,
-    ...result,
+    ...render(ui, { wrapper: Wrapper, ...renderOptions }),
   };
 }

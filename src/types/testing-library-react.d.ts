@@ -12,6 +12,13 @@ declare module "@testing-library/react" {
     baseElement: HTMLElement;
     rerender: (ui: ReactElement) => void;
     unmount: () => void;
+    getByText: (text: string | RegExp) => HTMLElement;
+    getAllByText: (text: string | RegExp) => HTMLElement[];
+    queryByText: (text: string | RegExp) => HTMLElement | null;
+    getByRole: (role: string, options?: any) => HTMLElement;
+    getByTestId: (id: string) => HTMLElement;
+    queryByRole: (role: string, options?: any) => HTMLElement | null;
+    findByText: (text: string | RegExp) => Promise<HTMLElement>;
   }
 
   export function render(ui: ReactElement, options?: RenderOptions): RenderResult;

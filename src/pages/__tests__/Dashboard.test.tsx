@@ -39,16 +39,17 @@ describe("Dashboard page", () => {
   const createReport = (overrides: Partial<DashboardRow> = {}): DashboardRow => ({
     slug: "acme",
     tenant_id: null,
+    owner_id: null,
     c1_response: {
       title: "Acme Observability Report",
       summary: "Streaming telemetry across the stack.",
       sentiment: { score: 0.87 },
     },
     hash: "hash",
-    prompt_version: "v1",
-    prompt_sha256: "sha",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    prompt_version: null,
+    prompt_sha256: null,
+    created_at: null,
+    updated_at: null,
     is_stale: false,
     ...overrides,
   });

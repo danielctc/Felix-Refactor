@@ -60,13 +60,11 @@ const applyCssVariables = (tokens: DesignTokens) => {
   const radius = `  --radius: ${tokens.radii.base};`;
   const metrics = `body {\n  font-size: ${tokens.typography.baseFontSize};\n  line-height: ${tokens.typography.lineHeight};\n}`;
 
-  let styleElement = document.getElementById(STYLE_ELEMENT_ID) as
-    | HTMLStyleElement
-    | null;
+  let styleElement = (document as any).getElementById(STYLE_ELEMENT_ID) as any | null;
   if (!styleElement) {
-    styleElement = document.createElement("style");
+    styleElement = (document as any).createElement("style");
     styleElement.id = STYLE_ELEMENT_ID;
-    document.head.appendChild(styleElement);
+    (document as any).head.appendChild(styleElement);
   }
 
   styleElement.innerHTML = `:root {\n${lightVars}\n${fonts}\n${radius}\n}\n\n.dark {\n${darkVars}\n${fonts}\n${radius}\n}\n\n${metrics}`;
