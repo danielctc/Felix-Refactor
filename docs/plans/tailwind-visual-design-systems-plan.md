@@ -37,6 +37,17 @@
 - Checklist for CMS wiring, theming synchronization, and AI component embedding.
 - Maintenance playbook covering testing, accessibility checks, and upgrade considerations.
 
+## Platform Recommendation
+- Prioritize **Subframe** as the primary platform for deeper evaluation and pilot rollout because it exports production-grade Next.js + Tailwind code, supports custom React components, and aligns with developer-centric workflows.
+- Use **Reweb** as a secondary option when teams need Shadcn/Radix-driven components or AI-assisted scaffolding, ensuring exports still conform to the shared Tailwind theme.
+- Keep Versoly UI kit in reserve for marketing pages that demand rapid assembly but lighter engineering oversight, while maintaining theme parity with the Subframe baseline.
+
+## Deployment Strategy
+- Stand up a dedicated Next.js reference app that mirrors the production deployment target (Vercel or Supabase Edge) and serves as the integration sandbox for Subframe exports.
+- Automate Tailwind configuration synchronization by versioning the shared `tailwind.config.ts` and distributing it to both Subframe projects and the Next.js repo through CI artifacts.
+- Establish a deployment pipeline that validates exported components via Playwright smoke tests and Lighthouse performance checks before promoting builds to staging.
+- Document environment-specific requirements (e.g., Strapi base URLs, Crayon API keys) in `.env.example`, and ensure deployment secrets are provisioned in the target hosting platform.
+
 ## Timeline & Dependencies
 - **Week 1:** Complete comparative research and initial export walkthroughs for each platform.
 - **Week 2:** Draft integration guides and theming strategy; prototype CMS wiring with Strapi sample content.
