@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export const DashboardHero = () => {
-  const { data: appSettings, isLoading } = useAppSettings();
+  const { data: appSettings, isPending } = useAppSettings();
 
   const loginUrl = appSettings?.loginUrl ?? "/auth";
   const heroImageUrl = appSettings?.heroImageUrl ?? undefined;
@@ -36,7 +36,7 @@ export const DashboardHero = () => {
         </div>
       </div>
 
-      <HeroArtwork imageUrl={heroImageUrl} imageAlt={heroImageAlt} isLoading={isLoading} />
+      <HeroArtwork imageUrl={heroImageUrl} imageAlt={heroImageAlt} isLoading={isPending} />
     </section>
   );
 };

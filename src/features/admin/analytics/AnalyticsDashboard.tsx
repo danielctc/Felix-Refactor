@@ -43,7 +43,7 @@ const CHART_CONFIG = {
 };
 
 export const AnalyticsDashboard = () => {
-  const { data, isLoading, isError, error, refetch, isRefetching } = useAnalyticsEvents();
+  const { data, isPending, isError, error, refetch, isRefetching } = useAnalyticsEvents();
 
   const summary = useMemo(() => {
     const now = Date.now();
@@ -173,7 +173,7 @@ export const AnalyticsDashboard = () => {
         </Card>
       </div>
 
-      {isLoading ? (
+      {isPending ? (
         <Card>
           <CardContent className="h-64 animate-pulse" />
         </Card>

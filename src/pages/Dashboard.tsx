@@ -37,7 +37,7 @@ export default function Dashboard() {
 
   const {
     data: dashboard,
-    isLoading,
+    isPending,
     isFetching,
     isError,
     error,
@@ -191,7 +191,7 @@ export default function Dashboard() {
           </Alert>
         )}
 
-        {isLoading ? (
+        {isPending ? (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base font-medium">
@@ -249,7 +249,7 @@ export default function Dashboard() {
           </Alert>
         )}
 
-        {isFetching && !isLoading && (
+        {isFetching && !isPending && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Updating…
           </div>

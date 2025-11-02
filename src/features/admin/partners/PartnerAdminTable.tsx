@@ -84,7 +84,7 @@ const shouldEnqueueAutoHide = (partner: PartnerRow) => {
 };
 
 export const PartnerAdminTable = () => {
-  const { data, isLoading, isError, error } = usePartners();
+  const { data, isPending, isError, error } = usePartners();
   const updatePartner = useUpdatePartner();
   const autoHiddenIdsRef = useRef(new Set<string>());
 
@@ -263,7 +263,7 @@ export const PartnerAdminTable = () => {
 
         <Separator />
 
-        {isLoading ? (
+        {isPending ? (
           <div className="space-y-2">
             {Array.from({ length: 6 }).map((_, index) => (
               <Skeleton key={index} className="h-14 animate-pulse rounded bg-muted/50" />

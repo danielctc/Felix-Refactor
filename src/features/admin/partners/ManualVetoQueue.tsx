@@ -29,7 +29,7 @@ const getLastActiveDetail = (partner: PartnerRow) => {
 };
 
 export const ManualVetoQueue = () => {
-  const { data, isLoading, isError, error, refetch, isRefetching } = usePartners();
+  const { data, isPending, isError, error, refetch, isRefetching } = usePartners();
   const updatePartner = useUpdatePartner();
 
   const queue = (data ?? []).filter((partner) => partner.manual_veto_required);
@@ -101,7 +101,7 @@ export const ManualVetoQueue = () => {
         </Button>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {isPending ? (
           <div className="space-y-4">
             {Array.from({ length: 3 }).map((_, index) => (
               <Skeleton key={index} className="h-24 animate-pulse rounded bg-muted/50" />
@@ -139,7 +139,7 @@ export const ManualVetoQueue = () => {
                     <Button
                       variant="outline"
                       onClick={() => handleKeepHidden(partner)}
-                  disabled={updatePartner.isPending}
+                      disabled={updatePartner.isPending}
                     >
                       Keep hidden
                     </Button>

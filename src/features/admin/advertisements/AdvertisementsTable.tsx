@@ -48,7 +48,7 @@ const isMissingTableError = (error: PostgrestError | null) =>
   error?.code === "42P01";
 
 export const AdvertisementsTable = () => {
-  const { data, isLoading, isError, error, refetch, isRefetching } = useAdvertisements();
+  const { data, isPending, isError, error, refetch, isRefetching } = useAdvertisements();
   const updateStatus = useUpdateAdvertisementStatus();
 
   const totals = useMemo(() => {
@@ -125,7 +125,7 @@ export const AdvertisementsTable = () => {
 
         <Separator />
 
-        {isLoading ? (
+        {isPending ? (
           <div className="space-y-2">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="h-12 animate-pulse rounded bg-muted/50" />

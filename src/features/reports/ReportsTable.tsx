@@ -31,7 +31,7 @@ const formatDate = (value: string | null) => {
 };
 
 export const ReportsTable = () => {
-  const { data, isLoading, isError, error, refetch, isRefetching } = useReports();
+  const { data, isPending, isError, error, refetch, isRefetching } = useReports();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
@@ -103,7 +103,7 @@ export const ReportsTable = () => {
         </div>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {isPending ? (
           <div className="space-y-2">
             {Array.from({ length: 5 }).map((_, index) => (
               <Skeleton key={index} className="h-12 w-full" />

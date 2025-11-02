@@ -214,7 +214,7 @@ const Settings = () => {
     },
   });
 
-  const { data, isLoading, isError, error } = useQuery<ProfileQueryResult>({
+  const { data, isPending, isError, error } = useQuery<ProfileQueryResult>({
     queryKey: ["settings", "profile"],
     queryFn: async () => {
       const {
@@ -452,7 +452,7 @@ const Settings = () => {
           </p>
         </div>
 
-        {isLoading ? (
+        {isPending ? (
           <Card>
             <CardContent className="space-y-4 py-6">
               <Skeleton className="h-6 w-48" />
@@ -572,7 +572,7 @@ const Settings = () => {
                           <Switch
                             checked={Boolean(field.value)}
                             onCheckedChange={field.onChange}
-                            disabled={updateSettings.isLoading}
+                            disabled={updateSettings.isPending}
                           />
                         )}
                       />
@@ -591,7 +591,7 @@ const Settings = () => {
                           <Switch
                             checked={Boolean(field.value)}
                             onCheckedChange={field.onChange}
-                            disabled={updateSettings.isLoading}
+                            disabled={updateSettings.isPending}
                           />
                         )}
                       />
@@ -610,7 +610,7 @@ const Settings = () => {
                           <Switch
                             checked={Boolean(field.value)}
                             onCheckedChange={field.onChange}
-                            disabled={updateSettings.isLoading}
+                            disabled={updateSettings.isPending}
                           />
                         )}
                       />
@@ -629,7 +629,7 @@ const Settings = () => {
                           <Switch
                             checked={Boolean(field.value)}
                             onCheckedChange={field.onChange}
-                            disabled={updateSettings.isLoading}
+                            disabled={updateSettings.isPending}
                           />
                         )}
                       />
@@ -645,7 +645,7 @@ const Settings = () => {
                           <Select
                             value={field.value}
                             onValueChange={field.onChange}
-                            disabled={updateSettings.isLoading || !emailPreferences?.sendOnWeekly}
+                            disabled={updateSettings.isPending || !emailPreferences?.sendOnWeekly}
                           >
                             <SelectTrigger id="weeklyDay">
                               <SelectValue placeholder="Select a day" />
@@ -667,7 +667,7 @@ const Settings = () => {
                         id="sendTime"
                         type="time"
                         step="60"
-                        disabled={updateSettings.isLoading || !emailPreferences?.sendOnWeekly}
+                        disabled={updateSettings.isPending || !emailPreferences?.sendOnWeekly}
                         {...form.register("emailPreferences.sendTime")}
                       />
                     </div>
@@ -676,7 +676,7 @@ const Settings = () => {
                       <Input
                         id="timezone"
                         placeholder="Europe/London"
-                        disabled={updateSettings.isLoading}
+                        disabled={updateSettings.isPending}
                         {...form.register("emailPreferences.timezone")}
                       />
                       <p className="text-xs text-muted-foreground">
@@ -689,7 +689,7 @@ const Settings = () => {
                     <Input
                       id="subjectTemplate"
                       placeholder="[Report] {{title}} — {{date}}"
-                      disabled={updateSettings.isLoading}
+                      disabled={updateSettings.isPending}
                       {...form.register("emailPreferences.subjectTemplate")}
                     />
                     <p className="text-xs text-muted-foreground">
@@ -753,12 +753,12 @@ const Settings = () => {
                     type="button"
                     variant="outline"
                     onClick={() => form.reset()}
-                    disabled={updateSettings.isLoading}
+                    disabled={updateSettings.isPending}
                   >
                     Reset
                   </Button>
-                  <Button type="submit" disabled={updateSettings.isLoading}>
-                    {updateSettings.isLoading ? "Saving..." : "Save changes"}
+                  <Button type="submit" disabled={updateSettings.isPending}>
+                    {updateSettings.isPending ? "Saving..." : "Save changes"}
                   </Button>
                 </div>
               </form>

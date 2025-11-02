@@ -121,7 +121,7 @@ const testimonial = {
 const Landing = () => {
   const navigate = useNavigate();
   const [authLoading, setAuthLoading] = useState(true);
-  const { data: appSettings, isLoading: settingsLoading } = useAppSettings();
+  const { data: appSettings, isPending: settingsPending } = useAppSettings();
 
   const loginUrl = appSettings?.loginUrl ?? "/auth";
 
@@ -240,7 +240,7 @@ const Landing = () => {
               <HeroArtwork
                 imageUrl={appSettings?.heroImageUrl}
                 imageAlt={appSettings?.heroImageAlt}
-                isLoading={settingsLoading}
+                isLoading={settingsPending}
               />
               <div className="space-y-4 rounded-2xl border border-border bg-background/60 p-4">
                 <div className="flex items-start gap-3">
