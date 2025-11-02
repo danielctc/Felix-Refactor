@@ -6,9 +6,6 @@ verify_jwt = false
 [functions.track]
 verify_jwt = false
 
-[functions."export-pdf"]
-verify_jwt = true
-
 [functions.export]
 verify_jwt = true
 

@@ -104,22 +104,10 @@ export default function Dashboard() {
     return Number.isNaN(parsed.getTime()) ? null : parsed;
   }, [exportRecord?.signedUrlExpiresAt]);
 
+  // Export functionality temporarily disabled - edge function needs to be reimplemented
   const handleExport = useCallback(async () => {
-    if (!slug) return;
-
-    try {
-      const record = await exportDashboardPdf({
-        slug,
-        dashboardUpdatedAt: dashboard?.updated_at ?? null,
-      });
-
-      if (record.status === "success" && record.signedUrl) {
-        window.open(record.signedUrl, "_blank", "noopener");
-      }
-    } catch (err) {
-      console.error("Failed to export dashboard", err);
-    }
-  }, [slug, dashboard?.updated_at]);
+    console.warn("Export functionality is currently disabled");
+  }, []);
 
   return (
     <DashboardLayout>
