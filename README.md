@@ -55,8 +55,9 @@ Once the branch is available on `origin`, rerun the Lovable PR workflow.
 Private npm packages (for example `@crayonai/react-ui`) also require explicit
 authentication when installing dependencies locally or in CI. The repository
 contains a `.npmrc` that expects a GitHub token via the `GITHUB_TOKEN`
-environment variable. Provide a token with read access to the `@crayonai`
-scope before running `npm install`:
+environment variable (it also falls back to `NODE_AUTH_TOKEN` or `NPM_TOKEN`).
+Provide a token with read access to the `@crayonai` scope before running `npm
+install`:
 
 ```sh
 export GITHUB_TOKEN=ghp_your_token
@@ -64,7 +65,9 @@ npm install
 ```
 
 Alternatively, configure the token in your CI/CD secret manager (Lovable
-supports `GITHUB_TOKEN`, `NODE_AUTH_TOKEN`, or `NPM_TOKEN`).
+supports `GITHUB_TOKEN`, `NODE_AUTH_TOKEN`, or `NPM_TOKEN`). If you only have a
+token under one of the fallback names, the install script will surface a clear
+error instead of a `404` so you know which secret is missing.
 
 ### Crayon UI setup (React)
 
