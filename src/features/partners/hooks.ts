@@ -4,9 +4,14 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
-export type PartnerRow = Tables<"partners">;
-export type PartnerInsert = TablesInsert<"partner">;
+type PartnerViewRow = Tables<"partners">;
 type PartnerDirectoryRow = Tables<"partner">;
+
+export type PartnerRow = PartnerViewRow & {
+  logo_url?: string | null;
+  summary?: string | null;
+};
+export type PartnerInsert = TablesInsert<"partner">;
 
 type PartnerWeightsRow = Tables<"partner_weights">;
 
