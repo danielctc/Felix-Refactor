@@ -62,6 +62,7 @@ export type Database = {
           created_at: string | null
           event: string
           id: string
+          ip_hash: string | null
           meta: Json | null
           partner_id: string | null
           report_slug: string | null
@@ -76,6 +77,7 @@ export type Database = {
           created_at?: string | null
           event: string
           id?: string
+          ip_hash?: string | null
           meta?: Json | null
           partner_id?: string | null
           report_slug?: string | null
@@ -90,6 +92,7 @@ export type Database = {
           created_at?: string | null
           event?: string
           id?: string
+          ip_hash?: string | null
           meta?: Json | null
           partner_id?: string | null
           report_slug?: string | null
@@ -134,6 +137,7 @@ export type Database = {
           c1_response: Json
           created_at: string | null
           hash: string
+          is_stale: boolean
           prompt_sha256: string | null
           prompt_version: string | null
           slug: string
@@ -144,6 +148,7 @@ export type Database = {
           c1_response: Json
           created_at?: string | null
           hash: string
+          is_stale?: boolean
           prompt_sha256?: string | null
           prompt_version?: string | null
           slug: string
@@ -154,6 +159,7 @@ export type Database = {
           c1_response?: Json
           created_at?: string | null
           hash?: string
+          is_stale?: boolean
           prompt_sha256?: string | null
           prompt_version?: string | null
           slug?: string
@@ -162,43 +168,83 @@ export type Database = {
         }
         Relationships: []
       }
+      design_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          tokens: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          tokens?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          tokens?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       partner: {
         Row: {
-          created_at: string | null
+          certifications: Json | null
+          domain: string | null
           id: string
+          industries: string[] | null
           logo_url: string | null
-          metadata: Json | null
           name: string
+          regions: string[] | null
           slug: string
           status: string
+          summary: string | null
+          tech_tags: string[] | null
+          tier: string | null
           updated_at: string | null
+          verified_level: string | null
           website: string | null
         }
         Insert: {
-          created_at?: string | null
+          certifications?: Json | null
+          domain?: string | null
           id?: string
           logo_url?: string | null
-          metadata?: Json | null
           name: string
-          slug: string
-          status?: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
           updated_at?: string | null
+          verified_level?: string | null
           website?: string | null
         }
         Update: {
-          created_at?: string | null
+          certifications?: Json | null
+          domain?: string | null
           id?: string
           logo_url?: string | null
-          metadata?: Json | null
           name?: string
+          regions?: string[] | null
           slug?: string
-          status?: string
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
           updated_at?: string | null
+          verified_level?: string | null
           website?: string | null
         }
         Relationships: []
       }
-        partner_weights: {
+      partner_weights: {
           Row: {
             created_at: string | null
             engagement_weight: number | null
@@ -403,8 +449,11 @@ export type Database = {
         Row: {
           content: Json | null
           created_at: string | null
+          file_sha256: string | null
+          file_status: string | null
           id: string
           slug: string
+          stored_path: string
           tenant_id: string | null
           title: string | null
           updated_at: string | null
@@ -413,8 +462,11 @@ export type Database = {
         Insert: {
           content?: Json | null
           created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
           id?: string
           slug: string
+          stored_path: string
           tenant_id?: string | null
           title?: string | null
           updated_at?: string | null
@@ -423,8 +475,11 @@ export type Database = {
         Update: {
           content?: Json | null
           created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
           id?: string
           slug?: string
+          stored_path?: string
           tenant_id?: string | null
           title?: string | null
           updated_at?: string | null
