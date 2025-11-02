@@ -523,7 +523,7 @@ const InviteUserDialog = ({ open, onOpenChange, onSubmit, isLoading, knownTenant
 };
 
 export const AdminUsersTable = () => {
-  const { data, isLoading, isError, error, refetch, isRefetching } = useAdminUsers();
+  const { data, isPending, isError, error, refetch, isRefetching } = useAdminUsers();
   const updateStatus = useUpdateProfileStatus();
   const toggleAdmin = useToggleAdminRole();
   const updateRoles = useUpdateUserRoles();
@@ -851,7 +851,7 @@ export const AdminUsersTable = () => {
           </div>
         </div>
 
-        {isLoading ? (
+        {isPending ? (
           <div className="space-y-2">
             {Array.from({ length: 6 }).map((_, index) => (
               <Skeleton key={index} className="h-12 w-full" />

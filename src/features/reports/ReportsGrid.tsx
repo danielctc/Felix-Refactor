@@ -112,7 +112,7 @@ const getSearchableText = (report: ReportRow) =>
 
 export const ReportsGrid = () => {
   const navigate = useNavigate();
-  const { data, isLoading, isError, error, refetch, isRefetching } = useReports();
+  const { data, isPending, isError, error, refetch, isRefetching } = useReports();
   const { openInCanvas, emailSummary, exportPdf, deleteReport, isOpening, isEmailing, isExporting, isDeleting } =
     useReportActions();
 
@@ -218,7 +218,7 @@ export const ReportsGrid = () => {
     }
   };
 
-  if (isLoading) {
+  if (isPending) {
     return (
       <Card>
         <CardHeader>

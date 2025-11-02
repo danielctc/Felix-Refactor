@@ -47,7 +47,7 @@ const getInitials = (name: string) => {
 };
 
 export const PartnersGrid = () => {
-  const { data, isLoading, isError, error, refetch, isRefetching } = usePartners();
+  const { data, isPending, isError, error, refetch, isRefetching } = usePartners();
   const [searchTerm, setSearchTerm] = useState("");
   const [visibilityFilter, setVisibilityFilter] = useState("all");
   const [sponsorshipFilter, setSponsorshipFilter] = useState("all");
@@ -191,7 +191,7 @@ export const PartnersGrid = () => {
         </Button>
       </div>
 
-      {isLoading ? (
+      {isPending ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Card key={index} className="h-48 animate-pulse border-dashed" />

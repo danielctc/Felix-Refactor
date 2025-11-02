@@ -36,7 +36,7 @@ const mockToast = vi.mocked(toast);
 
 const createBaseQueryResult = () => ({
   data: [] as ReportRow[] | undefined,
-  isLoading: false,
+  isPending: false,
   isError: false,
   error: null as Error | null,
   refetch: vi.fn(),
@@ -81,7 +81,7 @@ describe("ReportsGrid", () => {
   it("renders loading skeletons while reports are loading", () => {
     mockUseReports.mockReturnValue({
       ...createBaseQueryResult(),
-      isLoading: true,
+      isPending: true,
     });
 
     const { container } = renderWithProviders(<ReportsGrid />);

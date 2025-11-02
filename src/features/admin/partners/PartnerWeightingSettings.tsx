@@ -53,7 +53,7 @@ const WEIGHT_FIELDS: Array<{
 export const PartnerWeightingSettings = () => {
   const {
     data: weights,
-    isLoading,
+    isPending,
     isError,
     error,
     refetch,
@@ -129,14 +129,14 @@ export const PartnerWeightingSettings = () => {
           variant="outline"
           size="sm"
           onClick={() => refetch()}
-          disabled={isLoading || isRefetching}
+          disabled={isPending || isRefetching}
         >
           <RefreshCw className={`mr-2 h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </CardHeader>
       <CardContent>
-        {isLoading || !localWeights ? (
+        {isPending || !localWeights ? (
           <div className="space-y-4">
             {WEIGHT_FIELDS.map((field) => (
               <div key={field.key} className="space-y-2">
