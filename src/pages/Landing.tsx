@@ -153,7 +153,7 @@ const Landing = () => {
   const handleSecondaryCta = () => navigate("/reports");
   const handleAltCta = () => navigate("/dashboards");
 
-  const isPageLoading = authLoading || settingsLoading;
+  const isPageLoading = authLoading || settingsPending;
 
   const stats = useMemo(() => heroStats, []);
 
