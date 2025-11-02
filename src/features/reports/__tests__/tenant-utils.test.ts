@@ -3,8 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import { extractTenantIds, type SupabaseSession } from "../tenant-utils";
 
-const buildSession = (overrides: Partial<Session> = {}): SupabaseSession => {
-  const { user: overrideUser, ...restOverrides } = overrides;
+type SessionOverrides =
+  | (Partial<Omit<Session, "user">> & {
+      user?: Partial<Session["user"]> & Record<string, unknown>;
+    })
+  | undefined;
+
+const buildSession = (overrides: SessionOverrides = {}): SupabaseSession => {
+  const { user: overrideUser, ...restOverrides } = overrides ?? {};
 
   const baseUser = {
     id: "user-id",
@@ -18,8 +24,8 @@ const buildSession = (overrides: Partial<Session> = {}): SupabaseSession => {
 
   const mergedUser = {
     ...baseUser,
-    ...((overrideUser as Record<string, unknown>) ?? {}),
-  };
+    ...(overrideUser ?? {}),
+  } as Session["user"] & Record<string, unknown>;
 
   const session = {
     expires_at: null,

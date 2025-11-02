@@ -5,7 +5,12 @@ import type {
   User,
 } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { Constants, type Enums, type Tables } from "@/integrations/supabase/types";
+import {
+  Constants,
+  type Enums,
+  type Tables,
+  type TablesUpdate,
+} from "@/integrations/supabase/types";
 
 type UserProfilesRow = Tables<"user_profiles">;
 export type ProfileStatus = Enums<"profile_status">;
@@ -354,7 +359,7 @@ export const useUpdateProfileStatus = () => {
       if (!data || data.length === 0) {
         const { data: upsertedProfile, error: upsertError } = await supabase
           .from("profiles")
-          .upsert({ id: userId, status }, { onConflict: "id" })
+          .upsert<TablesUpdate<"profiles">>({ id: userId, status }, { onConflict: "id" })
           .select("id");
 
         if (upsertError) {
