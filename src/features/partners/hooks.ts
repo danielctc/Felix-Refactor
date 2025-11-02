@@ -16,7 +16,7 @@ export type PartnerInsert = TablesInsert<"partner">;
 type PartnerWeightsRow = Tables<"partner_weights">;
 
 export type PartnerWeights = {
-  id: string | null;
+  id: number | null;
   tagMatchWeight: number;
   freshnessWeight: number;
   evidenceWeight: number;
@@ -107,7 +107,7 @@ export const usePartnerWeights = () =>
     placeholderData: DEFAULT_PARTNER_WEIGHTS,
   });
 
-type PartnerWeightsInput = Omit<PartnerWeights, "id"> & { id?: string | null };
+type PartnerWeightsInput = Omit<PartnerWeights, "id"> & { id?: number | null };
 
 export const useUpsertPartnerWeights = () => {
   const queryClient = useQueryClient();
@@ -127,7 +127,7 @@ export const useUpsertPartnerWeights = () => {
         ? supabase
             .from("partner_weights")
             .update(payload)
-            .eq("id", weights.id as string)
+            .eq("id", weights.id as number)
             .select()
             .single()
         : supabase.from("partner_weights").insert(payload).select().single();

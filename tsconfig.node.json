@@ -18,8 +18,8 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
-    "baseUrl": ".",
     "paths": {
+      "*": ["./*"],
       "@/*": ["./src/*"]
     }
   },
@@ -27,6 +27,7 @@
     "vite.config.ts",
     "src/test/**/*.ts",
     "src/pages/__tests__/**/*.ts",
-    "src/pages/__tests__/**/*.tsx"
+    "src/pages/__tests__/**/*.tsx",
+    "src/types/**/*.d.ts"
   ]
 }
