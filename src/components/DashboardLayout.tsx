@@ -17,6 +17,22 @@ export function DashboardLayout({ children, footer }: DashboardLayoutProps) {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
 
+  const footerContent = useMemo(() => {
+    if (footer === null) {
+      return null;
+    }
+
+    if (footer) {
+      return footer;
+    }
+
+    return (
+      <p className="text-xs font-medium tracking-wide text-muted-foreground">
+        Guidance only — not a contract.
+      </p>
+    );
+  }, [footer]);
+
   useEffect(() => {
     // Check authentication
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -48,22 +64,6 @@ export function DashboardLayout({ children, footer }: DashboardLayoutProps) {
       </div>
     );
   }
-
-  const footerContent = useMemo(() => {
-    if (footer === null) {
-      return null;
-    }
-
-    if (footer) {
-      return footer;
-    }
-
-    return (
-      <p className="text-xs font-medium tracking-wide text-muted-foreground">
-        Guidance only — not a contract.
-      </p>
-    );
-  }, [footer]);
 
   return (
     <SidebarProvider>
