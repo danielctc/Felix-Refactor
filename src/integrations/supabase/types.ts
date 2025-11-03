@@ -384,6 +384,7 @@ export type Database = {
           scope: string
           sha256: string
           tenant_id: string | null
+          type: string | null
           version: string
         }
         Insert: {
@@ -395,6 +396,7 @@ export type Database = {
           scope: string
           sha256: string
           tenant_id?: string | null
+          type?: string | null
           version: string
         }
         Update: {
@@ -406,6 +408,7 @@ export type Database = {
           scope?: string
           sha256?: string
           tenant_id?: string | null
+          type?: string | null
           version?: string
         }
         Relationships: []
