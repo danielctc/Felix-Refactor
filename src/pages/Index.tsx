@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
+import { ShieldCheck } from "lucide-react";
 
 import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { DashboardHero } from "@/components/DashboardHero";
@@ -167,11 +168,27 @@ function RecentReports() {
 }
 
 const Index = () => {
+  const { isAdmin } = useDashboardAuth();
+
   return (
     <DashboardLayout>
       <div className="space-y-12">
         <DashboardHero />
         <DashboardQuickActions />
+
+        {isAdmin && (
+          <Card className="border-primary/20 bg-primary/5">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <ShieldCheck className="h-5 w-5 text-primary" />
+                Admin Access
+              </CardTitle>
+              <CardDescription>
+                You have administrator privileges. Access admin tools from the sidebar.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        )}
 
         <section className="space-y-4">
           <div className="space-y-1">
