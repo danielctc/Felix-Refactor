@@ -77,6 +77,7 @@ const adminItems = [
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   // { title: "Prompts", url: "/admin/prompts", icon: FileCode2 }, // Temporarily disabled - database schema mismatch
   { title: "Thesys designer", url: "/admin/thesys", icon: Sparkles },
+  { title: "Demo report", url: "/admin/demo-report", icon: FileCode2 },
   { title: "Report designer", url: "/admin/designer", icon: PenSquare },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Partners", url: "/admin/partners", icon: Building2 },

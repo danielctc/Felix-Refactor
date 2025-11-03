@@ -22,6 +22,7 @@ import AdminDesignSystem from "./pages/AdminDesignSystem";
 import AdminPartners from "./pages/AdminPartners";
 // import AdminPrompts from "./pages/AdminPrompts"; // Temporarily disabled - database schema mismatch
 import ThesysDesigner from "./pages/ThesysDesigner";
+import AdminDemoReport from "./pages/AdminDemoReport";
 
 const queryClient = new QueryClient();
 
@@ -51,6 +52,7 @@ const App = () => (
           <Route path="/admin/partners" element={<AdminPartners />} />
           {/* <Route path="/admin/prompts" element={<AdminPrompts />} /> */}
           <Route path="/admin/thesys" element={<ThesysDesigner />} />
+          <Route path="/admin/demo-report" element={<AdminDemoReport />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
