@@ -336,6 +336,7 @@ serve(async (req) => {
 
     const c1Payload = {
       model: "c1/gpt-5",
+      action: "c1/gpt-5",
       input: {
         slug,
         tenant_id,
@@ -353,22 +354,61 @@ serve(async (req) => {
       }
     };
 
-    const c1Response = await fetch("https://api.thesys.dev/v1/run", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${THESYS_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(c1Payload)
-    });
+    const analysisEndpoints = [
+      Deno.env.get("THESYS_ANALYSIS_URL")?.trim(),
+      "https://api.thesys.dev/v1/actions/run",
+      "https://api.thesys.dev/v1/run"
+    ]
+      .filter((endpoint): endpoint is string => Boolean(endpoint && endpoint.length > 0))
+      // Ensure we only attempt each endpoint once while preserving order.
+      .filter((endpoint, index, array) => array.indexOf(endpoint) === index);
 
-    if (!c1Response.ok) {
-      const errorText = await c1Response.text();
-      console.error("Analysis service error:", errorText);
-      throw new Error(`Analysis service request failed: ${c1Response.status} ${errorText}`);
+    if (analysisEndpoints.length === 0) {
+      throw new Error("No analysis endpoints configured");
     }
 
-    const c1Data = await c1Response.json();
+    let c1Data: unknown;
+    let lastErrorMessage = "";
+
+    for (const endpoint of analysisEndpoints) {
+      let response: Response;
+
+      try {
+        response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${THESYS_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(c1Payload)
+        });
+      } catch (err) {
+        lastErrorMessage = err instanceof Error ? err.message : String(err);
+        console.error(`Analysis service call failed for ${endpoint}:`, lastErrorMessage);
+        continue;
+      }
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        const errorMessage = `Analysis service request failed: ${response.status} ${errorText}`;
+        console.error(`Analysis service error from ${endpoint}:`, errorMessage);
+
+        if (response.status === 404) {
+          lastErrorMessage = errorMessage;
+          continue;
+        }
+
+        throw new Error(errorMessage);
+      }
+
+      c1Data = await response.json();
+      break;
+    }
+
+    if (c1Data === undefined) {
+      throw new Error(lastErrorMessage || "Analysis service request failed");
+    }
+
     console.log("Analysis response received");
 
     // Upsert dashboard
