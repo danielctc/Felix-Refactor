@@ -129,7 +129,10 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
 
   const loadingFallback = fallback ?? (
     <div className="flex min-h-screen items-center justify-center">
-      <div className="text-lg">Loading...</div>
+      <div className="flex flex-col items-center gap-4">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <div className="text-sm text-muted-foreground">Loading...</div>
+      </div>
     </div>
   );
 
