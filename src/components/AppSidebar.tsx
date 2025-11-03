@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/sidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useDashboardAuth } from "./DashboardLayout";
 
 type MainNavItem = {
   title: string;
@@ -82,14 +83,11 @@ const adminItems = [
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
 ];
 
-interface AppSidebarProps {
-  isAdmin?: boolean;
-}
-
-export function AppSidebar({ isAdmin: initialIsAdmin = false }: AppSidebarProps) {
+export function AppSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const hasAdminAccess = Boolean(initialIsAdmin);
+  const { isAdmin } = useDashboardAuth();
+  const hasAdminAccess = Boolean(isAdmin);
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
