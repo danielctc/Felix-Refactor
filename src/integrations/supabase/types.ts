@@ -418,122 +418,41 @@ export type Database = {
       }
       report: {
         Row: {
-          audience: string | null
-          brief: Json | null
-          comparison_targets: string[] | null
           content: Json | null
-          context_bundle_ids: string[] | null
           created_at: string | null
           file_sha256: string | null
           file_status: string | null
-          goal: string | null
           id: string
-          language: string | null
-          prompt_sha256: string | null
-          prompt_version: number | null
-          report_type: string | null
           slug: string
-          subject: string | null
           stored_path: string | null
-          summary: string | null
-          timeframe: string | null
-          tone: string | null
           tenant_id: string | null
           title: string | null
           updated_at: string | null
           user_id: string | null
         }
         Insert: {
-          audience?: string | null
-          brief?: Json | null
-          comparison_targets?: string[] | null
           content?: Json | null
-          context_bundle_ids?: string[] | null
           created_at?: string | null
           file_sha256?: string | null
           file_status?: string | null
-          goal?: string | null
           id?: string
-          language?: string | null
-          prompt_sha256?: string | null
-          prompt_version?: number | null
-          report_type?: string | null
           slug: string
-          subject?: string | null
           stored_path?: string | null
-          summary?: string | null
-          timeframe?: string | null
-          tone?: string | null
           tenant_id?: string | null
           title?: string | null
           updated_at?: string | null
           user_id?: string | null
         }
         Update: {
-          audience?: string | null
-          brief?: Json | null
-          comparison_targets?: string[] | null
           content?: Json | null
-          context_bundle_ids?: string[] | null
           created_at?: string | null
           file_sha256?: string | null
           file_status?: string | null
-          goal?: string | null
           id?: string
-          language?: string | null
-          prompt_sha256?: string | null
-          prompt_version?: number | null
-          report_type?: string | null
           slug?: string
-          subject?: string | null
           stored_path?: string | null
-          summary?: string | null
-          timeframe?: string | null
-          tone?: string | null
           tenant_id?: string | null
           title?: string | null
-          updated_at?: string | null
-          user_id?: string | null
-        }
-        Relationships: []
-      }
-      report_context_bundle: {
-        Row: {
-          captured_at: string | null
-          created_at: string | null
-          excerpt: string | null
-          id: string
-          metadata: Json | null
-          source_url: string | null
-          tags: string[] | null
-          tenant_id: string | null
-          title: string
-          updated_at: string | null
-          user_id: string | null
-        }
-        Insert: {
-          captured_at?: string | null
-          created_at?: string | null
-          excerpt?: string | null
-          id?: string
-          metadata?: Json | null
-          source_url?: string | null
-          tags?: string[] | null
-          tenant_id?: string | null
-          title: string
-          updated_at?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          captured_at?: string | null
-          created_at?: string | null
-          excerpt?: string | null
-          id?: string
-          metadata?: Json | null
-          source_url?: string | null
-          tags?: string[] | null
-          tenant_id?: string | null
-          title?: string
           updated_at?: string | null
           user_id?: string | null
         }
