@@ -38,7 +38,7 @@ function respond(status: number, body: Record<string, unknown>) {
 }
 
 type AuthResult =
-  | { success: true; user: { id: string; email?: string }; supabase: any }
+  | { success: true; user: { id: string; email?: string } }
   | { success: false; status: number; message: string };
 
 async function authenticateRequest(req: Request): Promise<AuthResult> {
@@ -47,29 +47,34 @@ async function authenticateRequest(req: Request): Promise<AuthResult> {
     return { success: false, status: 401, message: "Missing Authorization header" };
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    console.error("Missing Supabase environment variables");
-    return { success: false, status: 500, message: "Server configuration error" };
+  // Extract JWT token from Authorization header
+  const token = authHeader.replace("Bearer ", "");
+  
+  try {
+    // Decode JWT to extract user info
+    // Since verify_jwt = true in config, Supabase already validated the token
+    const parts = token.split(".");
+    if (parts.length !== 3) {
+      return { success: false, status: 401, message: "Invalid token format" };
+    }
+    
+    const payload = JSON.parse(atob(parts[1]));
+    
+    if (!payload.sub) {
+      return { success: false, status: 401, message: "Invalid token payload" };
+    }
+    
+    return { 
+      success: true, 
+      user: { 
+        id: payload.sub,
+        email: payload.email 
+      }
+    };
+  } catch (error) {
+    console.error("Token decode error:", error);
+    return { success: false, status: 401, message: "Invalid token" };
   }
-
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    console.error("Auth error:", authError);
-    return { success: false, status: 401, message: "Unauthorized" };
-  }
-
-  return { success: true, user, supabase };
 }
 
 serve(async (req) => {
