@@ -28,8 +28,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-export default function AdminPrompts() {
-  const isAdmin = useRequireAdmin();
+function AdminPromptsContent() {
+  const { isAdmin, loading } = useRequireAdmin();
   const { data: prompts, isLoading } = usePrompts();
   const createPrompt = useCreatePrompt();
   const updatePrompt = useUpdatePrompt();
@@ -56,14 +56,16 @@ export default function AdminPrompts() {
 
   const availableVariables = getAvailableVariables();
 
+  if (loading) {
+    return null;
+  }
+
   if (!isAdmin) {
     return (
-      <DashboardLayout>
-        <Alert variant="destructive">
-          <AlertTitle>Access Denied</AlertTitle>
-          <AlertDescription>You must be an administrator to manage prompts.</AlertDescription>
-        </Alert>
-      </DashboardLayout>
+      <Alert variant="destructive">
+        <AlertTitle>Access Denied</AlertTitle>
+        <AlertDescription>You must be an administrator to manage prompts.</AlertDescription>
+      </Alert>
     );
   }
 
@@ -99,238 +101,244 @@ export default function AdminPrompts() {
   };
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Master Prompt Manager</h1>
-          <p className="text-muted-foreground mt-2">
-            Create and manage master prompts with variable substitution for dynamic report generation.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Master Prompt Manager</h1>
+        <p className="text-muted-foreground mt-2">
+          Create and manage master prompts with variable substitution for dynamic report generation.
+        </p>
+      </div>
 
-        <Tabs defaultValue="list" className="w-full">
-          <TabsList>
-            <TabsTrigger value="list">Existing Prompts</TabsTrigger>
-            <TabsTrigger value="create">Create New</TabsTrigger>
-            <TabsTrigger value="variables">Available Variables</TabsTrigger>
-          </TabsList>
+      <Tabs defaultValue="list" className="w-full">
+        <TabsList>
+          <TabsTrigger value="list">Existing Prompts</TabsTrigger>
+          <TabsTrigger value="create">Create New</TabsTrigger>
+          <TabsTrigger value="variables">Available Variables</TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="list" className="space-y-4">
-            {isLoading ? (
-              <Card>
-                <CardContent className="pt-6">Loading prompts...</CardContent>
-              </Card>
-            ) : prompts && prompts.length > 0 ? (
-              prompts.map((prompt) => (
-                <Card key={prompt.id}>
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <CardTitle className="text-lg">
-                          {prompt.prompt_key}
-                          <Badge className="ml-2" variant={prompt.is_active ? "default" : "secondary"}>
-                            {prompt.is_active ? "Active" : "Inactive"}
-                          </Badge>
-                          <Badge className="ml-2" variant="outline">
-                            {prompt.scope}
-                          </Badge>
-                          {prompt.type && (
-                            <Badge className="ml-2" variant="outline">
-                              {prompt.type}
-                            </Badge>
-                          )}
-                        </CardTitle>
-                        <CardDescription>
-                          Version {prompt.version} • Created {new Date(prompt.created_at).toLocaleDateString()}
-                        </CardDescription>
-                      </div>
-                      <div className="flex gap-2">
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-                            <DialogHeader>
-                              <DialogTitle>Prompt Content</DialogTitle>
-                            </DialogHeader>
-                            <pre className="text-sm bg-muted p-4 rounded-lg overflow-x-auto whitespace-pre-wrap">
-                              {prompt.content}
-                            </pre>
-                          </DialogContent>
-                        </Dialog>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditingPrompt({ id: prompt.id, content: prompt.content })}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deactivatePrompt.mutate(prompt.id)}
-                          disabled={!prompt.is_active}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground line-clamp-3">{prompt.content}</p>
-                  </CardContent>
-                </Card>
-              ))
-            ) : (
-              <Card>
-                <CardContent className="pt-6">
-                  <p className="text-muted-foreground">No prompts found. Create your first master prompt!</p>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-
-          <TabsContent value="create" className="space-y-4">
+        <TabsContent value="list" className="space-y-4">
+          {isLoading ? (
             <Card>
-              <CardHeader>
-                <CardTitle>Create New Master Prompt</CardTitle>
-                <CardDescription>
-                  Use variables like {`{{PRIMARY_COLOR}}`}, {`{{REPORT_TITLE}}`}, {`{{COMPARISON_ITEMS}}`} in your
-                  prompt
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="version">Version</Label>
-                    <Input
-                      id="version"
-                      value={newPrompt.version}
-                      onChange={(e) => setNewPrompt({ ...newPrompt, version: e.target.value })}
-                      placeholder="1.0"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="scope">Scope</Label>
-                    <Select value={newPrompt.scope} onValueChange={(v) => setNewPrompt({ ...newPrompt, scope: v as any })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="global">Global</SelectItem>
-                        <SelectItem value="tenant">Tenant</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="type">Report Type (optional)</Label>
-                  <Input
-                    id="type"
-                    value={newPrompt.type}
-                    onChange={(e) => setNewPrompt({ ...newPrompt, type: e.target.value })}
-                    placeholder="comparison, vendor, technology..."
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="content">Prompt Content</Label>
-                  <Textarea
-                    id="content"
-                    value={newPrompt.content}
-                    onChange={(e) => setNewPrompt({ ...newPrompt, content: e.target.value })}
-                    placeholder="Enter your master prompt with {{VARIABLE}} placeholders..."
-                    rows={15}
-                    className="font-mono text-sm"
-                  />
-                </div>
-
-                <Button onClick={handleCreatePrompt} disabled={createPrompt.isPending || !newPrompt.content.trim()}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create Prompt
-                </Button>
-              </CardContent>
+              <CardContent className="pt-6">Loading prompts...</CardContent>
             </Card>
-
-            {newPrompt.content && (
-              <Card>
+          ) : prompts && prompts.length > 0 ? (
+            prompts.map((prompt) => (
+              <Card key={prompt.id}>
                 <CardHeader>
-                  <CardTitle>Preview with Variables</CardTitle>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-lg">
+                        {prompt.prompt_key}
+                        <Badge className="ml-2" variant={prompt.is_active ? "default" : "secondary"}>
+                          {prompt.is_active ? "Active" : "Inactive"}
+                        </Badge>
+                        <Badge className="ml-2" variant="outline">
+                          {prompt.scope}
+                        </Badge>
+                        {prompt.type && (
+                          <Badge className="ml-2" variant="outline">
+                            {prompt.type}
+                          </Badge>
+                        )}
+                      </CardTitle>
+                      <CardDescription>
+                        Version {prompt.version} • Created {new Date(prompt.created_at).toLocaleDateString()}
+                      </CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button variant="ghost" size="sm">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+                          <DialogHeader>
+                            <DialogTitle>Prompt Content</DialogTitle>
+                          </DialogHeader>
+                          <pre className="text-sm bg-muted p-4 rounded-lg overflow-x-auto whitespace-pre-wrap">
+                            {prompt.content}
+                          </pre>
+                        </DialogContent>
+                      </Dialog>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditingPrompt({ id: prompt.id, content: prompt.content })}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => deactivatePrompt.mutate(prompt.id)}
+                        disabled={!prompt.is_active}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <pre className="text-sm bg-muted p-4 rounded-lg overflow-x-auto whitespace-pre-wrap">
-                    {previewPromptSubstitution(newPrompt.content, previewVariables)}
-                  </pre>
+                  <p className="text-sm text-muted-foreground line-clamp-3">{prompt.content}</p>
                 </CardContent>
               </Card>
-            )}
-          </TabsContent>
-
-          <TabsContent value="variables" className="space-y-4">
+            ))
+          ) : (
             <Card>
-              <CardHeader>
-                <CardTitle>Available Variable Placeholders</CardTitle>
-                <CardDescription>
-                  Use these variables in your prompts - they will be automatically substituted at runtime
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {Object.entries(availableVariables).map(([key, description]) => (
-                    <div key={key} className="flex items-start gap-3 p-3 border rounded-lg">
-                      <code className="bg-primary/10 text-primary px-2 py-1 rounded text-sm font-mono whitespace-nowrap">
-                        {`{{${key}}}`}
-                      </code>
-                      <p className="text-sm text-muted-foreground flex-1">{description}</p>
-                    </div>
-                  ))}
-                </div>
+              <CardContent className="pt-6">
+                <p className="text-muted-foreground">No prompts found. Create your first master prompt!</p>
               </CardContent>
             </Card>
+          )}
+        </TabsContent>
 
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertTitle>Example Usage</AlertTitle>
-              <AlertDescription className="mt-2 font-mono text-xs">
-                Use hsl({`{{PRIMARY_COLOR}}`}) for brand colors in your prompt.
-                <br />
-                Compare {`{{COMPARISON_ITEMS}}`} across {`{{CONTEXT_COUNT}}`} data points.
-              </AlertDescription>
-            </Alert>
-          </TabsContent>
-        </Tabs>
+        <TabsContent value="create" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Create New Master Prompt</CardTitle>
+              <CardDescription>
+                Use variables like {`{{PRIMARY_COLOR}}`}, {`{{REPORT_TITLE}}`}, {`{{COMPARISON_ITEMS}}`} in your
+                prompt
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="version">Version</Label>
+                  <Input
+                    id="version"
+                    value={newPrompt.version}
+                    onChange={(e) => setNewPrompt({ ...newPrompt, version: e.target.value })}
+                    placeholder="1.0"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="scope">Scope</Label>
+                  <Select value={newPrompt.scope} onValueChange={(v) => setNewPrompt({ ...newPrompt, scope: v as any })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="global">Global</SelectItem>
+                      <SelectItem value="tenant">Tenant</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-        {/* Edit Dialog */}
-        {editingPrompt && (
-          <Dialog open={!!editingPrompt} onOpenChange={() => setEditingPrompt(null)}>
-            <DialogContent className="max-w-3xl">
-              <DialogHeader>
-                <DialogTitle>Edit Prompt</DialogTitle>
-                <DialogDescription>Update the prompt content below</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="type">Report Type (optional)</Label>
+                <Input
+                  id="type"
+                  value={newPrompt.type}
+                  onChange={(e) => setNewPrompt({ ...newPrompt, type: e.target.value })}
+                  placeholder="comparison, vendor, technology..."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="content">Prompt Content</Label>
                 <Textarea
-                  value={editingPrompt.content}
-                  onChange={(e) => setEditingPrompt({ ...editingPrompt, content: e.target.value })}
+                  id="content"
+                  value={newPrompt.content}
+                  onChange={(e) => setNewPrompt({ ...newPrompt, content: e.target.value })}
+                  placeholder="Enter your master prompt with {{VARIABLE}} placeholders..."
                   rows={15}
                   className="font-mono text-sm"
                 />
-                <div className="flex justify-end gap-2">
-                  <Button variant="outline" onClick={() => setEditingPrompt(null)}>
-                    Cancel
-                  </Button>
-                  <Button onClick={handleUpdatePrompt} disabled={updatePrompt.isPending}>
-                    Save Changes
-                  </Button>
-                </div>
               </div>
-            </DialogContent>
-          </Dialog>
-        )}
-      </div>
+
+              <Button onClick={handleCreatePrompt} disabled={createPrompt.isPending || !newPrompt.content.trim()}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Prompt
+              </Button>
+            </CardContent>
+          </Card>
+
+          {newPrompt.content && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Preview with Variables</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <pre className="text-sm bg-muted p-4 rounded-lg overflow-x-auto whitespace-pre-wrap">
+                  {previewPromptSubstitution(newPrompt.content, previewVariables)}
+                </pre>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="variables" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Available Variable Placeholders</CardTitle>
+              <CardDescription>
+                Use these variables in your prompts - they will be automatically substituted at runtime
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {Object.entries(availableVariables).map(([key, description]) => (
+                  <div key={key} className="flex items-start gap-3 p-3 border rounded-lg">
+                    <code className="bg-primary/10 text-primary px-2 py-1 rounded text-sm font-mono whitespace-nowrap">
+                      {`{{${key}}}`}
+                    </code>
+                    <p className="text-sm text-muted-foreground flex-1">{description}</p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Alert>
+            <Info className="h-4 w-4" />
+            <AlertTitle>Example Usage</AlertTitle>
+            <AlertDescription className="mt-2 font-mono text-xs">
+              Use hsl({`{{PRIMARY_COLOR}}`}) for brand colors in your prompt.
+              <br />
+              Compare {`{{COMPARISON_ITEMS}}`} across {`{{CONTEXT_COUNT}}`} data points.
+            </AlertDescription>
+          </Alert>
+        </TabsContent>
+      </Tabs>
+
+      {/* Edit Dialog */}
+      {editingPrompt && (
+        <Dialog open={!!editingPrompt} onOpenChange={() => setEditingPrompt(null)}>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader>
+              <DialogTitle>Edit Prompt</DialogTitle>
+              <DialogDescription>Update the prompt content below</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <Textarea
+                value={editingPrompt.content}
+                onChange={(e) => setEditingPrompt({ ...editingPrompt, content: e.target.value })}
+                rows={15}
+                className="font-mono text-sm"
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setEditingPrompt(null)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleUpdatePrompt} disabled={updatePrompt.isPending}>
+                  Save Changes
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+export default function AdminPrompts() {
+  return (
+    <DashboardLayout>
+      <AdminPromptsContent />
     </DashboardLayout>
   );
 }
