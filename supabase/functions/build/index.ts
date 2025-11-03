@@ -239,6 +239,17 @@ serve(async (req) => {
       .replace(/\{\{LOGIN_URL\}\}/g, LOGIN_URL)
       .replace(/\{\{HERO_IMAGE_URL\}\}/g, HERO_IMAGE_URL);
 
+    // Enhance prompt with chart component instructions
+    systemPrompt += `\n\nIMPORTANT: When presenting quantitative data, comparisons, or metrics, use chart components:
+- BarChart: for comparing values across categories (props: title, data, xKey, yKey)
+- LineChart: for trends over time (props: title, data, xKey, yKey)
+- PieChart: for proportional breakdowns (props: title, data, valueKey, nameKey)
+- RadarChart: for multi-dimensional comparisons (props: title, data, angleKey, valueKey, radarName)
+- AreaChart: for cumulative trends (props: title, data, xKey, yKey)
+
+Data format example: [{"name": "Category A", "value": 100}, {"name": "Category B", "value": 200}]
+Always include charts when the data would benefit from visual representation.`;
+
     // Compute hash for caching
     const hashInput = JSON.stringify({
       prompt_sha256: activePrompt.sha256,
