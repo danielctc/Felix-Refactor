@@ -391,17 +391,17 @@ export default function AdminDesigner() {
         key={element.id}
         role="button"
         tabIndex={0}
-        style={
+        style={{
           left: element.x,
           top: element.y,
           width: element.width,
           height: element.height,
-        }
+        }}
         className={baseCls.join(" ")}
         onPointerDown={(event) => {
           setSelectedElementId(element.id);
           startInteraction(event, element.id, "drag");
-        }
+        }}
       >
         <div className="h-full w-full overflow-hidden p-4">
           {content}
@@ -411,7 +411,7 @@ export default function AdminDesigner() {
             className="absolute bottom-0 right-0 h-5 w-5 cursor-se-resize"
             onPointerDown={(event) => {
               startInteraction(event, element.id, "resize");
-            }
+            }}
           >
             <div className="absolute inset-0 border-b-2 border-r-2 border-dashed border-muted-foreground/50" />
           </div>
@@ -720,7 +720,7 @@ export default function AdminDesigner() {
               </ScrollArea>
             </CardContent>
           </Card>
-
+        </div>
       </DashboardPage>
     </DashboardLayout>
   );
@@ -736,8 +736,8 @@ function renderElementPreview(element: CanvasElement) {
       const description = properties.description?.trim() || "Describe the insight";
       return (
         <div className="flex h-full flex-col justify-center gap-2">
-          <h3 className="text-lg font-semibold leading-tight" style={ textAlign: properties.textAlign }>{title}</h3>
-          <p className="text-sm text-muted-foreground" style={ textAlign: properties.textAlign }>{description}</p>
+          <h3 className="text-lg font-semibold leading-tight" style={{ textAlign: properties.textAlign }}>{title}</h3>
+          <p className="text-sm text-muted-foreground" style={{ textAlign: properties.textAlign }}>{description}</p>
         </div>
       );
     }

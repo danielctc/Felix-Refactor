@@ -12,13 +12,18 @@ export interface AuthResult {
 
 type AuthMode = "signIn" | "signUp" | null;
 
+declare const window: any;
+
 export function useEmailPasswordAuth() {
   const [loading, setLoading] = useState<AuthMode>(null);
 
   const handleSignIn = useCallback(async (values: SignInValues): Promise<AuthResult> => {
     setLoading("signIn");
     try {
-      const { error } = await supabase.auth.signInWithPassword(values);
+      const { error} = await supabase.auth.signInWithPassword({
+        email: values.email,
+        password: values.password,
+      });
 
       if (error) {
         const message = error.message.includes("Invalid login credentials")

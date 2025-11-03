@@ -264,9 +264,9 @@ describe("partner utilities", () => {
         { label: "View Profile", href: "https://example.com/profile" },
         { label: "Clinic booking", href: "https://example.com/clinic" },
       ],
-    } as const;
+    };
 
-    expect(deriveActionHref(partner, "profile")).toBe("https://example.com/profile");
-    expect(deriveActionHref(partner, "clinic")).toBe("https://example.com/clinic");
+    expect(deriveActionHref(partner as any, "profile")).toBe("https://example.com/profile");
+    expect(deriveActionHref(partner as any, "clinic")).toBe("https://example.com/clinic");
   });
 });

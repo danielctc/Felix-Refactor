@@ -1,10 +1,12 @@
 import { act } from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
 import Auth from "../Auth";
 import { renderWithProviders } from "@/test/utils";
 import userEvent from "@/test/user-event";
+
+declare const window: any;
 
 const navigateMock = vi.fn();
 const signInWithPasswordMock = vi.fn();
@@ -55,12 +57,10 @@ describe("Auth page", () => {
     const view = renderWithProviders(<Auth />, { routerProps: { initialEntries: ["/auth"] } });
     const user = userEvent.setup();
 
-    const signInPanel = view.getByRole("tabpanel", { name: /sign in/i });
+    await user.type(screen.getByLabelText(/Email/i), "user@example.com");
+    await user.type(screen.getByLabelText(/^Password$/i), "password123");
 
-    await user.type(within(signInPanel).getByLabelText(/Email/i), "user@example.com");
-    await user.type(within(signInPanel).getByLabelText(/^Password$/i), "password123");
-
-    await user.click(within(signInPanel).getByRole("button", { name: /sign in/i }));
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(signInWithPasswordMock).toHaveBeenCalledWith({
       email: "user@example.com",
@@ -77,12 +77,10 @@ describe("Auth page", () => {
     const view = renderWithProviders(<Auth />, { routerProps: { initialEntries: ["/auth"] } });
     const user = userEvent.setup();
 
-    const signInPanel = view.getByRole("tabpanel", { name: /sign in/i });
+    await user.type(screen.getByLabelText(/Email/i), "user@example.com");
+    await user.type(screen.getByLabelText(/^Password$/i), "password123");
 
-    await user.type(within(signInPanel).getByLabelText(/Email/i), "user@example.com");
-    await user.type(within(signInPanel).getByLabelText(/^Password$/i), "password123");
-
-    await user.click(within(signInPanel).getByRole("button", { name: /sign in/i }));
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(toastErrorMock).toHaveBeenCalledWith("Invalid email or password");
     expect(await view.findByText(/Invalid email or password/i)).toBeInTheDocument();
@@ -93,20 +91,19 @@ describe("Auth page", () => {
     const user = userEvent.setup();
 
     await user.click(view.getByRole("tab", { name: /sign up/i }));
-    const signUpPanel = view.getByRole("tabpanel", { name: /sign up/i });
 
-    await user.type(within(signUpPanel).getByLabelText(/First Name/i), "Jane");
-    await user.type(within(signUpPanel).getByLabelText(/Last Name/i), "Doe");
-    await user.type(within(signUpPanel).getByLabelText(/Company Email/i), "jane@example.com");
-    await user.type(within(signUpPanel).getByLabelText(/Company Name/i), "Acme Corp");
-    await user.type(within(signUpPanel).getByLabelText(/Job Title/i), "Manager");
+    await user.type(screen.getByLabelText(/First Name/i), "Jane");
+    await user.type(screen.getByLabelText(/Last Name/i), "Doe");
+    await user.type(screen.getByLabelText(/Company Email/i), "jane@example.com");
+    await user.type(screen.getByLabelText(/Company Name/i), "Acme Corp");
+    await user.type(screen.getByLabelText(/Job Title/i), "Manager");
 
-    await user.type(within(signUpPanel).getAllByLabelText(/Password/i)[0], "secret123");
-    await user.type(within(signUpPanel).getByLabelText(/Confirm Password/i), "secret");
+    await user.type(screen.getAllByLabelText(/Password/i)[0], "secret123");
+    await user.type(screen.getByLabelText(/Confirm Password/i), "secret");
 
-    await user.click(within(signUpPanel).getByRole("button", { name: /sign up/i }));
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
 
-    expect(within(signUpPanel).getByText(/Passwords do not match/i)).toBeInTheDocument();
+    expect(screen.getByText(/Passwords do not match/i)).toBeInTheDocument();
     expect(signUpMock).not.toHaveBeenCalled();
   });
 
@@ -115,24 +112,23 @@ describe("Auth page", () => {
     const user = userEvent.setup();
 
     await user.click(view.getByRole("tab", { name: /sign up/i }));
-    const signUpPanel = view.getByRole("tabpanel", { name: /sign up/i });
 
-    await user.type(within(signUpPanel).getByLabelText(/First Name/i), "Maya");
-    await user.type(within(signUpPanel).getByLabelText(/Last Name/i), "Rivera");
-    await user.type(within(signUpPanel).getByLabelText(/Company Email/i), "maya@example.com");
-    await user.type(within(signUpPanel).getByLabelText(/Company Name/i), "Nimbus Labs");
-    await user.type(within(signUpPanel).getByLabelText(/Job Title/i), "Director");
+    await user.type(screen.getByLabelText(/First Name/i), "Maya");
+    await user.type(screen.getByLabelText(/Last Name/i), "Rivera");
+    await user.type(screen.getByLabelText(/Company Email/i), "maya@example.com");
+    await user.type(screen.getByLabelText(/Company Name/i), "Nimbus Labs");
+    await user.type(screen.getByLabelText(/Job Title/i), "Director");
 
-    const userTypeSelect = within(signUpPanel).getByLabelText(/I am an/i) as HTMLSelectElement;
+    const userTypeSelect = screen.getByLabelText(/I am an/i) as any;
     await act(async () => {
       userTypeSelect.value = "vendor";
       userTypeSelect.dispatchEvent(new Event("change", { bubbles: true }));
     });
 
-    await user.type(within(signUpPanel).getAllByLabelText(/Password/i)[0], "supersecret");
-    await user.type(within(signUpPanel).getByLabelText(/Confirm Password/i), "supersecret");
+    await user.type(screen.getAllByLabelText(/Password/i)[0], "supersecret");
+    await user.type(screen.getByLabelText(/Confirm Password/i), "supersecret");
 
-    await user.click(within(signUpPanel).getByRole("button", { name: /sign up/i }));
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     expect(signUpMock).toHaveBeenCalledWith({
       email: "maya@example.com",
@@ -160,17 +156,16 @@ describe("Auth page", () => {
     const user = userEvent.setup();
 
     await user.click(view.getByRole("tab", { name: /sign up/i }));
-    const signUpPanel = view.getByRole("tabpanel", { name: /sign up/i });
 
-    await user.type(within(signUpPanel).getByLabelText(/First Name/i), "Sam");
-    await user.type(within(signUpPanel).getByLabelText(/Last Name/i), "Stone");
-    await user.type(within(signUpPanel).getByLabelText(/Company Email/i), "sam@example.com");
-    await user.type(within(signUpPanel).getByLabelText(/Company Name/i), "Stone Labs");
-    await user.type(within(signUpPanel).getByLabelText(/Job Title/i), "Lead");
-    await user.type(within(signUpPanel).getAllByLabelText(/Password/i)[0], "secret123");
-    await user.type(within(signUpPanel).getByLabelText(/Confirm Password/i), "secret123");
+    await user.type(screen.getByLabelText(/First Name/i), "Sam");
+    await user.type(screen.getByLabelText(/Last Name/i), "Stone");
+    await user.type(screen.getByLabelText(/Company Email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/Company Name/i), "Stone Labs");
+    await user.type(screen.getByLabelText(/Job Title/i), "Lead");
+    await user.type(screen.getAllByLabelText(/Password/i)[0], "secret123");
+    await user.type(screen.getByLabelText(/Confirm Password/i), "secret123");
 
-    await user.click(within(signUpPanel).getByRole("button", { name: /sign up/i }));
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     expect(toastErrorMock).toHaveBeenCalledWith(
       "This email is already registered. Please sign in instead.",
