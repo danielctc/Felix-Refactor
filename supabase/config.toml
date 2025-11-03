@@ -1,10 +1,16 @@
 project_id = "awltjnhkkqamuvhommxk"
 
 [functions.build]
-verify_jwt = false
+verify_jwt = true
 
 [functions.track]
-verify_jwt = false
+verify_jwt = true
+
+[functions.c1]
+verify_jwt = true
+
+[functions."partner-health"]
+verify_jwt = true
 
 [functions.export]
 verify_jwt = true

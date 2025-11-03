@@ -108,9 +108,6 @@ serve(async (req) => {
         email: user.email ?? "",
         first_name: typeof metadata.first_name === "string" ? metadata.first_name : null,
         last_name: typeof metadata.last_name === "string" ? metadata.last_name : null,
-        company_name: typeof metadata.company_name === "string" ? metadata.company_name : null,
-        job_title: typeof metadata.job_title === "string" ? metadata.job_title : null,
-        status: "pending",
       },
       { onConflict: "id" }
     );

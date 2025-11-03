@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const THESYS_API_URL = "https://api.thesys.dev/v1/chat/completions";
 const DEFAULT_SYSTEM_PROMPT = "You generate UI.";
@@ -25,6 +26,30 @@ const createErrorResponse = (message: string, status = 500) =>
 serve(async (req) => {
   if (req.method !== "POST") {
     return createErrorResponse("Method not allowed", 405);
+  }
+
+  // Authenticate the request
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return createErrorResponse("Unauthorized: Missing or invalid authorization header", 401);
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("Missing Supabase configuration");
+    return createErrorResponse("Server configuration error", 500);
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey);
+  const token = authHeader.replace("Bearer ", "");
+  
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+
+  if (authError || !user) {
+    console.error("Authentication failed", authError);
+    return createErrorResponse("Unauthorized: Invalid token", 401);
   }
 
   let prompt: string | undefined;
