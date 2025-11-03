@@ -1,13 +1,13 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
-import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
+import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { GenUIRenderer } from "@/components/GenUIRenderer";
 import { requestC1 } from "@/lib/thesys";
+import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 
 const DEFAULT_PROMPT = "Show KPI cards and a line chart for weekly signups";
 
@@ -20,8 +20,7 @@ export default function GeneratedDashboard() {
 }
 
 function GeneratedDashboardContent() {
-  const { isAdmin } = useDashboardAuth();
-  const navigate = useNavigate();
+  const { isAdmin } = useRequireAdmin();
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [c1Response, setC1Response] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,12 +67,6 @@ function GeneratedDashboardContent() {
     },
     [fetchDashboard, prompt],
   );
-
-  useEffect(() => {
-    if (!isAdmin) {
-      navigate("/home", { replace: true });
-    }
-  }, [isAdmin, navigate]);
 
   if (!isAdmin) {
     return (

@@ -1,7 +1,6 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { FormEvent, useCallback, useMemo, useState } from "react";
 
-import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
+import { DashboardLayout } from "@/components/DashboardLayout";
 import { GenUIRenderer } from "@/components/GenUIRenderer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 
 import { publishDesign, requestC1 } from "@/lib/thesys";
+import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 
 const DEFAULT_PROMPT = "Design a comparison dashboard with KPI cards, a sentiment summary, and partner highlights.";
 const DEFAULT_SUBJECT = "Prototype comparison dashboard";
@@ -54,12 +54,6 @@ function ThesysDesignerContent() {
       subject.trim().length === 0
     );
   }, [c1Response, isPublishing, slug, subject]);
-
-  useEffect(() => {
-    if (!isAdmin) {
-      navigate("/home", { replace: true });
-    }
-  }, [isAdmin, navigate]);
 
   const handleRunPrompt = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {

@@ -385,7 +385,6 @@ export default function AdminDesigner() {
     ];
 
     const content = renderElementPreview(element);
-
     return (
       <div
         key={element.id}
