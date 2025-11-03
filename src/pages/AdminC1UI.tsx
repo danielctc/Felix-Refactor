@@ -10,7 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
 function AdminC1UIContent() {
-  useRequireAdmin();
+  const { loading } = useRequireAdmin();
+
+  if (loading) return null;
 
   const sampleSkillsData = [
     { name: "Cloud Architecture", score: 85 },
