@@ -2,7 +2,16 @@
 
 ## Overview
 
-The build edge function now supports an enhanced variable substitution system that allows you to create flexible master prompts with dynamic values injected at runtime.
+The build edge function now supports an enhanced variable substitution system that allows you to create flexible master prompts with dynamic values injected at runtime. You can manage these prompts through the **Admin → Master Prompts** interface.
+
+## Admin Interface
+
+Access the Master Prompt Manager at `/admin/prompts` where you can:
+- **View existing prompts**: Browse all master prompts with their scope, type, and status
+- **Create new prompts**: Build new master prompts with variable placeholders
+- **Edit prompts**: Update prompt content while maintaining version history
+- **Preview substitution**: See how variables will be replaced with sample data
+- **View available variables**: Reference guide for all supported placeholders
 
 ## Available Variables
 

@@ -25,6 +25,7 @@ import AdminPartners from "./pages/AdminPartners";
 import AdminC1UI from "./pages/AdminC1UI";
 import ReportStudio from "./pages/ReportStudio";
 import AdminReportTypes from "./pages/AdminReportTypes";
+import AdminPrompts from "./pages/AdminPrompts";
 import PendingApproval from "./pages/PendingApproval";
 
 const queryClient = new QueryClient();
@@ -57,6 +58,7 @@ const App = () => (
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/partners" element={<AdminPartners />} />
           <Route path="/admin/c1-ui" element={<AdminC1UI />} />
+          <Route path="/admin/prompts" element={<AdminPrompts />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

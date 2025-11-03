@@ -14,6 +14,7 @@ import {
   BarChart3,
   Building2,
   Sparkles,
+  MessageSquareText,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -72,6 +73,7 @@ const adminItems = [
   { title: "C1 UI", url: "/admin/c1-ui", icon: LayoutDashboard },
   { title: "Report Studio", url: "/admin/studio", icon: Sparkles },
   { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
+  { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Partners", url: "/admin/partners", icon: Building2 },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },

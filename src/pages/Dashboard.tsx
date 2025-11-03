@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import C1Component, { type C1ReportData } from "@/components/C1Component";
+import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { supabase } from "@/integrations/supabase/client";
 import {
   exportDashboardPdf,
@@ -81,6 +82,13 @@ export default function Dashboard() {
 
     return dashboard.c1_response as C1ReportData;
   }, [dashboard]);
+
+  // Detect if data is in Thesys format (has component tree structure)
+  const isThesysFormat = useMemo(() => {
+    return dashboard?.c1_response && 
+           typeof dashboard.c1_response === "object" && 
+           "component" in dashboard.c1_response;
+  }, [dashboard?.c1_response]);
 
   const lastUpdated = useMemo(() => {
     if (!dashboard?.updated_at) return null;
@@ -226,7 +234,11 @@ export default function Dashboard() {
               </Alert>
             )}
 
-            <C1Component data={parsedResponse} />
+            {isThesysFormat ? (
+              <ThesysRenderer data={dashboard.c1_response as any} />
+            ) : (
+              <C1Component data={parsedResponse} />
+            )}
           </>
         ) : (
           <Alert>
