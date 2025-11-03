@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { GenUIRenderer } from "@/components/GenUIRenderer";
+import { ThesysRenderer } from "./ThesysRenderer";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface PreviewTabProps {
   reportData?: any | null;
@@ -24,21 +25,19 @@ const DEMO_DATA = {
 export function PreviewTab({ reportData }: PreviewTabProps) {
   const displayData = reportData || DEMO_DATA;
 
+  if (!reportData) {
+    return (
+      <Alert>
+        <AlertDescription>
+          Generate a report in the Build tab to see a visually stunning preview here.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Report Preview</CardTitle>
-          <CardDescription>
-            {reportData 
-              ? "Preview of your generated report" 
-              : "Demo preview - generate a report in the Build tab to see real data"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <GenUIRenderer c1Response={JSON.stringify(displayData)} />
-        </CardContent>
-      </Card>
+      <ThesysRenderer data={displayData} />
     </div>
   );
 }
