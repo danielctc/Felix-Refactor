@@ -408,9 +408,27 @@ serve(async (req) => {
       
       // Parse OpenAI-compatible response
       if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
-        const content = apiResponse.choices[0].message.content;
+        let content = apiResponse.choices[0].message.content;
         console.log("Message content (first 500 chars):", content.substring(0, 500));
-        c1Data = JSON.parse(content);
+        
+        // Strip <content> tags if present
+        content = content.replace(/^<content>/, '').replace(/<\/content>$/, '');
+        
+        // Decode HTML entities
+        content = content
+          .replace(/&quot;/g, '"')
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&#39;/g, "'");
+        
+        try {
+          c1Data = JSON.parse(content);
+        } catch (jsonError) {
+          console.error("Failed to parse content as JSON:", jsonError);
+          console.error("Content after cleanup:", content.substring(0, 500));
+          throw new Error("Failed to parse analysis response as JSON");
+        }
       } else {
         console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
         throw new Error("Invalid response format from analysis service");
