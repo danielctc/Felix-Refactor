@@ -394,12 +394,25 @@ serve(async (req) => {
         throw new Error(errorMessage);
       }
 
-      const apiResponse = await response.json();
+      let apiResponse: any;
+      const responseText = await response.text();
+      
+      console.log("Raw API response (first 500 chars):", responseText.substring(0, 500));
+      
+      try {
+        apiResponse = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error("Failed to parse API response as JSON:", parseError);
+        throw new Error(`Invalid JSON response from analysis service: ${responseText.substring(0, 200)}`);
+      }
       
       // Parse OpenAI-compatible response
       if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
-        c1Data = JSON.parse(apiResponse.choices[0].message.content);
+        const content = apiResponse.choices[0].message.content;
+        console.log("Message content (first 500 chars):", content.substring(0, 500));
+        c1Data = JSON.parse(content);
       } else {
+        console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
         throw new Error("Invalid response format from analysis service");
       }
       
