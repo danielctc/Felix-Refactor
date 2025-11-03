@@ -29,18 +29,26 @@ interface DashboardAuthContextValue {
 const DashboardAuthContext = createContext<DashboardAuthContextValue | null>(null);
 
 async function fetchUserRoles(userId: string): Promise<AppRole[]> {
-  const { data, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId);
+  console.log("[Auth] Fetching roles for user:", userId);
+  
+  try {
+    const { data, error } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
 
-  if (error) {
-    console.error("Failed to load user roles", error);
+    if (error) {
+      console.error("[Auth] Failed to load user roles:", error);
+      return [];
+    }
+
+    const roles = (data ?? []).map((row) => row.role as AppRole);
+    console.log("[Auth] Roles fetched:", roles);
+    return Array.from(new Set(roles));
+  } catch (error) {
+    console.error("[Auth] Exception fetching roles:", error);
     return [];
   }
-
-  const roles = (data ?? []).map((row) => row.role as AppRole);
-  return Array.from(new Set(roles));
 }
 
 interface DashboardAuthProviderProps {
@@ -72,23 +80,38 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
     let isActive = true;
 
     const resolveSession = async () => {
+      console.log("[Auth] Starting session resolution...");
       setLoading(true);
 
-      const {
-        data: { session: currentSession },
-      } = await supabase.auth.getSession();
+      try {
+        const {
+          data: { session: currentSession },
+        } = await supabase.auth.getSession();
+        
+        console.log("[Auth] Session fetched:", currentSession ? "exists" : "null");
 
-      if (!isActive) return;
+        if (!isActive) {
+          console.log("[Auth] Component unmounted, aborting");
+          return;
+        }
 
-      if (!currentSession) {
-        await handleSessionChange(null);
+        if (!currentSession) {
+          console.log("[Auth] No session, redirecting to /auth");
+          await handleSessionChange(null);
+          setLoading(false);
+          navigate("/auth");
+          return;
+        }
+
+        console.log("[Auth] Fetching user roles...");
+        await handleSessionChange(currentSession);
+        console.log("[Auth] Auth complete, loading = false");
+        setLoading(false);
+      } catch (error) {
+        console.error("[Auth] Error during session resolution:", error);
         setLoading(false);
         navigate("/auth");
-        return;
       }
-
-      await handleSessionChange(currentSession);
-      setLoading(false);
     };
 
     void resolveSession();
