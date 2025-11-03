@@ -59,6 +59,17 @@ All colors MUST be HSL.
     --warning-foreground: 0 0% 100%;
     --info: 199 89% 48%;
     --info-foreground: 0 0% 100%;
+
+    /* C1 Theme Variables (will be overridden by C1ThemeProvider when used) */
+    --c1-primary: 221 83% 53%;
+    --c1-secondary: 220 13% 95%;
+    --c1-accent: 210 100% 95%;
+    --c1-success: 142 71% 45%;
+    --c1-warning: 38 92% 50%;
+    --c1-danger: 0 84% 60%;
+    --c1-muted: 220 9% 46%;
+    --c1-background: 0 0% 100%;
+    --c1-foreground: 220 13% 13%;
   }
 
   .dark {
@@ -111,6 +122,17 @@ All colors MUST be HSL.
     --font-mono: 'Fira Code', 'SFMono-Regular', 'Menlo', monospace;
     --font-size-base: 1rem;
     --line-height-base: 1.5;
+
+    /* C1 Theme Variables for dark mode */
+    --c1-primary: 221 83% 53%;
+    --c1-secondary: 220 13% 16%;
+    --c1-accent: 220 13% 16%;
+    --c1-success: 142 71% 45%;
+    --c1-warning: 38 92% 50%;
+    --c1-danger: 0 84% 60%;
+    --c1-muted: 220 9% 65%;
+    --c1-background: 220 13% 11%;
+    --c1-foreground: 0 0% 95%;
   }
 }
 
