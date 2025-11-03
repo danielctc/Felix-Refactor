@@ -43,6 +43,17 @@ These are dynamically generated from the report request:
 - `{{COMPARISON_ITEMS}}` - Comma-separated list of items being compared (from context titles)
 - `{{CONTEXT_COUNT}}` - Number of context items provided
 
+### Localization (CRITICAL)
+**All reports MUST use UK English spelling and £ for currency:**
+- `{{CURRENCY}}` - Always `£` (pound sterling symbol)
+- `{{LOCALE}}` - Always `en-GB` for UK English formatting
+
+**UK English Requirements:**
+- Use UK spelling: "optimise", "colour", "analyse", "realise", "organisation"
+- Use UK date formats: DD/MM/YYYY
+- All monetary values must display with `£` prefix (e.g., "£1,250.00")
+- Number formatting: Use commas for thousands (e.g., "1,250" not "1250")
+
 ### Chart Requirements
 - `{{CHART_REQUIREMENTS}}` - Fetched from the `chart_requirements` table based on `report_type`
 
@@ -53,6 +64,11 @@ Here's an example of how to use these variables in your ChatGPT master prompt:
 ```
 You are creating a {{REPORT_TYPE}} report titled "{{REPORT_TITLE}}" for the subject: {{SUBJECT}}.
 
+CRITICAL LOCALIZATION:
+- ALL text must use UK English spelling ({{LOCALE}})
+- ALL costs must display with {{CURRENCY}} symbol
+- Examples: "optimise", "colour", "analyse", "£1,250.00"
+
 Brand Guidelines:
 - Use hsl({{PRIMARY_COLOR}}) for primary brand elements
 - Use {{BRAND_FONT}} for body text
@@ -62,7 +78,7 @@ Brand Guidelines:
 
 Report Requirements:
 - Include comparison of: {{COMPARISON_ITEMS}}
-- You have {{CONTEXT_COUNT}} context items to analyze
+- You have {{CONTEXT_COUNT}} context items to analyse
 - Report should be accessible at: /d/{{REPORT_SLUG}}
 
 {{CHART_REQUIREMENTS}}
@@ -130,10 +146,12 @@ WHERE name = 'default';
 ## Best Practices
 
 1. **Use Semantic Variables**: Prefer `{{PRIMARY_COLOR}}` over hardcoded values
-2. **Test with Different Report Types**: Ensure your prompt works across vendor, technology, practice, and comparison reports
-3. **Keep Chart Requirements Modular**: Store different chart instructions per report type
-4. **Version Your Prompts**: Use the `version` field in the `prompt` table to track changes
-5. **Leverage Context**: Use `{{COMPARISON_ITEMS}}` and `{{CONTEXT_COUNT}}` to make your prompt context-aware
+2. **Enforce UK English**: Always include localization requirements at the top of your prompt using `{{CURRENCY}}` and `{{LOCALE}}`
+3. **Test with Different Report Types**: Ensure your prompt works across vendor, technology, practice, and comparison reports
+4. **Keep Chart Requirements Modular**: Store different chart instructions per report type
+5. **Version Your Prompts**: Use the `version` field in the `prompt` table to track changes
+6. **Leverage Context**: Use `{{COMPARISON_ITEMS}}` and `{{CONTEXT_COUNT}}` to make your prompt context-aware
+7. **Quality Check for UK English**: Verify all generated reports use UK spelling (optimise, colour, realise) and £ for costs
 
 ## Troubleshooting
 

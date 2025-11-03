@@ -295,6 +295,10 @@ serve(async (req) => {
       "{{COMPARISON_ITEMS}}": comparisonItems,
       "{{CONTEXT_COUNT}}": String(context?.length || 0),
       
+      // Localization
+      "{{CURRENCY}}": "£",
+      "{{LOCALE}}": "en-GB",
+      
       // Chart requirements
       "{{CHART_REQUIREMENTS}}": chartRequirements,
     };
