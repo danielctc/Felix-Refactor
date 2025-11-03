@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   FileText,
   Search,
-  Users,
   Settings,
   LogOut,
   ShieldCheck,
@@ -64,12 +63,6 @@ const mainItems: MainNavItem[] = [
     title: "Reports",
     url: "/reports",
     icon: FileText,
-  },
-  {
-    title: "Partners",
-    url: "/partners",
-    icon: Users,
-    exact: true,
   },
 ];
 
