@@ -335,8 +335,12 @@ serve(async (req) => {
         : userMessage;
 
     const thesysModel = Deno.env.get("THESYS_MODEL")?.trim();
+    const modelToUse = thesysModel && thesysModel.length > 0 ? thesysModel : "c1-latest";
+    
+    console.log(`Using Thesys model: ${modelToUse}`);
+    
     const c1Payload = {
-      model: thesysModel && thesysModel.length > 0 ? thesysModel : "c1-latest",
+      model: modelToUse,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: extendedUserMessage }
