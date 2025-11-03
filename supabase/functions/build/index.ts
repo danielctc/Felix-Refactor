@@ -26,6 +26,7 @@ const buildRequestSchema = z.object({
   sheet_override: z.string().optional(),
   sentiment_options: z.record(z.unknown()).optional(),
   report_type: z.string().optional(),
+  is_confidential: z.boolean().optional(),
 });
 
 type BuildRequest = z.infer<typeof buildRequestSchema>;
@@ -125,7 +126,8 @@ serve(async (req) => {
       comparison_weights,
       sheet_override,
       sentiment_options,
-      report_type
+      report_type,
+      is_confidential = false
     } = parsedRequest;
 
     // Validate report_type if provided
@@ -368,6 +370,38 @@ serve(async (req) => {
 
     console.log(`Cache miss for slug: ${slug}, invoking analysis service`);
 
+    // Check user credits before generating new report
+    const { data: userTokens, error: tokensError } = await adminSupabase
+      .from("user_tokens")
+      .select("tokens_remaining")
+      .eq("user_id", user.id)
+      .single();
+
+    if (tokensError) {
+      console.error("Error checking user tokens:", tokensError);
+      return respond(500, { error: "Failed to check user credits" });
+    }
+
+    if (!userTokens || userTokens.tokens_remaining <= 0) {
+      return respond(402, { 
+        error: "Insufficient credits", 
+        message: "You have no remaining credits to generate new reports. Please contact your administrator." 
+      });
+    }
+
+    // Deduct credit
+    const creditDeducted = await adminSupabase.rpc("deduct_user_token", { _user_id: user.id });
+    
+    if (creditDeducted.error || !creditDeducted.data) {
+      console.error("Failed to deduct credit:", creditDeducted.error);
+      return respond(402, { 
+        error: "Failed to deduct credit", 
+        message: "Unable to process credit deduction. Please try again." 
+      });
+    }
+
+    console.log(`Credit deducted for user ${user.id}. Remaining: ${userTokens.tokens_remaining - 1}`);
+
     // Call analysis service
     const THESYS_API_KEY = Deno.env.get("THESYS_API_KEY");
     if (!THESYS_API_KEY) {
@@ -532,6 +566,7 @@ serve(async (req) => {
           prompt_version: activePrompt.version,
           tenant_id,
           owner_id: user.id, // Always set to current user
+          is_confidential,
           updated_at: new Date().toISOString()
         },
         { onConflict: "slug" }

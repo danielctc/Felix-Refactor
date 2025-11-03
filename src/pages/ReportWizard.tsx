@@ -15,8 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useReportBuilder } from "@/features/reports/useReportBuilder";
 import { composeSubjectFromBrief, buildDescriptiveSlug } from "@/features/reports/report-brief";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const wizardSchema = z.object({
   entity: z.string()
@@ -49,6 +50,7 @@ const wizardSchema = z.object({
     .trim()
     .max(1000, "Additional context must be less than 1000 characters")
     .optional(),
+  isConfidential: z.boolean().default(false),
 });
 
 type WizardFormValues = z.infer<typeof wizardSchema>;
@@ -74,6 +76,7 @@ export default function ReportWizard() {
       comparisonTargets: "",
       keyQuestions: "",
       additionalContext: "",
+      isConfidential: false,
     },
   });
 
@@ -142,6 +145,7 @@ export default function ReportWizard() {
           slug,
           subject,
           reportType: comparisonTargets.length > 0 ? "comparison" : "vendor",
+          isConfidential: values.isConfidential,
         });
 
         clearTimeout(timeoutId);
@@ -500,6 +504,31 @@ export default function ReportWizard() {
                             Add any final context or requirements (up to 1000 characters)
                           </FormDescription>
                           <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="isConfidential"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 bg-muted/50">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              disabled={isBuilding}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="flex items-center gap-2 cursor-pointer">
+                              <Lock className="h-4 w-4" />
+                              Keep this report confidential
+                            </FormLabel>
+                            <FormDescription>
+                              Confidential reports are only visible to you. Uncheck to make it visible to your team.
+                            </FormDescription>
+                          </div>
                         </FormItem>
                       )}
                     />

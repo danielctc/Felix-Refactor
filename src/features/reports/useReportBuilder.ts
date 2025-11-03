@@ -33,6 +33,7 @@ export interface BuildReportOptions {
   language?: string;
   comparisonTargets?: string[];
   contextBundleIds?: string[];
+  isConfidential?: boolean;
 }
 
 const extractSummary = (response: unknown): string | null => {
@@ -91,6 +92,7 @@ export function useReportBuilder() {
         comparisonWeights: options.comparisonWeights,
         sheetOverride: options.sheetOverride,
         sentimentOptions: options.sentimentOptions,
+        isConfidential: options.isConfidential,
       });
 
       const {
@@ -110,6 +112,7 @@ export function useReportBuilder() {
         title: options.title,
         content: (result.c1_response as any) ?? null,
         user_id: user?.id ?? null,
+        is_confidential: options.isConfidential ?? false,
       };
 
       const { data: report, error } = await supabase
