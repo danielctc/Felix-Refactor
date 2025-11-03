@@ -1,7 +1,6 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { FormEvent, useCallback, useMemo, useState } from "react";
 
-import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
+import { DashboardLayout } from "@/components/DashboardLayout";
 import { GenUIRenderer } from "@/components/GenUIRenderer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 
 import { publishDesign, requestC1 } from "@/lib/thesys";
+import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 
 const DEFAULT_PROMPT = "Design a comparison dashboard with KPI cards, a sentiment summary, and partner highlights.";
 const DEFAULT_SUBJECT = "Prototype comparison dashboard";
@@ -26,7 +26,7 @@ const REPORT_TYPES = [
   { label: "Practice", value: "practice" },
 ];
 
-export default function ThesysDesigner() {
+function ThesysDesignerContent() {
   const { isAdmin } = useDashboardAuth();
   const navigate = useNavigate();
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
@@ -54,12 +54,6 @@ export default function ThesysDesigner() {
       subject.trim().length === 0
     );
   }, [c1Response, isPublishing, slug, subject]);
-
-  useEffect(() => {
-    if (!isAdmin) {
-      navigate("/home", { replace: true });
-    }
-  }, [isAdmin, navigate]);
 
   const handleRunPrompt = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -129,169 +123,165 @@ export default function ThesysDesigner() {
 
   if (!isAdmin) {
     return (
-      <DashboardLayout>
-        <Alert>
-          <AlertTitle>Restricted area</AlertTitle>
-          <AlertDescription>
-            The prompt designer is limited to administrators. Use the standard report builder to create dashboards.
-          </AlertDescription>
-        </Alert>
-      </DashboardLayout>
+      <Alert>
+        <AlertTitle>Restricted area</AlertTitle>
+        <AlertDescription>
+          The prompt designer is limited to administrators. Use the standard report builder to create dashboards.
+        </AlertDescription>
+      </Alert>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Prompt designer</h1>
-          <p className="text-muted-foreground">
-            Iterate on prompts with the GenUI SDK and push builds through the Supabase edge function without exposing the
-            underlying automation.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight">Prompt designer</h1>
+        <p className="text-muted-foreground">
+          Iterate on prompts with the GenUI SDK and push builds through the Supabase edge function without exposing the
+          underlying automation.
+        </p>
+      </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Prompt</CardTitle>
-                <CardDescription>
-                  Describe the dashboard or report you want the analysis engine to assemble. Running the prompt fetches a new
-                  layout.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form className="space-y-4" onSubmit={handleRunPrompt}>
-                  <div className="space-y-2">
-                    <Label htmlFor="designer-prompt">Prompt</Label>
-                    <Textarea
-                      id="designer-prompt"
-                      value={prompt}
-                      onChange={(event) => setPrompt(event.target.value)}
-                      rows={6}
-                      placeholder="Describe the layout, metrics, and narratives you need"
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button type="submit" disabled={runDisabled}>
-                      {isLoading ? "Generating…" : "Preview layout"}
-                    </Button>
-                    {error && (
-                      <span className="text-sm text-destructive">{error}</span>
-                    )}
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Publish build</CardTitle>
-                <CardDescription>
-                  When you are happy with the preview, publish it through the Supabase build function to update the API.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="designer-slug">Slug</Label>
-                  <Input
-                    id="designer-slug"
-                    value={slug}
-                    onChange={(event) => setSlug(event.target.value)}
-                    placeholder="unique-dashboard-slug"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="designer-subject">Subject</Label>
-                  <Input
-                    id="designer-subject"
-                    value={subject}
-                    onChange={(event) => setSubject(event.target.value)}
-                    placeholder="Internal name for the build"
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="designer-tenant">Tenant ID (optional)</Label>
-                    <Input
-                      id="designer-tenant"
-                      value={tenantId}
-                      onChange={(event) => setTenantId(event.target.value)}
-                      placeholder="UUID for tenant overrides"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="designer-report-type">Report type</Label>
-                    <Select value={reportType} onValueChange={setReportType}>
-                      <SelectTrigger id="designer-report-type">
-                        <SelectValue placeholder="Select report type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {REPORT_TYPES.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <Separator />
-                <div className="space-y-3">
-                  <Button onClick={handlePublish} disabled={publishDisabled}>
-                    {isPublishing ? "Publishing…" : "Publish to API"}
-                  </Button>
-                  {publishError && (
-                    <Alert variant="destructive">
-                      <AlertTitle>Publish failed</AlertTitle>
-                      <AlertDescription>{publishError}</AlertDescription>
-                    </Alert>
-                  )}
-                  {publishMessage && (
-                    <Alert>
-                      <AlertTitle>Build queued</AlertTitle>
-                      <AlertDescription>{publishMessage}</AlertDescription>
-                    </Alert>
-                  )}
-                  {!c1Response && !publishError && !publishMessage && (
-                    <p className="text-sm text-muted-foreground">
-                      Run a prompt to preview the layout before publishing.
-                    </p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card className="min-h-[420px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+        <div className="space-y-6">
+          <Card>
             <CardHeader>
-              <CardTitle>Live preview</CardTitle>
+              <CardTitle>Prompt</CardTitle>
               <CardDescription>
-                The preview uses the GenUI SDK to render the latest response produced by the analysis engine.
+                Describe the dashboard or report you want the analysis engine to assemble. Running the prompt fetches a new
+                layout.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="min-h-[360px] rounded-md border bg-card p-4">
-                {isLoading && (
-                  <p className="text-sm text-muted-foreground">Loading preview…</p>
+              <form className="space-y-4" onSubmit={handleRunPrompt}>
+                <div className="space-y-2">
+                  <Label htmlFor="designer-prompt">Prompt</Label>
+                  <Textarea
+                    id="designer-prompt"
+                    value={prompt}
+                    onChange={(event) => setPrompt(event.target.value)}
+                    rows={6}
+                    placeholder="Describe the layout, metrics, and narratives you need"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="submit" disabled={runDisabled}>
+                    {isLoading ? "Generating…" : "Preview layout"}
+                  </Button>
+                  {error && <span className="text-sm text-destructive">{error}</span>}
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Publish build</CardTitle>
+              <CardDescription>
+                When you are happy with the preview, publish it through the Supabase build function to update the API.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="designer-slug">Slug</Label>
+                <Input
+                  id="designer-slug"
+                  value={slug}
+                  onChange={(event) => setSlug(event.target.value)}
+                  placeholder="unique-dashboard-slug"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="designer-subject">Subject</Label>
+                <Input
+                  id="designer-subject"
+                  value={subject}
+                  onChange={(event) => setSubject(event.target.value)}
+                  placeholder="Internal name for the build"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="designer-tenant">Tenant ID (optional)</Label>
+                  <Input
+                    id="designer-tenant"
+                    value={tenantId}
+                    onChange={(event) => setTenantId(event.target.value)}
+                    placeholder="UUID for tenant overrides"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="designer-report-type">Report type</Label>
+                  <Select value={reportType} onValueChange={setReportType}>
+                    <SelectTrigger id="designer-report-type">
+                      <SelectValue placeholder="Select report type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REPORT_TYPES.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Separator />
+              <div className="space-y-3">
+                <Button onClick={handlePublish} disabled={publishDisabled}>
+                  {isPublishing ? "Publishing…" : "Publish to API"}
+                </Button>
+                {publishError && (
+                  <Alert variant="destructive">
+                    <AlertTitle>Publish failed</AlertTitle>
+                    <AlertDescription>{publishError}</AlertDescription>
+                  </Alert>
                 )}
-                {!isLoading && error && (
-                  <p className="text-sm text-destructive">{error}</p>
+                {publishMessage && (
+                  <Alert>
+                    <AlertTitle>Build queued</AlertTitle>
+                    <AlertDescription>{publishMessage}</AlertDescription>
+                  </Alert>
                 )}
-                {!isLoading && !error && c1Response && (
-                  <GenUIRenderer c1Response={c1Response} />
-                )}
-                {!isLoading && !error && !c1Response && (
+                {!c1Response && !publishError && !publishMessage && (
                   <p className="text-sm text-muted-foreground">
-                    Submit a prompt to see the generated layout.
+                    Run a prompt to preview the layout before publishing.
                   </p>
                 )}
               </div>
             </CardContent>
           </Card>
         </div>
+
+        <Card className="min-h-[420px]">
+          <CardHeader>
+            <CardTitle>Live preview</CardTitle>
+            <CardDescription>
+              The preview uses the GenUI SDK to render the latest response produced by the analysis engine.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="min-h-[360px] rounded-md border bg-card p-4">
+              {isLoading && <p className="text-sm text-muted-foreground">Loading preview…</p>}
+              {!isLoading && error && <p className="text-sm text-destructive">{error}</p>}
+              {!isLoading && !error && c1Response && <GenUIRenderer c1Response={c1Response} />}
+              {!isLoading && !error && !c1Response && (
+                <p className="text-sm text-muted-foreground">
+                  Submit a prompt to see the generated layout.
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
+    </div>
+  );
+}
+
+export default function ThesysDesigner() {
+  return (
+    <DashboardLayout>
+      <ThesysDesignerContent />
     </DashboardLayout>
   );
 }
