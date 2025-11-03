@@ -64,16 +64,21 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
   const [loading, setLoading] = useState(true);
 
   const handleSessionChange = useCallback(async (nextSession: Session | null) => {
+    console.log("[Auth] handleSessionChange called, session:", nextSession ? "exists" : "null");
     setSession(nextSession);
     setUser(nextSession?.user ?? null);
 
     if (!nextSession?.user) {
+      console.log("[Auth] No user in session, clearing roles");
       setRoles([]);
       return;
     }
 
+    console.log("[Auth] About to fetch roles for user:", nextSession.user.id);
     const nextRoles = await fetchUserRoles(nextSession.user.id);
+    console.log("[Auth] Setting roles:", nextRoles);
     setRoles(nextRoles);
+    console.log("[Auth] handleSessionChange complete");
   }, []);
 
   useEffect(() => {
