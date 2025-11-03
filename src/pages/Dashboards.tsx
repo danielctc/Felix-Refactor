@@ -61,19 +61,58 @@ function DashboardsContent() {
       </Card>
 
       {isPending ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <Card key={index} className="border-dashed">
-              <CardHeader className="space-y-2">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-4 w-48" />
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Skeleton className="h-3 w-full" />
-                <Skeleton className="h-3 w-3/4" />
-              </CardContent>
-            </Card>
-          ))}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Plus className="h-5 w-5 text-primary" />
+                Create Custom Reports
+              </CardTitle>
+              <CardDescription>
+                Build tailored analysis reports in minutes. Our AI-powered wizard guides you through entity selection, comparison targets, and key questions to generate comprehensive insights.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" className="w-full">
+                <Link to="/reports/new">Launch Report Wizard</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-primary/20 bg-gradient-to-br from-accent/5 to-primary/5">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <RefreshCcw className="h-5 w-5 text-primary" />
+                Refresh & Rebuild
+              </CardTitle>
+              <CardDescription>
+                Keep your dashboards current by triggering new analysis cycles. Refresh existing reports with updated data or rebuild them with new context and requirements.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" className="w-full">
+                <Link to="/reports">Browse All Reports</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-primary/20 bg-gradient-to-br from-muted/50 to-accent/5">
+            <CardHeader>
+              <CardTitle>Personalised Workspaces</CardTitle>
+              <CardDescription>
+                Each dashboard is a dedicated workspace for your analysis. Search by slug to quickly access your saved reports, comparisons, and vendor evaluations.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+
+          <Card className="border-primary/20 bg-gradient-to-br from-accent/5 to-muted/50">
+            <CardHeader>
+              <CardTitle>Tenant Collaboration</CardTitle>
+              <CardDescription>
+                Access dashboards shared across your organisation. Collaborate on vendor selections, technology evaluations, and strategic decisions with your team.
+              </CardDescription>
+            </CardHeader>
+          </Card>
         </div>
       ) : isError ? (
         <Alert variant="destructive">
