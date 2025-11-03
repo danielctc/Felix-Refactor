@@ -335,29 +335,17 @@ serve(async (req) => {
         : userMessage;
 
     const c1Payload = {
-      model: "c1/gpt-5",
-      action: "c1/gpt-5",
-      input: {
-        slug,
-        tenant_id,
-        type: resolvedReportType ?? "universal_report",
-        subject,
-        system_prompt: systemPrompt,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: extendedUserMessage }
-        ],
-        context,
-        comparison_weights,
-        sheet_override,
-        sentiment_options
-      }
+      model: "c1/openai/gpt-5",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: extendedUserMessage }
+      ],
+      response_format: { type: "json_object" }
     };
 
     const analysisEndpoints = [
       Deno.env.get("THESYS_ANALYSIS_URL")?.trim(),
-      "https://api.thesys.dev/v1/actions/run",
-      "https://api.thesys.dev/v1/run"
+      "https://api.thesys.dev/v1/embed/chat/completions"
     ]
       .filter((endpoint): endpoint is string => Boolean(endpoint && endpoint.length > 0))
       // Ensure we only attempt each endpoint once while preserving order.
@@ -401,7 +389,15 @@ serve(async (req) => {
         throw new Error(errorMessage);
       }
 
-      c1Data = await response.json();
+      const apiResponse = await response.json();
+      
+      // Parse OpenAI-compatible response
+      if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
+        c1Data = JSON.parse(apiResponse.choices[0].message.content);
+      } else {
+        throw new Error("Invalid response format from analysis service");
+      }
+      
       break;
     }
 
