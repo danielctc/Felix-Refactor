@@ -149,6 +149,7 @@ export type Database = {
           created_at: string | null
           hash: string
           is_stale: boolean | null
+          owner_id: string | null
           prompt_sha256: string | null
           prompt_version: string | null
           slug: string
@@ -160,6 +161,7 @@ export type Database = {
           created_at?: string | null
           hash: string
           is_stale?: boolean | null
+          owner_id?: string | null
           prompt_sha256?: string | null
           prompt_version?: string | null
           slug: string
@@ -171,6 +173,7 @@ export type Database = {
           created_at?: string | null
           hash?: string
           is_stale?: boolean | null
+          owner_id?: string | null
           prompt_sha256?: string | null
           prompt_version?: string | null
           slug?: string

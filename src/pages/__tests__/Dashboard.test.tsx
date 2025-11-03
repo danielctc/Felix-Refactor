@@ -39,6 +39,7 @@ describe("Dashboard page", () => {
   const createReport = (overrides: Partial<DashboardRow> = {}): DashboardRow => ({
     slug: "acme",
     tenant_id: null,
+    owner_id: "00000000-0000-0000-0000-000000000000",
     c1_response: {
       title: "Acme Observability Report",
       summary: "Streaming telemetry across the stack.",
