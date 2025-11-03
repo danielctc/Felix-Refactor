@@ -211,7 +211,6 @@ serve(async (req) => {
     }
 
     if (resolvedReportType) {
-      promptCandidates.push({ scope: "type", filters: { type: resolvedReportType } });
       promptCandidates.push({ scope: "global", filters: { type: resolvedReportType } });
     }
 
