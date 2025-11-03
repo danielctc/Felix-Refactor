@@ -5,6 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import * as Icons from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import {
+  BarChart, Bar, LineChart, Line, PieChart, Pie, RadarChart, Radar,
+  AreaChart, Area, ComposedChart, ScatterChart, Scatter,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell
+} from "recharts";
 
 interface ThesysComponent {
   component: string;
@@ -124,6 +130,132 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           <AlertTitle className="text-lg font-semibold">{props.title}</AlertTitle>
           <AlertDescription className="mt-2">{props.description}</AlertDescription>
         </Alert>
+      );
+
+    case 'BarChart':
+      return (
+        <Card key={key}>
+          <CardHeader>
+            {props.title && <CardTitle>{props.title}</CardTitle>}
+          </CardHeader>
+          <CardContent className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={props.data}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey={props.xKey || "name"} />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey={props.yKey || "value"} fill="hsl(var(--primary))" />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      );
+
+    case 'LineChart':
+      return (
+        <Card key={key}>
+          <CardHeader>
+            {props.title && <CardTitle>{props.title}</CardTitle>}
+          </CardHeader>
+          <CardContent className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={props.data}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey={props.xKey || "name"} />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey={props.yKey || "value"} stroke="hsl(var(--primary))" />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      );
+
+    case 'PieChart':
+      const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
+      return (
+        <Card key={key}>
+          <CardHeader>
+            {props.title && <CardTitle>{props.title}</CardTitle>}
+          </CardHeader>
+          <CardContent className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={props.data}
+                  dataKey={props.valueKey || "value"}
+                  nameKey={props.nameKey || "name"}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={120}
+                  label
+                >
+                  {props.data?.map((_: any, index: number) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      );
+
+    case 'RadarChart':
+      return (
+        <Card key={key}>
+          <CardHeader>
+            {props.title && <CardTitle>{props.title}</CardTitle>}
+          </CardHeader>
+          <CardContent className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <RadarChart data={props.data}>
+                <PolarGrid />
+                <PolarAngleAxis dataKey={props.angleKey || "name"} />
+                <PolarRadiusAxis />
+                <Tooltip />
+                <Radar
+                  name={props.radarName || "Value"}
+                  dataKey={props.valueKey || "value"}
+                  stroke="hsl(var(--primary))"
+                  fill="hsl(var(--primary))"
+                  fillOpacity={0.6}
+                />
+              </RadarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      );
+
+    case 'AreaChart':
+      return (
+        <Card key={key}>
+          <CardHeader>
+            {props.title && <CardTitle>{props.title}</CardTitle>}
+          </CardHeader>
+          <CardContent className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={props.data}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey={props.xKey || "name"} />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Area
+                  type="monotone"
+                  dataKey={props.yKey || "value"}
+                  stroke="hsl(var(--primary))"
+                  fill="hsl(var(--primary))"
+                  fillOpacity={0.6}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
       );
 
     default:
