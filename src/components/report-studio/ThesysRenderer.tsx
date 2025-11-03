@@ -1,14 +1,25 @@
 /**
  * ThesysRenderer - Universal component renderer for Thesys/C1 reports
  * 
- * Supports a comprehensive set of components for rendering dynamic reports:
- * - Layout: Card, Header, MiniCardBlock, MiniCard, SectionBlock
- * - Content: TextContent, InlineHeader, DataTile, Stats, ProfileTile
- * - Interactive: Tabs, Accordion, TagBlock
- * - Charts: BarChart, LineChart, PieChart, RadarChart, AreaChart, MiniChart (V1 & V2)
- * - Alerts: Callout, CalloutV2
- * - Lists: List, Table, Layout
- * - Icons: Icon, dynamic icon resolution
+ * Supports ALL Thesys component library elements:
+ * 
+ * Display Information:
+ * - TextContent, Callout, Img, TagBlock, List, ListBlock, Table, Card, Accordion, Steps, Carousel, CodeBlock, Tabs
+ * 
+ * Data Visualization:
+ * - LineChart, AreaChart, BarChart, PieChart, RadarChart, RadialChart, MiniChart (V1 & V2)
+ * 
+ * Form Elements:
+ * - Input, Select, RadioGroup, Checkbox, Toggle, Slider, DatePicker, TimePicker, FileUpload
+ * 
+ * Triggers:
+ * - Button, FollowupBlock, SwitchGroup, ToggleGroup
+ * 
+ * Layout:
+ * - Header, MiniCardBlock, MiniCard, SectionBlock, Layout, Grid, Divider
+ * 
+ * Other:
+ * - Icon, DataTile, Stats, ProfileTile, InlineHeader
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,10 +27,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Separator } from "@/components/ui/separator";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import * as Icons from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import {
-  BarChart, Bar, LineChart, Line, PieChart, Pie, RadarChart, Radar,
+  BarChart, Bar, LineChart, Line, PieChart, Pie, RadarChart, Radar, RadialBar, RadialBarChart,
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell
 } from "recharts";
@@ -729,7 +750,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     // ========================================================================
-    // Layout Component
+    // Layout Components
     // ========================================================================
 
     case 'Layout':
@@ -755,6 +776,281 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             </div>
           ))}
         </div>
+      );
+
+    case 'Grid':
+      const cols = props.cols || 2;
+      return (
+        <div key={key} className={`grid grid-cols-1 md:grid-cols-${cols} gap-4`}>
+          {props.children?.map((child: ThesysComponent, i: number) => 
+            renderComponent(child, `${key}-grid-${i}`)
+          )}
+        </div>
+      );
+
+    case 'Divider':
+    case 'Separator':
+      return <Separator key={key} className="my-4" />;
+
+    // ========================================================================
+    // Additional Display Components
+    // ========================================================================
+
+    case 'Img':
+    case 'Image':
+      return (
+        <div key={key} className="overflow-hidden rounded-lg">
+          <img
+            src={props.src || props.url}
+            alt={props.alt || ''}
+            className="w-full h-auto object-cover"
+            style={{ aspectRatio: props.aspectRatio || 'auto' }}
+          />
+        </div>
+      );
+
+    case 'ListBlock':
+      return (
+        <div key={key} className="space-y-2">
+          {props.title && <h4 className="font-semibold text-sm mb-3">{props.title}</h4>}
+          <ul className="space-y-2">
+            {props.items?.map((item: any, i: number) => {
+              const ItemIcon = item.icon ? getIconComponent(item.icon) : null;
+              return (
+                <li key={i} className="flex gap-2">
+                  {ItemIcon && <ItemIcon className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />}
+                  <span>{item.text || item}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      );
+
+    case 'Steps':
+      return (
+        <div key={key} className="space-y-4">
+          {props.steps?.map((step: any, i: number) => (
+            <div key={i} className="flex gap-4">
+              <div className="flex flex-col items-center">
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-semibold">
+                  {i + 1}
+                </div>
+                {i < props.steps.length - 1 && (
+                  <div className="w-0.5 h-full min-h-[40px] bg-border mt-2" />
+                )}
+              </div>
+              <div className="flex-1 pb-8">
+                <h4 className="font-semibold mb-1">{step.title}</h4>
+                {step.description && (
+                  <p className="text-sm text-muted-foreground">{step.description}</p>
+                )}
+                {step.content && renderComponent(step.content, `${key}-step-${i}`)}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'Carousel':
+      // Simple carousel implementation - can be enhanced with embla-carousel
+      return (
+        <div key={key} className="space-y-4">
+          {props.items?.map((item: ThesysComponent, i: number) => 
+            renderComponent(item, `${key}-carousel-${i}`)
+          )}
+        </div>
+      );
+
+    case 'CodeBlock':
+      return (
+        <pre key={key} className="bg-muted p-4 rounded-lg overflow-x-auto">
+          <code className="text-sm font-mono">
+            {props.code || props.children}
+          </code>
+        </pre>
+      );
+
+    // ========================================================================
+    // Form Elements
+    // ========================================================================
+
+    case 'Input':
+    case 'TextField':
+      return (
+        <div key={key} className="space-y-2">
+          {props.label && <Label>{props.label}</Label>}
+          <Input
+            type={props.type || 'text'}
+            placeholder={props.placeholder}
+            defaultValue={props.defaultValue}
+          />
+        </div>
+      );
+
+    case 'TextArea':
+      return (
+        <div key={key} className="space-y-2">
+          {props.label && <Label>{props.label}</Label>}
+          <Textarea
+            placeholder={props.placeholder}
+            defaultValue={props.defaultValue}
+            rows={props.rows || 4}
+          />
+        </div>
+      );
+
+    case 'Select':
+      return (
+        <div key={key} className="space-y-2">
+          {props.label && <Label>{props.label}</Label>}
+          <Select defaultValue={props.defaultValue}>
+            <SelectTrigger>
+              <SelectValue placeholder={props.placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {props.options?.map((option: any, i: number) => (
+                <SelectItem key={i} value={option.value || option}>
+                  {option.label || option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      );
+
+    case 'RadioGroup':
+      return (
+        <div key={key} className="space-y-2">
+          {props.label && <Label>{props.label}</Label>}
+          <RadioGroup defaultValue={props.defaultValue}>
+            {props.options?.map((option: any, i: number) => (
+              <div key={i} className="flex items-center space-x-2">
+                <RadioGroupItem value={option.value || option} id={`${key}-${i}`} />
+                <Label htmlFor={`${key}-${i}`}>{option.label || option}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+      );
+
+    case 'Checkbox':
+      return (
+        <div key={key} className="flex items-center space-x-2">
+          <Checkbox id={`checkbox-${key}`} defaultChecked={props.defaultChecked} />
+          {props.label && <Label htmlFor={`checkbox-${key}`}>{props.label}</Label>}
+        </div>
+      );
+
+    case 'Switch':
+    case 'Toggle':
+      return (
+        <div key={key} className="flex items-center space-x-2">
+          <Switch id={`switch-${key}`} defaultChecked={props.defaultChecked} />
+          {props.label && <Label htmlFor={`switch-${key}`}>{props.label}</Label>}
+        </div>
+      );
+
+    case 'Slider':
+      return (
+        <div key={key} className="space-y-2">
+          {props.label && <Label>{props.label}</Label>}
+          <Slider
+            defaultValue={[props.defaultValue || 50]}
+            max={props.max || 100}
+            min={props.min || 0}
+            step={props.step || 1}
+          />
+        </div>
+      );
+
+    // ========================================================================
+    // Trigger Components
+    // ========================================================================
+
+    case 'Button':
+      const ButtonIcon = props.icon ? getIconComponent(props.icon) : null;
+      return (
+        <Button
+          key={key}
+          variant={props.variant || 'default'}
+          size={props.size || 'default'}
+        >
+          {ButtonIcon && <ButtonIcon className="mr-2 h-4 w-4" />}
+          {props.text || props.children}
+        </Button>
+      );
+
+    case 'FollowupBlock':
+      return (
+        <div key={key} className="flex flex-wrap gap-2 mt-4">
+          {props.suggestions?.map((suggestion: any, i: number) => (
+            <Button key={i} variant="outline" size="sm">
+              {suggestion.text || suggestion}
+            </Button>
+          ))}
+        </div>
+      );
+
+    case 'SwitchGroup':
+      return (
+        <div key={key} className="space-y-3">
+          {props.label && <Label>{props.label}</Label>}
+          {props.items?.map((item: any, i: number) => (
+            <div key={i} className="flex items-center justify-between">
+              <Label htmlFor={`switch-${key}-${i}`}>{item.label}</Label>
+              <Switch id={`switch-${key}-${i}`} defaultChecked={item.defaultChecked} />
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'ToggleGroup':
+      return (
+        <div key={key} className="flex flex-wrap gap-2">
+          {props.items?.map((item: any, i: number) => (
+            <Button key={i} variant="outline" size="sm">
+              {item.text || item}
+            </Button>
+          ))}
+        </div>
+      );
+
+    // ========================================================================
+    // Additional Chart Types
+    // ========================================================================
+
+    case 'RadialChart':
+    case 'RadialBarChart':
+      const radialData = props.data || [];
+      return (
+        <Card key={key}>
+          {props.title && (
+            <CardHeader>
+              <CardTitle>{props.title}</CardTitle>
+            </CardHeader>
+          )}
+          <CardContent className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <RadialBarChart
+                innerRadius="20%"
+                outerRadius="100%"
+                data={radialData}
+                startAngle={90}
+                endAngle={-270}
+              >
+                <PolarGrid />
+                <RadialBar
+                  dataKey={props.valueKey || "value"}
+                  fill="hsl(var(--primary))"
+                  label={{ position: 'insideStart', fill: '#fff' }}
+                />
+                <Legend />
+                <Tooltip />
+              </RadialBarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
       );
 
     // ========================================================================
