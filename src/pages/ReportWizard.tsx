@@ -19,15 +19,36 @@ import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const wizardSchema = z.object({
-  entity: z.string().min(2, "Entity name is required"),
-  objective: z.string().min(5, "Please describe your objective"),
-  audience: z.string().min(2, "Target audience is required"),
-  timeframe: z.string().min(2, "Timeframe is required"),
+  entity: z.string()
+    .trim()
+    .min(2, "Entity name must be at least 2 characters")
+    .max(200, "Entity name must be less than 200 characters"),
+  objective: z.string()
+    .trim()
+    .min(10, "Please describe your objective (at least 10 characters)")
+    .max(500, "Objective must be less than 500 characters"),
+  audience: z.string()
+    .trim()
+    .min(2, "Target audience must be at least 2 characters")
+    .max(200, "Audience must be less than 200 characters"),
+  timeframe: z.string()
+    .trim()
+    .min(2, "Timeframe must be at least 2 characters")
+    .max(100, "Timeframe must be less than 100 characters"),
   tone: z.string().default("Balanced"),
   language: z.string().default("English"),
-  comparisonTargets: z.string().optional(),
-  keyQuestions: z.string().optional(),
-  additionalContext: z.string().optional(),
+  comparisonTargets: z.string()
+    .trim()
+    .max(500, "Comparison targets must be less than 500 characters")
+    .optional(),
+  keyQuestions: z.string()
+    .trim()
+    .max(1000, "Key questions must be less than 1000 characters")
+    .optional(),
+  additionalContext: z.string()
+    .trim()
+    .max(1000, "Additional context must be less than 1000 characters")
+    .optional(),
 });
 
 type WizardFormValues = z.infer<typeof wizardSchema>;
@@ -73,40 +94,54 @@ export default function ReportWizard() {
 
   const onSubmit = async (values: WizardFormValues) => {
     try {
+      // Sanitize and validate inputs
       const comparisonTargets = values.comparisonTargets
-        ? values.comparisonTargets.split(",").map(t => t.trim()).filter(Boolean)
+        ? values.comparisonTargets
+            .split(",")
+            .map(t => t.trim())
+            .filter(Boolean)
+            .slice(0, 10) // Limit to 10 comparison targets
         : [];
 
       const brief = {
-        entity: values.entity,
-        objective: values.objective,
-        audience: values.audience,
-        timeframe: values.timeframe,
+        entity: values.entity.trim(),
+        objective: values.objective.trim(),
+        audience: values.audience.trim(),
+        timeframe: values.timeframe.trim(),
         tone: values.tone,
         language: values.language,
         comparisonTargets,
-        keyQuestions: values.keyQuestions || "",
-        additionalContext: values.additionalContext || "",
+        keyQuestions: values.keyQuestions?.trim() || "",
+        additionalContext: values.additionalContext?.trim() || "",
       };
 
       const subject = composeSubjectFromBrief(brief);
       const slug = buildDescriptiveSlug({
-        title: values.entity,
-        audience: values.audience,
-        timeframe: values.timeframe,
+        title: values.entity.trim(),
+        audience: values.audience.trim(),
+        timeframe: values.timeframe.trim(),
         comparisonTargets,
       });
 
       const report = await buildReport({
-        title: `${values.entity} - ${values.objective}`,
+        title: `${values.entity.trim()} - ${values.objective.trim()}`,
         slug,
         subject,
         reportType: comparisonTargets.length > 0 ? "comparison" : "vendor",
       });
 
+      toast({
+        title: "Report generated successfully",
+        description: "Taking you to your report...",
+      });
+
       navigate(`/d/${report.slug}`);
     } catch (error) {
-      console.error("Failed to build report:", error);
+      toast({
+        title: "Failed to generate report",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
     }
   };
 
@@ -164,10 +199,11 @@ export default function ReportWizard() {
                       name="entity"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>What are you analyzing?</FormLabel>
+                          <FormLabel>What are you analyzing? *</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="e.g., Salesforce, AWS, Microsoft Teams"
+                              maxLength={200}
                               {...field}
                             />
                           </FormControl>
@@ -184,16 +220,17 @@ export default function ReportWizard() {
                       name="objective"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>What's your objective?</FormLabel>
+                          <FormLabel>What's your objective? *</FormLabel>
                           <FormControl>
                             <Textarea
-                              placeholder="e.g., Evaluate cloud migration options, Compare CRM solutions for SMBs"
+                              placeholder="e.g., Evaluate cloud migration options for our enterprise, Compare CRM solutions for SMBs under $50k budget"
                               rows={3}
+                              maxLength={500}
                               {...field}
                             />
                           </FormControl>
                           <FormDescription>
-                            What insights or decisions will this report support?
+                            What insights or decisions will this report support? (10-500 characters)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -205,15 +242,16 @@ export default function ReportWizard() {
                       name="audience"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Who's this for?</FormLabel>
+                          <FormLabel>Who's this for? *</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="e.g., C-suite executives, IT managers, procurement team"
+                              maxLength={200}
                               {...field}
                             />
                           </FormControl>
                           <FormDescription>
-                            The target audience will shape the tone and depth
+                            The target audience will shape the tone and depth of analysis
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -238,10 +276,11 @@ export default function ReportWizard() {
                       name="timeframe"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Timeframe</FormLabel>
+                          <FormLabel>Timeframe *</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="e.g., Last 12 months, Q4 2024, Past year"
+                              maxLength={100}
                               {...field}
                             />
                           </FormControl>
@@ -261,12 +300,13 @@ export default function ReportWizard() {
                           <FormLabel>Comparison targets (optional)</FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="e.g., Competitor A, Competitor B, Alternative solution"
+                              placeholder="e.g., HubSpot, Zoho CRM, Pipedrive (max 10)"
+                              maxLength={500}
                               {...field}
                             />
                           </FormControl>
                           <FormDescription>
-                            Comma-separated list of alternatives to compare against
+                            Comma-separated list of alternatives to compare against (up to 10)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -281,13 +321,14 @@ export default function ReportWizard() {
                           <FormLabel>Key questions (optional)</FormLabel>
                           <FormControl>
                             <Textarea
-                              placeholder="e.g., What are the TCO implications? How does it scale for enterprise use?"
+                              placeholder="e.g., What are the TCO implications? How does it scale for 1000+ users? What's the migration timeline?"
                               rows={3}
+                              maxLength={1000}
                               {...field}
                             />
                           </FormControl>
                           <FormDescription>
-                            Specific questions the report should answer
+                            Specific questions the report should answer (up to 1000 characters)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -398,11 +439,15 @@ export default function ReportWizard() {
                           <FormLabel>Additional context (optional)</FormLabel>
                           <FormControl>
                             <Textarea
-                              placeholder="Any other details we should consider?"
+                              placeholder="Any constraints, requirements, or special considerations? (e.g., budget limits, existing infrastructure, compliance needs)"
                               rows={3}
+                              maxLength={1000}
                               {...field}
                             />
                           </FormControl>
+                          <FormDescription>
+                            Up to 1000 characters
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
