@@ -226,24 +226,58 @@ export function previewPromptSubstitution(
 // Get available variable placeholders
 export function getAvailableVariables(): Record<string, string> {
   return {
+    // Application Settings
     LOGIN_URL: "Login URL for your application",
     HERO_IMAGE_URL: "Hero image URL",
-    PRIMARY_COLOR: "Primary brand color (HSL)",
-    SECONDARY_COLOR: "Secondary color (HSL)",
-    ACCENT_COLOR: "Accent color (HSL)",
-    SUCCESS_COLOR: "Success indicator color (HSL)",
-    WARNING_COLOR: "Warning indicator color (HSL)",
-    DANGER_COLOR: "Danger/error color (HSL)",
-    MUTED_COLOR: "Muted/subtle color (HSL)",
-    BRAND_FONT: "Primary font family",
-    HEADING_FONT: "Heading font family",
-    MONO_FONT: "Monospace font family",
+    
+    // Design Tokens - Colors
+    PRIMARY_COLOR: "Primary brand color (HSL format: '221 83% 53%')",
+    SECONDARY_COLOR: "Secondary color (HSL format)",
+    ACCENT_COLOR: "Accent color (HSL format)",
+    SUCCESS_COLOR: "Success indicator color (HSL format)",
+    WARNING_COLOR: "Warning indicator color (HSL format)",
+    DANGER_COLOR: "Danger/error color (HSL format)",
+    MUTED_COLOR: "Muted/subtle color (HSL format)",
+    
+    // Design Tokens - Typography
+    BRAND_FONT: "Primary font family stack",
+    HEADING_FONT: "Heading font family stack",
+    MONO_FONT: "Monospace font family stack",
+    
+    // Report Metadata
     REPORT_TITLE: "Auto-generated report title",
     REPORT_SLUG: "Report URL slug",
-    REPORT_TYPE: "Type of report",
-    SUBJECT: "Report subject from request",
-    COMPARISON_ITEMS: "Comma-separated comparison items",
-    CONTEXT_COUNT: "Number of context items",
-    CHART_REQUIREMENTS: "Chart requirements for report type",
+    REPORT_TYPE: "Type of report (comparison, vendor, technology, etc.)",
+    SUBJECT: "Report subject from user request",
+    COMPARISON_ITEMS: "Comma-separated list of items being compared",
+    CONTEXT_COUNT: "Number of context bundles/data sources",
+    
+    // Chart Requirements
+    CHART_REQUIREMENTS: "Detailed chart requirements fetched from chart_requirements table based on report_type",
+    
+    // Chart Types - Data Visualization Components
+    RADAR_CHART: "Radar/Spider chart - Use for: Multi-dimensional comparisons, skill assessments, capability matrices. Shows 3-8 metrics on radial axes.",
+    BAR_CHART: "Bar chart (vertical) - Use for: Comparing discrete categories, rankings, performance metrics. Best for 2-10 items.",
+    HORIZONTAL_BAR_CHART: "Horizontal bar chart - Use for: Long category names, ranked lists, survey responses. Better readability for text labels.",
+    LINE_CHART: "Line chart - Use for: Time series data, trends over time, continuous data. Shows progression and patterns.",
+    AREA_CHART: "Area chart - Use for: Cumulative values, volume over time, stacked comparisons. Emphasizes magnitude.",
+    PIE_CHART: "Pie chart - Use for: Part-to-whole relationships, percentage breakdowns. Best for 3-5 segments only.",
+    DONUT_CHART: "Donut chart - Use for: Similar to pie but with center space for key metric. More modern appearance.",
+    SCATTER_PLOT: "Scatter plot - Use for: Correlation analysis, distribution patterns, outlier detection. Shows relationship between 2 variables.",
+    COMPOSED_CHART: "Composed chart - Use for: Multiple data types (line + bar), dual-axis comparisons. Complex multi-metric views.",
+    FUNNEL_CHART: "Funnel chart - Use for: Conversion processes, stage-by-stage dropoff, sales pipelines.",
+    TREEMAP: "Treemap - Use for: Hierarchical data, nested categories, proportional area comparison.",
+    
+    // UI Components - C1 Panel Elements
+    SUMMARY_CARD: "Report summary card - Use for: Executive summary, key findings, overview text. Supports markdown formatting.",
+    COST_BREAKDOWN_TABLE: "Cost breakdown table - Use for: Itemized pricing, budget analysis, financial comparisons. Includes totals and currency.",
+    PARTNERS_GRID: "Partners grid - Use for: Vendor logos, partner displays, sponsor showcases. Responsive grid layout with images.",
+    SENTIMENT_QUOTES: "Sentiment quotes card - Use for: Customer testimonials, reviews, feedback highlights. Shows attributed quotes with sentiment.",
+    METRIC_BADGES: "Metric badges - Use for: KPIs, key statistics, highlight numbers. Large numbers with labels and icons.",
+    COMPARISON_TABLE: "Comparison table - Use for: Feature-by-feature comparison, side-by-side analysis. Checkmarks and cross marks.",
+    TIMELINE: "Timeline component - Use for: Roadmaps, project phases, historical events. Chronological visualization.",
+    PROGRESS_BARS: "Progress bars - Use for: Completion status, achievement levels, quota tracking. Labeled percentage bars.",
+    STAT_CARDS: "Stat cards grid - Use for: Dashboard metrics, multi-KPI displays. 2-4 cards showing numbers with trends.",
+    ALERT_BANNERS: "Alert/Info banners - Use for: Important notices, warnings, recommendations. Colored contextual messages.",
   };
 }
