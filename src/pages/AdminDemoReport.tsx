@@ -6,13 +6,13 @@ const DUMMY_REPORT_DATA: C1ReportData = {
   title: "Enterprise Cloud & DevOps Technology Landscape 2024-2025",
   summary: `This comprehensive 150-page analysis examines the rapidly evolving cloud infrastructure and DevOps ecosystem, providing strategic insights for enterprise technology leaders planning digital transformation initiatives.
 
-Our research team conducted in-depth interviews with 250+ organizations across healthcare, financial services, e-commerce, and SaaS sectors to understand real-world implementation challenges, success patterns, and emerging trends. We analyzed total cost of ownership across multiple cloud platforms, evaluated security posture and compliance frameworks, and assessed the maturity of partner ecosystems supporting enterprise deployments.
+Our research team conducted in-depth interviews with 250+ organisations across healthcare, financial services, e-commerce, and SaaS sectors to understand real-world implementation challenges, success patterns, and emerging trends. We analysed total cost of ownership across multiple cloud platforms, evaluated security posture and compliance frameworks, and assessed the maturity of partner ecosystems supporting enterprise deployments.
 
-Key findings reveal that organizations achieving the highest ROI from cloud investments share three common characteristics: they maintain robust FinOps practices with continuous cost optimization, they implement comprehensive observability and monitoring from day one, and they partner with specialized consultancies for accelerated time-to-value. The average enterprise saved 32% on cloud costs while improving performance by 47% when following these best practices.
+Key findings reveal that organisations achieving the highest ROI from cloud investments share three common characteristics: they maintain robust FinOps practices with continuous cost optimisation, they implement comprehensive observability and monitoring from day one, and they partner with specialised consultancies for accelerated time-to-value. The average enterprise saved 32% on cloud costs while improving performance by 47% when following these best practices.
 
-The security landscape continues to evolve rapidly, with zero-trust architectures becoming the standard for enterprise deployments. Organizations that implemented modern security frameworks reported 73% fewer security incidents and achieved compliance certifications 60% faster than those using legacy approaches.
+The security landscape continues to evolve rapidly, with zero-trust architectures becoming the standard for enterprise deployments. Organisations that implemented modern security frameworks reported 73% fewer security incidents and achieved compliance certifications 60% faster than those using legacy approaches.
 
-This report also examines the critical role of automation and infrastructure-as-code in scaling cloud operations, the growing importance of multi-cloud strategies for resilience and cost optimization, and the emerging trends in edge computing, serverless architectures, and AI/ML platform integration.`,
+This report also examines the critical role of automation and infrastructure-as-code in scaling cloud operations, the growing importance of multi-cloud strategies for resilience and cost optimisation, and the emerging trends in edge computing, serverless architectures, and AI/ML platform integration.`,
   
   sentiment: {
     overall: "very positive",
@@ -39,7 +39,7 @@ This report also examines the critical role of automation and infrastructure-as-
         source: "Infrastructure Manager, Manufacturing Enterprise"
       },
       {
-        quote: "Security was our top concern during cloud migration. Working with specialized security partners and implementing zero-trust architecture from day one gave us confidence. We actually have better security posture now than we did on-premises.",
+        quote: "Security was our top concern during cloud migration. Working with specialised security partners and implementing zero-trust architecture from day one gave us confidence. We actually have better security posture now than we did on-premises.",
         sentiment: "positive",
         source: "CISO, Retail Banking Institution"
       },
@@ -49,7 +49,7 @@ This report also examines the critical role of automation and infrastructure-as-
         source: "Engineering Lead, SaaS Platform"
       },
       {
-        quote: "FinOps practices saved our cloud program. Without continuous cost monitoring and optimization, our bills would have spiraled out of control. Now we have visibility and accountability across all teams.",
+        quote: "FinOps practices saved our cloud programme. Without continuous cost monitoring and optimisation, our bills would have spiralled out of control. Now we have visibility and accountability across all teams.",
         sentiment: "positive",
         source: "Cloud FinOps Manager, Media Streaming Company"
       },
@@ -99,32 +99,32 @@ This report also examines the critical role of automation and infrastructure-as-
   },
 
   costs: {
-    total_cost: 847250,
-    currency: "USD",
+    total_cost: 684500,
+    currency: "GBP",
     items: [
-      { label: "Compute Resources (EC2, VMs, Containers)", amount: 285000, period: "annual" },
-      { label: "Storage & Databases (S3, RDS, NoSQL)", amount: 142500, period: "annual" },
-      { label: "Network & CDN (CloudFront, Load Balancers)", amount: 89000, period: "annual" },
-      { label: "Security & Identity (IAM, WAF, GuardDuty)", amount: 67000, period: "annual" },
-      { label: "Monitoring & Observability (CloudWatch, Datadog)", amount: 54000, period: "annual" },
-      { label: "Container Orchestration (EKS, AKS)", amount: 48000, period: "annual" },
-      { label: "Serverless Functions (Lambda, Functions)", amount: 32000, period: "annual" },
-      { label: "Data Processing & Analytics (EMR, Databricks)", amount: 58000, period: "annual" },
-      { label: "AI/ML Services (SageMaker, Azure ML)", amount: 38000, period: "annual" },
-      { label: "Backup & Disaster Recovery", amount: 18750, period: "annual" },
-      { label: "Premium Support Plans", amount: 15000, period: "annual" }
+      { label: "Compute Resources (EC2, VMs, Containers)", amount: 230000, period: "annual" },
+      { label: "Storage & Databases (S3, RDS, NoSQL)", amount: 115000, period: "annual" },
+      { label: "Network & CDN (CloudFront, Load Balancers)", amount: 72000, period: "annual" },
+      { label: "Security & Identity (IAM, WAF, GuardDuty)", amount: 54000, period: "annual" },
+      { label: "Monitoring & Observability (CloudWatch, Datadog)", amount: 43500, period: "annual" },
+      { label: "Container Orchestration (EKS, AKS)", amount: 38500, period: "annual" },
+      { label: "Serverless Functions (Lambda, Functions)", amount: 26000, period: "annual" },
+      { label: "Data Processing & Analytics (EMR, Databricks)", amount: 47000, period: "annual" },
+      { label: "AI/ML Services (SageMaker, Azure ML)", amount: 30500, period: "annual" },
+      { label: "Backup & Disaster Recovery", amount: 15000, period: "annual" },
+      { label: "Premium Support Plans", amount: 13000, period: "annual" }
     ]
   },
 
   partners: {
-    summary: "Our comprehensive market analysis identified 25+ premier technology partners and consultancies specializing in cloud infrastructure, DevOps automation, security implementation, and platform engineering. These organizations collectively represent over 15,000 successful enterprise engagements and maintain the highest certification levels across all major cloud platforms. The partner ecosystem spans strategic advisors for C-level planning, implementation specialists for hands-on migration work, and managed service providers for ongoing operations.",
+    summary: "Our comprehensive market analysis identified 25+ premier technology partners and consultancies specialising in cloud infrastructure, DevOps automation, security implementation, and platform engineering. These organisations collectively represent over 15,000 successful enterprise engagements and maintain the highest certification levels across all major cloud platforms. The partner ecosystem spans strategic advisers for C-level planning, implementation specialists for hands-on migration work, and managed service providers for ongoing operations.",
     items: [
       {
         name: "CloudMasters Global",
         offering: "End-to-End Cloud Transformation",
         category: "Strategic Cloud Consulting",
         impact: "Enterprise-grade cloud transformation with 98% customer satisfaction",
-        summary: "Industry-leading cloud consultancy with 1,500+ successful migrations across AWS, Azure, and GCP. Specializes in large-scale enterprise transformations with teams of certified architects and engineers. Proven methodology reduces migration risk and accelerates time-to-value.",
+        summary: "Industry-leading cloud consultancy with 1,500+ successful migrations across AWS, Azure, and GCP. Specialises in large-scale enterprise transformations with teams of certified architects and engineers. Proven methodology reduces migration risk and accelerates time-to-value.",
         tier: "premier",
         sponsored: true,
         verified_level: "platinum",
@@ -145,7 +145,7 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Zero-Trust Security Architecture",
         category: "Cloud Security",
         impact: "73% reduction in security incidents, 60% faster compliance",
-        summary: "Specialized security consultancy focused exclusively on cloud environments. Team of former CISOs and security architects implement defense-in-depth strategies. Strong track record with financial services and healthcare organizations.",
+        summary: "Specialised security consultancy focused exclusively on cloud environments. Team of former CISOs and security architects implement defence-in-depth strategies. Strong track record with financial services and healthcare organisations.",
         tier: "premier",
         sponsored: true,
         verified_level: "platinum",
@@ -166,7 +166,7 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Modern Data Platform Engineering",
         category: "Data & Analytics",
         impact: "Real-time analytics at petabyte scale, 10x query performance improvement",
-        summary: "Expert data engineering team building cloud-native data platforms. Specializes in streaming architectures, data lakes, and ML pipelines. Strong expertise in both batch and real-time processing at scale.",
+        summary: "Expert data engineering team building cloud-native data platforms. Specialises in streaming architectures, data lakes, and ML pipelines. Strong expertise in both batch and real-time processing at scale.",
         tier: "premier",
         verified_level: "gold",
         domain_verified: true,
@@ -183,16 +183,16 @@ This report also examines the critical role of automation and infrastructure-as-
       {
         name: "FinOps Excellence Group",
         offering: "Cloud Financial Management",
-        category: "FinOps & Cost Optimization",
+        category: "FinOps & Cost Optimisation",
         impact: "Average 42% cost reduction, 100% budget accuracy",
-        summary: "FinOps specialists helping organizations optimize cloud spending through advanced analytics, automation, and cultural transformation. Certified FinOps practitioners with proven frameworks for cost governance and optimization.",
+        summary: "FinOps specialists helping organisations optimise cloud spending through advanced analytics, automation, and cultural transformation. Certified FinOps practitioners with proven frameworks for cost governance and optimisation.",
         tier: "premier",
         verified_level: "gold",
         domain_verified: true,
         badges: ["FinOps Foundation Certified"],
-        tags: ["finops", "cost-optimization", "governance", "showback"],
+        tags: ["finops", "cost-optimisation", "governance", "showback"],
         tech_tags: ["AWS Cost Explorer", "CloudHealth", "Apptio", "Kubecost"],
-        matched_tags: ["cost", "optimization", "governance"],
+        matched_tags: ["cost", "optimisation", "governance"],
         score: 93,
         engagement_score: 88,
         profile_url: "/partners/finops-excellence",
@@ -242,7 +242,7 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Full-Stack Observability",
         category: "Monitoring & Observability",
         impact: "99.99% uptime, 85% reduction in MTTR",
-        summary: "Building comprehensive observability solutions with distributed tracing, metrics, and logs. Expertise in modern observability platforms and SRE practices. Help organizations transition from monitoring to observability.",
+        summary: "Building comprehensive observability solutions with distributed tracing, metrics, and logs. Expertise in modern observability platforms and SRE practices. Help organisations transition from monitoring to observability.",
         tier: "preferred",
         verified_level: "silver",
         domain_verified: true,
@@ -259,7 +259,7 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Cloud Network Architecture",
         category: "Networking & CDN",
         impact: "Sub-20ms global latency, 99.95% availability",
-        summary: "Network optimization specialists focused on global content delivery and edge computing solutions. Design and implement high-performance, highly available network architectures across cloud platforms.",
+        summary: "Network optimisation specialists focused on global content delivery and edge computing solutions. Design and implement high-performance, highly available network architectures across cloud platforms.",
         tier: "preferred",
         verified_level: "silver",
         domain_verified: true,
@@ -275,7 +275,7 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Infrastructure as Code",
         category: "Automation & IaC",
         impact: "100% infrastructure as code, zero manual changes",
-        summary: "HashiCorp partners specializing in Terraform at scale. Help organizations adopt infrastructure-as-code practices with proper governance, modules, and CI/CD integration. Strong focus on multi-cloud scenarios.",
+        summary: "HashiCorp partners specialising in Terraform at scale. Help organisations adopt infrastructure-as-code practices with proper governance, modules, and CI/CD integration. Strong focus on multi-cloud scenarios.",
         tier: "preferred",
         verified_level: "silver",
         domain_verified: true,
@@ -292,7 +292,7 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Disaster Recovery & Business Continuity",
         category: "Backup & DR",
         impact: "15-minute RPO, 1-hour RTO guarantee",
-        summary: "Specialized in cloud-native backup and disaster recovery strategies. Design and implement comprehensive business continuity plans with automated failover and regular disaster recovery testing.",
+        summary: "Specialised in cloud-native backup and disaster recovery strategies. Design and implement comprehensive business continuity plans with automated failover and regular disaster recovery testing.",
         tier: "standard",
         verified_level: "bronze",
         domain_verified: true,
@@ -307,7 +307,7 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Serverless Architecture",
         category: "Application Modernization",
         impact: "80% reduction in operational overhead, infinite scale",
-        summary: "Experts in serverless application architecture and implementation. Help organizations modernize applications with event-driven, auto-scaling architectures. Focus on cost optimization and operational efficiency.",
+        summary: "Experts in serverless application architecture and implementation. Help organisations modernise applications with event-driven, auto-scaling architectures. Focus on cost optimisation and operational efficiency.",
         tier: "standard",
         verified_level: "bronze",
         domain_verified: true,
@@ -322,7 +322,7 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Multi-Cloud Architecture",
         category: "Cloud Strategy",
         impact: "Vendor independence, optimized costs across clouds",
-        summary: "Strategic advisors for multi-cloud and hybrid cloud implementations. Design portable architectures that avoid vendor lock-in while optimizing for cost and performance across platforms.",
+        summary: "Strategic advisers for multi-cloud and hybrid cloud implementations. Design portable architectures that avoid vendor lock-in whilst optimising for cost and performance across platforms.",
         tier: "standard",
         verified_level: "bronze",
         domain_verified: true,
@@ -367,10 +367,10 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Database Performance & Migration",
         category: "Database Engineering",
         impact: "10x query performance, seamless cloud migration",
-        summary: "Database specialists focusing on cloud database selection, migration, and optimization. Deep expertise in both relational and NoSQL databases across all major cloud platforms.",
+        summary: "Database specialists focusing on cloud database selection, migration, and optimisation. Deep expertise in both relational and NoSQL databases across all major cloud platforms.",
         tier: "standard",
         domain_verified: true,
-        tags: ["databases", "performance", "migration", "optimization"],
+        tags: ["databases", "performance", "migration", "optimisation"],
         tech_tags: ["RDS", "Aurora", "DynamoDB", "Cosmos DB", "MongoDB"],
         matched_tags: ["database", "performance", "sql"],
         score: 80,
@@ -396,12 +396,12 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Legacy Application Modernization",
         category: "Application Migration",
         impact: "6-month average migration timeline, zero downtime cutover",
-        summary: "Application modernization experts helping organizations migrate legacy applications to cloud-native architectures. Proven methodologies for assessing, refactoring, and migrating complex applications.",
+        summary: "Application modernisation experts helping organisations migrate legacy applications to cloud-native architectures. Proven methodologies for assessing, refactoring, and migrating complex applications.",
         tier: "emerging",
         domain_verified: true,
-        tags: ["migration", "modernization", "refactoring", "legacy"],
+        tags: ["migration", "modernisation", "refactoring", "legacy"],
         tech_tags: ["AWS Migration Hub", "Azure Migrate", "Strangler Fig Pattern"],
-        matched_tags: ["migration", "modernization", "legacy"],
+        matched_tags: ["migration", "modernisation", "legacy"],
         score: 78,
         engagement_score: 71
       },
@@ -438,12 +438,12 @@ This report also examines the critical role of automation and infrastructure-as-
         offering: "Application Performance Optimization",
         category: "Performance Engineering",
         impact: "3x application throughput, 70% latency reduction",
-        summary: "Performance engineering specialists optimizing application and infrastructure performance. Use advanced profiling and load testing to identify and resolve bottlenecks.",
+        summary: "Performance engineering specialists optimising application and infrastructure performance. Use advanced profiling and load testing to identify and resolve bottlenecks.",
         tier: "emerging",
         domain_verified: false,
-        tags: ["performance", "optimization", "load-testing", "profiling"],
+        tags: ["performance", "optimisation", "load-testing", "profiling"],
         tech_tags: ["JMeter", "Gatling", "New Relic", "AppDynamics"],
-        matched_tags: ["performance", "optimization", "tuning"],
+        matched_tags: ["performance", "optimisation", "tuning"],
         score: 75,
         engagement_score: 68
       },
