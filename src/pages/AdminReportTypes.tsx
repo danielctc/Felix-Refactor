@@ -2,7 +2,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { ReportTypesTable } from "@/features/admin/report-types";
 import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 
-export default function AdminReportTypes() {
+function AdminReportTypesContent() {
   const { loading } = useRequireAdmin();
 
   if (loading) {
@@ -10,10 +10,16 @@ export default function AdminReportTypes() {
   }
 
   return (
+    <div className="container mx-auto py-8">
+      <ReportTypesTable />
+    </div>
+  );
+}
+
+export default function AdminReportTypes() {
+  return (
     <DashboardLayout>
-      <div className="container mx-auto py-8">
-        <ReportTypesTable />
-      </div>
+      <AdminReportTypesContent />
     </DashboardLayout>
   );
 }
