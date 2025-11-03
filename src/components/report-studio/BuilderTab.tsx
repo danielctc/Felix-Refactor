@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
+import { Loader2, FileText } from "lucide-react";
 import { useReportBuilder } from "@/features/reports/useReportBuilder";
 import { useReportTypes } from "@/features/report-types";
+import { supabase } from "@/integrations/supabase/client";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
 
 interface BuilderTabProps {
   onReportGenerated?: (report: any) => void;
@@ -21,6 +24,40 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
   const [subject, setSubject] = useState("");
   const [reportType, setReportType] = useState("");
   const [systemPrompt, setSystemPrompt] = useState("");
+  const [previousReports, setPreviousReports] = useState<any[]>([]);
+  const [loadingReports, setLoadingReports] = useState(false);
+
+  useEffect(() => {
+    loadPreviousReports();
+  }, []);
+
+  const loadPreviousReports = async () => {
+    setLoadingReports(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from('report')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      setPreviousReports(data || []);
+    } catch (error) {
+      console.error('Error loading previous reports:', error);
+    } finally {
+      setLoadingReports(false);
+    }
+  };
+
+  const handleLoadReport = (report: any) => {
+    if (onReportGenerated) {
+      onReportGenerated(report);
+    }
+  };
 
   const handleBuild = async () => {
     if (!title.trim() || !subject.trim()) return;
@@ -42,7 +79,53 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-3">
+      {/* Previous Reports Sidebar */}
+      <Card className="lg:col-span-1">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            Previous Reports
+          </CardTitle>
+          <CardDescription>
+            Load a previously generated report
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loadingReports ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : previousReports.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              No previous reports found
+            </div>
+          ) : (
+            <ScrollArea className="h-[500px] pr-4">
+              <div className="space-y-2">
+                {previousReports.map((report) => (
+                  <Button
+                    key={report.id}
+                    variant="ghost"
+                    className="w-full justify-start h-auto py-3 px-3"
+                    onClick={() => handleLoadReport(report)}
+                  >
+                    <div className="flex flex-col items-start gap-1 text-left">
+                      <div className="font-medium text-sm">{report.title}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {new Date(report.created_at).toLocaleDateString()}
+                      </div>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            </ScrollArea>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Build Form and Response */}
+      <div className="lg:col-span-2 grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle>Report Configuration</CardTitle>
@@ -155,6 +238,7 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

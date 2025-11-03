@@ -211,6 +211,93 @@ function AdminC1UIContent() {
             <SkillsRadarCard data={sampleSkillsData} />
           </div>
 
+          {/* V2 Charts - New Thesys Components */}
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold">V2 Charts (Thesys Components)</h3>
+            
+            {/* BarChartV2 Grouped */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Bar Chart V2 (Grouped)</CardTitle>
+                <CardDescription>Multi-series comparison with grouped bars</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={[
+                    { name: "Compute", AWS: 95, Azure: 88, GCP: 82 },
+                    { name: "Storage", AWS: 90, Azure: 85, GCP: 80 },
+                    { name: "Network", AWS: 85, Azure: 82, GCP: 78 }
+                  ]}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="AWS" fill="hsl(var(--primary))" />
+                    <Bar dataKey="Azure" fill="hsl(var(--chart-2))" />
+                    <Bar dataKey="GCP" fill="hsl(var(--chart-3))" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* PieChartV2 */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Pie Chart V2</CardTitle>
+                <CardDescription>Category distribution visualization</CardDescription>
+              </CardHeader>
+              <CardContent className="flex justify-center">
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie 
+                      data={[
+                        { name: "SOC Compliance", value: 25, fill: "hsl(var(--primary))" },
+                        { name: "Industry Standards", value: 30, fill: "hsl(var(--chart-2))" },
+                        { name: "Government Certifications", value: 20, fill: "hsl(var(--chart-3))" },
+                        { name: "Regional Compliance", value: 25, fill: "hsl(var(--chart-4))" }
+                      ]}
+                      cx="50%" 
+                      cy="50%" 
+                      labelLine={false} 
+                      label 
+                      outerRadius={100} 
+                      dataKey="value"
+                    />
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Horizontal Bar Chart */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Horizontal Bar Chart</CardTitle>
+                <CardDescription>Compare values with horizontal orientation</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart 
+                    data={[
+                      { category: "Microsoft Ecosystem", value: 85 },
+                      { category: "Third-party Tools", value: 75 },
+                      { category: "Open Source", value: 60 }
+                    ]}
+                    layout="vertical"
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" />
+                    <YAxis dataKey="category" type="category" />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="hsl(var(--primary))" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+
           {/* Custom C1 Cards */}
           <div className="space-y-4">
             <h3 className="text-xl font-semibold">Custom C1 Cards</h3>
