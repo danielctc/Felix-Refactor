@@ -458,6 +458,45 @@ export type Database = {
         }
         Relationships: []
       }
+      report_context_bundle: {
+        Row: {
+          captured_at: string | null
+          created_at: string
+          excerpt: string | null
+          id: string
+          metadata: Json | null
+          source_url: string | null
+          tags: string[] | null
+          tenant_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          captured_at?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          metadata?: Json | null
+          source_url?: string | null
+          tags?: string[] | null
+          tenant_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          captured_at?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          metadata?: Json | null
+          source_url?: string | null
+          tags?: string[] | null
+          tenant_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       report_types: {
         Row: {
           created_at: string

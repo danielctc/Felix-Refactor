@@ -56,7 +56,7 @@ const toContextPayload = (bundles: ContextBundleRow[], selectedIds: string[]) =>
       excerpt: bundle.excerpt,
       captured_at: bundle.captured_at,
       tags: bundle.tags,
-      metadata: bundle.metadata,
+      metadata: (bundle.metadata as Record<string, unknown>) ?? {},
     }));
 
 const deriveSummaryFromContent = (content: unknown) => {

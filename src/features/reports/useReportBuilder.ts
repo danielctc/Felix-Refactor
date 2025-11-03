@@ -108,23 +108,8 @@ export function useReportBuilder() {
       const payload: TablesInsert<"report"> = {
         slug,
         title: options.title,
-        content: (result.c1_response as Record<string, unknown>) ?? null,
+        content: (result.c1_response as any) ?? null,
         user_id: user?.id ?? null,
-        subject: options.subject,
-        report_type: options.reportType ?? null,
-        prompt_version: promptVersion,
-        prompt_sha256: typeof result.prompt_sha256 === "string"
-          ? result.prompt_sha256
-          : null,
-        summary: summary ?? null,
-        audience: options.audience ?? null,
-        goal: options.goal ?? null,
-        tone: options.tone ?? null,
-        timeframe: options.timeframe ?? null,
-        language: options.language ?? null,
-        comparison_targets: options.comparisonTargets ?? null,
-        context_bundle_ids: options.contextBundleIds ?? null,
-        brief: options.brief ?? null,
       };
 
       const { data: report, error } = await supabase
