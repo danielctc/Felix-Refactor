@@ -148,6 +148,7 @@ export type Database = {
           c1_response: Json
           created_at: string | null
           hash: string
+          is_confidential: boolean | null
           is_stale: boolean | null
           owner_id: string | null
           prompt_sha256: string | null
@@ -160,6 +161,7 @@ export type Database = {
           c1_response: Json
           created_at?: string | null
           hash: string
+          is_confidential?: boolean | null
           is_stale?: boolean | null
           owner_id?: string | null
           prompt_sha256?: string | null
@@ -172,6 +174,7 @@ export type Database = {
           c1_response?: Json
           created_at?: string | null
           hash?: string
+          is_confidential?: boolean | null
           is_stale?: boolean | null
           owner_id?: string | null
           prompt_sha256?: string | null
@@ -423,6 +426,7 @@ export type Database = {
           file_sha256: string | null
           file_status: string | null
           id: string
+          is_confidential: boolean | null
           slug: string
           stored_path: string | null
           tenant_id: string | null
@@ -436,6 +440,7 @@ export type Database = {
           file_sha256?: string | null
           file_status?: string | null
           id?: string
+          is_confidential?: boolean | null
           slug: string
           stored_path?: string | null
           tenant_id?: string | null
@@ -449,6 +454,7 @@ export type Database = {
           file_sha256?: string | null
           file_status?: string | null
           id?: string
+          is_confidential?: boolean | null
           slug?: string
           stored_path?: string | null
           tenant_id?: string | null
