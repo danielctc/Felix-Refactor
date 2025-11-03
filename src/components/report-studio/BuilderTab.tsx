@@ -80,15 +80,14 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
           <div className="space-y-2">
             <Label htmlFor="reportType">Report Type</Label>
             <Select
-              value={reportType}
-              onValueChange={setReportType}
+              value={reportType || undefined}
+              onValueChange={(value) => setReportType(value || "")}
               disabled={isBuilding || isLoadingTypes}
             >
               <SelectTrigger id="reportType">
                 <SelectValue placeholder="Select a report type (optional)" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">None</SelectItem>
+              <SelectContent className="bg-background z-50">
                 {reportTypes?.map((type) => (
                   <SelectItem key={type.id} value={type.name}>
                     {type.name} - {type.description}
