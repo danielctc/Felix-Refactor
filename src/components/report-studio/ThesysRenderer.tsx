@@ -53,6 +53,42 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         </CardHeader>
       );
 
+    case 'Header':
+      return (
+        <CardHeader key={key} className="bg-gradient-to-r from-primary/5 to-accent/5 border-b">
+          {props.title && <CardTitle className="text-2xl">{props.title}</CardTitle>}
+          {props.subtitle && <CardDescription className="text-base mt-2">{props.subtitle}</CardDescription>}
+        </CardHeader>
+      );
+
+    case 'MiniCardBlock':
+      return (
+        <div key={key} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-6">
+          {props.children?.map((child: ThesysComponent, i: number) => 
+            renderComponent(child, `${key}-mini-${i}`)
+          )}
+        </div>
+      );
+
+    case 'MiniCard':
+      const MiniIconComponent = props.icon?.name ? getIconComponent(props.icon.name) : null;
+      return (
+        <Card key={key} className="p-4">
+          <div className="flex items-start gap-3">
+            {MiniIconComponent && (
+              <div className="p-2 rounded-lg bg-primary/10">
+                <MiniIconComponent className="h-5 w-5 text-primary" />
+              </div>
+            )}
+            <div className="flex-1">
+              {props.title && <h4 className="font-semibold mb-1">{props.title}</h4>}
+              {props.text && <p className="text-sm text-muted-foreground">{props.text}</p>}
+              {props.value && <p className="text-2xl font-bold mt-2">{props.value}</p>}
+            </div>
+          </div>
+        </Card>
+      );
+
     case 'Tabs':
       return (
         <Tabs key={key} defaultValue={props.children?.[0]?.value} className="w-full">

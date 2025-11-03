@@ -240,15 +240,21 @@ serve(async (req) => {
       .replace(/\{\{HERO_IMAGE_URL\}\}/g, HERO_IMAGE_URL);
 
     // Enhance prompt with chart component instructions
-    systemPrompt += `\n\nIMPORTANT: When presenting quantitative data, comparisons, or metrics, use chart components:
-- BarChart: for comparing values across categories (props: title, data, xKey, yKey)
-- LineChart: for trends over time (props: title, data, xKey, yKey)
-- PieChart: for proportional breakdowns (props: title, data, valueKey, nameKey)
-- RadarChart: for multi-dimensional comparisons (props: title, data, angleKey, valueKey, radarName)
-- AreaChart: for cumulative trends (props: title, data, xKey, yKey)
+    systemPrompt += `\n\nCRITICAL VISUALIZATION REQUIREMENTS:
+For comparison reports, you MUST include data visualizations using these chart components:
 
-Data format example: [{"name": "Category A", "value": 100}, {"name": "Category B", "value": 200}]
-Always include charts when the data would benefit from visual representation.`;
+**Required Charts for Comparisons:**
+- BarChart: Compare pricing, features, performance metrics side-by-side
+  Example: {component: "BarChart", props: {title: "Pricing Comparison", data: [{name: "AWS", value: 100}, {name: "GCP", value: 85}], xKey: "name", yKey: "value"}}
+
+- RadarChart: Compare multiple dimensions (features, capabilities, performance)
+  Example: {component: "RadarChart", props: {title: "Feature Comparison", data: [{name: "Compute", value: 90}, {name: "Storage", value: 85}], angleKey: "name", valueKey: "value", radarName: "Platform"}}
+
+- PieChart: Show market share, cost breakdown, category distribution
+  Example: {component: "PieChart", props: {title: "Cost Breakdown", data: [{name: "Compute", value: 60}, {name: "Storage", value: 40}], valueKey: "value", nameKey: "name"}}
+
+**Data Format:** Always use arrays with objects containing appropriate keys matching the chart type.
+**Placement:** Include at least 2-3 charts in any comparison report within relevant tab sections.`;
 
     // Compute hash for caching
     const hashInput = JSON.stringify({
