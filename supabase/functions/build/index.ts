@@ -375,14 +375,29 @@ serve(async (req) => {
       .from("user_tokens")
       .select("tokens_remaining")
       .eq("user_id", user.id)
-      .single();
+      .maybeSingle();
 
     if (tokensError) {
       console.error("Error checking user tokens:", tokensError);
       return respond(500, { error: "Failed to check user credits" });
     }
 
-    if (!userTokens || userTokens.tokens_remaining <= 0) {
+    // If no tokens record exists, create one with default values
+    if (!userTokens) {
+      console.log(`Creating default tokens record for user ${user.id}`);
+      const { error: insertError } = await adminSupabase
+        .from("user_tokens")
+        .insert({
+          user_id: user.id,
+          tokens_remaining: 10,
+          tokens_total: 10
+        });
+
+      if (insertError) {
+        console.error("Failed to create tokens record:", insertError);
+        return respond(500, { error: "Failed to initialize user credits" });
+      }
+    } else if (userTokens.tokens_remaining <= 0) {
       return respond(402, { 
         error: "Insufficient credits", 
         message: "You have no remaining credits to generate new reports. Please contact your administrator." 
@@ -400,7 +415,8 @@ serve(async (req) => {
       });
     }
 
-    console.log(`Credit deducted for user ${user.id}. Remaining: ${userTokens.tokens_remaining - 1}`);
+    const remainingCredits = userTokens ? userTokens.tokens_remaining - 1 : 9;
+    console.log(`Credit deducted for user ${user.id}. Remaining: ${remainingCredits}`);
 
     // Call analysis service
     const THESYS_API_KEY = Deno.env.get("THESYS_API_KEY");
