@@ -32,10 +32,19 @@ async function fetchUserRoles(userId: string): Promise<AppRole[]> {
   console.log("[Auth] Fetching roles for user:", userId);
   
   try {
-    const { data, error } = await supabase
+    // Add timeout to prevent hanging
+    const timeoutPromise = new Promise<never>((_, reject) => 
+      setTimeout(() => reject(new Error("Roles fetch timeout after 5s")), 5000)
+    );
+    
+    const queryPromise = supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .then(result => result);
+
+    const result = await Promise.race([queryPromise, timeoutPromise]);
+    const { data, error } = result;
 
     if (error) {
       console.error("[Auth] Failed to load user roles:", error);
