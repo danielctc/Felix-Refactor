@@ -1,0 +1,87 @@
+import { useCallback, useState } from "react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+import type { SignInValues, SignUpValues } from "../schemas";
+
+export interface AuthResult {
+  success: boolean;
+  error?: string;
+}
+
+type AuthMode = "signIn" | "signUp" | null;
+
+export function useEmailPasswordAuth() {
+  const [loading, setLoading] = useState<AuthMode>(null);
+
+  const handleSignIn = useCallback(async (values: SignInValues): Promise<AuthResult> => {
+    setLoading("signIn");
+    try {
+      const { error } = await supabase.auth.signInWithPassword(values);
+
+      if (error) {
+        const message = error.message.includes("Invalid login credentials")
+          ? "Invalid email or password"
+          : error.message;
+        toast.error(message);
+        return { success: false, error: message };
+      }
+
+      toast.success("Signed in successfully!");
+      return { success: true };
+    } catch (error) {
+      console.error(error);
+      const message = "An unexpected error occurred";
+      toast.error(message);
+      return { success: false, error: message };
+    } finally {
+      setLoading(null);
+    }
+  }, []);
+
+  const handleSignUp = useCallback(async (values: SignUpValues): Promise<AuthResult> => {
+    setLoading("signUp");
+    try {
+      const { confirmPassword: _confirm, ...rest } = values;
+      const { error } = await supabase.auth.signUp({
+        email: rest.email,
+        password: rest.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/`,
+          data: {
+            first_name: rest.firstName,
+            last_name: rest.lastName,
+            company_name: rest.companyName,
+            job_title: rest.jobTitle,
+            user_type: rest.userType,
+          },
+        },
+      });
+
+      if (error) {
+        const message = error.message.includes("already registered")
+          ? "This email is already registered. Please sign in instead."
+          : error.message;
+        toast.error(message);
+        return { success: false, error: message };
+      }
+
+      toast.success("Account created successfully!");
+      return { success: true };
+    } catch (error) {
+      console.error(error);
+      const message = "An unexpected error occurred";
+      toast.error(message);
+      return { success: false, error: message };
+    } finally {
+      setLoading(null);
+    }
+  }, []);
+
+  return {
+    loading,
+    signIn: handleSignIn,
+    signUp: handleSignUp,
+  };
+}

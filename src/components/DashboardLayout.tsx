@@ -1,16 +1,8 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { useMemo } from "react";
+
 import { AppSidebar } from "@/components/AppSidebar";
-import type { Session, User } from "@supabase/supabase-js";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { DashboardAuthProvider, useDashboardAuth } from "@/features/dashboards/auth";
 import ctcLogo from "@/assets/ctc-logo.png";
 import type { Database } from "@/integrations/supabase/types";
 import { extractTenantIds } from "@/features/reports/tenant-utils";
@@ -163,35 +155,16 @@ export function DashboardLayout({ children, footer }: DashboardLayoutProps) {
           <span className="text-sm font-medium tracking-wide">Loading workspace…</span>
         </div>
       </div>
-    );
-  }
-
-  return (
-    <DashboardAuthContext.Provider value={contextValue}>
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full">
-          <AppSidebar isAdmin={isAdmin} />
-          <div className="flex-1 flex flex-col bg-background">
-            <header className="h-14 border-b bg-background flex items-center px-4 sticky top-0 z-10">
-              <SidebarTrigger />
-              <img src={ctcLogo} alt="Compare the Cloud" className="h-8 ml-4" />
-              <div className="ml-auto flex items-center gap-4">
-                <div className="text-sm text-muted-foreground">
-                  {user?.email}
-                </div>
-              </div>
-            </header>
-            <main className="flex-1 p-6">
-              {children}
-            </main>
-            {footerContent && (
-              <footer className="border-t border-border bg-muted/30 px-6 py-3 text-center">
-                {footerContent}
-              </footer>
-            )}
-          </div>
-        </div>
-      </SidebarProvider>
-    </DashboardAuthContext.Provider>
+    </SidebarProvider>
   );
 }
+
+export function DashboardLayout({ children, footer }: DashboardLayoutProps) {
+  return (
+    <DashboardAuthProvider>
+      <DashboardLayoutShell footer={footer}>{children}</DashboardLayoutShell>
+    </DashboardAuthProvider>
+  );
+}
+
+export { useDashboardAuth } from "@/features/dashboards/auth";
