@@ -1,9 +1,9 @@
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { useDashboardAuth } from "@/components/DashboardLayout";
+import { DashboardAuthContext } from "@/components/DashboardLayout";
 
 export type DashboardRecord = Tables<"dashboard">;
 
@@ -55,14 +55,17 @@ async function fetchUserDashboards(
 }
 
 export function useUserDashboards(options: UseUserDashboardsOptions = {}) {
-  const { user, tenantIds } = useDashboardAuth();
+  const context = useContext(DashboardAuthContext);
   const { limit, enabled = true } = options;
 
+  const user = context?.user ?? null;
+  const tenantIds = context?.tenantIds ?? [];
+  
   const tenantKey = useMemo(() => tenantIds.slice().sort().join("|"), [tenantIds]);
 
   return useQuery<DashboardRecord[]>({
     queryKey: ["user-dashboards", user?.id, tenantKey, limit],
-    enabled: Boolean(user?.id) && enabled,
+    enabled: Boolean(user?.id) && enabled && Boolean(context),
     queryFn: async () => {
       if (!user?.id) {
         return [];

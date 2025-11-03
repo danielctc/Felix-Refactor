@@ -27,7 +27,8 @@ const REPORT_TYPES = [
 ];
 
 function ThesysDesignerContent() {
-  const { isAdmin } = useRequireAdmin();
+  const { isAdmin } = useDashboardAuth();
+  const navigate = useNavigate();
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [slug, setSlug] = useState(DEFAULT_SLUG);
   const [subject, setSubject] = useState(DEFAULT_SUBJECT);

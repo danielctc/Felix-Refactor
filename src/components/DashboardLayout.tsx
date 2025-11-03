@@ -32,7 +32,7 @@ interface DashboardAuthContextValue {
   loading: boolean;
 }
 
-const DashboardAuthContext = createContext<DashboardAuthContextValue | null>(null);
+export const DashboardAuthContext = createContext<DashboardAuthContextValue | null>(null);
 
 async function fetchUserRoles(userId: string): Promise<AppRole[]> {
   const { data, error } = await supabase
