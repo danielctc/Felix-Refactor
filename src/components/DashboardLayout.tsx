@@ -14,6 +14,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import ctcLogo from "@/assets/ctc-logo.png";
 import type { Database } from "@/integrations/supabase/types";
 import { extractTenantIds } from "@/features/reports/tenant-utils";
+import { Loader2 } from "lucide-react";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -156,8 +157,11 @@ export function DashboardLayout({ children, footer }: DashboardLayoutProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-lg">Loading...</div>
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <Loader2 className="h-6 w-6 animate-spin" />
+          <span className="text-sm font-medium tracking-wide">Loading workspace…</span>
+        </div>
       </div>
     );
   }
