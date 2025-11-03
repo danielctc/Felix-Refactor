@@ -123,23 +123,39 @@ export default function ReportWizard() {
         comparisonTargets,
       });
 
-      const report = await buildReport({
-        title: `${values.entity.trim()} - ${values.objective.trim()}`,
-        slug,
-        subject,
-        reportType: comparisonTargets.length > 0 ? "comparison" : "vendor",
-      });
+      // Add a timeout warning after 45 seconds
+      const timeoutId = setTimeout(() => {
+        toast({
+          title: "Still generating...",
+          description: "Large reports can take up to 60 seconds. Please wait a bit longer.",
+        });
+      }, 45000);
 
-      toast({
-        title: "Report generated successfully",
-        description: "Taking you to your report...",
-      });
+      try {
+        const report = await buildReport({
+          title: `${values.entity.trim()} - ${values.objective.trim()}`,
+          slug,
+          subject,
+          reportType: comparisonTargets.length > 0 ? "comparison" : "vendor",
+        });
 
-      navigate(`/d/${report.slug}`);
+        clearTimeout(timeoutId);
+
+        toast({
+          title: "Report generated successfully",
+          description: "Taking you to your report...",
+        });
+
+        navigate(`/d/${report.slug}`);
+      } catch (buildError) {
+        clearTimeout(timeoutId);
+        throw buildError;
+      }
     } catch (error) {
+      console.error("Report generation error:", error);
       toast({
         title: "Failed to generate report",
-        description: error instanceof Error ? error.message : "Please try again",
+        description: error instanceof Error ? error.message : "Please try again or contact support if the issue persists",
         variant: "destructive",
       });
     }
@@ -396,11 +412,11 @@ export default function ReportWizard() {
                   <CardHeader>
                     <CardTitle>Review & generate</CardTitle>
                     <CardDescription>
-                      Check your inputs and generate the report
+                      Check your inputs before generating the report
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div className="space-y-4">
+                    <div className="rounded-lg border bg-muted/50 p-4 space-y-4">
                       <div>
                         <h4 className="mb-1 font-medium text-sm">Entity</h4>
                         <p className="text-muted-foreground">{form.getValues("entity")}</p>
@@ -429,6 +445,22 @@ export default function ReportWizard() {
                           </div>
                         </div>
                       )}
+                      {form.getValues("keyQuestions") && (
+                        <div>
+                          <h4 className="mb-1 font-medium text-sm">Key Questions</h4>
+                          <p className="text-muted-foreground text-sm">{form.getValues("keyQuestions")}</p>
+                        </div>
+                      )}
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <h4 className="mb-1 font-medium text-sm">Tone</h4>
+                          <p className="text-muted-foreground text-sm">{form.getValues("tone")}</p>
+                        </div>
+                        <div>
+                          <h4 className="mb-1 font-medium text-sm">Language</h4>
+                          <p className="text-muted-foreground text-sm">{form.getValues("language")}</p>
+                        </div>
+                      </div>
                     </div>
 
                     <FormField
@@ -440,18 +472,33 @@ export default function ReportWizard() {
                           <FormControl>
                             <Textarea
                               placeholder="Any constraints, requirements, or special considerations? (e.g., budget limits, existing infrastructure, compliance needs)"
-                              rows={3}
+                              rows={4}
                               maxLength={1000}
+                              disabled={isBuilding}
                               {...field}
                             />
                           </FormControl>
                           <FormDescription>
-                            Up to 1000 characters
+                            Add any final context or requirements (up to 1000 characters)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+
+                    {isBuilding && (
+                      <div className="rounded-lg border bg-primary/5 p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                          <div className="space-y-1">
+                            <p className="font-medium text-sm">Generating your report...</p>
+                            <p className="text-muted-foreground text-xs">
+                              This may take 30-60 seconds. Our AI is analyzing your requirements and building a comprehensive report.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               )}
@@ -470,14 +517,23 @@ export default function ReportWizard() {
                 </Button>
 
                 {step < 3 ? (
-                  <Button type="button" onClick={handleNext}>
+                  <Button type="button" onClick={handleNext} disabled={isBuilding}>
                     Next
                     <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isBuilding}>
-                    {isBuilding ? "Generating..." : "Generate report"}
-                    <Sparkles className="ml-2 h-4 w-4" />
+                  <Button type="submit" disabled={isBuilding} size="lg">
+                    {isBuilding ? (
+                      <>
+                        <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        Generating report...
+                      </>
+                    ) : (
+                      <>
+                        Generate report
+                        <Sparkles className="ml-2 h-4 w-4" />
+                      </>
+                    )}
                   </Button>
                 )}
               </div>
