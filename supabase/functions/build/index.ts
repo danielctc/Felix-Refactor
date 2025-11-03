@@ -346,7 +346,7 @@ Always include charts when the data would benefit from visual representation.`;
         : userMessage;
 
     const thesysModel = Deno.env.get("THESYS_MODEL")?.trim();
-    const modelToUse = thesysModel && thesysModel.length > 0 ? thesysModel : "c1-latest";
+    const modelToUse = thesysModel && thesysModel.length > 0 ? thesysModel : "c1/anthropic/claude-sonnet-4/v-20250930";
     
     console.log(`Using Thesys model: ${modelToUse}`);
     

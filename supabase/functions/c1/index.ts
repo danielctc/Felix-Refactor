@@ -73,7 +73,7 @@ serve(async (req) => {
   }
 
   const payload = {
-    model: "c1-model-name",
+    model: "c1/anthropic/claude-sonnet-4/v-20250930",
     messages: [
       { role: "system" as const, content: DEFAULT_SYSTEM_PROMPT },
       { role: "user" as const, content: prompt },
