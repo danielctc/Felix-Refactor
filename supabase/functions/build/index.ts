@@ -411,8 +411,8 @@ serve(async (req) => {
         let content = apiResponse.choices[0].message.content;
         console.log("Message content (first 500 chars):", content.substring(0, 500));
         
-        // Strip <content> tags if present
-        content = content.replace(/^<content>/, '').replace(/<\/content>$/, '');
+        // Strip <content> tags if present (with any whitespace)
+        content = content.replace(/^\s*<content>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
         
         // Decode HTML entities
         content = content
@@ -422,11 +422,14 @@ serve(async (req) => {
           .replace(/&gt;/g, '>')
           .replace(/&#39;/g, "'");
         
+        console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
+        
         try {
           c1Data = JSON.parse(content);
+          console.log("Successfully parsed C1 data");
         } catch (jsonError) {
           console.error("Failed to parse content as JSON:", jsonError);
-          console.error("Content after cleanup:", content.substring(0, 500));
+          console.error("Content length:", content.length);
           throw new Error("Failed to parse analysis response as JSON");
         }
       } else {
