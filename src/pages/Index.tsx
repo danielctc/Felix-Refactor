@@ -175,17 +175,6 @@ const Index = () => {
 
         <section className="space-y-4">
           <div className="space-y-1">
-            <h2 className="text-xl font-semibold tracking-tight">My dashboards</h2>
-            <p className="text-sm text-muted-foreground">
-              Personal canvases generated under your account. Each one keeps the latest build and cache status.
-            </p>
-          </div>
-
-          <DashboardList />
-        </section>
-
-        <section className="space-y-4">
-          <div className="space-y-1">
             <h2 className="text-xl font-semibold tracking-tight">Recent reports</h2>
             <p className="text-sm text-muted-foreground">
               Recently stored deliverables from this workspace. Open the reports page to export, email, or refresh them.
