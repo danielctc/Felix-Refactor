@@ -155,17 +155,17 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <div className="flex items-center justify-center p-2">
-              <ThemeToggle />
-            </div>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
             <SidebarMenuButton asChild>
               <NavLink to="/settings" className={getNavCls}>
                 <Settings />
                 <span>Settings</span>
               </NavLink>
             </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <div className="flex items-center justify-center p-2">
+              <ThemeToggle />
+            </div>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild>
