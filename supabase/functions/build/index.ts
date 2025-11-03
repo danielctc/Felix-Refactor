@@ -334,8 +334,9 @@ serve(async (req) => {
         ? `${userMessage}\n\n${metadataSections.join("\n\n")}`
         : userMessage;
 
+    const thesysModel = Deno.env.get("THESYS_MODEL")?.trim();
     const c1Payload = {
-      model: "c1/openai/gpt-5",
+      model: thesysModel && thesysModel.length > 0 ? thesysModel : "c1-latest",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: extendedUserMessage }
