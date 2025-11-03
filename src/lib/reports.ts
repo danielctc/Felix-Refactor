@@ -196,7 +196,7 @@ export async function fetchDashboardBySlug(slug: string) {
 export async function createReport(payload: TablesInsert<"report">) {
   const { data, error } = await supabase
     .from("report")
-    .insert(payload)
+    .upsert(payload, { onConflict: "slug" })
     .select()
     .maybeSingle();
 
