@@ -446,6 +446,13 @@ const ReportBuilder = () => {
     if (sentimentOptions) payload.sentiment_options = sentimentOptions;
 
     try {
+      // Get current user for RLS policy
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        throw new Error("You must be logged in to build reports");
+      }
+
       const { error: upsertError } = await supabase
         .from("report")
         .upsert(
@@ -453,6 +460,7 @@ const ReportBuilder = () => {
             slug,
             stored_path: storedPath,
             file_status: "building",
+            user_id: user.id,
           },
           { onConflict: "slug" },
         );
@@ -481,6 +489,7 @@ const ReportBuilder = () => {
             stored_path: storedPath,
             file_status: "ready",
             file_sha256: etag,
+            user_id: user.id,
           },
           { onConflict: "slug" },
         );
@@ -492,6 +501,9 @@ const ReportBuilder = () => {
       toast.success("Report build started. Redirecting to the dashboard view...");
       navigate(`/d/${slug}`);
     } catch (error) {
+      // Get user again for error handling
+      const { data: { user } } = await supabase.auth.getUser();
+      
       await supabase
         .from("report")
         .upsert(
@@ -499,6 +511,7 @@ const ReportBuilder = () => {
             slug,
             stored_path: storedPath,
             file_status: "failed",
+            user_id: user?.id,
           },
           { onConflict: "slug" },
         );
