@@ -21,6 +21,7 @@ import AdminDesignSystem from "./pages/AdminDesignSystem";
 import AdminPartners from "./pages/AdminPartners";
 import AdminC1UI from "./pages/AdminC1UI";
 import ReportStudio from "./pages/ReportStudio";
+import AdminReportTypes from "./pages/AdminReportTypes";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +46,7 @@ const App = () => (
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/design-system" element={<AdminDesignSystem />} />
           <Route path="/admin/studio" element={<ReportStudio />} />
+          <Route path="/admin/report-types" element={<AdminReportTypes />} />
           <Route path="/admin/advertisements" element={<AdminAdvertisements />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/partners" element={<AdminPartners />} />

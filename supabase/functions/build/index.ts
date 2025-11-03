@@ -25,7 +25,7 @@ const buildRequestSchema = z.object({
   comparison_weights: z.record(z.unknown()).optional(),
   sheet_override: z.string().optional(),
   sentiment_options: z.record(z.unknown()).optional(),
-  report_type: z.enum(["vendor", "technology", "practice", "comparison"]).optional(),
+  report_type: z.string().optional(),
 });
 
 type BuildRequest = z.infer<typeof buildRequestSchema>;
@@ -127,6 +127,27 @@ serve(async (req) => {
       sentiment_options,
       report_type
     } = parsedRequest;
+
+    // Validate report_type if provided
+    if (report_type) {
+      const { data: validTypes, error: typesError } = await adminSupabase
+        .from("report_types")
+        .select("name")
+        .eq("is_active", true);
+
+      if (typesError) {
+        console.error("Error fetching report types:", typesError);
+        return respond(500, { error: "Failed to validate report type" });
+      }
+
+      const validTypeNames = validTypes?.map((t) => t.name) || [];
+      if (!validTypeNames.includes(report_type)) {
+        return respond(400, { 
+          error: "Invalid report type", 
+          valid_types: validTypeNames 
+        });
+      }
+    }
 
     const normalizedReportType = report_type?.trim().toLowerCase() ?? null;
     const resolvedReportType = normalizedReportType && normalizedReportType.length > 0

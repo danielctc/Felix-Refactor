@@ -1,0 +1,1 @@
+export { ReportTypesTable } from "./ReportTypesTable";

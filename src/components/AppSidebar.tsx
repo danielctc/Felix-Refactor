@@ -77,6 +77,7 @@ const adminItems = [
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "C1 UI", url: "/admin/c1-ui", icon: LayoutDashboard },
   { title: "Report Studio", url: "/admin/studio", icon: Sparkles },
+  { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Partners", url: "/admin/partners", icon: Building2 },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },

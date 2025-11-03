@@ -1,0 +1,104 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export interface ReportType {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export function useReportTypes() {
+  return useQuery({
+    queryKey: ["report-types"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("report_types")
+        .select("*")
+        .eq("is_active", true)
+        .order("name");
+
+      if (error) throw error;
+      return data as ReportType[];
+    },
+  });
+}
+
+export function useAllReportTypes() {
+  return useQuery({
+    queryKey: ["report-types", "all"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("report_types")
+        .select("*")
+        .order("name");
+
+      if (error) throw error;
+      return data as ReportType[];
+    },
+  });
+}
+
+export function useCreateReportType() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (reportType: { name: string; description?: string }) => {
+      const { data, error } = await supabase
+        .from("report_types")
+        .insert([reportType])
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["report-types"] });
+    },
+  });
+}
+
+export function useUpdateReportType() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...updates
+    }: Partial<ReportType> & { id: string }) => {
+      const { data, error } = await supabase
+        .from("report_types")
+        .update(updates)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["report-types"] });
+    },
+  });
+}
+
+export function useDeleteReportType() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("report_types")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["report-types"] });
+    },
+  });
+}

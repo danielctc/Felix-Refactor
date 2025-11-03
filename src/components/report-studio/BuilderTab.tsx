@@ -4,8 +4,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { useReportBuilder } from "@/features/reports/useReportBuilder";
+import { useReportTypes } from "@/features/report-types";
 
 interface BuilderTabProps {
   onReportGenerated?: (report: any) => void;
@@ -13,6 +15,7 @@ interface BuilderTabProps {
 
 export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
   const { buildReport, isBuilding, reportData } = useReportBuilder();
+  const { data: reportTypes, isLoading: isLoadingTypes } = useReportTypes();
   
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
@@ -76,13 +79,26 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
 
           <div className="space-y-2">
             <Label htmlFor="reportType">Report Type</Label>
-            <Input
-              id="reportType"
+            <Select
               value={reportType}
-              onChange={(e) => setReportType(e.target.value)}
-              placeholder="cost-analysis, security-audit, etc."
-              disabled={isBuilding}
-            />
+              onValueChange={setReportType}
+              disabled={isBuilding || isLoadingTypes}
+            >
+              <SelectTrigger id="reportType">
+                <SelectValue placeholder="Select a report type (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">None</SelectItem>
+                {reportTypes?.map((type) => (
+                  <SelectItem key={type.id} value={type.name}>
+                    {type.name} - {type.description}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Choose a specific report type or leave blank for universal
+            </p>
           </div>
 
           <div className="space-y-2">
