@@ -15,7 +15,6 @@ import {
   BarChart3,
   Building2,
   Sparkles,
-  Hammer,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -77,11 +76,7 @@ const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "C1 UI", url: "/admin/c1-ui", icon: LayoutDashboard },
-  // { title: "Prompts", url: "/admin/prompts", icon: FileCode2 }, // Temporarily disabled - database schema mismatch
-  { title: "Thesys designer", url: "/admin/thesys", icon: Sparkles },
-  { title: "Demo report", url: "/admin/demo-report", icon: FileCode2 },
-  { title: "Report designer", url: "/admin/designer", icon: PenSquare },
-  { title: "Report builder", url: "/reports/build", icon: Hammer },
+  { title: "Report Studio", url: "/admin/studio", icon: Sparkles },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Partners", url: "/admin/partners", icon: Building2 },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },

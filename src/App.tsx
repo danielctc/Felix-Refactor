@@ -15,15 +15,12 @@ import Settings from "./pages/Settings";
 import Dashboards from "./pages/Dashboards";
 import Searches from "./pages/Searches";
 import AdminUsers from "./pages/AdminUsers";
-import AdminDesigner from "./pages/AdminDesigner";
 import AdminAdvertisements from "./pages/AdminAdvertisements";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import AdminDesignSystem from "./pages/AdminDesignSystem";
 import AdminPartners from "./pages/AdminPartners";
-// import AdminPrompts from "./pages/AdminPrompts"; // Temporarily disabled - database schema mismatch
-import ThesysDesigner from "./pages/ThesysDesigner";
-import AdminDemoReport from "./pages/AdminDemoReport";
 import AdminC1UI from "./pages/AdminC1UI";
+import ReportStudio from "./pages/ReportStudio";
 
 const queryClient = new QueryClient();
 
@@ -47,13 +44,10 @@ const App = () => (
           <Route path="/settings" element={<Settings />} />
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/design-system" element={<AdminDesignSystem />} />
-          <Route path="/admin/designer" element={<AdminDesigner />} />
+          <Route path="/admin/studio" element={<ReportStudio />} />
           <Route path="/admin/advertisements" element={<AdminAdvertisements />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/partners" element={<AdminPartners />} />
-          {/* <Route path="/admin/prompts" element={<AdminPrompts />} /> */}
-          <Route path="/admin/thesys" element={<ThesysDesigner />} />
-          <Route path="/admin/demo-report" element={<AdminDemoReport />} />
           <Route path="/admin/c1-ui" element={<AdminC1UI />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
