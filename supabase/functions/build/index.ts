@@ -244,17 +244,21 @@ serve(async (req) => {
 For comparison reports, you MUST include data visualizations using these chart components:
 
 **Required Charts for Comparisons:**
-- BarChart: Compare pricing, features, performance metrics side-by-side
-  Example: {component: "BarChart", props: {title: "Pricing Comparison", data: [{name: "AWS", value: 100}, {name: "GCP", value: 85}], xKey: "name", yKey: "value"}}
+- BarChartV2: Modern bar chart for comparing metrics side-by-side with grouped data support
+  Example: {component: "BarChartV2", props: {title: "Pricing Comparison", data: [{category: "Basic", aws: 100, azure: 85}, {category: "Premium", aws: 200, azure: 175}], dataKeys: ["aws", "azure"]}}
 
-- RadarChart: Compare multiple dimensions (features, capabilities, performance)
-  Example: {component: "RadarChart", props: {title: "Feature Comparison", data: [{name: "Compute", value: 90}, {name: "Storage", value: 85}], angleKey: "name", valueKey: "value", radarName: "Platform"}}
+- PieChartV2: Enhanced pie chart for showing proportions and distributions
+  Example: {component: "PieChartV2", props: {title: "Cost Breakdown", data: [{name: "Compute", value: 60}, {name: "Storage", value: 40}]}}
 
-- PieChart: Show market share, cost breakdown, category distribution
-  Example: {component: "PieChart", props: {title: "Cost Breakdown", data: [{name: "Compute", value: 60}, {name: "Storage", value: 40}], valueKey: "value", nameKey: "name"}}
+- RadarChartV2: Multi-dimensional comparison chart for capabilities and features
+  Example: {component: "RadarChartV2", props: {title: "Feature Comparison", data: [{metric: "Performance", aws: 90, azure: 85}, {metric: "Cost", aws: 75, azure: 80}], dataKeys: ["aws", "azure"]}}
 
-**Data Format:** Always use arrays with objects containing appropriate keys matching the chart type.
-**Placement:** Include at least 2-3 charts in any comparison report within relevant tab sections.`;
+**Data Format:** 
+- BarChartV2: Use "category" key for x-axis labels, dataKeys array for series names
+- PieChartV2: Use "name" and "value" keys
+- RadarChartV2: Use "metric" key for dimensions, dataKeys array for compared items
+
+**Placement:** Include at least 2-3 charts in any comparison report within relevant sections.`;
 
     // Compute hash for caching
     const hashInput = JSON.stringify({
