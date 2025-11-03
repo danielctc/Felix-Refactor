@@ -129,6 +129,7 @@ This report also examines the critical role of automation and infrastructure-as-
         sponsored: true,
         verified_level: "platinum",
         domain_verified: true,
+        updated_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(), // 15 days ago
         badges: ["AWS Premier Partner", "Azure Gold Partner", "Google Cloud Partner", "ISO 27001", "SOC 2 Type II"],
         tags: ["cloud-migration", "devops", "automation", "training"],
         tech_tags: ["AWS", "Azure", "GCP", "Kubernetes", "Terraform", "Ansible"],
@@ -150,6 +151,7 @@ This report also examines the critical role of automation and infrastructure-as-
         sponsored: true,
         verified_level: "platinum",
         domain_verified: true,
+        updated_at: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(), // 8 days ago
         badges: ["CISSP Certified", "AWS Security Specialty", "ISO 27001", "SOC 2", "HITRUST"],
         tags: ["security", "compliance", "zero-trust", "pen-testing"],
         tech_tags: ["AWS Security Hub", "Azure Sentinel", "CloudFlare", "Palo Alto", "CrowdStrike"],
@@ -170,6 +172,7 @@ This report also examines the critical role of automation and infrastructure-as-
         tier: "premier",
         verified_level: "gold",
         domain_verified: true,
+        updated_at: new Date(Date.now() - 22 * 24 * 60 * 60 * 1000).toISOString(), // 22 days ago
         badges: ["Databricks Premier Partner", "Snowflake Elite Partner"],
         tags: ["data-engineering", "analytics", "ml-ops", "streaming"],
         tech_tags: ["Snowflake", "Databricks", "Apache Spark", "Kafka", "Airflow", "dbt"],
@@ -189,6 +192,7 @@ This report also examines the critical role of automation and infrastructure-as-
         tier: "premier",
         verified_level: "gold",
         domain_verified: true,
+        updated_at: new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString(), // 35 days ago
         badges: ["FinOps Foundation Certified"],
         tags: ["finops", "cost-optimisation", "governance", "showback"],
         tech_tags: ["AWS Cost Explorer", "CloudHealth", "Apptio", "Kubecost"],
@@ -208,6 +212,7 @@ This report also examines the critical role of automation and infrastructure-as-
         tier: "premier",
         verified_level: "gold",
         domain_verified: true,
+        updated_at: new Date(Date.now() - 41 * 24 * 60 * 60 * 1000).toISOString(), // 41 days ago
         badges: ["GitHub Advanced Partner", "GitLab Gold Partner"],
         tags: ["devops", "cicd", "automation", "platform-engineering"],
         tech_tags: ["GitHub Actions", "Jenkins", "ArgoCD", "Flux", "Tekton"],
