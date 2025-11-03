@@ -253,31 +253,41 @@ export function getAvailableVariables(): Record<string, string> {
     CONTEXT_COUNT: "Number of context bundles/data sources",
     
     // Chart Requirements
-    CHART_REQUIREMENTS: "Detailed chart requirements fetched from chart_requirements table based on report_type",
+    CHART_REQUIREMENTS: "Detailed chart requirements from chart_requirements table based on report_type",
     
-    // Chart Types - Data Visualization Components
-    RADAR_CHART: "Radar/Spider chart - Use for: Multi-dimensional comparisons, skill assessments, capability matrices. Shows 3-8 metrics on radial axes.",
-    BAR_CHART: "Bar chart (vertical) - Use for: Comparing discrete categories, rankings, performance metrics. Best for 2-10 items.",
-    HORIZONTAL_BAR_CHART: "Horizontal bar chart - Use for: Long category names, ranked lists, survey responses. Better readability for text labels.",
-    LINE_CHART: "Line chart - Use for: Time series data, trends over time, continuous data. Shows progression and patterns.",
-    AREA_CHART: "Area chart - Use for: Cumulative values, volume over time, stacked comparisons. Emphasizes magnitude.",
-    PIE_CHART: "Pie chart - Use for: Part-to-whole relationships, percentage breakdowns. Best for 3-5 segments only.",
-    DONUT_CHART: "Donut chart - Use for: Similar to pie but with center space for key metric. More modern appearance.",
-    SCATTER_PLOT: "Scatter plot - Use for: Correlation analysis, distribution patterns, outlier detection. Shows relationship between 2 variables.",
-    COMPOSED_CHART: "Composed chart - Use for: Multiple data types (line + bar), dual-axis comparisons. Complex multi-metric views.",
-    FUNNEL_CHART: "Funnel chart - Use for: Conversion processes, stage-by-stage dropoff, sales pipelines.",
-    TREEMAP: "Treemap - Use for: Hierarchical data, nested categories, proportional area comparison.",
+    // Thesys Chart Components (Latest)
+    BAR_CHART: "BarChart - Vertical bars for category comparison. Props: data, xKey, yKey, title. Best for 2-10 items.",
+    BAR_CHART_V2: "BarChartV2 - Enhanced bar chart with grouped/stacked variants. Props: chartData{data,series}, variant:'grouped'|'stacked', xAxisLabel, yAxisLabel, title.",
+    LINE_CHART: "LineChart - Time series and trend visualization. Props: data, xKey, yKey, title. Shows continuous progression.",
+    AREA_CHART: "AreaChart - Filled area under line for volume/cumulative data. Props: data, xKey, yKey, title. Emphasizes magnitude.",
+    PIE_CHART: "PieChart - Part-to-whole circular segments. Props: data, valueKey, nameKey, title. Best for 3-5 categories.",
+    PIE_CHART_V2: "PieChartV2 - Enhanced pie with better labeling. Props: chartData{data}, title. Modern styling.",
+    RADAR_CHART: "RadarChart - Multi-axis spider/web chart. Props: data, angleKey, valueKey, radarName, title. Compare 3-8 dimensions.",
+    RADAR_CHART_V2: "RadarChartV2 - Enhanced radar with multiple series. Props: chartData{data,series}, title. Compare multiple items across dimensions.",
+    SINGLE_STACKED_BAR: "SingleStackedBarChart - Horizontal stacked bar. Props: chartData{data}. Good for breakdown of single metric.",
     
-    // UI Components - C1 Panel Elements
-    SUMMARY_CARD: "Report summary card - Use for: Executive summary, key findings, overview text. Supports markdown formatting.",
-    COST_BREAKDOWN_TABLE: "Cost breakdown table - Use for: Itemized pricing, budget analysis, financial comparisons. Includes totals and currency.",
-    PARTNERS_GRID: "Partners grid - Use for: Vendor logos, partner displays, sponsor showcases. Responsive grid layout with images.",
-    SENTIMENT_QUOTES: "Sentiment quotes card - Use for: Customer testimonials, reviews, feedback highlights. Shows attributed quotes with sentiment.",
-    METRIC_BADGES: "Metric badges - Use for: KPIs, key statistics, highlight numbers. Large numbers with labels and icons.",
-    COMPARISON_TABLE: "Comparison table - Use for: Feature-by-feature comparison, side-by-side analysis. Checkmarks and cross marks.",
-    TIMELINE: "Timeline component - Use for: Roadmaps, project phases, historical events. Chronological visualization.",
-    PROGRESS_BARS: "Progress bars - Use for: Completion status, achievement levels, quota tracking. Labeled percentage bars.",
-    STAT_CARDS: "Stat cards grid - Use for: Dashboard metrics, multi-KPI displays. 2-4 cards showing numbers with trends.",
-    ALERT_BANNERS: "Alert/Info banners - Use for: Important notices, warnings, recommendations. Colored contextual messages.",
+    // Thesys Layout Components
+    CARD: "Card - Container with border and shadow. Children: CardHeader, content blocks. Main building block.",
+    CARD_HEADER: "CardHeader - Card title/subtitle section. Props: title, subtitle. Styled with gradient background.",
+    TABS: "Tabs - Tabbed interface. Children: array with {value, trigger:{text, icon}, content:[components]}. Grid layout for 2-4 tabs.",
+    ACCORDION: "Accordion - Collapsible sections. Children: array with {value, trigger:{text, icon}, content:[components]}. Good for FAQs, details.",
+    SECTION_BLOCK: "SectionBlock - Multiple accordion sections. Props: sections[{value, trigger, content}]. Organize long content.",
+    
+    // Thesys Content Components
+    TEXT_CONTENT: "TextContent - Markdown formatted text. Props: textMarkdown. Full prose styling support.",
+    MINI_CARD_BLOCK: "MiniCardBlock - Grid of small cards. Children: MiniCard components. Responsive 1-3 column layout.",
+    MINI_CARD: "MiniCard - Small stat/info card. Props: title, text, value, icon:{name}. Compact info display.",
+    TAG_BLOCK: "TagBlock - Tag/badge collection. Children: array with {text, iconName}. Tech stack, features list.",
+    LIST: "List - Styled list items. Props: items[{title, subtitle, iconName}]. Better than bullet points.",
+    PROFILE_TILE: "ProfileTile - Person/entity display. Props: title, label, child:{props:{name}}. Team members, vendors.",
+    STATS: "Stats - Large number display. Props: number, label. Right-aligned KPI display.",
+    CALLOUT: "Callout - Alert/info banner. Props: title, description, variant:'info'|'destructive'. Important notices.",
+    CALLOUT_V2: "CalloutV2 - Enhanced callout. Props: title, description, variant. Same as Callout with better styling.",
+    INLINE_HEADER: "InlineHeader - Section heading. Props: heading. Simple h3 divider between content sections.",
+    
+    // Usage Examples
+    THESYS_EXAMPLE_COMPARISON: "Example: Use BarChartV2(grouped) + RadarChartV2 + Tabs for comparison reports",
+    THESYS_EXAMPLE_VENDOR: "Example: Use Card + MiniCardBlock + Accordion + TextContent for vendor profiles",
+    THESYS_EXAMPLE_DATA: "Example: Use AreaChart + LineChart + Stats + Callout for data analysis reports",
   };
 }
