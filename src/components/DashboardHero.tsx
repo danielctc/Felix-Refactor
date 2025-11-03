@@ -47,7 +47,7 @@ export const DashboardHero = () => {
 
         <div className="space-y-3">
           <Button asChild size="lg" className="shadow-sm">
-            <a href="/reports/build">Start a new build</a>
+            <a href="/reports/new">Start a new build</a>
           </Button>
           <p className="text-sm text-muted-foreground">
             Every build is stored in your workspace so you can refresh, export, or share it without exposing the underlying

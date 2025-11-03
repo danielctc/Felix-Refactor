@@ -14,7 +14,7 @@ const Reports = () => {
         className="reports-page"
         actions={(
           <Button asChild>
-            <Link to="/reports/build">Launch report builder</Link>
+            <Link to="/reports/new">Launch report builder</Link>
           </Button>
         )}
       >

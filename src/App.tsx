@@ -11,6 +11,8 @@ import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Reports from "./pages/Reports";
 import ReportBuilder from "./pages/ReportBuilder";
+import ProtectedReportBuilder from "./pages/ProtectedReportBuilder";
+import ReportWizard from "./pages/ReportWizard";
 import Partners from "./pages/Partners";
 import Settings from "./pages/Settings";
 import Dashboards from "./pages/Dashboards";
@@ -42,7 +44,8 @@ const App = () => (
           <Route path="/d/:slug" element={<Dashboard />} />
           <Route path="/dashboards" element={<Dashboards />} />
           <Route path="/searches" element={<Searches />} />
-          <Route path="/reports/build" element={<ReportBuilder />} />
+          <Route path="/reports/new" element={<ReportWizard />} />
+          <Route path="/reports/build" element={<ProtectedReportBuilder />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/partners" element={<Partners />} />
           <Route path="/settings" element={<Settings />} />
