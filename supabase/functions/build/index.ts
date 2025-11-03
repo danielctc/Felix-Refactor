@@ -230,35 +230,84 @@ serve(async (req) => {
       throw new Error("No suitable prompt found");
     }
 
+    // Fetch design tokens for variable substitution
+    const { data: designTokens } = await adminSupabase
+      .from("design_tokens")
+      .select("tokens")
+      .eq("name", "default")
+      .single();
+
+    const tokens = designTokens?.tokens as any || {};
+    const lightColors = tokens?.colors?.light || {};
+    const typography = tokens?.typography || {};
+
+    // Fetch chart requirements for this report type
+    let chartRequirements = "";
+    if (resolvedReportType) {
+      const { data: chartReq } = await adminSupabase
+        .from("chart_requirements")
+        .select("requirements")
+        .eq("report_type", resolvedReportType)
+        .eq("is_active", true)
+        .single();
+      
+      if (chartReq) {
+        chartRequirements = `\n\n${chartReq.requirements}`;
+      }
+    }
+
     // Apply placeholder substitutions
     let systemPrompt = system_prompt_override || activePrompt.content;
     const LOGIN_URL = Deno.env.get("LOGIN_URL") || "https://example.com/login";
     const HERO_IMAGE_URL = Deno.env.get("HERO_IMAGE_URL") || "https://placehold.co/600x400";
 
-    systemPrompt = systemPrompt
-      .replace(/\{\{LOGIN_URL\}\}/g, LOGIN_URL)
-      .replace(/\{\{HERO_IMAGE_URL\}\}/g, HERO_IMAGE_URL);
+    // Extract comparison items for metadata
+    const comparisonItems = context
+      ?.map(item => item.title)
+      .filter(Boolean)
+      .join(", ") || "";
 
-    // Enhance prompt with chart component instructions
-    systemPrompt += `\n\nCRITICAL VISUALIZATION REQUIREMENTS:
-For comparison reports, you MUST include data visualizations using these chart components:
+    // Build substitution map
+    const substitutions: Record<string, string> = {
+      // Basic env variables
+      "{{LOGIN_URL}}": LOGIN_URL,
+      "{{HERO_IMAGE_URL}}": HERO_IMAGE_URL,
+      
+      // Design tokens - colors (HSL format)
+      "{{PRIMARY_COLOR}}": lightColors.primary || "221 83% 53%",
+      "{{SECONDARY_COLOR}}": lightColors.secondary || "220 13% 95%",
+      "{{ACCENT_COLOR}}": lightColors.accent || "210 100% 95%",
+      "{{SUCCESS_COLOR}}": lightColors.success || "142 71% 45%",
+      "{{WARNING_COLOR}}": lightColors.warning || "38 92% 50%",
+      "{{DANGER_COLOR}}": lightColors.destructive || "0 84% 60%",
+      "{{MUTED_COLOR}}": lightColors.muted || "220 13% 95%",
+      
+      // Design tokens - typography
+      "{{BRAND_FONT}}": typography?.fontFamilies?.sans || "'Inter', 'Helvetica Neue', Arial, sans-serif",
+      "{{HEADING_FONT}}": typography?.fontFamilies?.heading || "'Sora', 'Inter', 'Helvetica Neue', Arial, sans-serif",
+      "{{MONO_FONT}}": typography?.fontFamilies?.mono || "'Fira Code', 'SFMono-Regular', 'Menlo', monospace",
+      
+      // Report metadata
+      "{{REPORT_TITLE}}": slug.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase()),
+      "{{REPORT_SLUG}}": slug,
+      "{{REPORT_TYPE}}": resolvedReportType || "general",
+      "{{SUBJECT}}": subject,
+      "{{COMPARISON_ITEMS}}": comparisonItems,
+      "{{CONTEXT_COUNT}}": String(context?.length || 0),
+      
+      // Chart requirements
+      "{{CHART_REQUIREMENTS}}": chartRequirements,
+    };
 
-**Required Charts for Comparisons:**
-- BarChartV2: Modern bar chart for comparing metrics side-by-side with grouped data support
-  Example: {component: "BarChartV2", props: {title: "Pricing Comparison", data: [{category: "Basic", aws: 100, azure: 85}, {category: "Premium", aws: 200, azure: 175}], dataKeys: ["aws", "azure"]}}
+    // Apply all substitutions
+    for (const [placeholder, value] of Object.entries(substitutions)) {
+      systemPrompt = systemPrompt.replace(new RegExp(placeholder, "g"), value);
+    }
 
-- PieChartV2: Enhanced pie chart for showing proportions and distributions
-  Example: {component: "PieChartV2", props: {title: "Cost Breakdown", data: [{name: "Compute", value: 60}, {name: "Storage", value: 40}]}}
-
-- RadarChartV2: Multi-dimensional comparison chart for capabilities and features
-  Example: {component: "RadarChartV2", props: {title: "Feature Comparison", data: [{metric: "Performance", aws: 90, azure: 85}, {metric: "Cost", aws: 75, azure: 80}], dataKeys: ["aws", "azure"]}}
-
-**Data Format:** 
-- BarChartV2: Use "category" key for x-axis labels, dataKeys array for series names
-- PieChartV2: Use "name" and "value" keys
-- RadarChartV2: Use "metric" key for dimensions, dataKeys array for compared items
-
-**Placement:** Include at least 2-3 charts in any comparison report within relevant sections.`;
+    // Append chart requirements if not already in prompt
+    if (chartRequirements && !systemPrompt.includes("CRITICAL VISUALIZATION REQUIREMENTS")) {
+      systemPrompt += chartRequirements;
+    }
 
     // Compute hash for caching
     const hashInput = JSON.stringify({

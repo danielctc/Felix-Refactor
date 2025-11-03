@@ -143,6 +143,33 @@ export type Database = {
         }
         Relationships: []
       }
+      chart_requirements: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean
+          report_type: string
+          requirements: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          report_type: string
+          requirements: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          report_type?: string
+          requirements?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       dashboard: {
         Row: {
           c1_response: Json

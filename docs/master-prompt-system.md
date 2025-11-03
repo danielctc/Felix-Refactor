@@ -1,0 +1,134 @@
+# Master Prompt System
+
+## Overview
+
+The build edge function now supports an enhanced variable substitution system that allows you to create flexible master prompts with dynamic values injected at runtime.
+
+## Available Variables
+
+### Environment Variables
+- `{{LOGIN_URL}}` - The login URL for your application
+- `{{HERO_IMAGE_URL}}` - The hero image URL
+
+### Design Tokens (Colors - HSL Format)
+These values come from the `design_tokens` table and allow your reports to match your brand colors:
+- `{{PRIMARY_COLOR}}` - Primary brand color (default: `221 83% 53%`)
+- `{{SECONDARY_COLOR}}` - Secondary color (default: `220 13% 95%`)
+- `{{ACCENT_COLOR}}` - Accent color (default: `210 100% 95%`)
+- `{{SUCCESS_COLOR}}` - Success/positive indicator (default: `142 71% 45%`)
+- `{{WARNING_COLOR}}` - Warning indicator (default: `38 92% 50%`)
+- `{{DANGER_COLOR}}` - Danger/error indicator (default: `0 84% 60%`)
+- `{{MUTED_COLOR}}` - Muted/subtle color (default: `220 13% 95%`)
+
+### Design Tokens (Typography)
+- `{{BRAND_FONT}}` - Primary sans-serif font family
+- `{{HEADING_FONT}}` - Font family for headings
+- `{{MONO_FONT}}` - Monospace font family for code
+
+### Report Metadata
+These are dynamically generated from the report request:
+- `{{REPORT_TITLE}}` - Auto-generated title from slug (e.g., "ITIL IT Manager 12 Months")
+- `{{REPORT_SLUG}}` - The URL slug for the report (e.g., "itil-it-manager-12-months")
+- `{{REPORT_TYPE}}` - The type of report (e.g., "comparison", "vendor", "technology")
+- `{{SUBJECT}}` - The subject provided in the build request
+- `{{COMPARISON_ITEMS}}` - Comma-separated list of items being compared (from context titles)
+- `{{CONTEXT_COUNT}}` - Number of context items provided
+
+### Chart Requirements
+- `{{CHART_REQUIREMENTS}}` - Fetched from the `chart_requirements` table based on `report_type`
+
+## Example Master Prompt
+
+Here's an example of how to use these variables in your ChatGPT master prompt:
+
+```
+You are creating a {{REPORT_TYPE}} report titled "{{REPORT_TITLE}}" for the subject: {{SUBJECT}}.
+
+Brand Guidelines:
+- Use hsl({{PRIMARY_COLOR}}) for primary brand elements
+- Use {{BRAND_FONT}} for body text
+- Use {{HEADING_FONT}} for all headings
+- Highlight key metrics with hsl({{SUCCESS_COLOR}}) for positive trends
+- Use hsl({{WARNING_COLOR}}) for items requiring attention
+
+Report Requirements:
+- Include comparison of: {{COMPARISON_ITEMS}}
+- You have {{CONTEXT_COUNT}} context items to analyze
+- Report should be accessible at: /d/{{REPORT_SLUG}}
+
+{{CHART_REQUIREMENTS}}
+
+[Rest of your detailed prompt instructions...]
+```
+
+## How It Works
+
+1. **Prompt Storage**: Your master prompt is stored in the `prompt` table with appropriate `scope` and `type`
+2. **Variable Substitution**: When a report is built, the system:
+   - Fetches design tokens from `design_tokens` table
+   - Fetches chart requirements from `chart_requirements` table (if report type matches)
+   - Extracts metadata from the build request
+   - Replaces all `{{VARIABLE}}` placeholders with actual values
+3. **API Call**: The final substituted prompt is sent to the Thesys API
+
+## Managing Chart Requirements
+
+Chart requirements are stored in the `chart_requirements` table and can be customized per report type:
+
+```sql
+-- View existing chart requirements
+SELECT * FROM chart_requirements WHERE is_active = true;
+
+-- Add custom chart requirements for a new report type
+INSERT INTO chart_requirements (report_type, requirements, is_active)
+VALUES ('vendor', 'Your custom chart instructions here...', true);
+
+-- Update existing requirements
+UPDATE chart_requirements 
+SET requirements = 'Updated instructions...'
+WHERE report_type = 'comparison';
+```
+
+## Managing Design Tokens
+
+Design tokens are stored in the `design_tokens` table:
+
+```sql
+-- View current design tokens
+SELECT * FROM design_tokens WHERE name = 'default';
+
+-- Update design tokens (via admin UI or SQL)
+UPDATE design_tokens 
+SET tokens = jsonb_set(
+  tokens, 
+  '{colors,light,primary}', 
+  '"240 80% 60%"'
+)
+WHERE name = 'default';
+```
+
+## Testing Your Master Prompt
+
+1. Create your master prompt in ChatGPT with placeholders
+2. Store it in the `prompt` table (via admin UI)
+3. Trigger a report build via the UI or API
+4. Check the generated report to verify:
+   - Colors match your design tokens
+   - Typography matches your font settings
+   - Charts are appropriate for the report type
+   - All metadata is correctly populated
+
+## Best Practices
+
+1. **Use Semantic Variables**: Prefer `{{PRIMARY_COLOR}}` over hardcoded values
+2. **Test with Different Report Types**: Ensure your prompt works across vendor, technology, practice, and comparison reports
+3. **Keep Chart Requirements Modular**: Store different chart instructions per report type
+4. **Version Your Prompts**: Use the `version` field in the `prompt` table to track changes
+5. **Leverage Context**: Use `{{COMPARISON_ITEMS}}` and `{{CONTEXT_COUNT}}` to make your prompt context-aware
+
+## Troubleshooting
+
+- **Variables not substituting?** Check that the variable name matches exactly (case-sensitive)
+- **Colors not working?** Ensure HSL format is correct: `hsl(221 83% 53%)`
+- **Charts not showing?** Verify `chart_requirements` table has active entry for your report type
+- **Design tokens missing?** Check that `design_tokens` table has a row with `name = 'default'`
