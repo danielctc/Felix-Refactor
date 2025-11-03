@@ -16,7 +16,7 @@ import ReportWizard from "./pages/ReportWizard";
 import Partners from "./pages/Partners";
 import Settings from "./pages/Settings";
 import Dashboards from "./pages/Dashboards";
-import Searches from "./pages/Searches";
+
 import AdminUsers from "./pages/AdminUsers";
 import AdminAdvertisements from "./pages/AdminAdvertisements";
 import AdminAnalytics from "./pages/AdminAnalytics";
@@ -44,7 +44,6 @@ const App = () => (
           <Route path="/dashboard" element={<GeneratedDashboard />} />
           <Route path="/d/:slug" element={<Dashboard />} />
           <Route path="/dashboards" element={<Dashboards />} />
-          <Route path="/searches" element={<Searches />} />
           <Route path="/reports/new" element={<ReportWizard />} />
           <Route path="/reports/build" element={<ProtectedReportBuilder />} />
           <Route path="/reports" element={<Reports />} />
