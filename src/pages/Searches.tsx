@@ -1,4 +1,5 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,16 +24,11 @@ const quickFilters = ["Reports", "Dashboards", "Partners", "Signals"];
 const Searches = () => {
   return (
     <DashboardLayout>
-      <div className="space-y-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Searches</h1>
-            <p className="text-muted-foreground">
-              Explore saved discovery journeys and run new intelligence lookups across the Canvas graph.
-            </p>
-          </div>
-        </div>
-
+      <DashboardPage
+        title="Searches"
+        description="Explore saved discovery journeys and run new intelligence lookups across the Canvas graph."
+        className="space-y-8"
+      >
         <Card>
           <CardHeader>
             <CardTitle>Start a new search</CardTitle>
@@ -77,7 +73,7 @@ const Searches = () => {
             </Card>
           ))}
         </div>
-      </div>
+      </DashboardPage>
     </DashboardLayout>
   );
 };

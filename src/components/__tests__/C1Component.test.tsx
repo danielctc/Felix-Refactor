@@ -2,6 +2,15 @@ import { cloneElement, isValidElement, type ReactNode } from "react";
 import { describe, it, expect, vi } from "vitest";
 
 import C1Component, { type C1ReportData } from "../C1Component";
+
+import {
+  DEFAULT_PARTNER_WEIGHTS,
+  deriveActionHref,
+  extractInterestTags,
+  extractWeightConfig,
+  getPartnerTags,
+  preprocessPartners,
+} from "@/features/dashboards/c1/partners";
 import { renderWithProviders } from "@/test/utils";
 
 vi.mock("recharts", async () => {
@@ -186,5 +195,78 @@ describe("C1Component", () => {
     expect(
       view.getByText(/Select or build a report to view the canvas./i),
     ).toBeInTheDocument();
+  });
+});
+
+describe("partner utilities", () => {
+  it("merges metadata overrides into the default weights", () => {
+    const overrides = extractWeightConfig({
+      partner_weights: {
+        tag_match_weight: 0.7,
+        freshness_weight: 0.2,
+        engagement_weight: 0.05,
+      },
+    } as C1ReportData["metadata"]);
+
+    expect(overrides).toEqual({
+      ...DEFAULT_PARTNER_WEIGHTS,
+      tagMatch: 0.7,
+      freshness: 0.2,
+      engagement: 0.05,
+    });
+  });
+
+  it("deduplicates partner tags while preserving order", () => {
+    const tags = getPartnerTags({
+      name: "Tag Tester",
+      tags: ["Cloud", " cloud", "AI"],
+      tech_tags: ["cloud", "Edge"],
+    });
+
+    expect(tags).toEqual(["Cloud", "AI", "Edge"]);
+  });
+
+  it("filters and ranks partners using verification and weighting", () => {
+    const now = new Date().toISOString();
+    const partners = [
+      {
+        name: "Eligible", 
+        verified_level: "domain_verified",
+        tags: ["Observability"],
+        updated_at: now,
+        engagement_score: 0.2,
+      },
+      {
+        name: "Sponsored",
+        verified_level: "certified",
+        tags: ["Observability"],
+        updated_at: now,
+        sponsored: true,
+        engagement_score: 0.1,
+      },
+      {
+        name: "Unverified",
+        tags: ["Observability"],
+        updated_at: now,
+      },
+    ];
+
+    const result = preprocessPartners(partners, { interest_tags: ["Observability"] });
+
+    expect(result.map((partner) => partner.name)).toEqual(["Sponsored", "Eligible"]);
+    expect(result.every((partner) => typeof partner.score === "number")).toBe(true);
+  });
+
+  it("derives profile and clinic URLs from actions when explicit links are missing", () => {
+    const partner = {
+      name: "Action Only",
+      actions: [
+        { label: "View Profile", href: "https://example.com/profile" },
+        { label: "Clinic booking", href: "https://example.com/clinic" },
+      ],
+    } as const;
+
+    expect(deriveActionHref(partner, "profile")).toBe("https://example.com/profile");
+    expect(deriveActionHref(partner, "clinic")).toBe("https://example.com/clinic");
   });
 });

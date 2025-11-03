@@ -1,4 +1,5 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ManualVetoQueue,
@@ -10,16 +11,11 @@ import {
 const AdminPartners = () => {
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-bold">Partner management</h1>
-            <p className="text-muted-foreground">
-              Add partners, upload their logos, and keep listings current for the workspace.
-            </p>
-          </div>
-          <PartnerCreateDialog />
-        </div>
+      <DashboardPage
+        title="Partner management"
+        description="Add partners, upload their logos, and keep listings current for the workspace."
+        actions={<PartnerCreateDialog />}
+      >
         <Tabs defaultValue="listings" className="space-y-6">
           <TabsList className="w-full md:w-auto">
             <TabsTrigger value="listings">Listings</TabsTrigger>
@@ -36,7 +32,7 @@ const AdminPartners = () => {
             <ManualVetoQueue />
           </TabsContent>
         </Tabs>
-      </div>
+      </DashboardPage>
     </DashboardLayout>
   );
 };

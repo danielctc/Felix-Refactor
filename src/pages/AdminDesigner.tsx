@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -391,17 +392,17 @@ export default function AdminDesigner() {
         key={element.id}
         role="button"
         tabIndex={0}
-        style={{
+        style={
           left: element.x,
           top: element.y,
           width: element.width,
           height: element.height,
-        }}
+        }
         className={baseCls.join(" ")}
         onPointerDown={(event) => {
           setSelectedElementId(element.id);
           startInteraction(event, element.id, "drag");
-        }}
+        }
       >
         <div className="h-full w-full overflow-hidden p-4">
           {content}
@@ -411,7 +412,7 @@ export default function AdminDesigner() {
             className="absolute bottom-0 right-0 h-5 w-5 cursor-se-resize"
             onPointerDown={(event) => {
               startInteraction(event, element.id, "resize");
-            }}
+            }
           >
             <div className="absolute inset-0 border-b-2 border-r-2 border-dashed border-muted-foreground/50" />
           </div>
@@ -440,126 +441,122 @@ export default function AdminDesigner() {
 
   return (
     <DashboardLayout>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold">Visual report builder</h1>
-              <p className="text-muted-foreground">
-                Arrange reusable insight modules and bind them to live c1 responses.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode((prev) => !prev)}>
-                <Eye className="mr-2 h-4 w-4" />
-                {previewMode ? "Exit preview" : "Preview"}
-              </Button>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Upload className="mr-2 h-4 w-4" /> Deploy canvas
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-xl">
-                  <DialogHeader>
-                    <DialogTitle>Deploy this canvas</DialogTitle>
-                    <DialogDescription>
-                      Lock the current layout and publish it to the selected audiences.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="project-name">Canvas name</Label>
-                      <Input
-                        id="project-name"
-                        value={projectName}
-                        onChange={(event) => setProjectName(event.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="project-description">Summary</Label>
-                      <Textarea
-                        id="project-description"
-                        value={projectDescription}
-                        onChange={(event) => setProjectDescription(event.target.value)}
-                        rows={3}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Audiences</Label>
-                      <ToggleGroup
-                        type="multiple"
-                        className="flex flex-wrap justify-start gap-2"
-                        value={deploymentTargets}
-                        onValueChange={(value) => {
-                          if (Array.isArray(value)) {
-                            setDeploymentTargets(value);
-                          }
-                        }}
-                      >
-                        {deploymentAudiences.map((audience) => (
-                          <ToggleGroupItem
-                            key={audience}
-                            value={audience}
-                            aria-label={audience}
-                            className="border"
-                          >
-                            {audience}
-                          </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
-                    </div>
-                    <div>
-                      <Label htmlFor="deploy-notes">Release note</Label>
-                      <Textarea
-                        id="deploy-notes"
-                        value={deployNotes}
-                        onChange={(event) => setDeployNotes(event.target.value)}
-                        rows={4}
-                      />
-                    </div>
-                    <Card>
-                      <CardHeader className="pb-2">
-                        <CardTitle className="text-base">Deployment preview</CardTitle>
-                        <CardDescription>
-                          A structured payload ready for the delivery pipeline.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <pre className="whitespace-pre-wrap break-all rounded bg-muted/60 p-3 text-xs">
-                          {JSON.stringify(
-                            {
-                              name: projectName,
-                              targets: deploymentTargets,
-                              elements: elements.map(({ type, x, y, width, height, properties, theme }) => ({
-                                type,
-                                x,
-                                y,
-                                width,
-                                height,
-                                properties,
-                                theme,
-                              })),
-                            },
-                            null,
-                            2
-                          )}
-                        </pre>
-                      </CardContent>
-                    </Card>
+      <DashboardPage
+        title="Visual report builder"
+        description="Arrange reusable insight modules and bind them to live c1 responses."
+        actions={
+          <>
+            <Button variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode((prev) => !prev)}>
+              <Eye className="mr-2 h-4 w-4" />
+              {previewMode ? "Exit preview" : "Preview"}
+            </Button>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>
+                  <Upload className="mr-2 h-4 w-4" /> Deploy canvas
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-xl">
+                <DialogHeader>
+                  <DialogTitle>Deploy this canvas</DialogTitle>
+                  <DialogDescription>
+                    Lock the current layout and publish it to the selected audiences.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="project-name">Canvas name</Label>
+                    <Input
+                      id="project-name"
+                      value={projectName}
+                      onChange={(event) => setProjectName(event.target.value)}
+                    />
                   </div>
-                  <DialogFooter>
-                    <DialogClose asChild>
-                      <Button variant="outline">Cancel</Button>
-                    </DialogClose>
-                    <Button onClick={deployLayout}>
-                      <Play className="mr-2 h-4 w-4" /> Deploy now
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </div>
-          </div>
+                  <div>
+                    <Label htmlFor="project-description">Summary</Label>
+                    <Textarea
+                      id="project-description"
+                      value={projectDescription}
+                      onChange={(event) => setProjectDescription(event.target.value)}
+                      rows={3}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Audiences</Label>
+                    <ToggleGroup
+                      type="multiple"
+                      className="flex flex-wrap justify-start gap-2"
+                      value={deploymentTargets}
+                      onValueChange={(value) => {
+                        if (Array.isArray(value)) {
+                          setDeploymentTargets(value);
+                        }
+                      }}
+                    >
+                      {deploymentAudiences.map((audience) => (
+                        <ToggleGroupItem
+                          key={audience}
+                          value={audience}
+                          aria-label={audience}
+                          className="border"
+                        >
+                          {audience}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                  <div>
+                    <Label htmlFor="deploy-notes">Release note</Label>
+                    <Textarea
+                      id="deploy-notes"
+                      value={deployNotes}
+                      onChange={(event) => setDeployNotes(event.target.value)}
+                      rows={4}
+                    />
+                  </div>
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-base">Deployment preview</CardTitle>
+                      <CardDescription>
+                        A structured payload ready for the delivery pipeline.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <pre className="whitespace-pre-wrap break-all rounded bg-muted/60 p-3 text-xs">
+                        {JSON.stringify(
+                          {
+                            name: projectName,
+                            targets: deploymentTargets,
+                            elements: elements.map(({ type, x, y, width, height, properties, theme }) => ({
+                              type,
+                              x,
+                              y,
+                              width,
+                              height,
+                              properties,
+                              theme,
+                            })),
+                          },
+                          null,
+                          2,
+                        )}
+                      </pre>
+                    </CardContent>
+                  </Card>
+                </div>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <Button onClick={deployLayout}>
+                    <Play className="mr-2 h-4 w-4" /> Deploy now
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </>
+        }
+        headerContent={
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <Switch checked={showGrid} onCheckedChange={setShowGrid} id="toggle-grid" />
@@ -579,8 +576,9 @@ export default function AdminDesigner() {
             </div>
             {pointerActive && <div className="text-xs text-primary">Pointer locked for layout edit</div>}
           </div>
-        </div>
-
+        }
+        className="space-y-4"
+      >
         <div className="flex h-[calc(100vh-15rem)] gap-4">
           <Card className="w-[280px] flex-shrink-0">
             <CardHeader className="pb-3">
@@ -723,11 +721,13 @@ export default function AdminDesigner() {
               </ScrollArea>
             </CardContent>
           </Card>
-        </div>
-      </div>
+
+      </DashboardPage>
     </DashboardLayout>
   );
 }
+
+
 
 function renderElementPreview(element: CanvasElement) {
   const { properties } = element;
@@ -737,8 +737,8 @@ function renderElementPreview(element: CanvasElement) {
       const description = properties.description?.trim() || "Describe the insight";
       return (
         <div className="flex h-full flex-col justify-center gap-2">
-          <h3 className="text-lg font-semibold leading-tight" style={{ textAlign: properties.textAlign }}>{title}</h3>
-          <p className="text-sm text-muted-foreground" style={{ textAlign: properties.textAlign }}>{description}</p>
+          <h3 className="text-lg font-semibold leading-tight" style={ textAlign: properties.textAlign }>{title}</h3>
+          <p className="text-sm text-muted-foreground" style={ textAlign: properties.textAlign }>{description}</p>
         </div>
       );
     }

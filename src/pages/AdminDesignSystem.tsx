@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import {
   Button,
 } from "@/components/ui/button";
@@ -470,33 +471,16 @@ export default function AdminDesignSystem() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-2">
-            <h1 className="font-heading text-3xl font-semibold">
-              Design system controls
-            </h1>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              Define the platform colour palette, typography and radii from a single admin hub. Updates propagate instantly across Tailwind utilities and custom components.
-            </p>
-            {loading && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Loading saved tokens…
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                CSS variables &amp; Tailwind tokens stay in sync
-              </div>
-              <div className="flex items-center gap-1">
-                <Sparkles className="h-3.5 w-3.5 text-warning" />
-                Designers can iterate without code deploys
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <DashboardPage
+        title="Design system controls"
+        description={
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Define the platform colour palette, typography and radii from a single admin hub. Updates propagate instantly across
+            Tailwind utilities and custom components.
+          </p>
+        }
+        actions={
+          <>
             <Button
               type="button"
               variant="outline"
@@ -513,11 +497,7 @@ export default function AdminDesignSystem() {
             >
               Reset to defaults
             </Button>
-            <Button
-              type="button"
-              onClick={handleSave}
-              disabled={!hasChanges || saving}
-            >
+            <Button type="button" onClick={handleSave} disabled={!hasChanges || saving}>
               {saving ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving
@@ -526,9 +506,29 @@ export default function AdminDesignSystem() {
                 "Save changes"
               )}
             </Button>
+          </>
+        }
+        headerContent={
+          <div className="space-y-2">
+            {loading && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Loading saved tokens…
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <CheckCircle2 className="h-3.5 w-3.5 text-success" />
+                CSS variables & Tailwind tokens stay in sync
+              </div>
+              <div className="flex items-center gap-1">
+                <Sparkles className="h-3.5 w-3.5 text-warning" />
+                Designers can iterate without code deploys
+              </div>
+            </div>
           </div>
-        </div>
-
+        }
+      >
         {error && (
           <Alert variant="destructive">
             <AlertTitle>Design system fallback</AlertTitle>
@@ -583,7 +583,8 @@ export default function AdminDesignSystem() {
         <EffectsControls />
 
         <DesignPreview />
-      </div>
+      </DashboardPage>
     </DashboardLayout>
   );
 }
+

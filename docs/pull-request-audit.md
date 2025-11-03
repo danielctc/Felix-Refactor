@@ -32,7 +32,9 @@ This document reviews the recently merged pull requests that landed on the `work
 - Recommendation: Keep.
 
 ### PRs #138 and #137 – Enhance `C1Component`
-- The component now normalises partner metadata, enforces freshness windows, surfaces badges/tags, and exposes action buttons consumed by the dashboard canvas.【F:src/components/C1Component.tsx†L1-L200】
+
+- The retired admin prompts hashing helper has been removed (`src/features/admin/prompts/utils.ts`) so the bundle no longer carries dead code.
+- The C1 dashboard is now composed from feature-scoped cards under `src/features/dashboards/c1/components/`, with partner weighting logic in `src/features/dashboards/c1/partners.ts` to support `/d/:slug` dashboards and exports.【F:src/components/C1Component.tsx†L1-L52】【F:src/features/dashboards/c1/partners.ts†L1-L142】
 - Dashboard `/d/:slug` consumes the component and the export helpers introduced in PR #130, so the richer rendering is still active.【F:src/pages/Dashboard.tsx†L1-L170】
 - Recommendation: Keep.
 
