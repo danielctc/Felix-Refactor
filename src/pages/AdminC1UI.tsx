@@ -1,3 +1,4 @@
+import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 import { ReportSummaryCard } from "@/features/dashboards/c1/components/ReportSummaryCard";
@@ -8,7 +9,7 @@ import { PartnersCard } from "@/features/dashboards/c1/components/PartnersCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
-export default function AdminC1UI() {
+function AdminC1UIContent() {
   useRequireAdmin();
 
   const sampleSkillsData = [
@@ -164,5 +165,13 @@ export default function AdminC1UI() {
         </div>
       </div>
     </DashboardPage>
+  );
+}
+
+export default function AdminC1UI() {
+  return (
+    <DashboardLayout>
+      <AdminC1UIContent />
+    </DashboardLayout>
   );
 }
