@@ -1,0 +1,112 @@
+[
+  {
+    "name": "CloudTech Solutions",
+    "slug": "cloudtech-solutions",
+    "description": "Enterprise cloud infrastructure and managed services provider",
+    "website_url": "https://cloudtech-solutions.example.com",
+    "category": "Cloud Infrastructure",
+    "is_active": true,
+    "sponsored": true,
+    "tags": ["cloud", "infrastructure", "managed-services"],
+    "engagement_score": 85
+  },
+  {
+    "name": "DataSync Pro",
+    "slug": "datasync-pro",
+    "description": "Real-time data synchronization and integration platform",
+    "website_url": "https://datasync-pro.example.com",
+    "category": "Data Integration",
+    "is_active": true,
+    "sponsored": false,
+    "tags": ["data", "integration", "real-time"],
+    "engagement_score": 72
+  },
+  {
+    "name": "SecureNet Systems",
+    "slug": "securenet-systems",
+    "description": "Cybersecurity solutions for modern enterprises",
+    "website_url": "https://securenet-systems.example.com",
+    "category": "Cybersecurity",
+    "is_active": true,
+    "sponsored": true,
+    "tags": ["security", "cybersecurity", "enterprise"],
+    "engagement_score": 90
+  },
+  {
+    "name": "DevOps Automation Hub",
+    "slug": "devops-automation-hub",
+    "description": "CI/CD pipeline automation and DevOps tooling",
+    "website_url": "https://devops-hub.example.com",
+    "category": "DevOps",
+    "is_active": true,
+    "sponsored": false,
+    "tags": ["devops", "ci-cd", "automation"],
+    "engagement_score": 78
+  },
+  {
+    "name": "Analytics Engine",
+    "slug": "analytics-engine",
+    "description": "Advanced business intelligence and analytics platform",
+    "website_url": "https://analytics-engine.example.com",
+    "category": "Analytics",
+    "is_active": true,
+    "sponsored": true,
+    "tags": ["analytics", "business-intelligence", "data-visualization"],
+    "engagement_score": 88
+  },
+  {
+    "name": "Container Orchestration Plus",
+    "slug": "container-orchestration-plus",
+    "description": "Kubernetes management and container orchestration",
+    "website_url": "https://container-orch.example.com",
+    "category": "Cloud Infrastructure",
+    "is_active": true,
+    "sponsored": false,
+    "tags": ["kubernetes", "containers", "orchestration"],
+    "engagement_score": 81
+  },
+  {
+    "name": "API Gateway Services",
+    "slug": "api-gateway-services",
+    "description": "Enterprise API management and gateway solutions",
+    "website_url": "https://api-gateway.example.com",
+    "category": "API Management",
+    "is_active": true,
+    "sponsored": true,
+    "tags": ["api", "gateway", "microservices"],
+    "engagement_score": 75
+  },
+  {
+    "name": "Monitoring & Observability Co",
+    "slug": "monitoring-observability-co",
+    "description": "Full-stack monitoring and observability platform",
+    "website_url": "https://monitoring-obs.example.com",
+    "category": "Monitoring",
+    "is_active": true,
+    "sponsored": false,
+    "tags": ["monitoring", "observability", "apm"],
+    "engagement_score": 83
+  },
+  {
+    "name": "Backup & Recovery Solutions",
+    "slug": "backup-recovery-solutions",
+    "description": "Enterprise-grade backup and disaster recovery",
+    "website_url": "https://backup-recovery.example.com",
+    "category": "Data Management",
+    "is_active": true,
+    "sponsored": false,
+    "tags": ["backup", "disaster-recovery", "data-protection"],
+    "engagement_score": 70
+  },
+  {
+    "name": "Identity Access Manager",
+    "slug": "identity-access-manager",
+    "description": "Identity and access management for enterprises",
+    "website_url": "https://iam-manager.example.com",
+    "category": "Security",
+    "is_active": true,
+    "sponsored": true,
+    "tags": ["iam", "identity", "access-management"],
+    "engagement_score": 86
+  }
+]
