@@ -130,13 +130,25 @@ const resolveMissingTableMessage = (error: AdminUsersError | null) => {
 };
 
 const getDisplayName = (record: AdminUserRecord) => {
-  const { first_name, last_name } = record.profile;
+  // Try to get name from profile first
+  const { first_name, last_name, email: profileEmail } = record.profile;
   const name = [first_name, last_name].filter(Boolean).join(" ").trim();
   if (name.length > 0) {
     return name;
   }
 
-  return record.profile.email ?? record.profile.user_id ?? "Unknown user";
+  // Fall back to authUser metadata if available
+  if (record.authUser?.user_metadata) {
+    const metaFirstName = record.authUser.user_metadata.first_name;
+    const metaLastName = record.authUser.user_metadata.last_name;
+    const metaName = [metaFirstName, metaLastName].filter(Boolean).join(" ").trim();
+    if (metaName.length > 0) {
+      return metaName;
+    }
+  }
+
+  // Fall back to email from profile, authUser, or user_id
+  return profileEmail ?? record.authUser?.email ?? record.profile.user_id ?? "Unknown user";
 };
 
 const getProfileId = (record: AdminUserRecord) =>
@@ -899,7 +911,7 @@ export const AdminUsersTable = () => {
                         <div className="flex flex-col">
                           <span className="font-medium leading-tight">{displayName}</span>
                           <span className="text-sm text-muted-foreground">
-                            {record.profile.email}
+                            {record.profile.email ?? record.authUser?.email ?? "—"}
                           </span>
                           {record.pendingInvite ? (
                             <span className="mt-1 inline-flex items-center text-xs text-muted-foreground">
