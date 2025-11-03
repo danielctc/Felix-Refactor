@@ -467,9 +467,7 @@ For comparison reports, you MUST include data visualizations using these chart c
 
     console.log("Analysis response received");
 
-    // Upsert dashboard
-    const ownerId = existingDashboard?.owner_id ?? user.id;
-
+    // Upsert dashboard - always set current user as owner
     const { error: upsertError } = await adminSupabase
       .from("dashboard")
       .upsert(
@@ -480,7 +478,7 @@ For comparison reports, you MUST include data visualizations using these chart c
           prompt_sha256: activePrompt.sha256,
           prompt_version: activePrompt.version,
           tenant_id,
-          owner_id: ownerId,
+          owner_id: user.id, // Always set to current user
           updated_at: new Date().toISOString()
         },
         { onConflict: "slug" }
