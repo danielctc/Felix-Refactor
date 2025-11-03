@@ -114,6 +114,15 @@ const extractTenantList = (user: User | null | undefined): string[] => {
 };
 
 const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
+  // Fetch auth users via edge function (requires service role)
+  const authUsersPromise = supabase.functions
+    .invoke("admin-users", {})
+    .then((result) => {
+      if (result.error) throw result.error;
+      return { data: result.data?.users ?? [], error: null };
+    })
+    .catch((error) => ({ data: null, error }));
+
   const [
     profilesResult,
     userProfilesResult,
@@ -136,7 +145,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       .select("id, user_id, event, route, created_at, meta")
       .order("created_at", { ascending: false })
       .limit(500),
-    supabase.auth.admin.listUsers({ page: 1, perPage: 200 }),
+    authUsersPromise,
   ]);
 
   if (profilesResult.error) {
@@ -197,7 +206,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
   }
 
   const authUsersById = new Map<string, User>();
-  for (const user of authUsersResult.data?.users ?? []) {
+  for (const user of authUsersResult.data ?? []) {
     authUsersById.set(user.id, user);
   }
 
