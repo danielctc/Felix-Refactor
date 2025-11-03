@@ -96,6 +96,40 @@ function transformV2Data(chartData: any) {
   });
 }
 
+// Example/Mock data for charts when no data is provided
+const EXAMPLE_LINE_DATA = [
+  { name: 'Jan', value: 4000, series2: 2400 },
+  { name: 'Feb', value: 3000, series2: 1398 },
+  { name: 'Mar', value: 2000, series2: 9800 },
+  { name: 'Apr', value: 2780, series2: 3908 },
+  { name: 'May', value: 1890, series2: 4800 },
+  { name: 'Jun', value: 2390, series2: 3800 },
+];
+
+const EXAMPLE_BAR_DATA = [
+  { name: 'Product A', value: 4000 },
+  { name: 'Product B', value: 3000 },
+  { name: 'Product C', value: 2000 },
+  { name: 'Product D', value: 2780 },
+];
+
+const EXAMPLE_PIE_DATA = [
+  { name: 'Category 1', value: 400 },
+  { name: 'Category 2', value: 300 },
+  { name: 'Category 3', value: 200 },
+  { name: 'Category 4', value: 100 },
+];
+
+const EXAMPLE_RADAR_DATA = [
+  { subject: 'Performance', A: 120, B: 110 },
+  { subject: 'Quality', A: 98, B: 130 },
+  { subject: 'Speed', A: 86, B: 130 },
+  { subject: 'Cost', A: 99, B: 100 },
+  { subject: 'Innovation', A: 85, B: 90 },
+];
+
+const PIE_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6'];
+
 // ============================================================================
 // Chart Renderers
 // ============================================================================
@@ -532,14 +566,16 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     // ========================================================================
 
     case 'BarChart':
+      const barData = props.data && props.data.length > 0 ? props.data : EXAMPLE_BAR_DATA;
       return (
         <Card key={key}>
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
+            {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
           <CardContent className="h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={props.data}>
+              <BarChart data={barData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey={props.xKey || "name"} />
                 <YAxis />
@@ -553,14 +589,16 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'LineChart':
+      const lineData = props.data && props.data.length > 0 ? props.data : EXAMPLE_LINE_DATA;
       return (
         <Card key={key}>
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
+            {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
           <CardContent className="h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={props.data}>
+              <LineChart data={lineData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey={props.xKey || "name"} />
                 <YAxis />
@@ -574,17 +612,19 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'PieChart':
-      const PIE_COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
+      const pieChartData = props.data && props.data.length > 0 ? props.data : EXAMPLE_PIE_DATA;
+      const PIE_CHART_COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
       return (
         <Card key={key}>
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
+            {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
           <CardContent className="h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={props.data}
+                  data={pieChartData}
                   dataKey={props.valueKey || "value"}
                   nameKey={props.nameKey || "name"}
                   cx="50%"
@@ -592,8 +632,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                   outerRadius={120}
                   label
                 >
-                  {props.data?.map((_: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  {pieChartData?.map((_: any, index: number) => (
+                    <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip />
@@ -605,25 +645,36 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'RadarChart':
+      const radarData = props.data && props.data.length > 0 ? props.data : EXAMPLE_RADAR_DATA;
       return (
         <Card key={key}>
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
+            {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
           <CardContent className="h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={props.data}>
+              <RadarChart data={radarData}>
                 <PolarGrid />
-                <PolarAngleAxis dataKey={props.angleKey || "name"} />
+                <PolarAngleAxis dataKey={props.angleKey || "subject"} />
                 <PolarRadiusAxis />
                 <Tooltip />
                 <Radar
-                  name={props.radarName || "Value"}
-                  dataKey={props.valueKey || "value"}
+                  name={props.radarName || "A"}
+                  dataKey="A"
                   stroke="hsl(var(--primary))"
                   fill="hsl(var(--primary))"
                   fillOpacity={0.6}
                 />
+                {radarData === EXAMPLE_RADAR_DATA && (
+                  <Radar
+                    name="B"
+                    dataKey="B"
+                    stroke="hsl(var(--secondary))"
+                    fill="hsl(var(--secondary))"
+                    fillOpacity={0.6}
+                  />
+                )}
               </RadarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -631,14 +682,16 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'AreaChart':
+      const areaData = props.data && props.data.length > 0 ? props.data : EXAMPLE_LINE_DATA;
       return (
         <Card key={key}>
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
+            {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
           <CardContent className="h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={props.data}>
+              <AreaChart data={areaData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey={props.xKey || "name"} />
                 <YAxis />
@@ -692,18 +745,31 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'MiniChart':
       // Compact sparkline-style chart without card wrapper
-      const miniData = props.data || [];
+      const miniChartData = props.data && props.data.length > 0 
+        ? props.data 
+        : props.type === 'bar' ? EXAMPLE_BAR_DATA : EXAMPLE_LINE_DATA.map(d => ({ value: d.value }));
       const chartType = props.type || 'line';
       
       return (
         <div key={key} className="w-full h-16">
           <ResponsiveContainer width="100%" height="100%">
             {chartType === 'bar' ? (
-              <BarChart data={miniData}>
+              <BarChart data={miniChartData}>
                 <Bar dataKey={props.yKey || "value"} fill="hsl(var(--primary))" />
               </BarChart>
+            ) : chartType === 'area' ? (
+              <AreaChart data={miniChartData}>
+                <Area 
+                  type="monotone" 
+                  dataKey={props.yKey || "value"} 
+                  stroke="hsl(var(--primary))" 
+                  fill="hsl(var(--primary))"
+                  fillOpacity={0.4}
+                  strokeWidth={2}
+                />
+              </AreaChart>
             ) : (
-              <LineChart data={miniData}>
+              <LineChart data={miniChartData}>
                 <Line 
                   type="monotone" 
                   dataKey={props.yKey || "value"} 
