@@ -23,11 +23,16 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { BarChart, Bar, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { 
+  BarChart, Bar, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell, 
+  RadialBarChart, RadialBar, 
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  PolarAngleAxis
+} from "recharts";
 import { AlertCircle, CheckCircle2, Info, Upload, Download, Share2, Heart, Star, Zap } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-function AdminC1UIContent() {
+function ComponentShowcaseContent() {
   const { loading } = useRequireAdmin();
 
   if (loading) return null;
@@ -111,8 +116,18 @@ function AdminC1UIContent() {
 
   const COLORS = ["hsl(var(--primary))", "hsl(var(--secondary))", "hsl(var(--accent))", "hsl(var(--muted))"];
 
+  const radialChartData = [
+    { name: 'Completed', value: 75, fill: 'hsl(var(--primary))' },
+    { name: 'In Progress', value: 50, fill: 'hsl(var(--chart-2))' },
+    { name: 'Pending', value: 25, fill: 'hsl(var(--chart-3))' },
+  ];
+
+  const singleRadialData = [
+    { name: 'Progress', value: 68, fill: 'hsl(var(--primary))' }
+  ];
+
   return (
-    <DashboardPage title="C1 UI Component Library" description="Complete showcase of all available Crayon/C1 UI components">
+    <DashboardPage title="Component Showcase" description="Complete library of all Thesys charts, forms, and UI components">
       <div className="space-y-12">
         
         {/* Category 1: Data Visualizations */}
@@ -209,6 +224,117 @@ function AdminC1UIContent() {
           <div className="space-y-4">
             <h3 className="text-xl font-semibold">Radar Chart</h3>
             <SkillsRadarCard data={sampleSkillsData} />
+          </div>
+
+          {/* Radial Charts */}
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold">Radial Charts</h3>
+            
+            {/* Single Series Radial Chart */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Radial Chart (Single Series)</CardTitle>
+                <CardDescription>Circular progress indicator showing completion level</CardDescription>
+              </CardHeader>
+              <CardContent className="flex justify-center">
+                <ResponsiveContainer width="100%" height={300}>
+                  <RadialBarChart 
+                    cx="50%" 
+                    cy="50%" 
+                    innerRadius="60%" 
+                    outerRadius="90%" 
+                    data={singleRadialData}
+                    startAngle={90}
+                    endAngle={-270}
+                  >
+                    <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
+                    <RadialBar
+                      background
+                      dataKey="value"
+                      cornerRadius={10}
+                      label={{ position: 'center', fill: 'hsl(var(--foreground))', fontSize: 32, fontWeight: 'bold' }}
+                    />
+                    <text x="50%" y="60%" textAnchor="middle" fill="hsl(var(--muted-foreground))" fontSize={14}>
+                      Completion
+                    </text>
+                  </RadialBarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Multi Series Radial Chart */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Radial Chart (Multi Series)</CardTitle>
+                <CardDescription>Compare multiple metrics in circular format</CardDescription>
+              </CardHeader>
+              <CardContent className="flex justify-center">
+                <ResponsiveContainer width="100%" height={350}>
+                  <RadialBarChart 
+                    cx="50%" 
+                    cy="50%" 
+                    innerRadius="20%" 
+                    outerRadius="90%" 
+                    data={radialChartData}
+                    startAngle={90}
+                    endAngle={-270}
+                  >
+                    <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
+                    <RadialBar
+                      background
+                      dataKey="value"
+                      cornerRadius={10}
+                      label={{ position: 'insideStart', fill: '#fff', fontSize: 12 }}
+                    />
+                    <Legend 
+                      iconSize={10} 
+                      layout="vertical" 
+                      verticalAlign="middle" 
+                      align="right"
+                    />
+                  </RadialBarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Radial Chart with Custom Colors */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Radial Chart (Goal Progress)</CardTitle>
+                <CardDescription>Track progress towards multiple goals</CardDescription>
+              </CardHeader>
+              <CardContent className="flex justify-center">
+                <ResponsiveContainer width="100%" height={300}>
+                  <RadialBarChart 
+                    cx="50%" 
+                    cy="50%" 
+                    innerRadius="30%" 
+                    outerRadius="100%" 
+                    data={[
+                      { name: 'Q1 Target', value: 85, fill: 'hsl(var(--chart-1))' },
+                      { name: 'Q2 Target', value: 70, fill: 'hsl(var(--chart-2))' },
+                      { name: 'Q3 Target', value: 55, fill: 'hsl(var(--chart-3))' },
+                      { name: 'Q4 Target', value: 40, fill: 'hsl(var(--chart-4))' },
+                    ]}
+                    startAngle={90}
+                    endAngle={450}
+                  >
+                    <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
+                    <RadialBar
+                      background
+                      dataKey="value"
+                      cornerRadius={5}
+                    />
+                    <Legend 
+                      iconSize={10} 
+                      layout="horizontal" 
+                      verticalAlign="bottom" 
+                      align="center"
+                    />
+                  </RadialBarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
           </div>
 
           {/* V2 Charts - New Thesys Components */}
@@ -705,10 +831,10 @@ function AdminC1UIContent() {
   );
 }
 
-export default function AdminC1UI() {
+export default function ComponentShowcase() {
   return (
     <DashboardLayout>
-      <AdminC1UIContent />
+      <ComponentShowcaseContent />
     </DashboardLayout>
   );
 }

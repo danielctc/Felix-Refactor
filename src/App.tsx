@@ -22,7 +22,7 @@ import AdminAdvertisements from "./pages/AdminAdvertisements";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import AdminDesignSystem from "./pages/AdminDesignSystem";
 import AdminPartners from "./pages/AdminPartners";
-import AdminC1UI from "./pages/AdminC1UI";
+import ComponentShowcase from "./pages/ComponentShowcase";
 import ReportStudio from "./pages/ReportStudio";
 import AdminReportTypes from "./pages/AdminReportTypes";
 import AdminPrompts from "./pages/AdminPrompts";
@@ -56,7 +56,7 @@ const App = () => (
           <Route path="/admin/advertisements" element={<AdminAdvertisements />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/partners" element={<AdminPartners />} />
-          <Route path="/admin/c1-ui" element={<AdminC1UI />} />
+          <Route path="/admin/c1-ui" element={<ComponentShowcase />} />
           <Route path="/admin/prompts" element={<AdminPrompts />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

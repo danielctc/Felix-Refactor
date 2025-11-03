@@ -65,7 +65,7 @@ const mainItems: MainNavItem[] = [
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
-  { title: "C1 UI", url: "/admin/c1-ui", icon: LayoutDashboard },
+  { title: "Components", url: "/admin/c1-ui", icon: LayoutDashboard },
   { title: "Report Studio", url: "/admin/studio", icon: Sparkles },
   { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
   { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
