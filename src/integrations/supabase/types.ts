@@ -648,6 +648,7 @@ export type Database = {
         | "vendor"
         | "distributor"
         | "end_user"
+        | "superadmin"
       profile_status: "pending" | "active" | "disabled"
     }
     CompositeTypes: {
@@ -790,6 +791,7 @@ export const Constants = {
         "vendor",
         "distributor",
         "end_user",
+        "superadmin",
       ],
       profile_status: ["pending", "active", "disabled"],
     },
