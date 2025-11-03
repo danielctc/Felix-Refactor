@@ -380,6 +380,7 @@ export type Database = {
           created_at: string | null
           id: string
           is_active: boolean
+          prompt_key: string
           scope: string
           sha256: string
           tenant_id: string | null
@@ -390,6 +391,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_active?: boolean
+          prompt_key?: string
           scope: string
           sha256: string
           tenant_id?: string | null
@@ -400,6 +402,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_active?: boolean
+          prompt_key?: string
           scope?: string
           sha256?: string
           tenant_id?: string | null
