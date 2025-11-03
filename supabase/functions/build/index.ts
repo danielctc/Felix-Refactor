@@ -417,8 +417,32 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error("Error in build function:", error);
-    return respond(500, {
-      error: error instanceof Error ? error.message : "Unknown error"
-    });
+
+    const errorMessage = (() => {
+      if (error instanceof Error) {
+        return error.message;
+      }
+
+      if (typeof error === "object" && error !== null) {
+        const maybeMessage = (error as { message?: unknown }).message;
+        if (typeof maybeMessage === "string" && maybeMessage.trim().length > 0) {
+          return maybeMessage;
+        }
+
+        try {
+          return JSON.stringify(error);
+        } catch (_jsonError) {
+          // fall through to default message below
+        }
+      }
+
+      if (typeof error === "string" && error.trim().length > 0) {
+        return error;
+      }
+
+      return "Unknown error";
+    })();
+
+    return respond(500, { error: errorMessage });
   }
 });
