@@ -23,8 +23,6 @@ const DEMO_DATA = {
 };
 
 export function PreviewTab({ reportData }: PreviewTabProps) {
-  const displayData = reportData || DEMO_DATA;
-
   if (!reportData) {
     return (
       <Alert>
@@ -34,6 +32,11 @@ export function PreviewTab({ reportData }: PreviewTabProps) {
       </Alert>
     );
   }
+
+  // Handle the data structure - reportData might have {error, component} or just {component}
+  const displayData = reportData.component ? reportData : { component: reportData };
+
+  console.log('PreviewTab rendering with data:', displayData);
 
   return (
     <div className="space-y-6">
