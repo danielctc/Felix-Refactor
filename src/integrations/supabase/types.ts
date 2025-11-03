@@ -19,11 +19,17 @@ export type Database = {
           clicks: number | null
           created_at: string | null
           description: string | null
+          ends_at: string | null
           id: string
           image_url: string | null
           impressions: number | null
           is_active: boolean
           link_url: string | null
+          name: string | null
+          placement: string | null
+          spend: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["advertisement_status"] | null
           title: string
           updated_at: string | null
         }
@@ -31,11 +37,17 @@ export type Database = {
           clicks?: number | null
           created_at?: string | null
           description?: string | null
+          ends_at?: string | null
           id?: string
           image_url?: string | null
           impressions?: number | null
           is_active?: boolean
           link_url?: string | null
+          name?: string | null
+          placement?: string | null
+          spend?: number | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["advertisement_status"] | null
           title: string
           updated_at?: string | null
         }
@@ -43,11 +55,17 @@ export type Database = {
           clicks?: number | null
           created_at?: string | null
           description?: string | null
+          ends_at?: string | null
           id?: string
           image_url?: string | null
           impressions?: number | null
           is_active?: boolean
           link_url?: string | null
+          name?: string | null
+          placement?: string | null
+          spend?: number | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["advertisement_status"] | null
           title?: string
           updated_at?: string | null
         }
@@ -130,6 +148,7 @@ export type Database = {
           c1_response: Json
           created_at: string | null
           hash: string
+          is_stale: boolean | null
           prompt_sha256: string | null
           prompt_version: string | null
           slug: string
@@ -140,6 +159,7 @@ export type Database = {
           c1_response: Json
           created_at?: string | null
           hash: string
+          is_stale?: boolean | null
           prompt_sha256?: string | null
           prompt_version?: string | null
           slug: string
@@ -150,10 +170,122 @@ export type Database = {
           c1_response?: Json
           created_at?: string | null
           hash?: string
+          is_stale?: boolean | null
           prompt_sha256?: string | null
           prompt_version?: string | null
           slug?: string
           tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      design_tokens: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          tokens: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          tokens?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          tokens?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      partner: {
+        Row: {
+          created_at: string | null
+          domain: string | null
+          id: string
+          is_active: boolean | null
+          logo_url: string | null
+          name: string
+          regions: string[] | null
+          slug: string | null
+          status: string | null
+          summary: string | null
+          tech_tags: string[] | null
+          tier: string | null
+          updated_at: string | null
+          verified_level: string | null
+          website: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          domain?: string | null
+          id?: string
+          is_active?: boolean | null
+          logo_url?: string | null
+          name: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
+          updated_at?: string | null
+          verified_level?: string | null
+          website?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          domain?: string | null
+          id?: string
+          is_active?: boolean | null
+          logo_url?: string | null
+          name?: string
+          regions?: string[] | null
+          slug?: string | null
+          status?: string | null
+          summary?: string | null
+          tech_tags?: string[] | null
+          tier?: string | null
+          updated_at?: string | null
+          verified_level?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
+      partner_weights: {
+        Row: {
+          created_at: string | null
+          engagement_weight: number | null
+          evidence_weight: number | null
+          freshness_weight: number | null
+          id: string
+          tag_match_weight: number | null
+          tier_boost_weight: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          engagement_weight?: number | null
+          evidence_weight?: number | null
+          freshness_weight?: number | null
+          id?: string
+          tag_match_weight?: number | null
+          tier_boost_weight?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          engagement_weight?: number | null
+          evidence_weight?: number | null
+          freshness_weight?: number | null
+          id?: string
+          tag_match_weight?: number | null
+          tier_boost_weight?: number | null
           updated_at?: string | null
         }
         Relationships: []
@@ -163,10 +295,17 @@ export type Database = {
           category: string | null
           created_at: string | null
           description: string | null
+          engagement_score: number | null
+          hidden: boolean | null
+          hidden_reason: string | null
           id: string
           is_active: boolean
+          last_active_at: string | null
           logo_url: string | null
+          manual_veto_required: boolean | null
           name: string
+          sponsored: boolean | null
+          tags: string[] | null
           updated_at: string | null
           website_url: string | null
         }
@@ -174,10 +313,17 @@ export type Database = {
           category?: string | null
           created_at?: string | null
           description?: string | null
+          engagement_score?: number | null
+          hidden?: boolean | null
+          hidden_reason?: string | null
           id?: string
           is_active?: boolean
+          last_active_at?: string | null
           logo_url?: string | null
+          manual_veto_required?: boolean | null
           name: string
+          sponsored?: boolean | null
+          tags?: string[] | null
           updated_at?: string | null
           website_url?: string | null
         }
@@ -185,12 +331,46 @@ export type Database = {
           category?: string | null
           created_at?: string | null
           description?: string | null
+          engagement_score?: number | null
+          hidden?: boolean | null
+          hidden_reason?: string | null
           id?: string
           is_active?: boolean
+          last_active_at?: string | null
           logo_url?: string | null
+          manual_veto_required?: boolean | null
           name?: string
+          sponsored?: boolean | null
+          tags?: string[] | null
           updated_at?: string | null
           website_url?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          first_name: string | null
+          id: string
+          last_name: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          first_name?: string | null
+          id: string
+          last_name?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          first_name?: string | null
+          id?: string
+          last_name?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -231,8 +411,11 @@ export type Database = {
         Row: {
           content: Json | null
           created_at: string | null
+          file_sha256: string | null
+          file_status: string | null
           id: string
           slug: string
+          stored_path: string | null
           tenant_id: string | null
           title: string | null
           updated_at: string | null
@@ -241,8 +424,11 @@ export type Database = {
         Insert: {
           content?: Json | null
           created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
           id?: string
           slug: string
+          stored_path?: string | null
           tenant_id?: string | null
           title?: string | null
           updated_at?: string | null
@@ -251,12 +437,60 @@ export type Database = {
         Update: {
           content?: Json | null
           created_at?: string | null
+          file_sha256?: string | null
+          file_status?: string | null
           id?: string
           slug?: string
+          stored_path?: string | null
           tenant_id?: string | null
           title?: string | null
           updated_at?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      user_profiles: {
+        Row: {
+          company_name: string | null
+          created_at: string | null
+          email: string | null
+          email_preferences: Json | null
+          id: string
+          interest_tags: string[] | null
+          job_title: string | null
+          search_credits: number | null
+          search_credits_refresh_at: string | null
+          status: Database["public"]["Enums"]["profile_status"] | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          company_name?: string | null
+          created_at?: string | null
+          email?: string | null
+          email_preferences?: Json | null
+          id?: string
+          interest_tags?: string[] | null
+          job_title?: string | null
+          search_credits?: number | null
+          search_credits_refresh_at?: string | null
+          status?: Database["public"]["Enums"]["profile_status"] | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          company_name?: string | null
+          created_at?: string | null
+          email?: string | null
+          email_preferences?: Json | null
+          id?: string
+          interest_tags?: string[] | null
+          job_title?: string | null
+          search_credits?: number | null
+          search_credits_refresh_at?: string | null
+          status?: Database["public"]["Enums"]["profile_status"] | null
+          updated_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -326,12 +560,20 @@ export type Database = {
       }
     }
     Enums: {
+      advertisement_status:
+        | "draft"
+        | "scheduled"
+        | "active"
+        | "paused"
+        | "completed"
+        | "ended"
       app_role:
         | "admin"
         | "channel_partner"
         | "vendor"
         | "distributor"
         | "end_user"
+      profile_status: "pending" | "active" | "disabled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -459,6 +701,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      advertisement_status: [
+        "draft",
+        "scheduled",
+        "active",
+        "paused",
+        "completed",
+        "ended",
+      ],
       app_role: [
         "admin",
         "channel_partner",
@@ -466,6 +716,7 @@ export const Constants = {
         "distributor",
         "end_user",
       ],
+      profile_status: ["pending", "active", "disabled"],
     },
   },
 } as const

@@ -64,13 +64,19 @@ const DEFAULT_ROLES: AppRole[] = [];
 const createUserProfileDefaults = (
   profile: Partial<UserProfilesRow> & { user_id: string },
 ): UserProfilesRow => ({
+  id: profile.id ?? "",
+  user_id: profile.user_id,
+  email: profile.email ?? null,
+  company_name: profile.company_name ?? null,
+  job_title: profile.job_title ?? null,
+  status: profile.status ?? "active",
   email_preferences: profile.email_preferences ?? {},
   interest_tags: profile.interest_tags ?? [],
   search_credits: profile.search_credits ?? 0,
   search_credits_refresh_at:
     profile.search_credits_refresh_at ?? new Date().toISOString(),
+  created_at: profile.created_at ?? new Date().toISOString(),
   updated_at: profile.updated_at ?? new Date().toISOString(),
-  user_id: profile.user_id,
 });
 
 const AVAILABLE_ROLES = Constants.public.Enums.app_role as readonly AppRole[];
@@ -229,7 +235,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       search_credits_refresh_at:
         baseProfile.search_credits_refresh_at ?? new Date().toISOString(),
       updated_at: baseProfile.updated_at ?? profile.updated_at,
-      status: (profile.status ?? DEFAULT_STATUS) as ProfileStatus,
+      status: (userProfile?.status ?? DEFAULT_STATUS) as ProfileStatus,
     };
 
     const roles = rolesByUser.get(userId) ?? DEFAULT_ROLES;
@@ -347,9 +353,9 @@ export const useUpdateProfileStatus = () => {
   >({
     mutationFn: async ({ userId, status }) => {
       const { data, error } = await supabase
-        .from("profiles")
+        .from("user_profiles")
         .update({ status })
-        .eq("id", userId)
+        .eq("user_id", userId)
         .select("id");
 
       if (error) {
@@ -358,8 +364,8 @@ export const useUpdateProfileStatus = () => {
 
       if (!data || data.length === 0) {
         const { data: upsertedProfile, error: upsertError } = await supabase
-          .from("profiles")
-          .upsert({ id: userId, status } as any, { onConflict: "id" })
+          .from("user_profiles")
+          .upsert({ user_id: userId, status }, { onConflict: "user_id" })
           .select("id");
 
         if (upsertError) {
@@ -369,8 +375,8 @@ export const useUpdateProfileStatus = () => {
         if (!upsertedProfile || upsertedProfile.length === 0) {
           const missingProfileError = Object.assign(new Error("Profile not found"), {
             message: "Profile not found",
-            details: `Failed to create or update profile row for user ${userId}`,
-            hint: "Create a profile before updating status.",
+            details: `Failed to create or update user profile for user ${userId}`,
+            hint: "Create a user profile before updating status.",
             code: "PGRST116",
           });
 

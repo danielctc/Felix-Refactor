@@ -230,16 +230,15 @@ const Settings = () => {
         throw new Error("No authenticated user");
       }
 
-      const { data: refreshedProfile, error: refreshError } = await supabase.rpc(
-        "refresh_user_search_credits",
-        { p_user_id: user.id }
-      );
+      const { data: profile, error: profileError } = await supabase
+        .from("user_profiles")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
 
-      if (refreshError) {
-        throw normalizeSupabaseError(refreshError, "Failed to refresh search credits");
+      if (profileError) {
+        throw normalizeSupabaseError(profileError, "Failed to load user profile");
       }
-
-      const profile = refreshedProfile ?? null;
 
       return { user, profile };
     },
