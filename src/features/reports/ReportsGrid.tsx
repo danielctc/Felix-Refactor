@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -109,6 +109,36 @@ const getSearchableText = (report: ReportRow) =>
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
+
+const PREVIEW_GRADIENTS = [
+  "linear-gradient(135deg, hsl(var(--primary) / 0.25) 0%, hsl(var(--chart-2) / 0.25) 100%)",
+  "linear-gradient(135deg, hsl(var(--chart-3) / 0.25) 0%, hsl(var(--chart-5) / 0.25) 100%)",
+  "linear-gradient(135deg, hsl(var(--chart-4) / 0.25) 0%, hsl(var(--accent) / 0.25) 100%)",
+  "linear-gradient(135deg, hsl(var(--secondary) / 0.25) 0%, hsl(var(--primary) / 0.35) 100%)",
+];
+
+const getPreviewGradient = (slug: string, index: number) => {
+  if (slug.length === 0) {
+    return PREVIEW_GRADIENTS[index % PREVIEW_GRADIENTS.length];
+  }
+
+  const charCode = slug.charCodeAt(0) + index;
+  return PREVIEW_GRADIENTS[charCode % PREVIEW_GRADIENTS.length];
+};
+
+const getInitials = (value: string) => {
+  if (!value) return "";
+  const words = value
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .slice(0, 3);
+  if (words.length === 0) return value.slice(0, 2).toUpperCase();
+  return words
+    .map((word) => word.charAt(0))
+    .join("")
+    .slice(0, 3)
+    .toUpperCase();
+};
 
 export const ReportsGrid = () => {
   const navigate = useNavigate();
@@ -251,14 +281,14 @@ export const ReportsGrid = () => {
   return (
     <Card>
       <CardHeader className="space-y-4">
-        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-          <div>
-            <CardTitle>Recent reports</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Showing the 12 most recent cached reports within the {Math.floor(REPORT_CACHE_TTL_SECONDS / (60 * 60 * 24))}-day TTL.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 md:flex-row">
+          <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+            <div>
+              <CardTitle>Recent reports</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Showing the 12 most recent cached reports within the {Math.floor(REPORT_CACHE_TTL_SECONDS / (60 * 60 * 24))}-day TTL.
+              </p>
+            </div>
+          <div className="reports-grid-controls flex flex-col gap-2 md:flex-row">
             <Input
               placeholder="Search reports"
               value={searchTerm}
@@ -308,45 +338,72 @@ export const ReportsGrid = () => {
               : "No cached reports are available within the TTL window."}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {reportsToRender.map((report) => {
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {reportsToRender.map((report, index) => {
               const reportType = getReportType(report);
               const ttlBadge = getTtlBadge(report, nowMs);
               const scopeLabel = getScopeLabel(report);
+              const gradient = getPreviewGradient(report.slug ?? "", index);
+              const isFeatured = index < 3;
+              const updatedAt = report.updated_at ?? report.created_at ?? null;
+              const updatedLabel = updatedAt
+                ? formatDistanceToNow(new Date(updatedAt), { addSuffix: true })
+                : "unknown";
+              const summary = getSummary(report);
+              const initials = getInitials(report.slug ?? report.title ?? report.subject ?? "");
 
               return (
-                <Card key={report.id} className="flex h-full flex-col">
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-1">
-                        <CardTitle className="text-lg font-semibold">
-                          {report.subject ?? report.slug}
-                        </CardTitle>
-                        <p className="text-sm text-muted-foreground">
-                          {getSummary(report)}
-                        </p>
+                <article
+                  key={report.id}
+                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
+                >
+                  <div
+                    className="relative h-28 w-full overflow-hidden"
+                    style={{ backgroundImage: gradient, backgroundSize: "200% 200%" }}
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-br from-background/10 via-background/5 to-background/40" />
+                    <div className="absolute bottom-3 left-4 flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-background/80 text-sm font-semibold uppercase tracking-wide text-foreground shadow-sm">
+                        {initials}
                       </div>
-                      <Badge variant="secondary" className="shrink-0 capitalize">
-                        {reportType}
-                      </Badge>
+                      <div className="space-y-1">
+                        <div className="text-[10px] uppercase tracking-wide text-background/80">Slug</div>
+                        <div className="text-sm font-semibold text-background">{report.slug}</div>
+                      </div>
                     </div>
-                  </CardHeader>
-                  <CardContent className="flex-1 space-y-4 text-sm">
-                    <div className="flex flex-wrap gap-2">
+                    {isFeatured && (
+                      <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-background/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground shadow-sm">
+                        Featured
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-4 p-5">
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="text-lg font-semibold leading-tight">
+                          {report.subject ?? report.title ?? report.slug}
+                        </h3>
+                        <Badge variant="secondary" className="shrink-0 capitalize">
+                          {reportType}
+                        </Badge>
+                      </div>
+                      <p className="line-clamp-3 text-sm text-muted-foreground">{summary}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                       <Badge variant="outline" className="capitalize">
                         {scopeLabel}
                       </Badge>
                       <Badge variant={ttlBadge.variant}>{ttlBadge.label}</Badge>
+                      {report.prompt_version && (
+                        <Badge variant="outline">Prompt v{report.prompt_version}</Badge>
+                      )}
                     </div>
-                    <div className="space-y-1 text-xs text-muted-foreground">
-                      <div className="font-mono text-xs text-foreground">{report.slug}</div>
-                      <div>
-                        Created {report.created_at ? formatDistanceToNow(new Date(report.created_at), { addSuffix: true }) : "unknown"}
-                      </div>
-                      <div>Stored at {report.stored_path}</div>
+                    <div className="mt-auto space-y-1 text-xs text-muted-foreground">
+                      <div>Updated {updatedLabel}</div>
+                      {report.stored_path && <div>Stored at {report.stored_path}</div>}
                     </div>
-                  </CardContent>
-                  <CardFooter className="flex items-center justify-between gap-2">
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-t bg-muted/40 p-4">
                     <Button
                       size="sm"
                       onClick={() => handleOpen(report)}
@@ -396,8 +453,8 @@ export const ReportsGrid = () => {
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </CardFooter>
-                </Card>
+                  </div>
+                </article>
               );
             })}
           </div>

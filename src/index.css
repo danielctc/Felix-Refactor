@@ -148,3 +148,21 @@ All colors MUST be HSL.
     line-height: var(--line-height-base);
   }
 }
+
+@layer components {
+  .reports-page {
+    @apply space-y-8;
+  }
+
+  .reports-grid-controls {
+    @apply rounded-xl border border-border bg-background/80 p-4 shadow-sm backdrop-blur;
+  }
+
+  .dark .reports-grid-controls {
+    @apply bg-background/40;
+  }
+
+  .reports-grid-controls > * {
+    @apply md:w-auto;
+  }
+}

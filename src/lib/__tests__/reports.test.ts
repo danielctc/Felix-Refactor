@@ -37,6 +37,7 @@ const createMaybeSingleQuery: QueryFactory = (response) => {
   query.select = vi.fn().mockReturnValue(query);
   query.eq = vi.fn().mockReturnValue(query);
   query.insert = vi.fn().mockReturnValue(query);
+  query.upsert = vi.fn().mockReturnValue(query);
   query.maybeSingle = vi.fn(() => Promise.resolve(response));
   return query;
 };
@@ -99,7 +100,7 @@ describe("createReport", () => {
     const result = await createReport(payload);
 
     expect(mockFrom).toHaveBeenCalledWith("report");
-    expect(query.insert).toHaveBeenCalledWith(payload);
+    expect(query.upsert).toHaveBeenCalledWith(payload, { onConflict: "slug" });
     expect(query.select).toHaveBeenCalled();
     expect(result).toEqual(response.data);
   });
@@ -110,7 +111,7 @@ describe("createReport", () => {
     mockFrom.mockReturnValueOnce(query);
 
     await expect(createReport({ slug: "bad" } as any)).rejects.toThrow(error);
-    expect(query.insert).toHaveBeenCalled();
+    expect(query.upsert).toHaveBeenCalled();
   });
 });
 

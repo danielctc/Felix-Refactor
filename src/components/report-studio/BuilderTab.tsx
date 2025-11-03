@@ -1,243 +1,838 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2, Plus, RefreshCw, Sparkles, Target, Wand2 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, FileText } from "lucide-react";
-import { useReportBuilder } from "@/features/reports/useReportBuilder";
-import { useReportTypes } from "@/features/report-types";
-import { supabase } from "@/integrations/supabase/client";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { useReportTypes } from "@/features/report-types";
+import {
+  DEFAULT_REPORT_BRIEF_STATE,
+  buildDescriptiveSlug,
+  buildPayloadPreview,
+  composeSubjectFromBrief,
+  type ReportBriefState,
+} from "@/features/reports/report-brief";
+import {
+  useContextBundles,
+  useCreateContextBundle,
+  type ContextBundleRow,
+} from "@/features/reports/context-bundles";
+import { useReportBuilder } from "@/features/reports/useReportBuilder";
+import { useReports } from "@/features/reports";
+import type { Tables } from "@/integrations/supabase/types";
 
 interface BuilderTabProps {
-  onReportGenerated?: (report: any) => void;
+  onReportGenerated?: (report: Tables<"report">) => void;
 }
 
+const SENTIMENT_PLATFORMS = ["news", "social", "forums", "reviews"] as const;
+
+type SentimentPlatform = typeof SENTIMENT_PLATFORMS[number];
+
+const formatDate = (value: string | null) => {
+  if (!value) return "Unknown";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown";
+  return date.toLocaleDateString();
+};
+
+const toContextPayload = (bundles: ContextBundleRow[], selectedIds: string[]) =>
+  selectedIds
+    .map((id) => bundles.find((bundle) => bundle.id === id))
+    .filter((bundle): bundle is ContextBundleRow => Boolean(bundle))
+    .map((bundle) => ({
+      id: bundle.id,
+      title: bundle.title,
+      source_url: bundle.source_url,
+      excerpt: bundle.excerpt,
+      captured_at: bundle.captured_at,
+      tags: bundle.tags,
+      metadata: bundle.metadata,
+    }));
+
+const deriveSummaryFromContent = (content: unknown) => {
+  if (!content || typeof content !== "object") return null;
+  const summary = (content as Record<string, unknown>).summary;
+  if (typeof summary === "string" && summary.trim().length > 0) {
+    return summary.trim();
+  }
+  return null;
+};
+
 export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
+  const { toast } = useToast();
   const { buildReport, isBuilding, reportData } = useReportBuilder();
   const { data: reportTypes, isLoading: isLoadingTypes } = useReportTypes();
-  
+  const { data: contextBundles = [], isPending: isLoadingBundles, refetch: refetchBundles } = useContextBundles();
+  const { mutateAsync: createContextBundle, isPending: isCreatingBundle } = useCreateContextBundle();
+  const { data: cachedReports = [], isPending: isLoadingReports, refetch: refetchReports } = useReports();
+
   const [title, setTitle] = useState("");
-  const [subject, setSubject] = useState("");
   const [reportType, setReportType] = useState("");
   const [systemPrompt, setSystemPrompt] = useState("");
-  const [previousReports, setPreviousReports] = useState<any[]>([]);
-  const [loadingReports, setLoadingReports] = useState(false);
+  const [brief, setBrief] = useState<ReportBriefState>(DEFAULT_REPORT_BRIEF_STATE);
+  const [manualSubject, setManualSubject] = useState("");
+  const [allowManualSubject, setAllowManualSubject] = useState(false);
+  const [selectedBundleIds, setSelectedBundleIds] = useState<string[]>([]);
+  const [slug, setSlug] = useState("");
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+  const [competitorWeight, setCompetitorWeight] = useState([40]);
+  const [sentimentLookback, setSentimentLookback] = useState(30);
+  const [sentimentPlatforms, setSentimentPlatforms] = useState<SentimentPlatform[]>(["news"]);
+  const [highlightNegatives, setHighlightNegatives] = useState(true);
+  const [comparisonInput, setComparisonInput] = useState("");
+
+  const [newBundleTitle, setNewBundleTitle] = useState("");
+  const [newBundleUrl, setNewBundleUrl] = useState("");
+  const [newBundleExcerpt, setNewBundleExcerpt] = useState("");
+  const [newBundleTags, setNewBundleTags] = useState("");
+  const [newBundleCapturedAt, setNewBundleCapturedAt] = useState("");
+
+  const composedSubject = useMemo(() => composeSubjectFromBrief(brief), [brief]);
+  const finalSubject = allowManualSubject && manualSubject.trim().length > 0 ? manualSubject : composedSubject;
+
+  const autoSlug = useMemo(
+    () =>
+      buildDescriptiveSlug({
+        title,
+        audience: brief.audience,
+        timeframe: brief.timeframe,
+        reportType,
+        language: brief.language,
+        comparisonTargets: brief.comparisonTargets,
+      }),
+    [brief.audience, brief.comparisonTargets, brief.language, brief.timeframe, reportType, title],
+  );
 
   useEffect(() => {
-    loadPreviousReports();
-  }, []);
+    if (!slugManuallyEdited) {
+      setSlug(autoSlug);
+    }
+  }, [autoSlug, slugManuallyEdited]);
 
-  const loadPreviousReports = async () => {
-    setLoadingReports(true);
+  const comparisonWeights = useMemo(() => {
+    const competitor = competitorWeight[0] / 100;
+    const primary = 1 - competitor;
+    return {
+      primary,
+      competitors: competitor,
+    };
+  }, [competitorWeight]);
+
+  const sentimentOptions = useMemo(() => ({
+    lookback_days: sentimentLookback,
+    platforms: sentimentPlatforms,
+    highlight_negative: highlightNegatives,
+  }), [highlightNegatives, sentimentLookback, sentimentPlatforms]);
+
+  const contextPayload = useMemo(
+    () => toContextPayload(contextBundles, selectedBundleIds),
+    [contextBundles, selectedBundleIds],
+  );
+
+  const payloadPreview = useMemo(
+    () =>
+      buildPayloadPreview({
+        slug,
+        subject: finalSubject,
+        reportType: reportType || undefined,
+        contextBundleIds: selectedBundleIds,
+        comparisonWeights,
+        sentimentOptions,
+        systemPrompt: systemPrompt || undefined,
+      }),
+    [comparisonWeights, finalSubject, reportType, selectedBundleIds, sentimentOptions, slug, systemPrompt],
+  );
+
+  const derivedBrief = useMemo(
+    () => ({
+      fields: brief,
+      manualSubject: allowManualSubject ? manualSubject : null,
+      payload: payloadPreview,
+      comparisonWeights,
+      sentimentOptions,
+      contextBundleIds: selectedBundleIds,
+    }),
+    [allowManualSubject, brief, manualSubject, payloadPreview, comparisonWeights, sentimentOptions, selectedBundleIds],
+  );
+
+  const handleBundleToggle = (bundleId: string) => {
+    setSelectedBundleIds((prev) =>
+      prev.includes(bundleId) ? prev.filter((id) => id !== bundleId) : [...prev, bundleId],
+    );
+  };
+
+  const handleCreateBundle = async () => {
+    if (!newBundleTitle.trim()) {
+      toast({
+        title: "Bundle title required",
+        description: "Add a descriptive title before saving the context bundle.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      const tags = newBundleTags
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean);
 
-      const { data, error } = await supabase
-        .from('report')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(10);
+      const bundle = await createContextBundle({
+        title: newBundleTitle.trim(),
+        source_url: newBundleUrl.trim() || null,
+        excerpt: newBundleExcerpt.trim() || null,
+        tags: tags.length > 0 ? tags : null,
+        captured_at: newBundleCapturedAt || null,
+      });
 
-      if (error) throw error;
-      setPreviousReports(data || []);
+      setNewBundleTitle("");
+      setNewBundleUrl("");
+      setNewBundleExcerpt("");
+      setNewBundleTags("");
+      setNewBundleCapturedAt("");
+
+      setSelectedBundleIds((prev) => [...prev, bundle.id]);
+      void refetchBundles();
+      toast({
+        title: "Context bundle saved",
+        description: "The evidence bundle is now available for future reports.",
+      });
     } catch (error) {
-      console.error('Error loading previous reports:', error);
-    } finally {
-      setLoadingReports(false);
+      console.error("Failed to create context bundle", error);
+      toast({
+        title: "Unable to save bundle",
+        description: error instanceof Error ? error.message : "An unknown error occurred.",
+        variant: "destructive",
+      });
     }
   };
 
-  const handleLoadReport = (report: any) => {
-    if (onReportGenerated) {
-      onReportGenerated(report);
-    }
-  };
+  const canGenerate =
+    !isBuilding &&
+    title.trim().length > 0 &&
+    finalSubject.trim().length > 0 &&
+    slug.trim().length > 0;
 
   const handleBuild = async () => {
-    if (!title.trim() || !subject.trim()) return;
+    if (!canGenerate) return;
 
     try {
       const report = await buildReport({
-        title,
-        subject,
+        title: title.trim(),
+        slug: slug.trim(),
+        subject: finalSubject.trim(),
         reportType: reportType || undefined,
+        context: contextPayload,
         systemPrompt: systemPrompt || undefined,
+        comparisonWeights,
+        sentimentOptions,
+        brief: derivedBrief,
+        audience: brief.audience || undefined,
+        goal: brief.objective || undefined,
+        tone: brief.tone || undefined,
+        timeframe: brief.timeframe || undefined,
+        language: brief.language || undefined,
+        comparisonTargets: brief.comparisonTargets,
+        contextBundleIds: selectedBundleIds,
       });
-      
+
       if (report && onReportGenerated) {
         onReportGenerated(report);
       }
     } catch (error) {
-      // Error already handled in hook
+      // Toast handled in hook
     }
   };
 
+  const handleAddComparisonTarget = (value: string) => {
+    const next = value.trim();
+    if (!next) return;
+    setBrief((prev) => ({
+      ...prev,
+      comparisonTargets: Array.from(new Set([...prev.comparisonTargets, next])),
+    }));
+    setComparisonInput("");
+  };
+
+  const handleRemoveComparisonTarget = (target: string) => {
+    setBrief((prev) => ({
+      ...prev,
+      comparisonTargets: prev.comparisonTargets.filter((item) => item !== target),
+    }));
+  };
+
+  const displayedReports = useMemo(() => cachedReports.slice(0, 12), [cachedReports]);
+
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      {/* Previous Reports Sidebar */}
-      <Card className="lg:col-span-1">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Previous Reports
-          </CardTitle>
-          <CardDescription>
-            Load a previously generated report
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {loadingReports ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+    <div className="grid gap-6 lg:grid-cols-[320px,1fr]">
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <Sparkles className="h-4 w-4" /> Guided report brief
+            </CardTitle>
+            <CardDescription>
+              Capture the essentials—entity, goal, and audience—to generate a consistent subject line.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="title">Report title</Label>
+              <Input
+                id="title"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Acme Cloud platform adoption"
+                disabled={isBuilding}
+              />
             </div>
-          ) : previousReports.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              No previous reports found
-            </div>
-          ) : (
-            <ScrollArea className="h-[500px] pr-4">
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                {previousReports.map((report) => (
-                  <Button
-                    key={report.id}
-                    variant="ghost"
-                    className="w-full justify-start h-auto py-3 px-3"
-                    onClick={() => handleLoadReport(report)}
-                  >
-                    <div className="flex flex-col items-start gap-1 text-left">
-                      <div className="font-medium text-sm">{report.title}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {new Date(report.created_at).toLocaleDateString()}
+                <Label htmlFor="entity">Primary entity</Label>
+                <Input
+                  id="entity"
+                  value={brief.entity}
+                  onChange={(event) => setBrief((prev) => ({ ...prev, entity: event.target.value }))}
+                  placeholder="Acme Cloud"
+                  disabled={isBuilding}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="objective">Goal / focus</Label>
+                <Input
+                  id="objective"
+                  value={brief.objective}
+                  onChange={(event) => setBrief((prev) => ({ ...prev, objective: event.target.value }))}
+                  placeholder="Highlight adoption accelerators"
+                  disabled={isBuilding}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="audience">Audience</Label>
+                <Input
+                  id="audience"
+                  value={brief.audience}
+                  onChange={(event) => setBrief((prev) => ({ ...prev, audience: event.target.value }))}
+                  placeholder="Executive stakeholders"
+                  disabled={isBuilding}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="timeframe">Timeframe</Label>
+                <Input
+                  id="timeframe"
+                  value={brief.timeframe}
+                  onChange={(event) => setBrief((prev) => ({ ...prev, timeframe: event.target.value }))}
+                  placeholder="Q2 2025"
+                  disabled={isBuilding}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="tone">Tone</Label>
+                <Input
+                  id="tone"
+                  value={brief.tone}
+                  onChange={(event) => setBrief((prev) => ({ ...prev, tone: event.target.value }))}
+                  placeholder="Balanced"
+                  disabled={isBuilding}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="language">Language</Label>
+                <Input
+                  id="language"
+                  value={brief.language}
+                  onChange={(event) => setBrief((prev) => ({ ...prev, language: event.target.value }))}
+                  placeholder="English"
+                  disabled={isBuilding}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="questions">Key questions</Label>
+              <Textarea
+                id="questions"
+                value={brief.keyQuestions}
+                onChange={(event) => setBrief((prev) => ({ ...prev, keyQuestions: event.target.value }))}
+                placeholder="Where are we gaining market share?"
+                rows={2}
+                disabled={isBuilding}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="additional">Additional context</Label>
+              <Textarea
+                id="additional"
+                value={brief.additionalContext}
+                onChange={(event) => setBrief((prev) => ({ ...prev, additionalContext: event.target.value }))}
+                placeholder="Prioritize customer sentiment from EMEA."
+                rows={2}
+                disabled={isBuilding}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="comparisonTarget">Comparison targets</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="comparisonTarget"
+                  placeholder="Add a competitor"
+                  value={comparisonInput}
+                  onChange={(event) => setComparisonInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleAddComparisonTarget(comparisonInput);
+                    }
+                  }}
+                  disabled={isBuilding}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleAddComparisonTarget(comparisonInput)}
+                  disabled={isBuilding}
+                >
+                  Add
+                </Button>
+              </div>
+              {brief.comparisonTargets.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {brief.comparisonTargets.map((target) => (
+                    <Badge key={target} variant="secondary" className="gap-1">
+                      {target}
+                      <button
+                        type="button"
+                        className="ml-1 text-xs text-muted-foreground hover:text-foreground"
+                        onClick={() => handleRemoveComparisonTarget(target)}
+                        aria-label={`Remove ${target}`}
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border bg-muted/40 p-3 text-sm">
+              <div>
+                <div className="font-medium">Generated subject preview</div>
+                <div className="text-muted-foreground">This is the prompt sent to Thesys.</div>
+              </div>
+              <Switch
+                checked={allowManualSubject}
+                onCheckedChange={(checked) => setAllowManualSubject(checked)}
+                aria-label="Enable manual subject editing"
+              />
+            </div>
+
+            <Textarea
+              value={allowManualSubject ? manualSubject : finalSubject}
+              onChange={(event) => setManualSubject(event.target.value)}
+              disabled={!allowManualSubject || isBuilding}
+              rows={4}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+              <Target className="h-4 w-4" /> Context bundles
+            </CardTitle>
+            <CardDescription>
+              Reuse curated evidence across reports and add new clippings on the fly.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {isLoadingBundles ? (
+              <div className="flex items-center justify-center py-6 text-muted-foreground">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading bundles
+              </div>
+            ) : contextBundles.length === 0 ? (
+              <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+                No saved context bundles yet. Add your first bundle below to seed reusable evidence.
+              </div>
+            ) : (
+              <ScrollArea className="h-48 pr-4">
+                <div className="space-y-3">
+                  {contextBundles.map((bundle) => (
+                    <label
+                      key={bundle.id}
+                      className="flex cursor-pointer gap-3 rounded-lg border bg-background p-3 text-left transition hover:border-primary/50"
+                    >
+                      <Checkbox
+                        checked={selectedBundleIds.includes(bundle.id)}
+                        onCheckedChange={() => handleBundleToggle(bundle.id)}
+                        aria-label={`Toggle ${bundle.title}`}
+                      />
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium">{bundle.title}</div>
+                        {bundle.excerpt && (
+                          <p className="line-clamp-2 text-xs text-muted-foreground">{bundle.excerpt}</p>
+                        )}
+                        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                          {(() => {
+                            if (!bundle.source_url) return null;
+                            try {
+                              return <span>{new URL(bundle.source_url).hostname}</span>;
+                            } catch (error) {
+                              console.warn("Invalid bundle URL", error);
+                              return <span>Invalid URL</span>;
+                            }
+                          })()}
+                          <span>Captured {formatDate(bundle.captured_at)}</span>
+                          {(bundle.tags ?? []).map((tag) => (
+                            <Badge key={tag} variant="outline" className="text-[10px]">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
                       </div>
+                    </label>
+                  ))}
+                </div>
+              </ScrollArea>
+            )}
+
+            <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-semibold">Save new bundle</div>
+                  <div className="text-xs text-muted-foreground">Bundles are scoped to your tenant by default.</div>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleCreateBundle}
+                  disabled={isCreatingBundle || isBuilding}
+                >
+                  {isCreatingBundle ? (
+                    <>
+                      <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Saving
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-1.5 h-3.5 w-3.5" /> Save
+                    </>
+                  )}
+                </Button>
+              </div>
+              <Input
+                placeholder="Bundle title"
+                value={newBundleTitle}
+                onChange={(event) => setNewBundleTitle(event.target.value)}
+                disabled={isCreatingBundle || isBuilding}
+              />
+              <Input
+                placeholder="Source URL"
+                value={newBundleUrl}
+                onChange={(event) => setNewBundleUrl(event.target.value)}
+                disabled={isCreatingBundle || isBuilding}
+              />
+              <Textarea
+                placeholder="Key excerpt"
+                value={newBundleExcerpt}
+                onChange={(event) => setNewBundleExcerpt(event.target.value)}
+                rows={2}
+                disabled={isCreatingBundle || isBuilding}
+              />
+              <Input
+                placeholder="Tags (comma separated)"
+                value={newBundleTags}
+                onChange={(event) => setNewBundleTags(event.target.value)}
+                disabled={isCreatingBundle || isBuilding}
+              />
+              <Input
+                placeholder="Captured at (YYYY-MM-DD)"
+                value={newBundleCapturedAt}
+                onChange={(event) => setNewBundleCapturedAt(event.target.value)}
+                disabled={isCreatingBundle || isBuilding}
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold">Report configuration</CardTitle>
+            <CardDescription>Fine-tune slug, report type, system prompt, and analytic knobs.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+              <div className="space-y-2">
+                <Label htmlFor="slug">Report slug</Label>
+                <Input
+                  id="slug"
+                  value={slug}
+                  onChange={(event) => {
+                    setSlug(event.target.value);
+                    setSlugManuallyEdited(true);
+                  }}
+                  disabled={isBuilding}
+                  placeholder="acme-cloud-adoption-q2-2025"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSlug(autoSlug);
+                  setSlugManuallyEdited(false);
+                }}
+                disabled={isBuilding || (!slugManuallyEdited && slug === autoSlug)}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" /> Reset
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="reportType">Report type</Label>
+              <Select
+                value={reportType || undefined}
+                onValueChange={(value) => setReportType(value)}
+                disabled={isBuilding || isLoadingTypes}
+              >
+                <SelectTrigger id="reportType">
+                  <SelectValue placeholder="Select a report type" />
+                </SelectTrigger>
+                <SelectContent className="bg-background">
+                  {reportTypes?.map((type) => (
+                    <SelectItem key={type.id} value={type.name}>
+                      {type.name} — {type.description}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-3">
+              <Label>Comparison weighting</Label>
+              <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+                <Slider
+                  value={competitorWeight}
+                  min={0}
+                  max={100}
+                  step={5}
+                  onValueChange={setCompetitorWeight}
+                  disabled={isBuilding}
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Primary focus {(100 - competitorWeight[0]).toFixed(0)}%</span>
+                  <span>Competitor emphasis {competitorWeight[0].toFixed(0)}%</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <Label>Sentiment options</Label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="lookback" className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Lookback (days)
+                  </Label>
+                  <Input
+                    id="lookback"
+                    type="number"
+                    min={7}
+                    max={365}
+                    value={sentimentLookback}
+                    onChange={(event) => setSentimentLookback(Number(event.target.value) || 0)}
+                    disabled={isBuilding}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase tracking-wide text-muted-foreground">Highlight negatives</Label>
+                  <Switch
+                    checked={highlightNegatives}
+                    onCheckedChange={(checked) => setHighlightNegatives(checked)}
+                    disabled={isBuilding}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">Platforms</Label>
+                <div className="flex flex-wrap gap-3">
+                  {SENTIMENT_PLATFORMS.map((platform) => (
+                    <label key={platform} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={sentimentPlatforms.includes(platform)}
+                        onCheckedChange={() =>
+                          setSentimentPlatforms((prev) =>
+                            prev.includes(platform)
+                              ? prev.filter((item) => item !== platform)
+                              : [...prev, platform],
+                          )
+                        }
+                        disabled={isBuilding}
+                      />
+                      <span className="capitalize">{platform}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="systemPrompt">System prompt override</Label>
+              <Textarea
+                id="systemPrompt"
+                value={systemPrompt}
+                onChange={(event) => setSystemPrompt(event.target.value)}
+                placeholder="You are a cloud architecture expert..."
+                rows={4}
+                disabled={isBuilding}
+              />
+            </div>
+          </CardContent>
+          <CardFooter className="flex flex-col items-stretch gap-3">
+            <Button onClick={handleBuild} disabled={!canGenerate} className="w-full">
+              {isBuilding ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating report
+                </>
+              ) : (
+                <>
+                  <Wand2 className="mr-2 h-4 w-4" /> Generate report
+                </>
+              )}
+            </Button>
+            <div className="text-center text-xs text-muted-foreground">
+              Rebuilding with the same slug automatically reuses cached dashboards when inputs match.
+            </div>
+          </CardFooter>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold">Payload preview</CardTitle>
+            <CardDescription>Inspect the payload sent to the Supabase build function.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-xs">
+              {JSON.stringify(payloadPreview, null, 2)}
+            </pre>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold">Latest API response</CardTitle>
+            <CardDescription>Cached response metadata from the most recent build.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isBuilding ? (
+              <div className="flex items-center justify-center py-10 text-muted-foreground">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Awaiting response
+              </div>
+            ) : reportData ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+                  <span>Slug {reportData.slug}</span>
+                  <span>
+                    Updated {reportData.updated_at ? new Date(reportData.updated_at).toLocaleString() : "just now"}
+                  </span>
+                </div>
+                {deriveSummaryFromContent(reportData.content) && (
+                  <p className="rounded-lg bg-muted/50 p-3 text-sm">
+                    {deriveSummaryFromContent(reportData.content)}
+                  </p>
+                )}
+                <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-xs">
+                  {JSON.stringify(reportData.content, null, 2)}
+                </pre>
+              </div>
+            ) : (
+              <div className="py-10 text-center text-sm text-muted-foreground">
+                Generate a report to see the structured response payload here.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="text-base font-semibold">Previous reports</CardTitle>
+              <CardDescription>Click any card to load it in the preview tab.</CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void refetchReports()}
+              disabled={isLoadingReports}
+            >
+              {isLoadingReports ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-2 h-3.5 w-3.5" />}Reload
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {isLoadingReports ? (
+              <div className="flex items-center justify-center py-10 text-muted-foreground">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading reports
+              </div>
+            ) : displayedReports.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">
+                No reports yet—your builds will appear here for quick reloading.
+              </div>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {displayedReports.map((report) => (
+                  <button
+                    key={report.id}
+                    type="button"
+                    onClick={() => {
+                      if (onReportGenerated) {
+                        onReportGenerated(report as Tables<"report">);
+                      }
+                    }}
+                    className="group rounded-xl border bg-gradient-to-br from-muted/60 to-muted p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-sm font-semibold leading-tight">
+                          {report.title ?? report.subject ?? report.slug}
+                        </div>
+                        <div className="text-xs text-muted-foreground">{report.slug}</div>
+                      </div>
+                      {report.report_type && (
+                        <Badge variant="secondary" className="capitalize">
+                          {report.report_type}
+                        </Badge>
+                      )}
                     </div>
-                  </Button>
+                    <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                      <div>Updated {report.updated_at ? formatDate(report.updated_at) : formatDate(report.created_at)}</div>
+                      {report.summary && <div className="line-clamp-2">{report.summary}</div>}
+                    </div>
+                  </button>
                 ))}
               </div>
-            </ScrollArea>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Build Form and Response */}
-      <div className="lg:col-span-2 grid gap-6 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle>Report Configuration</CardTitle>
-          <CardDescription>
-            Define inputs that drive the C1 API and report generation
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="title">Report Title *</Label>
-            <Input
-              id="title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Q4 2024 Cloud Infrastructure Report"
-              disabled={isBuilding}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="subject">Subject / Prompt *</Label>
-            <Textarea
-              id="subject"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="Generate a comprehensive cloud infrastructure analysis..."
-              rows={4}
-              disabled={isBuilding}
-            />
-            <p className="text-xs text-muted-foreground">
-              This drives the C1 API to generate your report content
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="reportType">Report Type</Label>
-            <Select
-              value={reportType || undefined}
-              onValueChange={(value) => setReportType(value || "")}
-              disabled={isBuilding || isLoadingTypes}
-            >
-              <SelectTrigger id="reportType">
-                <SelectValue placeholder="Select a report type (optional)" />
-              </SelectTrigger>
-              <SelectContent className="bg-background z-50">
-                {reportTypes?.map((type) => (
-                  <SelectItem key={type.id} value={type.name}>
-                    {type.name} - {type.description}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              Choose a specific report type or leave blank for universal
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="systemPrompt">System Prompt Override</Label>
-            <Textarea
-              id="systemPrompt"
-              value={systemPrompt}
-              onChange={(e) => setSystemPrompt(e.target.value)}
-              placeholder="You are a cloud architecture expert..."
-              rows={3}
-              disabled={isBuilding}
-            />
-          </div>
-
-          <Button
-            onClick={handleBuild}
-            disabled={isBuilding || !title.trim() || !subject.trim()}
-            className="w-full"
-          >
-            {isBuilding ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Generating Report...
-              </>
-            ) : (
-              "Generate Report"
             )}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>API Response</CardTitle>
-          <CardDescription>
-            C1 API response will appear here
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isBuilding ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : reportData ? (
-            <div className="space-y-4">
-              <div className="text-sm font-medium">Report ID: {reportData.slug}</div>
-              <pre className="bg-muted p-4 rounded-lg text-xs overflow-auto max-h-96">
-                {JSON.stringify(reportData.content, null, 2)}
-              </pre>
-            </div>
-          ) : (
-            <div className="py-12 text-center text-muted-foreground">
-              Fill in the form and generate a report to see the API response
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ const Reports = () => {
       <DashboardPage
         title="Reports"
         description="Browse generated report files and inspect their delivery status."
+        className="reports-page"
         actions={(
           <Button asChild>
             <Link to="/reports/build">Launch report builder</Link>
