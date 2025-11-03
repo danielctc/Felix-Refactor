@@ -13,6 +13,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { extractTenantIds } from "@/features/reports/tenant-utils";
+import ctcLogo from "@/assets/ctc-logo.png";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -128,10 +129,12 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
   );
 
   const loadingFallback = fallback ?? (
-    <div className="flex min-h-screen items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        <div className="text-sm text-muted-foreground">Loading...</div>
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex flex-col items-center gap-6">
+        <img src={ctcLogo} alt="Compare the Cloud" className="h-16 w-auto animate-pulse" />
+        <div className="h-1 w-48 overflow-hidden rounded-full bg-muted">
+          <div className="h-full w-full origin-left animate-pulse bg-primary" />
+        </div>
       </div>
     </div>
   );
