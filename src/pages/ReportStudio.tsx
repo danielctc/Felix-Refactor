@@ -12,7 +12,7 @@ const ReportStudio = () => {
   const [activeTab, setActiveTab] = useState("build");
 
   const handleReportGenerated = (report: any) => {
-    setGeneratedReport(report);
+    setGeneratedReport(report.content); // Extract content from report
     // Optionally switch to preview tab
     setActiveTab("preview");
   };
@@ -48,7 +48,7 @@ const ReportStudio = () => {
           </TabsContent>
 
           <TabsContent value="preview" className="mt-6">
-            <PreviewTab reportData={generatedReport?.content} />
+            <PreviewTab reportData={generatedReport} />
           </TabsContent>
         </Tabs>
       </DashboardPage>
