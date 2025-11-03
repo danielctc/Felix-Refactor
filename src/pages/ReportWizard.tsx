@@ -93,6 +93,11 @@ export default function ReportWizard() {
   };
 
   const onSubmit = async (values: WizardFormValues) => {
+    // Only allow submission from step 3 with explicit button click
+    if (step !== 3) {
+      return;
+    }
+    
     try {
       // Sanitize and validate inputs
       const comparisonTargets = values.comparisonTargets
@@ -196,7 +201,20 @@ export default function ReportWizard() {
           </div>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form 
+              onSubmit={form.handleSubmit(onSubmit)} 
+              onKeyDown={(e) => {
+                // Allow Enter in textareas for new lines
+                if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'TEXTAREA') {
+                  return;
+                }
+                // Prevent Enter key from accidentally submitting on steps 1-2
+                if (e.key === 'Enter' && step !== 3) {
+                  e.preventDefault();
+                }
+              }}
+              className="space-y-6"
+            >
               {/* Step 1: Basic Info */}
               {step === 1 && (
                 <Card>
