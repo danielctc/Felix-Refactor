@@ -5,9 +5,9 @@
  * - Layout: Card, Header, MiniCardBlock, MiniCard, SectionBlock
  * - Content: TextContent, InlineHeader, DataTile, Stats, ProfileTile
  * - Interactive: Tabs, Accordion, TagBlock
- * - Charts: BarChart, LineChart, PieChart, RadarChart, AreaChart (V1 & V2)
+ * - Charts: BarChart, LineChart, PieChart, RadarChart, AreaChart, MiniChart (V1 & V2)
  * - Alerts: Callout, CalloutV2
- * - Lists: List
+ * - Lists: List, Table, Layout
  * - Icons: Icon, dynamic icon resolution
  */
 
@@ -664,6 +664,98 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'LineChartV2':
       return renderV2LineChart(comp, key);
+
+    // ========================================================================
+    // Mini Chart (compact inline charts)
+    // ========================================================================
+
+    case 'MiniChart':
+      // Compact sparkline-style chart without card wrapper
+      const miniData = props.data || [];
+      const chartType = props.type || 'line';
+      
+      return (
+        <div key={key} className="w-full h-16">
+          <ResponsiveContainer width="100%" height="100%">
+            {chartType === 'bar' ? (
+              <BarChart data={miniData}>
+                <Bar dataKey={props.yKey || "value"} fill="hsl(var(--primary))" />
+              </BarChart>
+            ) : (
+              <LineChart data={miniData}>
+                <Line 
+                  type="monotone" 
+                  dataKey={props.yKey || "value"} 
+                  stroke="hsl(var(--primary))" 
+                  strokeWidth={2}
+                  dot={false}
+                />
+              </LineChart>
+            )}
+          </ResponsiveContainer>
+        </div>
+      );
+
+    // ========================================================================
+    // Table Component
+    // ========================================================================
+
+    case 'Table':
+      return (
+        <div key={key} className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="border-b border-border">
+                {props.tableHeader?.rows?.map((header: any, i: number) => (
+                  <th key={i} className="px-4 py-3 text-left font-semibold text-sm">
+                    {header.children || header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {props.tableBody?.rows?.map((row: any, i: number) => (
+                <tr key={i} className="border-b border-border/50 hover:bg-muted/50">
+                  {row.children?.map((cell: any, j: number) => (
+                    <td key={j} className="px-4 py-3 text-sm">
+                      {typeof cell === 'object' && cell.component ? renderComponent(cell, `${key}-cell-${i}-${j}`) : cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+
+    // ========================================================================
+    // Layout Component
+    // ========================================================================
+
+    case 'Layout':
+      const layoutVariant = props.children?.variant;
+      const rows = props.children?.rows || [];
+      
+      return (
+        <div key={key} className="space-y-4">
+          {rows.map((row: any, i: number) => (
+            <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {row.headerLeft && (
+                <div>{renderComponent(row.headerLeft, `${key}-hl-${i}`)}</div>
+              )}
+              {row.headerRight && (
+                <div>{renderComponent(row.headerRight, `${key}-hr-${i}`)}</div>
+              )}
+              {row.mediumLeft && row.mediumLeft.map((item: any, j: number) => (
+                <div key={j}>{renderComponent(item, `${key}-ml-${i}-${j}`)}</div>
+              ))}
+              {row.mediumRight && row.mediumRight.map((item: any, j: number) => (
+                <div key={j}>{renderComponent(item, `${key}-mr-${i}-${j}`)}</div>
+              ))}
+            </div>
+          ))}
+        </div>
+      );
 
     // ========================================================================
     // Unknown Component
