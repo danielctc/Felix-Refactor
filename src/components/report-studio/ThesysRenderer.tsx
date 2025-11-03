@@ -1,3 +1,16 @@
+/**
+ * ThesysRenderer - Universal component renderer for Thesys/C1 reports
+ * 
+ * Supports a comprehensive set of components for rendering dynamic reports:
+ * - Layout: Card, Header, MiniCardBlock, MiniCard, SectionBlock
+ * - Content: TextContent, InlineHeader, DataTile, Stats, ProfileTile
+ * - Interactive: Tabs, Accordion, TagBlock
+ * - Charts: BarChart, LineChart, PieChart, RadarChart, AreaChart (V1 & V2)
+ * - Alerts: Callout, CalloutV2
+ * - Lists: List
+ * - Icons: Icon, dynamic icon resolution
+ */
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -11,6 +24,10 @@ import {
   PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell
 } from "recharts";
 
+// ============================================================================
+// Types
+// ============================================================================
+
 interface ThesysComponent {
   component: string;
   props?: Record<string, any>;
@@ -22,19 +39,222 @@ interface ThesysRendererProps {
   };
 }
 
+// ============================================================================
+// Utilities
+// ============================================================================
+
+/**
+ * Converts kebab-case icon names to PascalCase and retrieves the icon component
+ * from lucide-react. Falls back to HelpCircle if icon not found.
+ */
 function getIconComponent(iconName?: string): React.ComponentType<any> | null {
   if (!iconName) return null;
-  const iconKey = iconName.split('-').map((word, i) => 
-    i === 0 ? word : word.charAt(0).toUpperCase() + word.slice(1)
-  ).join('');
+  
+  // Convert kebab-case to PascalCase (e.g., "trending-up" -> "TrendingUp")
+  const iconKey = iconName
+    .split('-')
+    .map((word, i) => i === 0 ? word : word.charAt(0).toUpperCase() + word.slice(1))
+    .join('');
+  
   const IconComponent = (Icons as any)[iconKey];
   return IconComponent || Icons.HelpCircle;
 }
 
+/**
+ * Transforms V2 chart data format (labels + series) to recharts format
+ */
+function transformV2Data(chartData: any) {
+  if (!chartData.labels || !chartData.series) return [];
+  
+  return chartData.labels.map((label: string, i: number) => {
+    const dataPoint: any = { name: label };
+    chartData.series.forEach((series: any) => {
+      dataPoint[series.category] = series.values[i];
+    });
+    return dataPoint;
+  });
+}
+
+// ============================================================================
+// Chart Renderers
+// ============================================================================
+
+const CHART_COLORS = [
+  'hsl(var(--primary))', 
+  'hsl(var(--chart-2))', 
+  'hsl(var(--chart-3))', 
+  'hsl(var(--chart-4))', 
+  'hsl(var(--chart-5))'
+];
+
+function renderV2LineChart(comp: ThesysComponent, key: string | number): React.ReactNode {
+  const { props = {} } = comp;
+  const chartData = props.chartData?.data;
+  
+  if (!chartData) return null;
+
+  const transformedData = chartData.labels?.map((label: string, i: number) => {
+    const dataPoint: any = { name: label };
+    chartData.series?.forEach((series: any) => {
+      dataPoint[series.category] = series.values?.[i];
+    });
+    return dataPoint;
+  }) || [];
+
+  return (
+    <Card key={key}>
+      {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
+      <CardContent className="h-[400px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={transformedData}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="name" label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5 }} />
+            <YAxis label={{ value: props.yAxisLabel, angle: -90, position: 'insideLeft' }} />
+            <Tooltip />
+            <Legend />
+            {chartData.series?.map((series: any, i: number) => (
+              <Line
+                key={series.category}
+                type="monotone"
+                dataKey={series.category}
+                stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                strokeWidth={2}
+                dot={{ r: 4 }}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </CardContent>
+    </Card>
+  );
+}
+
+function renderV2Chart(comp: ThesysComponent, key: string | number): React.ReactNode {
+  const { component, props = {} } = comp;
+  const chartData = props.chartData?.data;
+
+  if (!chartData) return null;
+
+  switch (component) {
+    case 'BarChartV2':
+      const isGrouped = props.variant === 'grouped';
+      return (
+        <Card key={key}>
+          {props.title && (
+            <CardHeader>
+              <CardTitle>{props.title}</CardTitle>
+            </CardHeader>
+          )}
+          <CardContent className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={transformV2Data(chartData)}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5 }} />
+                <YAxis label={{ value: props.yAxisLabel, angle: -90, position: 'insideLeft' }} />
+                <Tooltip />
+                <Legend />
+                {chartData.series?.map((series: any, i: number) => (
+                  <Bar
+                    key={series.category}
+                    dataKey={series.category}
+                    fill={CHART_COLORS[i % CHART_COLORS.length]}
+                    stackId={isGrouped ? undefined : "stack"}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      );
+
+    case 'RadarChartV2':
+      return (
+        <Card key={key}>
+          {props.title && (
+            <CardHeader>
+              <CardTitle>{props.title}</CardTitle>
+            </CardHeader>
+          )}
+          <CardContent className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <RadarChart data={transformV2Data(chartData)}>
+                <PolarGrid />
+                <PolarAngleAxis dataKey="name" />
+                <PolarRadiusAxis />
+                <Tooltip />
+                <Legend />
+                {chartData.series?.map((series: any, i: number) => (
+                  <Radar
+                    key={series.category}
+                    name={series.category}
+                    dataKey={series.category}
+                    stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                    fill={CHART_COLORS[i % CHART_COLORS.length]}
+                    fillOpacity={0.6}
+                  />
+                ))}
+              </RadarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      );
+
+    case 'PieChartV2':
+      const pieData = chartData.map((item: any, i: number) => ({
+        name: item.category,
+        value: item.value,
+        fill: CHART_COLORS[i % CHART_COLORS.length]
+      }));
+      return (
+        <Card key={key}>
+          {props.title && (
+            <CardHeader>
+              <CardTitle>{props.title}</CardTitle>
+            </CardHeader>
+          )}
+          <CardContent className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={120}
+                  label
+                >
+                  {pieData.map((entry: any, index: number) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      );
+
+    default:
+      return null;
+  }
+}
+
+// ============================================================================
+// Main Component Renderer
+// ============================================================================
+
 function renderComponent(comp: ThesysComponent, key: string | number): React.ReactNode {
+  if (!comp || !comp.component) return null;
+  
   const { component, props = {} } = comp;
 
   switch (component) {
+    // ========================================================================
+    // Layout Components
+    // ========================================================================
+
     case 'Card':
       return (
         <Card key={key} className="overflow-hidden border-border/50 shadow-lg">
@@ -45,13 +265,6 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'CardHeader':
-      return (
-        <CardHeader key={key} className="bg-gradient-to-r from-primary/5 to-accent/5 border-b">
-          {props.title && <CardTitle className="text-2xl">{props.title}</CardTitle>}
-          {props.subtitle && <CardDescription className="text-base mt-2">{props.subtitle}</CardDescription>}
-        </CardHeader>
-      );
-
     case 'Header':
       return (
         <CardHeader key={key} className="bg-gradient-to-r from-primary/5 to-accent/5 border-b">
@@ -71,6 +284,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'MiniCard':
       const MiniIconComponent = props.icon?.name ? getIconComponent(props.icon.name) : null;
+      
       // Handle lhs/rhs format (newer format with nested components)
       if (props.lhs || props.rhs) {
         return (
@@ -90,6 +304,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           </Card>
         );
       }
+      
       // Legacy format with direct props
       return (
         <Card key={key} className="p-4">
@@ -107,6 +322,127 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           </div>
         </Card>
       );
+
+    case 'SectionBlock':
+      return (
+        <Accordion key={key} type="single" collapsible className="w-full">
+          {props.sections?.map((section: any, i: number) => (
+            <AccordionItem key={section.value || i} value={section.value || `section-${i}`}>
+              <AccordionTrigger className="text-lg font-semibold hover:no-underline">
+                {section.trigger}
+              </AccordionTrigger>
+              <AccordionContent className="space-y-4 pt-4">
+                {section.content?.map((contentItem: ThesysComponent, j: number) =>
+                  renderComponent(contentItem, `${key}-section-${i}-content-${j}`)
+                )}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      );
+
+    // ========================================================================
+    // Content Components
+    // ========================================================================
+
+    case 'InlineHeader':
+      return (
+        <div key={key} className="space-y-2 mb-4">
+          {props.heading && <h3 className="text-xl font-semibold">{props.heading}</h3>}
+          {props.description && <p className="text-sm text-muted-foreground">{props.description}</p>}
+        </div>
+      );
+
+    case 'TextContent':
+      return (
+        <div key={key} className="prose prose-sm max-w-none dark:prose-invert">
+          <ReactMarkdown>{props.textMarkdown || ''}</ReactMarkdown>
+        </div>
+      );
+
+    case 'DataTile':
+      const TileIconComponent = props.child?.props?.name ? getIconComponent(props.child.props.name) : null;
+      return (
+        <div key={key} className="space-y-2">
+          <div className="flex items-center gap-2">
+            {TileIconComponent && (
+              <div className="p-1.5 rounded-lg bg-primary/10">
+                <TileIconComponent className="h-4 w-4 text-primary" />
+              </div>
+            )}
+            <span className="text-3xl font-bold">{props.amount}</span>
+          </div>
+          {props.description && (
+            <p className="text-sm text-muted-foreground">{props.description}</p>
+          )}
+        </div>
+      );
+
+    case 'Stats':
+      return (
+        <div key={key} className="space-y-1">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">{props.label}</p>
+          <p className="text-2xl font-semibold">{props.number}</p>
+        </div>
+      );
+
+    case 'ProfileTile':
+      const ProfileIconComponent = props.child?.props?.name ? getIconComponent(props.child.props.name) : null;
+      return (
+        <div key={key} className="flex items-center gap-3">
+          {ProfileIconComponent && (
+            <div className="p-2 rounded-lg bg-primary/10">
+              <ProfileIconComponent className="h-6 w-6 text-primary" />
+            </div>
+          )}
+          <div>
+            <h4 className="font-semibold">{props.title}</h4>
+            {props.label && <p className="text-sm text-muted-foreground">{props.label}</p>}
+          </div>
+        </div>
+      );
+
+    case 'Icon':
+      const IconComp = props.name ? getIconComponent(props.name) : null;
+      if (!IconComp) return null;
+      return <IconComp key={key} className={props.className || "h-4 w-4"} />;
+
+    case 'TagBlock':
+      return (
+        <div key={key} className="flex flex-wrap gap-2">
+          {props.children?.map((tag: any, i: number) => {
+            const TagIcon = tag.iconName ? getIconComponent(tag.iconName) : null;
+            return (
+              <Badge key={i} variant="secondary" className="gap-1.5">
+                {TagIcon && <TagIcon className="h-3 w-3" />}
+                {tag.text}
+              </Badge>
+            );
+          })}
+        </div>
+      );
+
+    case 'List':
+      return (
+        <div key={key} className="space-y-3">
+          {props.items?.map((item: any, i: number) => {
+            const ListIconComponent = item.iconName ? getIconComponent(item.iconName) : null;
+            return (
+              <div key={i} className="flex gap-3 p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+                {ListIconComponent && <ListIconComponent className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />}
+                <div className="flex-1">
+                  <h4 className="font-semibold">{item.title}</h4>
+                  {item.subtitle && <p className="text-sm text-muted-foreground mt-1">{item.subtitle}</p>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+
+    // ========================================================================
+    // Interactive Components
+    // ========================================================================
 
     case 'Tabs':
       return (
@@ -130,13 +466,6 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             </TabsContent>
           ))}
         </Tabs>
-      );
-
-    case 'TextContent':
-      return (
-        <div key={key} className="prose prose-slate dark:prose-invert max-w-none">
-          <ReactMarkdown>{props.textMarkdown || ''}</ReactMarkdown>
-        </div>
       );
 
     case 'Accordion':
@@ -163,22 +492,12 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         </Accordion>
       );
 
-    case 'TagBlock':
-      return (
-        <div key={key} className="flex flex-wrap gap-2">
-          {props.children?.map((tag: any, i: number) => {
-            const IconComponent = tag.iconName ? getIconComponent(tag.iconName) : null;
-            return (
-              <Badge key={i} variant="secondary" className="px-4 py-2 text-sm flex items-center gap-2">
-                {IconComponent && <IconComponent className="h-4 w-4" />}
-                {tag.text}
-              </Badge>
-            );
-          })}
-        </div>
-      );
+    // ========================================================================
+    // Alert Components
+    // ========================================================================
 
     case 'Callout':
+    case 'CalloutV2':
       const variant = props.variant === 'info' ? 'default' : 'destructive';
       return (
         <Alert key={key} variant={variant} className="border-2">
@@ -186,6 +505,10 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           <AlertDescription className="mt-2">{props.description}</AlertDescription>
         </Alert>
       );
+
+    // ========================================================================
+    // Chart Components - V1 (simple data format)
+    // ========================================================================
 
     case 'BarChart':
       return (
@@ -222,7 +545,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey={props.yKey || "value"} stroke="hsl(var(--primary))" />
+                <Line type="monotone" dataKey={props.yKey || "value"} stroke="hsl(var(--primary))" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
@@ -230,7 +553,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'PieChart':
-      const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
+      const PIE_COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
       return (
         <Card key={key}>
           <CardHeader>
@@ -249,7 +572,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                   label
                 >
                   {props.data?.map((_: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip />
@@ -313,89 +636,6 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         </Card>
       );
 
-    case 'BarChartV2':
-    case 'RadarChartV2':
-    case 'PieChartV2':
-      return renderV2Chart(comp, key);
-
-    case 'SectionBlock':
-      return (
-        <div key={key} className="space-y-4">
-          {props.sections?.map((section: any, i: number) => (
-            <Accordion key={`section-${i}`} type="single" collapsible>
-              <AccordionItem value={section.value}>
-                <AccordionTrigger className="text-lg font-semibold">
-                  {section.trigger}
-                </AccordionTrigger>
-                <AccordionContent className="space-y-4">
-                  {section.content?.map((content: ThesysComponent, j: number) =>
-                    renderComponent(content, `${key}-section-${i}-${j}`)
-                  )}
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          ))}
-        </div>
-      );
-
-    case 'InlineHeader':
-      return (
-        <div key={key} className="mb-4">
-          <h3 className="text-xl font-semibold">{props.heading}</h3>
-        </div>
-      );
-
-    case 'ProfileTile':
-      const ProfileIconComponent = props.child?.props?.name ? getIconComponent(props.child.props.name) : null;
-      return (
-        <div key={key} className="flex items-center gap-3">
-          {ProfileIconComponent && (
-            <div className="p-2 rounded-lg bg-primary/10">
-              <ProfileIconComponent className="h-6 w-6 text-primary" />
-            </div>
-          )}
-          <div>
-            <h4 className="font-semibold">{props.title}</h4>
-            {props.label && <p className="text-sm text-muted-foreground">{props.label}</p>}
-          </div>
-        </div>
-      );
-
-    case 'Stats':
-      return (
-        <div key={key} className="text-right">
-          <div className="text-2xl font-bold">{props.number}</div>
-          {props.label && <p className="text-sm text-muted-foreground">{props.label}</p>}
-        </div>
-      );
-
-    case 'List':
-      return (
-        <div key={key} className="space-y-3">
-          {props.items?.map((item: any, i: number) => {
-            const ListIconComponent = item.iconName ? getIconComponent(item.iconName) : null;
-            return (
-              <div key={i} className="flex gap-3 p-4 rounded-lg bg-muted/50">
-                {ListIconComponent && <ListIconComponent className="h-5 w-5 text-primary mt-0.5" />}
-                <div>
-                  <h4 className="font-semibold">{item.title}</h4>
-                  {item.subtitle && <p className="text-sm text-muted-foreground mt-1">{item.subtitle}</p>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      );
-
-    case 'CalloutV2':
-      const calloutVariant = props.variant === 'info' ? 'default' : 'destructive';
-      return (
-        <Alert key={key} variant={calloutVariant} className="border-2">
-          <AlertTitle className="text-lg font-semibold">{props.title}</AlertTitle>
-          <AlertDescription className="mt-2">{props.description}</AlertDescription>
-        </Alert>
-      );
-
     case 'SingleStackedBarChart':
       return (
         <Card key={key}>
@@ -413,258 +653,45 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         </Card>
       );
 
-    case 'DataTile':
-      const TileIconComponent = props.child?.props?.name ? getIconComponent(props.child.props.name) : null;
-      return (
-        <div key={key} className="space-y-2">
-          <div className="flex items-center gap-2">
-            {TileIconComponent && (
-              <div className="p-1.5 rounded-lg bg-primary/10">
-                <TileIconComponent className="h-4 w-4 text-primary" />
-              </div>
-            )}
-            <span className="text-3xl font-bold">{props.amount}</span>
-          </div>
-          {props.description && (
-            <p className="text-sm text-muted-foreground">{props.description}</p>
-          )}
-        </div>
-      );
+    // ========================================================================
+    // Chart Components - V2 (labels + series format)
+    // ========================================================================
 
-    case 'Stats':
-      return (
-        <div key={key} className="space-y-1">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide">{props.label}</p>
-          <p className="text-2xl font-semibold">{props.number}</p>
-        </div>
-      );
-
-    case 'InlineHeader':
-      return (
-        <div key={key} className="space-y-2 mb-4">
-          {props.heading && <h3 className="text-xl font-semibold">{props.heading}</h3>}
-          {props.description && <p className="text-sm text-muted-foreground">{props.description}</p>}
-        </div>
-      );
-
-    case 'TextContent':
-      return (
-        <div key={key} className="prose prose-sm max-w-none dark:prose-invert">
-          <ReactMarkdown>{props.textMarkdown || ''}</ReactMarkdown>
-        </div>
-      );
-
-    case 'TagBlock':
-      return (
-        <div key={key} className="flex flex-wrap gap-2">
-          {props.children?.map((tag: any, i: number) => {
-            const TagIcon = tag.iconName ? getIconComponent(tag.iconName) : null;
-            return (
-              <Badge key={i} variant="secondary" className="gap-1.5">
-                {TagIcon && <TagIcon className="h-3 w-3" />}
-                {tag.text}
-              </Badge>
-            );
-          })}
-        </div>
-      );
-
-    case 'SectionBlock':
-      return (
-        <Accordion key={key} type="single" collapsible className="w-full">
-          {props.sections?.map((section: any, i: number) => (
-            <AccordionItem key={section.value || i} value={section.value || `section-${i}`}>
-              <AccordionTrigger className="text-lg font-semibold">
-                {section.trigger}
-              </AccordionTrigger>
-              <AccordionContent className="space-y-4 pt-4">
-                {section.content?.map((contentItem: ThesysComponent, j: number) =>
-                  renderComponent(contentItem, `${key}-section-${i}-content-${j}`)
-                )}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      );
+    case 'BarChartV2':
+    case 'RadarChartV2':
+    case 'PieChartV2':
+      return renderV2Chart(comp, key);
 
     case 'LineChartV2':
       return renderV2LineChart(comp, key);
 
+    // ========================================================================
+    // Unknown Component
+    // ========================================================================
+
     default:
-      return null;
+      console.warn(`[ThesysRenderer] Unknown component type: ${component}`, { props });
+      return (
+        <div key={key} className="p-4 border-2 border-dashed border-amber-500 rounded-lg bg-amber-50 dark:bg-amber-950">
+          <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
+            Unknown component: <code className="font-mono">{component}</code>
+          </p>
+          <details className="mt-2">
+            <summary className="text-xs text-amber-700 dark:text-amber-300 cursor-pointer">
+              View props
+            </summary>
+            <pre className="mt-2 text-xs bg-amber-100 dark:bg-amber-900 p-2 rounded overflow-auto">
+              {JSON.stringify(props, null, 2)}
+            </pre>
+          </details>
+        </div>
+      );
   }
 }
 
-function renderV2LineChart(comp: ThesysComponent, key: string | number): React.ReactNode {
-  const { props = {} } = comp;
-  const chartData = props.chartData?.data;
-  
-  if (!chartData) return null;
-
-  const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
-  
-  // Transform data for LineChart
-  const transformedData = chartData.labels?.map((label: string, i: number) => {
-    const dataPoint: any = { name: label };
-    chartData.series?.forEach((series: any) => {
-      dataPoint[series.category] = series.values?.[i];
-    });
-    return dataPoint;
-  }) || [];
-
-  return (
-    <Card key={key}>
-      {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
-      <CardContent className="h-[400px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={transformedData}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="name" label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5 }} />
-            <YAxis label={{ value: props.yAxisLabel, angle: -90, position: 'insideLeft' }} />
-            <Tooltip />
-            <Legend />
-            {chartData.series?.map((series: any, i: number) => (
-              <Line
-                key={series.category}
-                type="monotone"
-                dataKey={series.category}
-                stroke={COLORS[i % COLORS.length]}
-                strokeWidth={2}
-                dot={{ r: 4 }}
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </CardContent>
-    </Card>
-  );
-}
-
-function renderV2Chart(comp: ThesysComponent, key: string | number): React.ReactNode {
-  const { component, props = {} } = comp;
-  const chartData = props.chartData?.data;
-
-  if (!chartData) return null;
-
-  const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
-
-  switch (component) {
-    case 'BarChartV2':
-      const isGrouped = props.variant === 'grouped';
-      return (
-        <Card key={key}>
-          {props.title && (
-            <CardHeader>
-              <CardTitle>{props.title}</CardTitle>
-            </CardHeader>
-          )}
-          <CardContent className="h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={transformV2Data(chartData)}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5 }} />
-                <YAxis label={{ value: props.yAxisLabel, angle: -90, position: 'insideLeft' }} />
-                <Tooltip />
-                <Legend />
-                {chartData.series?.map((series: any, i: number) => (
-                  <Bar
-                    key={series.category}
-                    dataKey={series.category}
-                    fill={COLORS[i % COLORS.length]}
-                    stackId={isGrouped ? undefined : "stack"}
-                  />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      );
-
-    case 'RadarChartV2':
-      return (
-        <Card key={key}>
-          {props.title && (
-            <CardHeader>
-              <CardTitle>{props.title}</CardTitle>
-            </CardHeader>
-          )}
-          <CardContent className="h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={transformV2Data(chartData)}>
-                <PolarGrid />
-                <PolarAngleAxis dataKey="name" />
-                <PolarRadiusAxis />
-                <Tooltip />
-                <Legend />
-                {chartData.series?.map((series: any, i: number) => (
-                  <Radar
-                    key={series.category}
-                    name={series.category}
-                    dataKey={series.category}
-                    stroke={COLORS[i % COLORS.length]}
-                    fill={COLORS[i % COLORS.length]}
-                    fillOpacity={0.6}
-                  />
-                ))}
-              </RadarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      );
-
-    case 'PieChartV2':
-      const pieData = chartData.map((item: any, i: number) => ({
-        name: item.category,
-        value: item.value,
-        fill: COLORS[i % COLORS.length]
-      }));
-      return (
-        <Card key={key}>
-          {props.title && (
-            <CardHeader>
-              <CardTitle>{props.title}</CardTitle>
-            </CardHeader>
-          )}
-          <CardContent className="h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={120}
-                  label
-                >
-                  {pieData.map((entry: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      );
-
-    default:
-      return null;
-  }
-}
-
-function transformV2Data(chartData: any) {
-  if (!chartData.labels || !chartData.series) return [];
-  
-  return chartData.labels.map((label: string, i: number) => {
-    const dataPoint: any = { name: label };
-    chartData.series.forEach((series: any) => {
-      dataPoint[series.category] = series.values[i];
-    });
-    return dataPoint;
-  });
-}
+// ============================================================================
+// Main Export
+// ============================================================================
 
 export function ThesysRenderer({ data }: ThesysRendererProps) {
   return (
