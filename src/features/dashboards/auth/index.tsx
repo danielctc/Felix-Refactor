@@ -117,6 +117,29 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           return;
         }
 
+        // Check user approval status
+        const { data: profile } = await supabase
+          .from("user_profiles")
+          .select("status")
+          .eq("user_id", currentSession.user.id)
+          .single();
+
+        if (profile?.status === "pending") {
+          console.log("[Auth] User pending approval, redirecting");
+          await handleSessionChange(currentSession);
+          setLoading(false);
+          navigate("/pending-approval");
+          return;
+        }
+
+        if (profile?.status === "disabled") {
+          console.log("[Auth] User account disabled");
+          await supabase.auth.signOut();
+          setLoading(false);
+          navigate("/auth");
+          return;
+        }
+
         console.log("[Auth] Fetching user roles...");
         await handleSessionChange(currentSession);
         console.log("[Auth] Auth complete, loading = false");

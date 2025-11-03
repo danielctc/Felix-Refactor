@@ -23,6 +23,7 @@ import AdminPartners from "./pages/AdminPartners";
 import AdminC1UI from "./pages/AdminC1UI";
 import ReportStudio from "./pages/ReportStudio";
 import AdminReportTypes from "./pages/AdminReportTypes";
+import PendingApproval from "./pages/PendingApproval";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ const App = () => (
           <Route path="/" element={<Landing />} />
           <Route path="/home" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/pending-approval" element={<PendingApproval />} />
           <Route path="/dashboard" element={<GeneratedDashboard />} />
           <Route path="/d/:slug" element={<Dashboard />} />
           <Route path="/dashboards" element={<Dashboards />} />
