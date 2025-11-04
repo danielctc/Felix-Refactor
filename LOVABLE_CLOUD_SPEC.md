@@ -82,6 +82,13 @@
 - **Private:** Optional Google Sheet overrides for cost data.
 - **Execution:** All external integrations are server-side via Edge Functions with secrets managed in Lovable Secrets.
 
+## Security Reporting Obligations
+- **KEV/CVE Coverage:** Enumerate KEV and CVE identifiers, including open vs resolved status and supporting evidence IDs.
+- **Response Metrics:** Quote mean-time-to-respond (MTTR) or similar remediation velocity for KEV issues and benchmark against
+  policy thresholds (`policy.kev_mttr_days`, `policy.high_mttr_days`).
+- **Owned Sources:** When context references Lovable-owned domains (e.g. CompareTheCloud, Disruptive.Live) surface the exact
+  URLs in the relevant sections and summarise their contribution.
+
 ## Dashboards
 ### Admin Console (Canvas Prompt)
 - **Navigation:** Overview, Dashboards, Searches, Reports, Partners, Settings (with Sign out bottom-left).
@@ -232,7 +239,34 @@ ALTER TABLE public.partner ENABLE ROW LEVEL SECURITY;
   - Support `data_mode` fallback (`light`) when evidence is sparse, setting qualitative statuses (`on_track`, `watch`, `risk`, `unknown`).
   - Surface missing information via `needs_more_context` and `missing_topics` lists.
   - Enforce placeholders `{{LOGIN_URL}}` and `{{HERO_IMAGE_URL}}` in CTA content.
-  - Return the fixed schema with keys: `title`, `type`, `as_of`, `hero`, `cta`, `kpis`, `learn`, `adoption_and_demand`, `risk_and_remedy`, `deployments`, `value_levers`, `costs`, `skills`, `sentiment`, `tools_and_alternatives`, `partners`, `pilot_or_eval_plan`, `actions_next_30d`, `links`, `charts`, `sources`, `needs_more_context`, `missing_topics`, `disclaimer`.
+- Return the fixed schema with keys: `title`, `type`, `as_of`, `hero`, `cta`, `kpis`, `learn`, `adoption_and_demand`, `risk_and_remedy`, `deployments`, `value_levers`, `costs`, `skills`, `sentiment`, `tools_and_alternatives`, `partners`, `pilot_or_eval_plan`, `actions_next_30d`, `links`, `charts`, `sources`, `needs_more_context`, `missing_topics`, `disclaimer`.
+
+### Risk & Remedy Schema Extensions
+```json
+"risk_and_remedy": {
+  "policy": { "kev_mttr_days?": number, "high_mttr_days?": number },
+  "kev_cve": {
+    "kev_total?": number,
+    "kev_open?": number,
+    "kev_closed?": number,
+    "cve_total?": number,
+    "items?": [
+      { "id": "CVE-2024-0001", "kev": true, "status": "open", "note?": "", "source_id?": "ctx_*" }
+    ]
+  },
+  "response_metrics": {
+    "mttr_hours?": number,
+    "mttr_days?": number,
+    "last_update?": "<ISO8601>",
+    "note?": ""
+  },
+  "owned_links": [ { "label?": "", "url": "https://www.comparethecloud.net/...", "source_id?": "ctx_*" } ],
+  "highlights": [
+    { "id": "", "severity": "low|med|high|critical", "status": "open|fixed|n/a", "note": "", "source_id?": "ctx_*" }
+  ],
+  "checks": { "policy_set": true|false, "open_kev": number }
+}
+```
 
 ## Caching & Performance Targets
 - Cached dashboard render p95 ≤ 1.5 seconds.

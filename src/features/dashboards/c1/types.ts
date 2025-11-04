@@ -62,6 +62,52 @@ export interface C1Partners {
   items?: PartnerItem[];
 }
 
+export interface RiskHighlight {
+  id?: string;
+  severity?: string;
+  status?: string;
+  note?: string;
+  source_id?: string;
+}
+
+export interface KevCveItem {
+  id: string;
+  kev?: boolean;
+  status?: string;
+  note?: string;
+  source_id?: string;
+}
+
+export interface KevCveSummary {
+  kev_total?: number;
+  kev_open?: number;
+  kev_closed?: number;
+  cve_total?: number;
+  items?: KevCveItem[];
+}
+
+export interface ResponseMetricsSummary {
+  mttr_hours?: number;
+  mttr_days?: number;
+  last_update?: string;
+  note?: string;
+}
+
+export interface OwnedLinkSummary {
+  url: string;
+  label?: string;
+  source_id?: string;
+}
+
+export interface RiskAndRemedySummary {
+  policy?: { kev_mttr_days?: number; high_mttr_days?: number };
+  kev_cve?: KevCveSummary;
+  response_metrics?: ResponseMetricsSummary;
+  owned_links?: OwnedLinkSummary[];
+  highlights?: RiskHighlight[];
+  checks?: { policy_set?: boolean; open_kev?: number };
+}
+
 export interface C1ReportData {
   title?: string;
   summary?: string;
@@ -73,6 +119,7 @@ export interface C1ReportData {
   };
   costs?: C1Costs & { items?: CostItem[] };
   partners?: C1Partners & { items?: PartnerItem[] };
+  risk_and_remedy?: RiskAndRemedySummary;
   metadata?: { ttl_seconds?: number } & Record<string, unknown>;
   [key: string]: unknown;
 }

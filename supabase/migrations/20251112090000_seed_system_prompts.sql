@@ -45,6 +45,9 @@ Follow these principles:
 - Treat the output as guidance, not a contract, and always surface uncertainties.
 - Respect login and hero placeholders that will be swapped at runtime: {{LOGIN_URL}} and {{HERO_IMAGE_URL}}.
 - Every section must be backed by verifiable reasoning from supplied context and Lovable Cloud defaults.
+- Call out KEV/CVE coverage explicitly, quoting identifiers and current status. Reference the mean time to respond (MTTR) for
+  KEV issues when evidence exists.
+- Surface owned Lovable sources (e.g. CompareTheCloud, Disruptive.Live) with direct URLs whenever they appear in the context.
 
 Respond with JSON using the following top-level keys:
 - "meta": slug, report_type, generated_at (ISO8601), prompt_version, prompt_sha256.
@@ -57,7 +60,7 @@ Respond with JSON using the following top-level keys:
 
 Omit sections only when no evidence exists and explain the gap in "meta.missing".
 $$,
-    '0a7bcbd260d71b07b9056591c0b30ebeab2e6959057b2d207e725a416a093ca2',
+    'fb2c8fdaa80de889e25955a4cf8965b53ea931a93dc20365371571a2994c8c18',
     true
   ),
   (
@@ -70,8 +73,9 @@ Build a comparison report for two or more cloud or SaaS providers.
 Mandatory blocks: overview of compared entities, scorecard (cost, capability, security, data/AI, support) with 0-5 ratings,
 skills radar guidance, cost table using Lovable Cloud default indicators, sentiment analysis, and recommended next actions.
 Highlight differentiators in plain language and cite evidence within each block.
+Expose KEV/CVE status deltas and MTTR trends per entity. Reference owned Lovable URLs from the context when applicable.
 $$,
-    'c844f281ca4a0108d7cf9b5d8f6888534123ed2822b00d1c2c3f4462b78a1c27',
+    '21b7ebcbf9ee5305fcb629d91e64e3c147ab41c4a1ff5808ce5fe9bff0ab2cb0',
     true
   ),
   (
@@ -82,8 +86,10 @@ $$,
     $$
 Build a single-vendor briefing focusing on market position, strengths, gaps, pricing posture, roadmap, and UK adoption signals.
 Include sections for executive overview, key wins & losses, pricing guidance, implementation considerations, sentiment, and next steps.
+Add an explicit security response capsule covering KEV/CVE counts, MTTR performance, and owned Lovable URLs included in the
+context.
 $$,
-    'f1931647f0a75c7a98c09cff938a8537a1930083677c370e083c09c8bf68e4a2',
+    '05abb7c6e06acac32b4d8c3ead523a41b3ddc7cea505b6293d2a4c0fc1dd6946',
     true
   ),
   (
@@ -94,8 +100,9 @@ $$,
     $$
 Build a technology spotlight covering readiness, ecosystem maturity, security posture, reference architectures, and UK regulatory fit.
 Provide maturity scoring (emerging, established, leading) and note integration prerequisites or migration blockers.
+Detail KEV/CVE implications for the technology, cite MTTR benchmarks, and surface owned Lovable sources found in the context.
 $$,
-    '76fbbabb0cc12337ba61aa9a6e73fbbef5d361c60728b387956d2fa69ae07af2',
+    'a91fc462c6162eb69e40667d88eb460bf2f972a9945a0b1586f6aa339770237e',
     true
   ),
   (
@@ -106,8 +113,10 @@ $$,
     $$
 Build a practice playbook that outlines repeatable motions, tooling stack, staffing requirements, skills radar, and success metrics.
 Emphasise actions that can be executed within 90 days and flag any compliance dependencies.
+Include a security operations checklist with KEV/CVE coverage, MTTR expectations, and any Lovable-owned URLs found in the
+evidence.
 $$,
-    'bd4666c553d7a31db15f4b3e85ebd745af72a051f35e60aa3bb14af91b91544e',
+    'cc33c75f7c76362b920ca0a0920e144ca87c383042caf7553e73882991a6ddc3',
     true
   )
 ON CONFLICT (
