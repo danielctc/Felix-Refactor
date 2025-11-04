@@ -53,7 +53,7 @@ Respond with JSON using the following top-level keys:
 - "actions": array of actions with impact, effort, owner.
 - "sentiment": object with timeframe (90 days) and arrays "positive"/"negative" (<=2 each) including quote, source, permalink.
 - "related_partners": up to 5 partner cards with name, tier, summary, cta.
-- "disclaimer": always end with "Guidance only — not a contract.".
+- "disclaimer": always end with "Guidance only - Mistakes can be made please always check results".
 
 Omit sections only when no evidence exists and explain the gap in "meta.missing".
 $$,

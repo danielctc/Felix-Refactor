@@ -172,7 +172,7 @@ const Landing = () => {
           <div className="flex items-center gap-2">
             <img src={ctcLogo} alt="Compare the Cloud" className="h-10" />
             <span className="hidden text-sm font-medium text-muted-foreground sm:inline">
-              Guidance only — not a contract.
+              Guidance only - Mistakes can be made please always check results
             </span>
           </div>
           <div className="flex gap-3">
@@ -399,7 +399,7 @@ const Landing = () => {
       <footer className="border-t bg-background/90 py-6">
         <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground md:flex-row">
           <p>
-            © {new Date().getFullYear()} Compare the Cloud. Guidance only — not a contract.
+            © {new Date().getFullYear()} Compare the Cloud. Guidance only - Mistakes can be made please always check results
           </p>
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>Sign in</Button>
