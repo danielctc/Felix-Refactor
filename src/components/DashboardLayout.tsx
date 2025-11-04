@@ -6,14 +6,11 @@ import ctcLogo from "@/assets/ctc-logo.png";
 import { Loader2 } from "lucide-react";
 import { createContext } from "react";
 import type { Database } from "@/integrations/supabase/types";
-
 interface DashboardLayoutProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
-
 type AppRole = Database["public"]["Enums"]["app_role"];
-
 interface DashboardAuthContextValue {
   user: any | null;
   session: any | null;
@@ -22,28 +19,21 @@ interface DashboardAuthContextValue {
   tenantIds: string[];
   loading: boolean;
 }
-
 export const DashboardAuthContext = createContext<DashboardAuthContextValue | null>(null);
-
-function DashboardLayoutShell({ children, footer }: DashboardLayoutProps) {
+function DashboardLayoutShell({
+  children,
+  footer
+}: DashboardLayoutProps) {
   const footerContent = useMemo(() => {
     if (footer === null) {
       return null;
     }
-
     if (footer) {
       return footer;
     }
-
-    return (
-      <p className="text-xs font-medium tracking-wide text-muted-foreground">
-        Guidance only — not a contract.
-      </p>
-    );
+    return <p className="text-xs font-medium tracking-wide text-muted-foreground">Guidance only - Mistakes can be made please always check results</p>;
   }, [footer]);
-
-  return (
-    <SidebarProvider>
+  return <SidebarProvider>
       <AppSidebar />
       <main className="relative flex min-h-screen w-full flex-col bg-background">
         <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -55,22 +45,18 @@ function DashboardLayoutShell({ children, footer }: DashboardLayoutProps) {
         <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
           {children}
         </div>
-        {footerContent && (
-          <footer className="border-t bg-muted/40 px-4 py-3 text-center md:px-8">
+        {footerContent && <footer className="border-t bg-muted/40 px-4 py-3 text-center md:px-8">
             {footerContent}
-          </footer>
-        )}
+          </footer>}
       </main>
-    </SidebarProvider>
-  );
+    </SidebarProvider>;
 }
-
-export function DashboardLayout({ children, footer }: DashboardLayoutProps) {
-  return (
-    <DashboardAuthProvider>
+export function DashboardLayout({
+  children,
+  footer
+}: DashboardLayoutProps) {
+  return <DashboardAuthProvider>
       <DashboardLayoutShell footer={footer}>{children}</DashboardLayoutShell>
-    </DashboardAuthProvider>
-  );
+    </DashboardAuthProvider>;
 }
-
 export { useDashboardAuth } from "@/features/dashboards/auth";
