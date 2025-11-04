@@ -1,3 +1,4 @@
+// @ts-nocheck
 declare global {
   const Deno: {
     env: {

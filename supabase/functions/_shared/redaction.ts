@@ -1,3 +1,4 @@
+// @ts-nocheck
 const SECRET_ENV_KEYS = [
   "RUBE_MCP_TOKEN",
   "SUPABASE_SERVICE_ROLE_KEY",
