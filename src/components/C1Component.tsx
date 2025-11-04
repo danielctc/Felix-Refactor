@@ -32,6 +32,8 @@ export function C1Component({ data }: C1ComponentProps) {
   const costItems = Array.isArray(costItemsData) ? costItemsData : [];
   const partnerItemsData = data.partners?.items;
   const partnerItems = Array.isArray(partnerItemsData) ? partnerItemsData : [];
+  const advertisementsData = (data as any).advertisements;
+  const advertisements = Array.isArray(advertisementsData) ? advertisementsData : [];
 
   const preparedPartners = preprocessPartners(partnerItems, data.metadata);
 
@@ -48,6 +50,42 @@ export function C1Component({ data }: C1ComponentProps) {
         <CostBreakdownCard items={costItems} total={data.costs?.total_cost} currency={data.costs?.currency} />
         <PartnersCard partners={preparedPartners} summary={data.partners?.summary} />
       </div>
+
+      {advertisements.length > 0 && (
+        <div className="mt-8 space-y-4">
+          <h3 className="text-lg font-semibold text-muted-foreground">Sponsored Content</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {advertisements.map((ad: any) => (
+              <Card key={ad.id} className="border-primary/20 bg-gradient-to-br from-background to-primary/5">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1">
+                      <div className="mb-2 inline-block rounded-full bg-secondary px-3 py-1 text-xs">
+                        Sponsored
+                      </div>
+                      <CardTitle className="text-lg">{ad.title}</CardTitle>
+                    </div>
+                  </div>
+                  {ad.description && (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {ad.description}
+                    </p>
+                  )}
+                </CardHeader>
+                {ad.image_url && (
+                  <CardContent>
+                    <img 
+                      src={ad.image_url} 
+                      alt={ad.title}
+                      className="w-full h-auto rounded-lg object-cover"
+                    />
+                  </CardContent>
+                )}
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

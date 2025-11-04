@@ -686,7 +686,52 @@ serve(async (req) => {
     for (const [placeholder, value] of Object.entries(substitutions)) {
       c1ResponseString = c1ResponseString.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), "g"), value);
     }
-    const processedC1Data = JSON.parse(c1ResponseString);
+    let processedC1Data = JSON.parse(c1ResponseString);
+
+    // Inject partners data into the response
+    if (selectedPartners.length > 0) {
+      const partnersData = selectedPartners.map(p => ({
+        name: p.name,
+        category: p.category || undefined,
+        summary: p.description || undefined,
+        website_url: p.website_url || undefined,
+        tags: p.tags || [],
+        tier: p.category || undefined,
+        sponsored: p.sponsored || false,
+        offering: undefined,
+        impact: p.description || undefined,
+      }));
+
+      // Ensure the c1_response has a partners section
+      if (typeof processedC1Data === 'object' && processedC1Data !== null) {
+        processedC1Data.partners = {
+          items: partnersData,
+          summary: `${partnersData.length} strategic partners have been identified based on the analysis context.`
+        };
+      }
+    }
+
+    // Fetch and inject active advertisements
+    const { data: activeAds } = await adminSupabase
+      .from("advertisements")
+      .select("*")
+      .eq("is_active", true)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(3);
+
+    if (activeAds && activeAds.length > 0) {
+      if (typeof processedC1Data === 'object' && processedC1Data !== null) {
+        processedC1Data.advertisements = activeAds.map(ad => ({
+          id: ad.id,
+          title: ad.title,
+          description: ad.description,
+          image_url: ad.image_url,
+          link_url: ad.link_url,
+          placement: ad.placement,
+        }));
+      }
+    }
 
     // Upsert dashboard - always set current user as owner
     const { error: upsertError } = await adminSupabase
@@ -721,7 +766,7 @@ serve(async (req) => {
       JSON.stringify({
         slug,
         etag: hash,
-        c1_response: c1Data,
+        c1_response: processedC1Data,
         cached: false,
         prompt_version: activePrompt.version,
         prompt_sha256: activePrompt.sha256
