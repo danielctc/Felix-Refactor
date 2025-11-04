@@ -2,6 +2,12 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
+import {
+  validateAndSanitizeC1Response,
+  ValidationError,
+  type ValidationViolation,
+} from "./validators.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -687,6 +693,27 @@ serve(async (req) => {
       c1ResponseString = c1ResponseString.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), "g"), value);
     }
     let processedC1Data = JSON.parse(c1ResponseString);
+
+    let validationViolations: ValidationViolation[] = [];
+    try {
+      const validation = validateAndSanitizeC1Response(processedC1Data);
+      processedC1Data = validation.data;
+      validationViolations = validation.violations;
+    } catch (validationError) {
+      if (validationError instanceof ValidationError) {
+        console.error("Analysis response failed validation", validationError.violations);
+        return respond(422, {
+          error: validationError.message,
+          violations: validationError.violations,
+        });
+      }
+
+      throw validationError;
+    }
+
+    if (validationViolations.length > 0) {
+      console.warn("Recoverable validation violations detected", validationViolations);
+    }
 
     // Inject partners data into the response
     if (selectedPartners.length > 0) {
