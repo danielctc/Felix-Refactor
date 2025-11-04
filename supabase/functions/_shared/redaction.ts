@@ -11,9 +11,7 @@ export const REDACTION_REPLACEMENT = "[REDACTED]";
 
 export function getEnvValue(key: string): string | undefined {
   try {
-    // @ts-ignore - Deno is available in edge function runtime
     if (typeof Deno !== "undefined" && typeof Deno.env?.get === "function") {
-      // @ts-ignore - Deno is available in edge function runtime
       return Deno.env.get(key) ?? undefined;
     }
   } catch (error) {
