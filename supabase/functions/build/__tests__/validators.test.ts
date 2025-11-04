@@ -20,6 +20,21 @@ describe("validateAndSanitizeC1Response", () => {
     ],
   };
 
+  const baseDemoAvailability = {
+    available: true,
+    format: "live sandbox",
+    access_steps: "Book via partner portal within 48 hours.",
+    contact: "Partner success team",
+    evidence: [
+      {
+        summary: "Sandbox confirmed in latest release notes.",
+        source: "Lovable Cloud Docs",
+        permalink: "https://example.com/docs/sandbox",
+        last_verified: "2024-01-01T00:00:00Z",
+      },
+    ],
+  } as const;
+
   it("normalises sections, assigns chart theme, and redacts banned domains", () => {
     const payload = {
       sentiment: { ...baseSentiment },
@@ -37,10 +52,12 @@ describe("validateAndSanitizeC1Response", () => {
           },
         ],
       },
+      risk_and_remedy: { ...baseRisk },
       title: "Sample Report",
       type: "comparison",
       as_of: "2024-01-01T00:00:00Z",
       hero: { summary: "Summary", status: "on_track", data_mode: "light" },
+      demo_availability: { ...baseDemoAvailability },
     };
 
     const { data, violations } = validateAndSanitizeC1Response(payload);
@@ -55,6 +72,8 @@ describe("validateAndSanitizeC1Response", () => {
       (data.adoption_and_demand as any)?.charts?.[0]?.theme,
     ).toBe("default");
     expect((data.sources as any)[0].url).toBe("[REDACTED]");
+    expect((data.demo_availability as any).available).toBe(true);
+    expect((data.demo_availability as any).evidence[0].last_verified).toBe("2024-01-01T00:00:00.000Z");
     expect(violations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ code: "section.order" }),
@@ -75,6 +94,7 @@ describe("validateAndSanitizeC1Response", () => {
         button: { label: "Sign in", href: "{{LOGIN_URL}}" },
         note: "Test",
       },
+      demo_availability: { ...baseDemoAvailability },
       kpis: [],
       learn: {},
       adoption_and_demand: {
@@ -89,7 +109,7 @@ describe("validateAndSanitizeC1Response", () => {
           },
         ],
       },
-      risk_and_remedy: {},
+      risk_and_remedy: { ...baseRisk },
       deployments: [],
       value_levers: [],
       costs: {},
@@ -125,7 +145,7 @@ describe("validateAndSanitizeC1Response", () => {
       kpis: [],
       learn: {},
       adoption_and_demand: { charts: [] },
-      risk_and_remedy: {},
+      risk_and_remedy: { ...baseRisk },
       deployments: [],
       value_levers: [],
       costs: {},
@@ -141,6 +161,7 @@ describe("validateAndSanitizeC1Response", () => {
           { quote: "Challenging setup", permalink: "https://reddit.com/r/example4" },
         ],
       },
+      demo_availability: { ...baseDemoAvailability },
       tools_and_alternatives: {},
       partners: [],
       pilot_or_eval_plan: {},
@@ -150,6 +171,42 @@ describe("validateAndSanitizeC1Response", () => {
       needs_more_context: false,
       missing_topics: [],
       disclaimer: "Guide only.",
+    };
+
+    expect(() => validateAndSanitizeC1Response(payload)).toThrowError(ValidationError);
+  });
+
+  it("throws when demo availability is missing", () => {
+    const payload = {
+      title: "Missing demo block",
+      type: "comparison",
+      as_of: "2024-01-01T00:00:00Z",
+      hero: { summary: "Summary", status: "on_track", data_mode: "light" },
+      sentiment: { ...baseSentiment },
+    };
+
+    expect(() => validateAndSanitizeC1Response(payload)).toThrowError(ValidationError);
+  });
+
+  it("throws when demo availability evidence is incomplete", () => {
+    const payload = {
+      title: "Incomplete evidence",
+      type: "comparison",
+      as_of: "2024-01-01T00:00:00Z",
+      hero: { summary: "Summary", status: "on_track", data_mode: "light" },
+      sentiment: { ...baseSentiment },
+      demo_availability: {
+        available: false,
+        access_steps: "Contact sales",
+        evidence: [
+          {
+            summary: "Missing fields",
+            source: "", // trimmed to empty triggers validation error
+            permalink: "https://example.com/demo",
+            last_verified: "2024-01-01",
+          },
+        ],
+      },
     };
 
     expect(() => validateAndSanitizeC1Response(payload)).toThrowError(ValidationError);

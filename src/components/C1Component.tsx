@@ -2,10 +2,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Award, Users } from "lucide-react";
 import { CostBreakdownCard } from "@/features/dashboards/c1/components/CostBreakdownCard";
+import { DemoAvailabilityCard } from "@/features/dashboards/c1/components/DemoAvailabilityCard";
 import { PartnersCard } from "@/features/dashboards/c1/components/PartnersCard";
 import { ReportSummaryCard } from "@/features/dashboards/c1/components/ReportSummaryCard";
 import { SentimentQuotesCard } from "@/features/dashboards/c1/components/SentimentQuotesCard";
 import { SkillsRadarCard } from "@/features/dashboards/c1/components/SkillsRadarCard";
+import { SecurityResponseCard } from "@/features/dashboards/c1/components/SecurityResponseCard";
 import { preprocessPartners } from "@/features/dashboards/c1/partners";
 import type { C1ReportData } from "@/features/dashboards/c1/types";
 import { useAppSettings } from "@/components/useAppSettings";
@@ -38,8 +40,10 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
   const costItems = Array.isArray(costItemsData) ? costItemsData : [];
   const partnerItemsData = data.partners?.items;
   const partnerItems = Array.isArray(partnerItemsData) ? partnerItemsData : [];
+  const demoAvailability = data.demo_availability;
   const advertisementsData = (data as any).advertisements;
   const advertisements = Array.isArray(advertisementsData) ? advertisementsData : [];
+  const securitySummary = data.risk_and_remedy;
 
   const preparedPartners = preprocessPartners(partnerItems, data.metadata);
 
@@ -74,13 +78,16 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
       )}
       <ReportSummaryCard title={data.title} summary={data.summary} sentimentScore={sentiment?.score} />
 
+      <SecurityResponseCard risk={securitySummary} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <SentimentQuotesCard quotes={sentimentQuotes} />
         <SkillsRadarCard data={skillsRadar} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-3">
         <CostBreakdownCard items={costItems} total={data.costs?.total_cost} currency={data.costs?.currency} />
+        <DemoAvailabilityCard data={demoAvailability} />
         <PartnersCard partners={preparedPartners} summary={data.partners?.summary} />
       </div>
 

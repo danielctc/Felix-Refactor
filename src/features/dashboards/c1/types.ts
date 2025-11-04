@@ -62,6 +62,21 @@ export interface C1Partners {
   items?: PartnerItem[];
 }
 
+export interface DemoEvidenceItem {
+  summary: string;
+  source: string;
+  permalink: string;
+  last_verified: string;
+}
+
+export interface DemoAvailability {
+  available: boolean;
+  format?: string;
+  access_steps: string;
+  contact?: string;
+  evidence: DemoEvidenceItem[];
+}
+
 export interface C1ReportData {
   title?: string;
   summary?: string;
@@ -73,6 +88,7 @@ export interface C1ReportData {
   };
   costs?: C1Costs & { items?: CostItem[] };
   partners?: C1Partners & { items?: PartnerItem[] };
+  demo_availability?: DemoAvailability;
   metadata?: { ttl_seconds?: number } & Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -100,5 +116,9 @@ export interface CostBreakdownProps {
   items: CostItem[];
   total?: number;
   currency?: string;
+}
+
+export interface DemoAvailabilityCardProps {
+  data?: DemoAvailability;
 }
 
