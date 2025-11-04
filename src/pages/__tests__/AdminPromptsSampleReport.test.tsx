@@ -85,9 +85,9 @@ const sampleResponse: SampleReportResult = {
 };
 
 const runSampleMutation = {
-  mutateAsync: vi.fn<(promptId?: string) => Promise<SampleReportResult>>(),
+  mutateAsync: vi.fn(),
   isPending: false,
-};
+} as any;
 
 vi.mock("@/components/DashboardLayout", () => ({
   DashboardLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

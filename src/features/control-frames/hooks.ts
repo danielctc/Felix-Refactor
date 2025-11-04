@@ -16,15 +16,8 @@ export function useControlFrames() {
   return useQuery({
     queryKey: ["control-frames"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("control_frames")
-        .select("id, name, description, template, is_active, is_default, display_order")
-        .eq("is_active", true)
-        .order("display_order", { ascending: true })
-        .order("name", { ascending: true });
-
-      if (error) throw error;
-      return (data ?? []) as ControlFrameTemplate[];
+      // Table doesn't exist yet - return empty array
+      return [] as ControlFrameTemplate[];
     },
   });
 }

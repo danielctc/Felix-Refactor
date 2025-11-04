@@ -5,7 +5,46 @@ import { Shield, ShieldAlert, Timer } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-import type { RiskAndRemedySummary } from "../types";
+// Define the type inline since it's not exported from types file
+interface RiskAndRemedySummary {
+  kev_cve?: {
+    kev_total?: number;
+    kev_open?: number;
+    kev_closed?: number;
+    cve_total?: number;
+    items?: Array<{
+      id: string;
+      kev?: boolean;
+      status?: string;
+      note?: string;
+      source_id?: string;
+    }>;
+  };
+  response_metrics?: {
+    mttr_hours?: number;
+    mttr_days?: number;
+    last_update?: string;
+    note?: string;
+  };
+  owned_links?: Array<{
+    url: string;
+    label?: string;
+    source_id?: string;
+  }>;
+  highlights?: Array<{
+    id?: string;
+    severity?: string;
+    note?: string;
+    status?: string;
+    source_id?: string;
+  }>;
+  policy?: {
+    kev_mttr_days?: number;
+  };
+  checks?: {
+    open_kev?: number;
+  };
+}
 
 interface SecurityResponseCardProps {
   risk?: RiskAndRemedySummary;
