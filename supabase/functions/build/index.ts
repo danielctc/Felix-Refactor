@@ -2,6 +2,12 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
+import {
+  type BuildContextItem,
+  normaliseRubeInsights,
+  resolveRubeFunctionUrl,
+  shouldUseRubeInsights,
+} from "./rube.ts";
 
 import {
   validateAndSanitizeC1Response,
@@ -263,6 +269,8 @@ const buildRequestSchema = z.object({
 
 type BuildRequest = z.infer<typeof buildRequestSchema>;
 
+const MAX_CONTEXT_ITEMS = 50;
+
 function respond(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status,
@@ -271,7 +279,7 @@ function respond(status: number, body: Record<string, unknown>) {
 }
 
 type AuthResult =
-  | { success: true; user: { id: string; email?: string } }
+  | { success: true; token: string; user: { id: string; email?: string } }
   | { success: false; status: number; message: string };
 
 async function authenticateRequest(req: Request): Promise<AuthResult> {
@@ -297,11 +305,12 @@ async function authenticateRequest(req: Request): Promise<AuthResult> {
       return { success: false, status: 401, message: "Invalid token payload" };
     }
     
-    return { 
-      success: true, 
-      user: { 
+    return {
+      success: true,
+      token,
+      user: {
         id: payload.sub,
-        email: payload.email 
+        email: payload.email
       }
     };
   } catch (error) {
@@ -324,7 +333,7 @@ serve(async (req) => {
     return respond(authResult.status, { error: authResult.message });
   }
 
-  const { user } = authResult;
+  const { user, token: userToken } = authResult;
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -392,6 +401,159 @@ serve(async (req) => {
     const resolvedReportType = normalizedReportType && normalizedReportType.length > 0
       ? normalizedReportType
       : null;
+
+    const enableRubeFlag = (Deno.env.get("ENABLE_RUBE_INSIGHTS") ?? "true").toLowerCase();
+    const rubeInsightsEnabled = enableRubeFlag !== "false" && enableRubeFlag !== "0";
+    const parsedMinContext = Number.parseInt(Deno.env.get("RUBE_INSIGHTS_MIN_CONTEXT") ?? "", 10);
+    const minContextForRube = Number.isFinite(parsedMinContext) && parsedMinContext >= 0
+      ? parsedMinContext
+      : 8;
+    const availableRubeSlots = Math.max(0, MAX_CONTEXT_ITEMS - requestContext.length);
+
+    if (shouldUseRubeInsights({
+      enabled: rubeInsightsEnabled,
+      availableSlots: availableRubeSlots,
+      contextLength: requestContext.length,
+      minContext: minContextForRube,
+    })) {
+      const rubeFunctionUrl = resolveRubeFunctionUrl(
+        Deno.env.get("SUPABASE_URL"),
+        Deno.env.get("RUBE_MCP_FUNCTION_URL"),
+      );
+
+      if (!rubeFunctionUrl) {
+        console.warn("Rube insights requested but function URL could not be resolved");
+        rubeEnrichmentState = {
+          ...rubeEnrichmentState,
+          outcome: "missing_function_url",
+        };
+      } else {
+        const parsedTimeout = Number.parseInt(Deno.env.get("RUBE_INSIGHTS_TIMEOUT_MS") ?? "", 10);
+        const rubeTimeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 5000;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), rubeTimeoutMs);
+        const requestIssuedAt = new Date().toISOString();
+
+        rubeEnrichmentState = {
+          ...rubeEnrichmentState,
+          attempted: true,
+          outcome: "pending",
+        };
+
+        try {
+          const rubeResponse = await fetch(rubeFunctionUrl, {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${userToken}`,
+              "Content-Type": "application/json",
+              "X-Rube-Client": "build-function",
+            },
+            body: JSON.stringify({
+              query: `Produce supplemental research for subject "${subject}". Focus on control frame ready insights and return JSON {"insights": [{"id": string, "title": string, "excerpt": string, "source_url": string, "captured_at": string, "tags": string[]}...]}. Limit to ${availableRubeSlots}.`,
+              subject,
+              tenantId: tenant_id ?? null,
+              reportType: resolvedReportType,
+              user: {
+                id: user.id,
+                email: user.email ?? null,
+              },
+              context: requestContext.slice(0, 10).map(item => ({
+                id: item.id,
+                title: item.title,
+                tags: item.tags,
+              })),
+            }),
+            signal: controller.signal,
+          });
+
+          if (!rubeResponse.ok) {
+            const errorText = await rubeResponse.text();
+            console.warn(
+              `Rube insights request failed with status ${rubeResponse.status}: ${errorText.substring(0, 200)}`,
+            );
+            rubeEnrichmentState = {
+              ...rubeEnrichmentState,
+              success: false,
+              insightCount: 0,
+              outcome: "http_error",
+              httpStatus: rubeResponse.status,
+            };
+          } else {
+            const rawPayload = await rubeResponse.json();
+            const rubeContextItems = normaliseRubeInsights(rawPayload, {
+              fallbackCapturedAt: requestIssuedAt,
+              maxItems: availableRubeSlots,
+              idPrefix: `${slug}-rube`,
+              existingIds: new Set(requestContext.map(item => item.id)),
+            });
+
+            if (rubeContextItems.length > 0) {
+              enrichedContext = enrichedContext.concat(rubeContextItems);
+              rubeInsightSummary = { count: rubeContextItems.length };
+              console.log(`Merged ${rubeContextItems.length} Rube insights into build context.`);
+              rubeEnrichmentState = {
+                ...rubeEnrichmentState,
+                success: true,
+                insightCount: rubeContextItems.length,
+                outcome: "insights_merged",
+                httpStatus: undefined,
+              };
+            } else {
+              console.log("Rube function returned no actionable insights.");
+              rubeEnrichmentState = {
+                ...rubeEnrichmentState,
+                success: true,
+                insightCount: 0,
+                outcome: "no_insights_returned",
+                httpStatus: undefined,
+              };
+            }
+          }
+        } catch (rubeError) {
+          if (rubeError instanceof DOMException && rubeError.name === "AbortError") {
+            console.warn(`Rube insights request timed out after ${rubeTimeoutMs}ms`);
+            rubeEnrichmentState = {
+              ...rubeEnrichmentState,
+              success: false,
+              insightCount: 0,
+              outcome: "timeout",
+              httpStatus: undefined,
+            };
+          } else {
+            console.error("Failed to fetch Rube insights:", rubeError);
+            rubeEnrichmentState = {
+              ...rubeEnrichmentState,
+              success: false,
+              insightCount: 0,
+              outcome: "request_failed",
+              httpStatus: undefined,
+            };
+          }
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      }
+    } else if (!rubeInsightsEnabled) {
+      console.log("Rube insights disabled by configuration.");
+      rubeEnrichmentState = {
+        ...rubeEnrichmentState,
+        outcome: "disabled",
+      };
+    } else if (availableRubeSlots <= 0) {
+      console.log("Skipping Rube insights because no context slots are available.");
+      rubeEnrichmentState = {
+        ...rubeEnrichmentState,
+        outcome: "skipped_no_slots",
+      };
+    } else {
+      console.log(
+        `Skipping Rube insights because context length ${requestContext.length} is below threshold ${minContextForRube}.`,
+      );
+      rubeEnrichmentState = {
+        ...rubeEnrichmentState,
+        outcome: "skipped_below_threshold",
+      };
+    }
 
     const promptKey = "universal_report";
 
@@ -599,7 +761,7 @@ serve(async (req) => {
     const HERO_IMAGE_URL = Deno.env.get("HERO_IMAGE_URL") || "https://placehold.co/600x400";
 
     // Extract comparison items for metadata
-    const comparisonItems = context
+    const comparisonItems = enrichedContext
       ?.map(item => item.title)
       .filter(Boolean)
       .join(", ") || "";
@@ -630,7 +792,7 @@ serve(async (req) => {
       "{{REPORT_TYPE}}": resolvedReportType || "general",
       "{{SUBJECT}}": subject,
       "{{COMPARISON_ITEMS}}": comparisonItems,
-      "{{CONTEXT_COUNT}}": String(context?.length || 0),
+      "{{CONTEXT_COUNT}}": String(enrichedContext.length || 0),
       
       // Localization
       "{{CURRENCY}}": "£",
@@ -663,7 +825,7 @@ serve(async (req) => {
       control_frame_template: resolvedControlFrameTemplate ?? null,
       subject,
       type: resolvedReportType,
-      context,
+      context: requestContext,
       comparison_weights,
       sheet_override,
       sentiment_options,
@@ -787,7 +949,7 @@ serve(async (req) => {
 
     // Extract tech tags from context bundles for partner matching
     const contextTags = new Set<string>();
-    context.forEach(item => {
+    enrichedContext.forEach(item => {
       if (item.tags && Array.isArray(item.tags)) {
         item.tags.forEach(tag => contextTags.add(tag.toLowerCase()));
       }
@@ -903,7 +1065,7 @@ serve(async (req) => {
         report_type: resolvedReportType,
         tenant_id: tenant_id ?? null,
         control_frame_id,
-        context_count: context.length,
+        context_count: enrichedContext.length,
         partner_count: selectedPartners.length,
         user_id: user.id,
         user_email: user.email ?? null,
@@ -925,8 +1087,8 @@ serve(async (req) => {
       throw new Error("THESYS_API_KEY not configured");
     }
 
-    const userMessage = context.length > 0
-      ? `Subject: ${subject}\n\nContext:\n${context.map(c => `[${c.id}] ${c.title}\n${c.excerpt}\nSource: ${c.source_url}\nTags: ${c.tags.join(", ")}`).join("\n\n")}${partnerContext}`
+    const userMessage = enrichedContext.length > 0
+      ? `Subject: ${subject}\n\nContext:\n${enrichedContext.map(c => `[${c.id}] ${c.title}\n${c.excerpt}\nSource: ${c.source_url}\nTags: ${c.tags.join(", ")}`).join("\n\n")}${partnerContext}`
       : `Subject: ${subject}${partnerContext}`;
 
     const metadataSections: string[] = [];

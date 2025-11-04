@@ -67,7 +67,7 @@ describe("DashboardLayout disclaimer", () => {
     renderWithProviders(<Index />);
 
     expect(
-      await screen.findByText("Guidance only — not a contract."),
+      await screen.findByText("Guidance only - Mistakes can be made please always check results."),
     ).toBeInTheDocument();
   });
 
@@ -75,7 +75,7 @@ describe("DashboardLayout disclaimer", () => {
     renderWithProviders(<AdminAnalytics />);
 
     expect(
-      await screen.findByText("Guidance only — not a contract."),
+      await screen.findByText("Guidance only - Mistakes can be made please always check results."),
     ).toBeInTheDocument();
   });
 });

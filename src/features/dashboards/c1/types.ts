@@ -62,50 +62,19 @@ export interface C1Partners {
   items?: PartnerItem[];
 }
 
-export interface RiskHighlight {
-  id?: string;
-  severity?: string;
-  status?: string;
-  note?: string;
-  source_id?: string;
+export interface DemoEvidenceItem {
+  summary: string;
+  source: string;
+  permalink: string;
+  last_verified: string;
 }
 
-export interface KevCveItem {
-  id: string;
-  kev?: boolean;
-  status?: string;
-  note?: string;
-  source_id?: string;
-}
-
-export interface KevCveSummary {
-  kev_total?: number;
-  kev_open?: number;
-  kev_closed?: number;
-  cve_total?: number;
-  items?: KevCveItem[];
-}
-
-export interface ResponseMetricsSummary {
-  mttr_hours?: number;
-  mttr_days?: number;
-  last_update?: string;
-  note?: string;
-}
-
-export interface OwnedLinkSummary {
-  url: string;
-  label?: string;
-  source_id?: string;
-}
-
-export interface RiskAndRemedySummary {
-  policy?: { kev_mttr_days?: number; high_mttr_days?: number };
-  kev_cve?: KevCveSummary;
-  response_metrics?: ResponseMetricsSummary;
-  owned_links?: OwnedLinkSummary[];
-  highlights?: RiskHighlight[];
-  checks?: { policy_set?: boolean; open_kev?: number };
+export interface DemoAvailability {
+  available: boolean;
+  format?: string;
+  access_steps: string;
+  contact?: string;
+  evidence: DemoEvidenceItem[];
 }
 
 export interface C1ReportData {
@@ -119,7 +88,7 @@ export interface C1ReportData {
   };
   costs?: C1Costs & { items?: CostItem[] };
   partners?: C1Partners & { items?: PartnerItem[] };
-  risk_and_remedy?: RiskAndRemedySummary;
+  demo_availability?: DemoAvailability;
   metadata?: { ttl_seconds?: number } & Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -147,5 +116,9 @@ export interface CostBreakdownProps {
   items: CostItem[];
   total?: number;
   currency?: string;
+}
+
+export interface DemoAvailabilityCardProps {
+  data?: DemoAvailability;
 }
 
