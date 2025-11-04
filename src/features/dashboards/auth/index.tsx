@@ -13,6 +13,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { extractTenantIds } from "@/features/reports/tenant-utils";
+import { MatrixRain } from "@/components/MatrixRain";
 import ctcLogo from "@/assets/ctc-logo.png";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
@@ -180,19 +181,22 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
   );
 
   const loadingFallback = fallback ?? (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="flex flex-col items-center gap-6">
-        <img src={ctcLogo} alt="Compare the Cloud" className="h-16 w-auto animate-pulse" />
-        <div className="h-1 w-48 overflow-hidden rounded-full bg-muted">
-          <div className="h-full w-full origin-left animate-pulse bg-primary" />
+    <div className="relative flex min-h-screen items-center justify-center bg-black overflow-hidden">
+      <MatrixRain />
+      <div className="relative z-10 flex flex-col items-center gap-6 px-4">
+        <div className="rounded-2xl bg-black/50 backdrop-blur-sm border border-primary/20 p-8 shadow-2xl shadow-primary/20">
+          <img src={ctcLogo} alt="Compare the Cloud" className="h-16 w-auto animate-pulse" />
         </div>
-        <div className="flex flex-col items-center gap-2 text-center">
-          <p className="text-sm text-muted-foreground">Loading your workspace...</p>
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-1 w-48 overflow-hidden rounded-full bg-primary/20">
+            <div className="h-full w-full origin-left animate-pulse bg-primary" />
+          </div>
+          <p className="text-sm text-primary/80 font-mono">Loading your workspace...</p>
           <button
             onClick={() => {
               window.location.href = '/auth';
             }}
-            className="mt-4 text-xs text-muted-foreground underline hover:text-foreground transition-colors"
+            className="mt-4 text-xs text-primary/60 underline hover:text-primary transition-colors font-mono"
           >
             Taking too long? Click here to restart
           </button>
