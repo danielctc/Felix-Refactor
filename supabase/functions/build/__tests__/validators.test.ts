@@ -7,33 +7,6 @@ import {
 } from "../validators.ts";
 
 describe("validateAndSanitizeC1Response", () => {
-  const baseRisk = {
-    kev_cve: {
-      kev_total: 3,
-      kev_open: 1,
-      cve_total: 5,
-      items: [
-        {
-          id: "CVE-2023-1234",
-          kev: true,
-          status: "mitigated",
-          note: "Patched within 24 hours",
-          source_id: "lovable/security-advisory",
-        },
-      ],
-    },
-    response_metrics: {
-      mttr_hours: 24,
-      note: "Median MTTR across the last quarter",
-    },
-    highlights: [
-      {
-        summary: "Most critical vulnerabilities patched within a day.",
-        permalink: "https://example.com/risk/highlight",
-      },
-    ],
-  } as const;
-
   const baseSentiment = {
     lookback_days: 90,
     platforms: ["Reddit"],

@@ -101,7 +101,7 @@ serve(async (req) => {
         'Accept': 'application/json, text/event-stream',
       },
       body: JSON.stringify({
-        query: request.query || 'test connection',
+        query: body.query || 'test connection',
       }),
     });
 
