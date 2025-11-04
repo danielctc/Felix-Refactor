@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
+import { Award, Users } from "lucide-react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardHero } from "@/components/DashboardHero";
@@ -8,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReports } from "@/features/reports/hooks";
+import { FeaturedReports } from "@/features/reports/FeaturedReports";
 
 function DashboardSkeleton() {
   return (
@@ -87,6 +89,20 @@ const Index = () => {
       <div className="space-y-12">
         <DashboardHero />
         <DashboardQuickActions />
+
+        <FeaturedReports
+          type="analyst_pick"
+          title="Analyst Pick"
+          icon={<Award className="h-5 w-5 text-primary" />}
+          limit={3}
+        />
+
+        <FeaturedReports
+          type="community_pick"
+          title="Community Pick"
+          icon={<Users className="h-5 w-5 text-primary" />}
+          limit={3}
+        />
 
         <section className="space-y-4">
           <div className="space-y-1">

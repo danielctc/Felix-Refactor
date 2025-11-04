@@ -1,0 +1,157 @@
+import { formatDistanceToNow } from "date-fns";
+import { Award, Users } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useReports, type ReportRow } from "./hooks";
+import ctcLogo from "@/assets/ctc-logo.png";
+
+const getPreviewGradient = (slug: string, index: number) => {
+  const PREVIEW_GRADIENTS = [
+    "linear-gradient(135deg, hsl(var(--primary) / 0.25) 0%, hsl(var(--chart-2) / 0.25) 100%)",
+    "linear-gradient(135deg, hsl(var(--chart-3) / 0.25) 0%, hsl(var(--chart-5) / 0.25) 100%)",
+    "linear-gradient(135deg, hsl(var(--chart-4) / 0.25) 0%, hsl(var(--accent) / 0.25) 100%)",
+    "linear-gradient(135deg, hsl(var(--secondary) / 0.25) 0%, hsl(var(--primary) / 0.35) 100%)",
+  ];
+  if (slug.length === 0) {
+    return PREVIEW_GRADIENTS[index % PREVIEW_GRADIENTS.length];
+  }
+  const charCode = slug.charCodeAt(0) + index;
+  return PREVIEW_GRADIENTS[charCode % PREVIEW_GRADIENTS.length];
+};
+
+const getSummary = (report: ReportRow) => {
+  if (report.summary) return report.summary;
+  const content = report.content;
+  if (content && typeof content === "object") {
+    const summary = (content as Record<string, unknown>).summary;
+    if (typeof summary === "string") {
+      return summary;
+    }
+  }
+  return "No summary available.";
+};
+
+interface FeaturedReportsProps {
+  type: "analyst_pick" | "community_pick";
+  title: string;
+  icon: React.ReactNode;
+  limit?: number;
+}
+
+export const FeaturedReports = ({ type, title, icon, limit = 3 }: FeaturedReportsProps) => {
+  const { data: reports = [], isPending } = useReports();
+  
+  const featuredReports = reports
+    .filter((report) => (report as any).featured_type === type)
+    .slice(0, limit);
+
+  if (isPending) {
+    return (
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          {icon}
+          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: limit }).map((_, index) => (
+            <Skeleton key={index} className="h-64 w-full" />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (featuredReports.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2">
+        {icon}
+        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {featuredReports.map((report, index) => {
+          const gradient = getPreviewGradient(report.slug ?? "", index);
+          const updatedAt = report.updated_at ?? report.created_at ?? null;
+          const updatedLabel = updatedAt
+            ? formatDistanceToNow(new Date(updatedAt), { addSuffix: true })
+            : "unknown";
+          const summary = getSummary(report);
+          const isAnalystPick = type === "analyst_pick";
+
+          return (
+            <Link key={report.id} to="/reports">
+              <Card className="group relative h-full overflow-hidden border-border/60 bg-card/70 transition hover:-translate-y-1 hover:shadow-xl">
+                <div
+                  className="relative h-32 w-full overflow-hidden"
+                  style={{
+                    backgroundImage: gradient,
+                    backgroundSize: "200% 200%",
+                  }}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-br from-background/10 via-background/5 to-background/40" />
+                  
+                  {/* Logo in left corner for Analyst Pick */}
+                  {isAnalystPick && (
+                    <div className="absolute left-4 top-4">
+                      <img 
+                        src={ctcLogo} 
+                        alt="CTC Logo" 
+                        className="h-8 w-auto drop-shadow-lg"
+                      />
+                    </div>
+                  )}
+
+                  {/* Featured badge in top right */}
+                  <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground shadow-lg">
+                    {isAnalystPick ? (
+                      <>
+                        <Award className="h-3 w-3" />
+                        Analyst Pick
+                      </>
+                    ) : (
+                      <>
+                        <Users className="h-3 w-3" />
+                        Community Pick
+                      </>
+                    )}
+                  </span>
+
+                  {/* Slug at bottom */}
+                  <div className="absolute bottom-3 left-4">
+                    <div className="space-y-1">
+                      <div className="text-[10px] uppercase tracking-wide text-background/80">
+                        Slug
+                      </div>
+                      <div className="text-sm font-semibold text-background">
+                        {report.slug}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <CardContent className="space-y-3 p-4">
+                  {report.subject && (
+                    <h3 className="line-clamp-2 text-base font-semibold leading-snug">
+                      {report.subject}
+                    </h3>
+                  )}
+                  <p className="line-clamp-3 text-sm text-muted-foreground">{summary}</p>
+                  <div className="flex items-center gap-2 pt-2">
+                    <Badge variant="outline" className="text-xs">
+                      Updated {updatedLabel}
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+};

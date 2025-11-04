@@ -287,8 +287,18 @@ export const ReportsGrid = () => {
               backgroundSize: "200% 200%"
             }}>
                     <div className="absolute inset-0 bg-gradient-to-br from-background/10 via-background/5 to-background/40" />
+                    {/* Logo in left corner for Analyst Pick */}
+                    {featuredType === 'analyst_pick' && (
+                      <div className="absolute left-4 top-4">
+                        <img 
+                          src="/src/assets/ctc-logo.png" 
+                          alt="CTC Logo" 
+                          className="h-8 w-auto drop-shadow-lg"
+                        />
+                      </div>
+                    )}
+
                     <div className="absolute bottom-3 left-4 flex items-center gap-3">
-                      
                       <div className="space-y-1">
                         <div className="text-[10px] uppercase tracking-wide text-background/80">Slug</div>
                         <div className="text-sm font-semibold text-background">{report.slug}</div>
