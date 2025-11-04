@@ -41,11 +41,19 @@ function AdminPromptsContent() {
     scope: "global" as "global" | "tenant",
     type: "",
     prompt_key: "universal_report",
+    shortTitle: "",
+    versionNote: "",
+    role: "system",
+    controlFrameTemplate: "{}",
   });
 
   const [editingPrompt, setEditingPrompt] = useState<{
     id: string;
     content: string;
+    short_title: string | null;
+    version_note: string | null;
+    role: string;
+    control_frame_template: string | null;
   } | null>(null);
 
   const [previewVariables, setPreviewVariables] = useState<Record<string, string>>({
@@ -78,6 +86,12 @@ function AdminPromptsContent() {
       scope: newPrompt.scope,
       type: newPrompt.type || undefined,
       prompt_key: newPrompt.prompt_key,
+      short_title: newPrompt.shortTitle.trim() ? newPrompt.shortTitle.trim() : null,
+      version_note: newPrompt.versionNote.trim() ? newPrompt.versionNote.trim() : null,
+      role: newPrompt.role || "system",
+      control_frame_template: newPrompt.controlFrameTemplate.trim()
+        ? newPrompt.controlFrameTemplate
+        : null,
     });
 
     setNewPrompt({
@@ -86,6 +100,10 @@ function AdminPromptsContent() {
       scope: "global",
       type: "",
       prompt_key: "universal_report",
+      shortTitle: "",
+      versionNote: "",
+      role: "system",
+      controlFrameTemplate: "{}",
     });
   };
 
@@ -95,6 +113,14 @@ function AdminPromptsContent() {
     await updatePrompt.mutateAsync({
       id: editingPrompt.id,
       content: editingPrompt.content,
+      short_title: editingPrompt.short_title?.trim() ? editingPrompt.short_title.trim() : null,
+      version_note: editingPrompt.version_note?.trim()
+        ? editingPrompt.version_note.trim()
+        : null,
+      role: editingPrompt.role,
+      control_frame_template: editingPrompt.control_frame_template?.trim()
+        ? editingPrompt.control_frame_template
+        : null,
     });
 
     setEditingPrompt(null);
@@ -128,7 +154,7 @@ function AdminPromptsContent() {
                   <div className="flex items-start justify-between">
                     <div>
                       <CardTitle className="text-lg">
-                        {prompt.prompt_key}
+                        {prompt.short_title || prompt.prompt_key}
                         <Badge className="ml-2" variant={prompt.is_active ? "default" : "secondary"}>
                           {prompt.is_active ? "Active" : "Inactive"}
                         </Badge>
@@ -140,9 +166,15 @@ function AdminPromptsContent() {
                             {prompt.type}
                           </Badge>
                         )}
+                        <Badge className="ml-2" variant="outline">
+                          {prompt.role}
+                        </Badge>
                       </CardTitle>
                       <CardDescription>
-                        Version {prompt.version} • Created {new Date(prompt.created_at).toLocaleDateString()}
+                        Version {prompt.version}
+                        {prompt.version_note ? ` • ${prompt.version_note}` : ""}
+                        {" • Created "}
+                        {new Date(prompt.created_at).toLocaleDateString()}
                       </CardDescription>
                     </div>
                     <div className="flex gap-2">
@@ -154,17 +186,54 @@ function AdminPromptsContent() {
                         </DialogTrigger>
                         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
                           <DialogHeader>
-                            <DialogTitle>Prompt Content</DialogTitle>
+                            <DialogTitle>{prompt.short_title || prompt.prompt_key}</DialogTitle>
                           </DialogHeader>
-                          <pre className="text-sm bg-muted p-4 rounded-lg overflow-x-auto whitespace-pre-wrap">
-                            {prompt.content}
-                          </pre>
+                          <div className="space-y-4">
+                            <div>
+                              <h3 className="text-sm font-semibold text-muted-foreground">Metadata</h3>
+                              <dl className="mt-2 grid gap-2 text-sm">
+                                <div className="grid grid-cols-3 gap-2">
+                                  <dt className="text-muted-foreground">Role</dt>
+                                  <dd className="col-span-2 text-foreground">{prompt.role}</dd>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2">
+                                  <dt className="text-muted-foreground">Version</dt>
+                                  <dd className="col-span-2 text-foreground">{prompt.version}</dd>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2">
+                                  <dt className="text-muted-foreground">Version Note</dt>
+                                  <dd className="col-span-2 text-foreground">{prompt.version_note || "—"}</dd>
+                                </div>
+                              </dl>
+                            </div>
+                            <div>
+                              <h3 className="text-sm font-semibold text-muted-foreground">Control Frame</h3>
+                              <pre className="text-sm bg-muted p-4 rounded-lg overflow-x-auto whitespace-pre-wrap">
+                                {prompt.control_frame_template || "—"}
+                              </pre>
+                            </div>
+                            <div>
+                              <h3 className="text-sm font-semibold text-muted-foreground">Prompt Content</h3>
+                              <pre className="text-sm bg-muted p-4 rounded-lg overflow-x-auto whitespace-pre-wrap">
+                                {prompt.content}
+                              </pre>
+                            </div>
+                          </div>
                         </DialogContent>
                       </Dialog>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setEditingPrompt({ id: prompt.id, content: prompt.content })}
+                        onClick={() =>
+                          setEditingPrompt({
+                            id: prompt.id,
+                            content: prompt.content,
+                            short_title: prompt.short_title,
+                            version_note: prompt.version_note,
+                            role: prompt.role,
+                            control_frame_template: prompt.control_frame_template,
+                          })
+                        }
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
@@ -180,7 +249,26 @@ function AdminPromptsContent() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground line-clamp-3">{prompt.content}</p>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold uppercase text-muted-foreground">Prompt Key</p>
+                      <p className="text-sm text-foreground">{prompt.prompt_key}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold uppercase text-muted-foreground">Version Note</p>
+                      <p className="text-sm text-foreground">{prompt.version_note || "—"}</p>
+                    </div>
+                    <div className="space-y-1 md:col-span-2">
+                      <p className="text-xs font-semibold uppercase text-muted-foreground">Control Frame Template</p>
+                      <p className="text-sm text-muted-foreground line-clamp-3">
+                        {prompt.control_frame_template || "—"}
+                      </p>
+                    </div>
+                    <div className="space-y-1 md:col-span-2">
+                      <p className="text-xs font-semibold uppercase text-muted-foreground">Prompt Preview</p>
+                      <p className="text-sm text-muted-foreground line-clamp-3">{prompt.content}</p>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             ))
@@ -203,7 +291,16 @@ function AdminPromptsContent() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="short-title">Short Title</Label>
+                  <Input
+                    id="short-title"
+                    value={newPrompt.shortTitle}
+                    onChange={(e) => setNewPrompt({ ...newPrompt, shortTitle: e.target.value })}
+                    placeholder="Universal Report v1"
+                  />
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="version">Version</Label>
                   <Input
@@ -211,6 +308,15 @@ function AdminPromptsContent() {
                     value={newPrompt.version}
                     onChange={(e) => setNewPrompt({ ...newPrompt, version: e.target.value })}
                     placeholder="1.0"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="version-note">Version Note</Label>
+                  <Input
+                    id="version-note"
+                    value={newPrompt.versionNote}
+                    onChange={(e) => setNewPrompt({ ...newPrompt, versionNote: e.target.value })}
+                    placeholder="Captures universal layout baseline"
                   />
                 </div>
                 <div className="space-y-2">
@@ -222,6 +328,19 @@ function AdminPromptsContent() {
                     <SelectContent>
                       <SelectItem value="global">Global</SelectItem>
                       <SelectItem value="tenant">Tenant</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="role">Role</Label>
+                  <Select value={newPrompt.role} onValueChange={(v) => setNewPrompt({ ...newPrompt, role: v })}>
+                    <SelectTrigger id="role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="system">System</SelectItem>
+                      <SelectItem value="user">User</SelectItem>
+                      <SelectItem value="assistant">Assistant</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -245,6 +364,18 @@ function AdminPromptsContent() {
                   onChange={(e) => setNewPrompt({ ...newPrompt, content: e.target.value })}
                   placeholder="Enter your master prompt with {{VARIABLE}} placeholders..."
                   rows={15}
+                  className="font-mono text-sm"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="control-frame">Control Frame JSON Template</Label>
+                <Textarea
+                  id="control-frame"
+                  value={newPrompt.controlFrameTemplate}
+                  onChange={(e) => setNewPrompt({ ...newPrompt, controlFrameTemplate: e.target.value })}
+                  placeholder='{"messages": [{"role": "system", "content": []}]}'
+                  rows={10}
                   className="font-mono text-sm"
                 />
               </div>
@@ -313,12 +444,60 @@ function AdminPromptsContent() {
               <DialogDescription>Update the prompt content below</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-short-title">Short Title</Label>
+                  <Input
+                    id="edit-short-title"
+                    value={editingPrompt.short_title ?? ""}
+                    onChange={(e) => setEditingPrompt({ ...editingPrompt, short_title: e.target.value })}
+                    placeholder="Universal Report v1"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-version-note">Version Note</Label>
+                  <Input
+                    id="edit-version-note"
+                    value={editingPrompt.version_note ?? ""}
+                    onChange={(e) => setEditingPrompt({ ...editingPrompt, version_note: e.target.value })}
+                    placeholder="Captures universal layout baseline"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-role">Role</Label>
+                  <Select
+                    value={editingPrompt.role}
+                    onValueChange={(v) => setEditingPrompt({ ...editingPrompt, role: v })}
+                  >
+                    <SelectTrigger id="edit-role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="system">System</SelectItem>
+                      <SelectItem value="user">User</SelectItem>
+                      <SelectItem value="assistant">Assistant</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
               <Textarea
                 value={editingPrompt.content}
                 onChange={(e) => setEditingPrompt({ ...editingPrompt, content: e.target.value })}
                 rows={15}
                 className="font-mono text-sm"
               />
+              <div className="space-y-2">
+                <Label htmlFor="edit-control-frame">Control Frame JSON Template</Label>
+                <Textarea
+                  id="edit-control-frame"
+                  value={editingPrompt.control_frame_template ?? ""}
+                  onChange={(e) =>
+                    setEditingPrompt({ ...editingPrompt, control_frame_template: e.target.value })
+                  }
+                  rows={10}
+                  className="font-mono text-sm"
+                />
+              </div>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setEditingPrompt(null)}>
                   Cancel
