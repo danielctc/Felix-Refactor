@@ -119,6 +119,8 @@ export type Database = {
       app_settings: {
         Row: {
           created_at: string
+          default_control_frame_template_id: string | null
+          default_prompt_version: string | null
           hero_image_alt: string | null
           hero_image_url: string | null
           id: string
@@ -127,6 +129,8 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          default_control_frame_template_id?: string | null
+          default_prompt_version?: string | null
           hero_image_alt?: string | null
           hero_image_url?: string | null
           id?: string
@@ -135,13 +139,23 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          default_control_frame_template_id?: string | null
+          default_prompt_version?: string | null
           hero_image_alt?: string | null
           hero_image_url?: string | null
           id?: string
           login_url?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_default_control_frame_template_id_fkey"
+            columns: ["default_control_frame_template_id"]
+            isOneToOne: false
+            referencedRelation: "control_frame_templates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chart_requirements: {
         Row: {
@@ -167,6 +181,39 @@ export type Database = {
           report_type?: string
           requirements?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      control_frame_templates: {
+        Row: {
+          content: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string | null
+          version: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string | null
+          version: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string | null
+          version?: string
         }
         Relationships: []
       }
