@@ -94,7 +94,9 @@ function enrichSecurityContext(rawContext: ContextItem[]): EnrichedContextResult
       cveMatches.forEach((match) => cveIds.add(match.toUpperCase()));
     }
 
-    const tags = Array.isArray(item.tags) ? item.tags : [];
+    const tags = Array.isArray(item.tags)
+      ? item.tags.filter((tag): tag is string => typeof tag === "string")
+      : [];
     if (tags.some((tag) => tag.toLowerCase().includes("kev"))) {
       kevTagged.add(index);
     }
@@ -809,7 +811,7 @@ serve(async (req) => {
       "{{MONO_FONT}}": typography?.fontFamilies?.mono || "'Fira Code', 'SFMono-Regular', 'Menlo', monospace",
       
       // Report metadata
-      "{{REPORT_TITLE}}": slug.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase()),
+        "{{REPORT_TITLE}}": slug.replace(/-/g, " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()),
       "{{REPORT_SLUG}}": slug,
       "{{REPORT_TYPE}}": resolvedReportType || "general",
       "{{SUBJECT}}": subject,
@@ -976,11 +978,13 @@ serve(async (req) => {
 
     // Extract tech tags from context bundles for partner matching
     const contextTags = new Set<string>();
-    enrichedContext.forEach(item => {
-      if (item.tags && Array.isArray(item.tags)) {
-        item.tags.forEach(tag => contextTags.add(tag.toLowerCase()));
-      }
-    });
+      enrichedContext.forEach((item) => {
+        const tags = Array.isArray(item.tags)
+          ? item.tags.filter((tag): tag is string => typeof tag === "string")
+          : [];
+
+        tags.forEach((tag) => contextTags.add(tag.toLowerCase()));
+      });
 
     console.log(`Extracted ${contextTags.size} unique tags from context:`, Array.from(contextTags));
 
@@ -1114,9 +1118,17 @@ serve(async (req) => {
       throw new Error("THESYS_API_KEY not configured");
     }
 
-    const userMessage = enrichedContext.length > 0
-      ? `Subject: ${subject}\n\nContext:\n${enrichedContext.map(c => `[${c.id}] ${c.title}\n${c.excerpt}\nSource: ${c.source_url}\nTags: ${c.tags.join(", ")}`).join("\n\n")}${partnerContext}`
-      : `Subject: ${subject}${partnerContext}`;
+      const userMessage = enrichedContext.length > 0
+        ? `Subject: ${subject}\n\nContext:\n${enrichedContext
+            .map((contextItem: ContextItem) => {
+              const tags = Array.isArray(contextItem.tags)
+                ? contextItem.tags.filter((tag): tag is string => typeof tag === "string")
+                : [];
+
+              return `[${contextItem.id}] ${contextItem.title}\n${contextItem.excerpt}\nSource: ${contextItem.source_url}\nTags: ${tags.join(", ")}`;
+            })
+            .join("\n\n")}${partnerContext}`
+        : `Subject: ${subject}${partnerContext}`;
 
     const metadataSections: string[] = [];
 
