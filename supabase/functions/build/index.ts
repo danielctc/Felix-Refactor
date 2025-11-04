@@ -375,6 +375,8 @@ serve(async (req) => {
 
     const { context: contextWithSecurity, summary: securitySummary } = enrichSecurityContext(incomingContext);
     const context = contextWithSecurity;
+    const requestContext = context.slice(0, MAX_CONTEXT_ITEMS);
+    let enrichedContext = [...requestContext];
 
     // Validate report_type if provided
     if (report_type) {
@@ -408,12 +410,20 @@ serve(async (req) => {
     const minContextForRube = Number.isFinite(parsedMinContext) && parsedMinContext >= 0
       ? parsedMinContext
       : 8;
-    const availableRubeSlots = Math.max(0, MAX_CONTEXT_ITEMS - context.length);
+    const availableRubeSlots = Math.max(0, MAX_CONTEXT_ITEMS - requestContext.length);
+    let rubeEnrichmentState: {
+      attempted?: boolean;
+      success?: boolean;
+      insightCount?: number;
+      outcome?: string;
+      httpStatus?: number;
+    } = {};
+    let rubeInsightSummary: { count: number } | null = null;
 
     if (shouldUseRubeInsights({
       enabled: rubeInsightsEnabled,
       availableSlots: availableRubeSlots,
-      contextLength: context.length,
+      contextLength: requestContext.length,
       minContext: minContextForRube,
     })) {
       const rubeFunctionUrl = resolveRubeFunctionUrl(
@@ -867,7 +877,12 @@ serve(async (req) => {
           c1_response: existingDashboard.c1_response,
           cached: true,
           prompt_version: existingDashboard.prompt_version,
-          prompt_sha256: existingDashboard.prompt_sha256
+          prompt_sha256: existingDashboard.prompt_sha256,
+          context: requestContext,
+          enriched_context: enrichedContext,
+          security_summary: securitySummary,
+          rube_enrichment: rubeEnrichmentState,
+          rube_insight_summary: rubeInsightSummary,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
@@ -1375,7 +1390,12 @@ serve(async (req) => {
         c1_response: processedC1Data,
         cached: false,
         prompt_version: activePrompt.version,
-        prompt_sha256: activePrompt.sha256
+        prompt_sha256: activePrompt.sha256,
+        context: requestContext,
+        enriched_context: enrichedContext,
+        security_summary: securitySummary,
+        rube_enrichment: rubeEnrichmentState,
+        rube_insight_summary: rubeInsightSummary,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
