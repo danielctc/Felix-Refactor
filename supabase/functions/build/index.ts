@@ -936,22 +936,29 @@ serve(async (req) => {
 
     if (control_frame_id) {
       const { data: controlFrameRow, error: controlFrameError } = await adminSupabase
-        .from("control_frames")
-        .select("template")
+        .from("control_frame_templates")
+        .select("content")
         .eq("id", control_frame_id)
         .eq("is_active", true)
         .maybeSingle();
 
       if (controlFrameError) {
-        console.error("Error fetching control frame:", controlFrameError);
-        return respond(500, { error: "Failed to load control frame" });
+        console.error("Error fetching control frame template:", controlFrameError);
+        return respond(500, { error: "Failed to load control frame template" });
       }
 
       if (!controlFrameRow) {
-        return respond(400, { error: "Invalid control frame selection" });
+        return respond(400, { error: "Invalid control frame template selection" });
       }
 
-      controlFrameTemplate = (controlFrameRow.template ?? {}) as Record<string, unknown>;
+      try {
+        controlFrameTemplate = typeof controlFrameRow.content === "string"
+          ? JSON.parse(controlFrameRow.content)
+          : (controlFrameRow.content ?? {});
+      } catch (parseError) {
+        console.error("Failed to parse control frame template content:", parseError);
+        controlFrameTemplate = {};
+      }
     }
 
     // Deduct credit

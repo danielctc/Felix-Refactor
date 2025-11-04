@@ -6,10 +6,11 @@ export interface ControlFrameTemplate {
   id: string;
   name: string;
   description: string | null;
-  template: Record<string, unknown> | null;
+  content: string;
+  version: string;
   is_active: boolean;
-  is_default: boolean | null;
-  display_order: number | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export function useControlFrames() {
@@ -18,7 +19,7 @@ export function useControlFrames() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("control_frame_templates")
-        .select("id, name, description, is_active")
+        .select("id, name, description, content, version, is_active, created_at, updated_at")
         .eq("is_active", true)
         .order("name", { ascending: true });
 

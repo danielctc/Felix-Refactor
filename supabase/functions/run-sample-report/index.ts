@@ -151,15 +151,15 @@ async function resolvePrompt(
 async function resolveControlFrame(admin: SupabaseClient) {
   try {
     const { data, error } = await admin
-      .from("control_frame")
-      .select("id, name, description, persona, subject, guardrails, tools, is_active")
+      .from("control_frame_templates")
+      .select("id, name, description, content, version, is_active")
       .eq("is_active", true)
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
     if (error) {
-      console.warn("control_frame query failed, using default", error.message ?? error);
+      console.warn("control_frame_templates query failed, using default", error.message ?? error);
       return DEFAULT_CONTROL_FRAME;
     }
 
@@ -167,30 +167,46 @@ async function resolveControlFrame(admin: SupabaseClient) {
       return DEFAULT_CONTROL_FRAME;
     }
 
-    if (!data.subject || typeof data.subject !== "object") {
+    // Parse the content field (stored as text/JSON)
+    let parsedContent: Record<string, unknown>;
+    try {
+      parsedContent = typeof data.content === "string" 
+        ? JSON.parse(data.content)
+        : (data.content as Record<string, unknown> ?? {});
+    } catch (parseError) {
+      console.warn("Failed to parse control frame template content, using default", parseError);
       return DEFAULT_CONTROL_FRAME;
     }
+
+    // Validate the parsed content has required structure
+    if (!parsedContent.subject || typeof parsedContent.subject !== "object") {
+      console.warn("Control frame template missing valid subject, using default");
+      return DEFAULT_CONTROL_FRAME;
+    }
+
+    const subject = parsedContent.subject as Record<string, unknown>;
 
     return {
       id: data.id,
       name: data.name ?? DEFAULT_CONTROL_FRAME.name,
       description: data.description ?? DEFAULT_CONTROL_FRAME.description,
-      persona: data.persona ?? DEFAULT_CONTROL_FRAME.persona,
+      persona: (parsedContent.persona as string) ?? DEFAULT_CONTROL_FRAME.persona,
       subject: {
-        title: (data.subject as Record<string, unknown>).title as string ?? DEFAULT_CONTROL_FRAME.subject.title,
-        slug: (data.subject as Record<string, unknown>).slug as string ?? DEFAULT_CONTROL_FRAME.subject.slug,
-        report_type:
-          (data.subject as Record<string, unknown>).report_type as string ?? DEFAULT_CONTROL_FRAME.subject.report_type,
-        timeframe:
-          (data.subject as Record<string, unknown>).timeframe as string ?? DEFAULT_CONTROL_FRAME.subject.timeframe,
-        comparison_set:
-          (data.subject as Record<string, unknown>).comparison_set as string[] ?? DEFAULT_CONTROL_FRAME.subject.comparison_set,
+        title: (subject.title as string) ?? DEFAULT_CONTROL_FRAME.subject.title,
+        slug: (subject.slug as string) ?? DEFAULT_CONTROL_FRAME.subject.slug,
+        report_type: (subject.report_type as string) ?? DEFAULT_CONTROL_FRAME.subject.report_type,
+        timeframe: (subject.timeframe as string) ?? DEFAULT_CONTROL_FRAME.subject.timeframe,
+        comparison_set: (subject.comparison_set as string[]) ?? DEFAULT_CONTROL_FRAME.subject.comparison_set,
       },
-      guardrails: Array.isArray(data.guardrails) ? data.guardrails : DEFAULT_CONTROL_FRAME.guardrails,
-      tools: Array.isArray(data.tools) ? data.tools : DEFAULT_CONTROL_FRAME.tools,
+      guardrails: Array.isArray(parsedContent.guardrails) 
+        ? parsedContent.guardrails 
+        : DEFAULT_CONTROL_FRAME.guardrails,
+      tools: Array.isArray(parsedContent.tools) 
+        ? parsedContent.tools 
+        : DEFAULT_CONTROL_FRAME.tools,
     };
   } catch (error) {
-    console.warn("Unable to resolve control frame, falling back to default", error);
+    console.warn("Unable to resolve control frame template, falling back to default", error);
     return DEFAULT_CONTROL_FRAME;
   }
 }

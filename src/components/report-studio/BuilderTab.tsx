@@ -113,8 +113,8 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
         return current;
       }
 
-      const preferred =
-        controlFrames.find((frame) => frame.is_default) ?? controlFrames[0];
+      // Use the first available control frame as default
+      const preferred = controlFrames[0];
 
       return preferred?.id ?? current;
     });
