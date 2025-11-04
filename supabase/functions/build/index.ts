@@ -160,6 +160,38 @@ serve(async (req) => {
 
     const promptKey = "universal_report";
 
+    let configuredPromptVersion: number | null = null;
+    let configuredControlFrameTemplateId: string | null = null;
+
+    try {
+      const { data: appSettingsRow, error: appSettingsError } = await adminSupabase
+        .from("app_settings")
+        .select("default_prompt_version, default_control_frame_template_id")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (appSettingsError) {
+        console.error("Failed to load app settings:", appSettingsError);
+      } else if (appSettingsRow) {
+        const rawVersion = appSettingsRow.default_prompt_version;
+        if (typeof rawVersion === "number") {
+          configuredPromptVersion = rawVersion;
+        } else if (typeof rawVersion === "string") {
+          const parsed = Number.parseInt(rawVersion, 10);
+          if (Number.isFinite(parsed)) {
+            configuredPromptVersion = parsed;
+          }
+        }
+
+        if (typeof appSettingsRow.default_control_frame_template_id === "string") {
+          configuredControlFrameTemplateId = appSettingsRow.default_control_frame_template_id;
+        }
+      }
+    } catch (settingsError) {
+      console.error("Unexpected error loading app settings:", settingsError);
+    }
+
     console.log(
       `Building report for slug: ${slug}, tenant: ${tenant_id || "global"}, report_type: ${resolvedReportType || "(none)"}`
     );
@@ -222,16 +254,81 @@ serve(async (req) => {
 
     let activePrompt: { content: string; sha256: string; version: number } | null = null;
 
-    for (const candidate of promptCandidates) {
-      const prompt = await getPromptByScope(candidate.scope, candidate.filters);
-      if (prompt) {
-        activePrompt = prompt;
-        break;
+    if (configuredPromptVersion !== null) {
+      try {
+        const { data: configuredPrompt, error: configuredPromptError } = await adminSupabase
+          .from("prompt")
+          .select("content, sha256, version")
+          .eq("prompt_key", promptKey)
+          .eq("version", configuredPromptVersion)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (configuredPromptError) {
+          console.error("Error fetching configured prompt version:", configuredPromptError);
+        } else if (configuredPrompt) {
+          activePrompt = configuredPrompt;
+          console.log(`Using configured prompt version ${configuredPrompt.version}`);
+        }
+      } catch (promptVersionError) {
+        console.error("Unexpected error loading configured prompt version:", promptVersionError);
+      }
+    }
+
+    if (!activePrompt) {
+      for (const candidate of promptCandidates) {
+        const prompt = await getPromptByScope(candidate.scope, candidate.filters);
+        if (prompt) {
+          activePrompt = prompt;
+          break;
+        }
       }
     }
 
     if (!activePrompt) {
       throw new Error("No suitable prompt found");
+    }
+
+    let controlFrameTemplateContent: string | null = null;
+
+    if (configuredControlFrameTemplateId) {
+      try {
+        const { data: configuredTemplate, error: configuredTemplateError } = await adminSupabase
+          .from("control_frame_templates")
+          .select("content")
+          .eq("id", configuredControlFrameTemplateId)
+          .maybeSingle();
+
+        if (configuredTemplateError) {
+          console.error("Error fetching configured control frame template:", configuredTemplateError);
+        } else if (configuredTemplate?.content) {
+          controlFrameTemplateContent = configuredTemplate.content;
+        }
+      } catch (templateByIdError) {
+        console.error("Unexpected error loading configured control frame template:", templateByIdError);
+      }
+    }
+
+    if (!controlFrameTemplateContent) {
+      try {
+        const { data: activeTemplate, error: activeTemplateError } = await adminSupabase
+          .from("control_frame_templates")
+          .select("content")
+          .eq("is_active", true)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (activeTemplateError) {
+          console.error("Error fetching active control frame template:", activeTemplateError);
+        } else if (activeTemplate?.content) {
+          controlFrameTemplateContent = activeTemplate.content;
+        }
+      } catch (activeTemplateError) {
+        console.error("Unexpected error loading active control frame template:", activeTemplateError);
+      }
     }
 
     // Fetch design tokens for variable substitution
@@ -262,6 +359,7 @@ serve(async (req) => {
 
     // Apply placeholder substitutions
     let systemPrompt = system_prompt_override || activePrompt.content;
+    let resolvedControlFrameTemplate = controlFrameTemplateContent;
     const LOGIN_URL = Deno.env.get("LOGIN_URL") || "https://example.com/login";
     const HERO_IMAGE_URL = Deno.env.get("HERO_IMAGE_URL") || "https://placehold.co/600x400";
 
@@ -310,6 +408,9 @@ serve(async (req) => {
     // Apply all substitutions
     for (const [placeholder, value] of Object.entries(substitutions)) {
       systemPrompt = systemPrompt.replace(new RegExp(placeholder, "g"), value);
+      if (resolvedControlFrameTemplate) {
+        resolvedControlFrameTemplate = resolvedControlFrameTemplate.replace(new RegExp(placeholder, "g"), value);
+      }
     }
 
     // Append chart requirements if not already in prompt
@@ -317,9 +418,14 @@ serve(async (req) => {
       systemPrompt += chartRequirements;
     }
 
+    if (resolvedControlFrameTemplate && resolvedControlFrameTemplate.trim().length > 0) {
+      systemPrompt += `\n\nCONTROL FRAME TEMPLATE\n${resolvedControlFrameTemplate.trim()}`;
+    }
+
     // Compute hash for caching
     const hashInput = JSON.stringify({
       prompt_sha256: activePrompt.sha256,
+      control_frame_template: resolvedControlFrameTemplate ?? null,
       subject,
       type: resolvedReportType,
       context,
