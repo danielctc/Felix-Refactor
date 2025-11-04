@@ -58,7 +58,7 @@ interface TemplateFormData {
   version: string;
 }
 
-export default function AdminControlFrames() {
+function AdminControlFramesContent() {
   useRequireAdmin();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -283,8 +283,7 @@ export default function AdminControlFrames() {
   };
 
   return (
-    <DashboardLayout>
-      <div className="p-8 space-y-6">
+    <div className="p-8 space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold">Control Frame Templates</h1>
@@ -547,6 +546,13 @@ export default function AdminControlFrames() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
+  );
+}
+
+export default function AdminControlFrames() {
+  return (
+    <DashboardLayout>
+      <AdminControlFramesContent />
     </DashboardLayout>
   );
 }
