@@ -4,7 +4,7 @@
 - **Audience:** UK-based IT managers, CTOs, and CIOs who need concise, credible discovery and comparison reports.
 - **Primary Persona:** IT leadership seeking decision-ready insights within minutes.
 - **Core Value Metric:** Deliver a meaningful report within 5 minutes by combining owned and public data analysed by C1.
-- **Voice & Tone:** UK English, balanced guidance without hype. Emphasise "Guidance, not a contract."
+- **Voice & Tone:** UK English, balanced guidance without hype. Emphasise "Guidance only - Mistakes can be made please always check results."
 
 ## Platform Overview
 - **Platform Stack:** Lovable Cloud built on Supabase (Postgres, Storage, Auth) with Edge Functions, C1 (GPT-5) model for analytical synthesis, and a Canvas UI that follows Crayon design principles.
