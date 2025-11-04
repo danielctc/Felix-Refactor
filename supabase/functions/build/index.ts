@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import type { infer as ZodInfer } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 import {
   type BuildContextItem,
@@ -30,7 +31,7 @@ const contextItemSchema = z.object({
   metadata: z.record(z.unknown()).optional(),
 });
 
-type ContextItem = z.infer<typeof contextItemSchema>;
+type ContextItem = ZodInfer<typeof contextItemSchema>;
 
 interface SecuritySummary {
   kevTotal: number | null;
@@ -267,7 +268,7 @@ const buildRequestSchema = z.object({
   control_frame_id: z.string().uuid().optional(),
 });
 
-type BuildRequest = z.infer<typeof buildRequestSchema>;
+type BuildRequest = ZodInfer<typeof buildRequestSchema>;
 
 const MAX_CONTEXT_ITEMS = 50;
 

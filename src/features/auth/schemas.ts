@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { infer as ZodInfer } from "zod";
 
 export const signInSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -26,5 +27,5 @@ export const signUpSchema = signInSchema
     }
   });
 
-export type SignInValues = z.infer<typeof signInSchema>;
-export type SignUpValues = z.infer<typeof signUpSchema>;
+export type SignInValues = ZodInfer<typeof signInSchema>;
+export type SignUpValues = ZodInfer<typeof signUpSchema>;
