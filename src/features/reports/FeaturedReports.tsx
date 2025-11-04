@@ -1,10 +1,13 @@
 import { formatDistanceToNow } from "date-fns";
 import { Award, Users } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/use-toast";
 import { useReports, type ReportRow } from "./hooks";
+import { useReportActions } from "./useReportActions";
 import ctcLogo from "@/assets/ctc-logo.png";
 
 const getPreviewGradient = (slug: string, index: number) => {
@@ -41,11 +44,27 @@ interface FeaturedReportsProps {
 }
 
 export const FeaturedReports = ({ type, title, icon, limit = 3 }: FeaturedReportsProps) => {
+  const navigate = useNavigate();
   const { data: reports = [], isPending } = useReports();
+  const { openInCanvas, isOpening } = useReportActions();
   
   const featuredReports = reports
     .filter((report) => (report as any).featured_type === type)
     .slice(0, limit);
+
+  const handleOpen = async (report: ReportRow) => {
+    try {
+      await openInCanvas(report);
+      navigate(`/d/${report.slug}`);
+    } catch (err) {
+      console.error("Failed to open report", err);
+      toast({
+        title: "Unable to open report",
+        description: err instanceof Error ? err.message : "An unknown error occurred.",
+        variant: "destructive",
+      });
+    }
+  };
 
   if (isPending) {
     return (
@@ -84,8 +103,11 @@ export const FeaturedReports = ({ type, title, icon, limit = 3 }: FeaturedReport
           const isAnalystPick = type === "analyst_pick";
 
           return (
-            <Link key={report.id} to="/reports">
-              <Card className="group relative h-full overflow-hidden border-border/60 bg-card/70 transition hover:-translate-y-1 hover:shadow-xl">
+            <Card 
+              key={report.id} 
+              className="group relative h-full overflow-hidden border-border/60 bg-card/70 transition hover:-translate-y-1 hover:shadow-xl cursor-pointer"
+              onClick={() => handleOpen(report)}
+            >
                 <div
                   className="relative h-32 w-full overflow-hidden"
                   style={{
@@ -135,20 +157,30 @@ export const FeaturedReports = ({ type, title, icon, limit = 3 }: FeaturedReport
                 </div>
 
                 <CardContent className="space-y-3 p-4">
-                  {report.subject && (
+                  {report.title && (
                     <h3 className="line-clamp-2 text-base font-semibold leading-snug">
-                      {report.subject}
+                      {report.title}
                     </h3>
                   )}
                   <p className="line-clamp-3 text-sm text-muted-foreground">{summary}</p>
-                  <div className="flex items-center gap-2 pt-2">
+                  <div className="flex items-center justify-between gap-2 pt-2">
                     <Badge variant="outline" className="text-xs">
                       Updated {updatedLabel}
                     </Badge>
+                    <Button 
+                      size="sm" 
+                      variant="secondary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpen(report);
+                      }}
+                      disabled={isOpening}
+                    >
+                      Open
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
-            </Link>
           );
         })}
       </div>
