@@ -4,7 +4,7 @@
 - **Audience:** UK-based IT managers, CTOs, and CIOs who need concise, credible discovery and comparison reports.
 - **Primary Persona:** IT leadership seeking decision-ready insights within minutes.
 - **Core Value Metric:** Deliver a meaningful report within 5 minutes by combining owned and public data analysed by C1.
-- **Voice & Tone:** UK English, balanced guidance without hype. Emphasise "Guidance, not a contract."
+- **Voice & Tone:** UK English, balanced guidance without hype. Emphasise "Guidance only - Mistakes can be made please always check results."
 
 ## Platform Overview
 - **Platform Stack:** Lovable Cloud built on Supabase (Postgres, Storage, Auth) with Edge Functions, C1 (GPT-5) model for analytical synthesis, and a Canvas UI that follows Crayon design principles.
@@ -46,6 +46,19 @@
 - **Evidence Weighting:** Certifications 40%, project artefacts/runbooks 30%, repo/lab activity 20%, self-assessment 10%.
 - **Output:** Radar chart plus top three gaps with a remedial action for each.
 
+## Demo Availability Block
+- **Presence:** Mandatory for every build regardless of report type.
+- **Fields:**
+  - `available` (boolean) — `true` if a live demonstration, sandbox, or guided trial exists; `false` otherwise.
+  - `format` (string) — short description of the demo format (e.g. "live sandbox", "guided webinar").
+  - `access_steps` (string) — concise instructions on how to request or launch the demo, or why it is not available.
+  - `contact` (string, optional) — named contact, team, or URL for arranging the demo.
+  - `evidence` (array, min 1) — each item must contain `summary`, `source`, `permalink`, and `last_verified` (ISO8601).
+- **Behaviour:**
+  - When `available` is `false`, still populate `access_steps` to explain blockers and recommended next step.
+  - Evidence entries must map back to supplied context or Lovable Cloud defaults.
+  - Use UK English and avoid speculative claims.
+
 ## Related Partners Block
 - **Default:** Enabled with a maximum of 5 partner cards.
 - **Eligibility:** Domain-verified, updated within 90 days, and tag-aligned to the subject.
@@ -82,6 +95,13 @@
 - **Private:** Optional Google Sheet overrides for cost data.
 - **Execution:** All external integrations are server-side via Edge Functions with secrets managed in Lovable Secrets.
 
+## Security Reporting Obligations
+- **KEV/CVE Coverage:** Enumerate KEV and CVE identifiers, including open vs resolved status and supporting evidence IDs.
+- **Response Metrics:** Quote mean-time-to-respond (MTTR) or similar remediation velocity for KEV issues and benchmark against
+  policy thresholds (`policy.kev_mttr_days`, `policy.high_mttr_days`).
+- **Owned Sources:** When context references Lovable-owned domains (e.g. CompareTheCloud, Disruptive.Live) surface the exact
+  URLs in the relevant sections and summarise their contribution.
+
 ## Dashboards
 ### Admin Console (Canvas Prompt)
 - **Navigation:** Overview, Dashboards, Searches, Reports, Partners, Settings (with Sign out bottom-left).
@@ -93,7 +113,7 @@
   4. **System:** Queue depth, p95, error rate, last 10 analytics events.
   5. **Settings:** App name, brand logo, `LOGIN_URL`, `HERO_IMAGE_URL`, Region (UK), data mode default, cache TTL (default 30 days).
   6. **Users:** Invite via magic link, manage roles/tenant, enable/disable accounts.
-- **Footer:** "Guidance only — not a contract."
+- **Footer:** "Guidance only - Mistakes can be made please always check results."
 
 ### User Dashboard (Canvas Prompt)
 - **Navigation:** Same as admin with Sign out bottom-left.
@@ -105,7 +125,7 @@
 - **Sentiment:** 90-day positive vs negative quotes with permalinks.
 - **Suggested Comparisons & Products:** Prefilled comparison shortcuts.
 - **Related Partners:** Up to five cards with verified/sponsored labels and action buttons.
-- **Footer:** "Guidance only — not a contract."
+- **Footer:** "Guidance only - Mistakes can be made please always check results."
 
 ## Database Schema (Supabase)
 ```sql
@@ -232,7 +252,34 @@ ALTER TABLE public.partner ENABLE ROW LEVEL SECURITY;
   - Support `data_mode` fallback (`light`) when evidence is sparse, setting qualitative statuses (`on_track`, `watch`, `risk`, `unknown`).
   - Surface missing information via `needs_more_context` and `missing_topics` lists.
   - Enforce placeholders `{{LOGIN_URL}}` and `{{HERO_IMAGE_URL}}` in CTA content.
-  - Return the fixed schema with keys: `title`, `type`, `as_of`, `hero`, `cta`, `kpis`, `learn`, `adoption_and_demand`, `risk_and_remedy`, `deployments`, `value_levers`, `costs`, `skills`, `sentiment`, `tools_and_alternatives`, `partners`, `pilot_or_eval_plan`, `actions_next_30d`, `links`, `charts`, `sources`, `needs_more_context`, `missing_topics`, `disclaimer`.
+- Return the fixed schema with keys: `title`, `type`, `as_of`, `hero`, `cta`, `kpis`, `learn`, `adoption_and_demand`, `risk_and_remedy`, `deployments`, `value_levers`, `costs`, `skills`, `sentiment`, `tools_and_alternatives`, `partners`, `pilot_or_eval_plan`, `actions_next_30d`, `links`, `charts`, `sources`, `needs_more_context`, `missing_topics`, `disclaimer`.
+
+### Risk & Remedy Schema Extensions
+```json
+"risk_and_remedy": {
+  "policy": { "kev_mttr_days?": number, "high_mttr_days?": number },
+  "kev_cve": {
+    "kev_total?": number,
+    "kev_open?": number,
+    "kev_closed?": number,
+    "cve_total?": number,
+    "items?": [
+      { "id": "CVE-2024-0001", "kev": true, "status": "open", "note?": "", "source_id?": "ctx_*" }
+    ]
+  },
+  "response_metrics": {
+    "mttr_hours?": number,
+    "mttr_days?": number,
+    "last_update?": "<ISO8601>",
+    "note?": ""
+  },
+  "owned_links": [ { "label?": "", "url": "https://www.comparethecloud.net/...", "source_id?": "ctx_*" } ],
+  "highlights": [
+    { "id": "", "severity": "low|med|high|critical", "status": "open|fixed|n/a", "note": "", "source_id?": "ctx_*" }
+  ],
+  "checks": { "policy_set": true|false, "open_kev": number }
+}
+```
 
 ## Caching & Performance Targets
 - Cached dashboard render p95 ≤ 1.5 seconds.

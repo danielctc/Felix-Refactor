@@ -27,7 +27,220 @@ const contextItemSchema = z.object({
   captured_at: z.string().min(1).max(64),
   excerpt: z.string().min(1).max(5000),
   tags: z.array(z.string().min(1).max(64)).max(32),
+  metadata: z.record(z.unknown()).optional(),
 });
+
+type ContextItem = z.infer<typeof contextItemSchema>;
+
+interface SecuritySummary {
+  kevTotal: number | null;
+  kevOpen: number | null;
+  kevClosed: number | null;
+  cveTotal: number;
+  cveIds: string[];
+  mttrHours: number | null;
+  mttrDays: number | null;
+  mttrNote: string | null;
+  ownedLinks: string[];
+}
+
+interface EnrichedContextResult {
+  context: ContextItem[];
+  summary: SecuritySummary | null;
+}
+
+const OWNED_DOMAINS = ["comparethecloud.net", "disruptive.live"];
+
+function normaliseNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number.parseFloat(value.replace(/[^0-9.\-]/g, ""));
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return null;
+}
+
+function enrichSecurityContext(rawContext: ContextItem[]): EnrichedContextResult {
+  const enrichedContext: ContextItem[] = rawContext.map((item) => ({
+    ...item,
+    tags: Array.isArray(item.tags) ? [...item.tags] : [],
+    metadata: item.metadata ? { ...item.metadata } : undefined,
+  }));
+
+  const kevTotals: number[] = [];
+  const kevOpen: number[] = [];
+  const kevClosed: number[] = [];
+  const cveTotals: number[] = [];
+  const mttrHours: number[] = [];
+  const mttrDays: number[] = [];
+  let mttrNote: string | null = null;
+
+  const cveIds = new Set<string>();
+  const ownedLinks = new Set<string>();
+
+  const kevTagged = new Set<number>();
+
+  enrichedContext.forEach((item, index) => {
+    const combined = `${item.title ?? ""} ${item.excerpt ?? ""}`;
+    const cveMatches = combined.match(/CVE-\d{4}-\d{4,7}/gi);
+    if (cveMatches) {
+      cveMatches.forEach((match) => cveIds.add(match.toUpperCase()));
+    }
+
+    const tags = Array.isArray(item.tags) ? item.tags : [];
+    if (tags.some((tag) => tag.toLowerCase().includes("kev"))) {
+      kevTagged.add(index);
+    }
+
+    if (item.source_url) {
+      try {
+        const url = new URL(item.source_url);
+        if (OWNED_DOMAINS.some((domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`))) {
+          ownedLinks.add(item.source_url);
+        }
+      } catch (_err) {
+        // ignore invalid URLs
+      }
+    }
+
+    const metadata = item.metadata && typeof item.metadata === "object" ? item.metadata as Record<string, unknown> : null;
+    if (!metadata) {
+      return;
+    }
+
+    for (const [key, value] of Object.entries(metadata)) {
+      const lowerKey = key.toLowerCase();
+      const numeric = normaliseNumber(value);
+
+      if (numeric !== null) {
+        if (lowerKey.includes("kev") && lowerKey.includes("total")) {
+          kevTotals.push(numeric);
+        } else if (lowerKey.includes("kev") && lowerKey.includes("open")) {
+          kevOpen.push(numeric);
+        } else if (lowerKey.includes("kev") && (lowerKey.includes("close") || lowerKey.includes("resolved"))) {
+          kevClosed.push(numeric);
+        } else if (lowerKey.includes("cve") && (lowerKey.includes("total") || lowerKey.includes("count"))) {
+          cveTotals.push(numeric);
+        } else if (lowerKey.includes("mttr") && lowerKey.includes("hour")) {
+          mttrHours.push(numeric);
+        } else if (lowerKey.includes("mttr") && lowerKey.includes("day")) {
+          mttrDays.push(numeric);
+        }
+      } else if (typeof value === "string" && lowerKey.includes("mttr") && !mttrNote) {
+        mttrNote = value;
+      }
+
+      if (lowerKey.includes("owned") && lowerKey.includes("url")) {
+        if (typeof value === "string") {
+          ownedLinks.add(value);
+        } else if (Array.isArray(value)) {
+          value.forEach((entry) => {
+            if (typeof entry === "string") {
+              ownedLinks.add(entry);
+            } else if (entry && typeof entry === "object") {
+              const maybeUrl = (entry as Record<string, unknown>).url;
+              if (typeof maybeUrl === "string") {
+                ownedLinks.add(maybeUrl);
+              }
+            }
+          });
+        }
+      }
+
+      if (lowerKey.includes("cve")) {
+        if (typeof value === "string" && /CVE-\d{4}-\d{4,7}/i.test(value)) {
+          value.match(/CVE-\d{4}-\d{4,7}/gi)?.forEach((match) => cveIds.add(match.toUpperCase()));
+        } else if (Array.isArray(value)) {
+          value.forEach((entry) => {
+            if (typeof entry === "string" && /CVE-\d{4}-\d{4,7}/i.test(entry)) {
+              entry.match(/CVE-\d{4}-\d{4,7}/gi)?.forEach((match) => cveIds.add(match.toUpperCase()));
+            }
+          });
+        }
+      }
+    }
+  });
+
+  const pickMax = (values: number[], fallback: number | null = null): number | null => {
+    if (values.length === 0) return fallback;
+    return Math.max(...values);
+  };
+
+  const pickAverage = (values: number[]): number | null => {
+    if (values.length === 0) return null;
+    const total = values.reduce((sum, value) => sum + value, 0);
+    return total / values.length;
+  };
+
+  const kevTotal = pickMax(kevTotals, kevTagged.size > 0 ? kevTagged.size : null);
+  const kevOpenCount = pickMax(kevOpen, null);
+  const kevClosedCount = pickMax(kevClosed, null);
+  const cveTotal = pickMax(cveTotals, cveIds.size);
+  const avgMttrHours = pickAverage(mttrHours);
+  const avgMttrDays = pickAverage(mttrDays);
+
+  const hasSummary = Boolean(
+    kevTotal !== null ||
+    kevOpenCount !== null ||
+    kevClosedCount !== null ||
+    cveTotal !== null ||
+    avgMttrHours !== null ||
+    avgMttrDays !== null ||
+    mttrNote ||
+    ownedLinks.size > 0,
+  );
+
+  let summary: SecuritySummary | null = null;
+
+  if (hasSummary) {
+    summary = {
+      kevTotal,
+      kevOpen: kevOpenCount,
+      kevClosed: kevClosedCount,
+      cveTotal: cveTotal ?? cveIds.size,
+      cveIds: Array.from(cveIds).sort(),
+      mttrHours: avgMttrHours,
+      mttrDays: avgMttrDays,
+      mttrNote,
+      ownedLinks: Array.from(ownedLinks),
+    };
+
+    const summaryLines: string[] = [];
+    if (kevTotal !== null) summaryLines.push(`KEV total ${kevTotal}`);
+    if (kevOpenCount !== null) summaryLines.push(`Open KEV ${kevOpenCount}`);
+    if (kevClosedCount !== null) summaryLines.push(`Closed KEV ${kevClosedCount}`);
+    if (cveTotal !== null) summaryLines.push(`CVE references ${cveTotal}`);
+    if (avgMttrHours !== null) summaryLines.push(`MTTR ${avgMttrHours.toFixed(1)}h`);
+    if (avgMttrDays !== null) summaryLines.push(`MTTR ${avgMttrDays.toFixed(1)}d`);
+    if (mttrNote) summaryLines.push(`Note ${mttrNote}`);
+    if (ownedLinks.size > 0) summaryLines.push(`Owned links ${Array.from(ownedLinks).join(", ")}`);
+
+    const summaryContext: ContextItem = {
+      id: "ctx_security_snapshot",
+      title: "Security response snapshot",
+      source_url: "https://lovable.cloud/internal/security-snapshot",
+      captured_at: "1970-01-01T00:00:00Z",
+      excerpt: summaryLines.join(" \u2014 "),
+      tags: ["security", "kev", "cve", "mttr", ...(ownedLinks.size > 0 ? ["owned"] : [])],
+      metadata: {
+        security_summary: summary,
+      },
+    };
+
+    const alreadyHasSummary = enrichedContext.some((item) => item.id === summaryContext.id);
+    if (!alreadyHasSummary && enrichedContext.length < 50) {
+      enrichedContext.push(summaryContext);
+    }
+  }
+
+  return { context: enrichedContext, summary };
+}
 
 const buildRequestSchema = z.object({
   slug: z.string().min(1).max(128).regex(/^[a-zA-Z0-9-_]+$/),
@@ -140,7 +353,7 @@ serve(async (req) => {
       subject,
       system_prompt_override,
       tenant_id,
-      context = [],
+      context: incomingContext = [],
       comparison_weights,
       sheet_override,
       sentiment_options,
@@ -150,39 +363,8 @@ serve(async (req) => {
       control_frame_id
     } = parsedRequest;
 
-    const requestContext = context;
-    let enrichedContext: BuildContextItem[] = [...requestContext];
-    let rubeInsightSummary: { count: number } | null = null;
-
-    type RubeEnrichmentOutcome =
-      | "disabled"
-      | "not_attempted"
-      | "pending"
-      | "missing_function_url"
-      | "insights_merged"
-      | "no_insights_returned"
-      | "http_error"
-      | "timeout"
-      | "request_failed"
-      | "skipped_no_slots"
-      | "skipped_below_threshold";
-
-    interface RubeEnrichmentState {
-      enabled: boolean;
-      attempted: boolean;
-      success: boolean;
-      insightCount: number;
-      outcome: RubeEnrichmentOutcome;
-      httpStatus?: number;
-    }
-
-    let rubeEnrichmentState: RubeEnrichmentState = {
-      enabled: rubeInsightsEnabled,
-      attempted: false,
-      success: false,
-      insightCount: 0,
-      outcome: rubeInsightsEnabled ? "not_attempted" : "disabled",
-    };
+    const { context: contextWithSecurity, summary: securitySummary } = enrichSecurityContext(incomingContext);
+    const context = contextWithSecurity;
 
     // Validate report_type if provided
     if (report_type) {
@@ -638,7 +820,7 @@ serve(async (req) => {
       sheet_override,
       sentiment_options,
       control_frame_id,
-      rube_enrichment: rubeEnrichmentState,
+      security_summary: securitySummary,
     });
     const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hashInput));
     const hash = Array.from(new Uint8Array(hashBuffer))
@@ -880,6 +1062,7 @@ serve(async (req) => {
         comparison_weights,
         sentiment_options,
         sheet_override,
+        security_summary: securitySummary,
       } satisfies Record<string, unknown>;
 
       controlFrameContent = applyControlFrameTemplate(
@@ -899,10 +1082,37 @@ serve(async (req) => {
       : `Subject: ${subject}${partnerContext}`;
 
     const metadataSections: string[] = [];
-    if (rubeInsightSummary) {
-      metadataSections.push(
-        `Rube Insights:\n- items_merged: ${rubeInsightSummary.count}\n- threshold: ${minContextForRube}\n- context_size_before: ${requestContext.length}\n- context_size_after: ${enrichedContext.length}`,
-      );
+
+    if (securitySummary) {
+      const lines: string[] = [];
+      if (securitySummary.kevTotal !== null) {
+        lines.push(`KEV total: ${securitySummary.kevTotal}`);
+      }
+      if (securitySummary.kevOpen !== null) {
+        lines.push(`KEV open: ${securitySummary.kevOpen}`);
+      }
+      if (securitySummary.kevClosed !== null) {
+        lines.push(`KEV closed: ${securitySummary.kevClosed}`);
+      }
+      if (securitySummary.cveTotal > 0) {
+        lines.push(`CVE references: ${securitySummary.cveTotal}`);
+      }
+      if (securitySummary.mttrHours !== null) {
+        lines.push(`MTTR (hours): ${securitySummary.mttrHours.toFixed(1)}`);
+      }
+      if (securitySummary.mttrDays !== null) {
+        lines.push(`MTTR (days): ${securitySummary.mttrDays.toFixed(1)}`);
+      }
+      if (securitySummary.mttrNote) {
+        lines.push(`Note: ${securitySummary.mttrNote}`);
+      }
+      if (securitySummary.ownedLinks.length > 0) {
+        lines.push(`Owned links: ${securitySummary.ownedLinks.join(", ")}`);
+      }
+
+      if (lines.length > 0) {
+        metadataSections.push(`Security Snapshot:\n${lines.map((line) => `- ${line}`).join("\n")}`);
+      }
     }
     if (
       comparison_weights &&
@@ -1053,7 +1263,9 @@ serve(async (req) => {
 
     let validationViolations: ValidationViolation[] = [];
     try {
-      const validation = validateAndSanitizeC1Response(processedC1Data);
+      const validation = validateAndSanitizeC1Response(processedC1Data, {
+        expectedOwnedLinkCount: securitySummary?.ownedLinks.length ?? 0,
+      });
       processedC1Data = validation.data;
       validationViolations = validation.violations;
     } catch (validationError) {
