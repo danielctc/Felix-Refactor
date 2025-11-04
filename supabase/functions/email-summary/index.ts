@@ -134,7 +134,7 @@ function coerceTrigger(value: unknown): EmailSummaryTrigger {
   return "manual";
 }
 
-function parseEmailSummaryRequest(raw: unknown): ValidationResult<EmailSummaryRequest> {
+function parseAndValidateEmailRequest(raw: unknown): ValidationResult<EmailSummaryRequest> {
   if (!raw || typeof raw !== "object") {
     return { ok: false, error: "Invalid request body" };
   }
@@ -662,7 +662,7 @@ serve(async (req) => {
       return jsonResponse({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    const parsedRequest = parseEmailSummaryRequest(rawRequestBody);
+    const parsedRequest = parseAndValidateEmailRequest(rawRequestBody);
 
     if (!parsedRequest.ok) {
       return jsonResponse({ error: parsedRequest.error }, { status: 400 });

@@ -7,7 +7,7 @@ import { PartnersCard } from "@/features/dashboards/c1/components/PartnersCard";
 import { ReportSummaryCard } from "@/features/dashboards/c1/components/ReportSummaryCard";
 import { SentimentQuotesCard } from "@/features/dashboards/c1/components/SentimentQuotesCard";
 import { SkillsRadarCard } from "@/features/dashboards/c1/components/SkillsRadarCard";
-import { SecurityResponseCard, type RiskAndRemedySummary } from "@/features/dashboards/c1/components/SecurityResponseCard";
+import { SecurityResponseCard } from "@/features/dashboards/c1/components/SecurityResponseCard";
 import { preprocessPartners } from "@/features/dashboards/c1/partners";
 import type { C1ReportData, RiskAndRemedySummary } from "@/features/dashboards/c1/types";
 import { useAppSettings } from "@/components/useAppSettings";
