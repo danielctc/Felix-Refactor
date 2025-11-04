@@ -9,12 +9,165 @@ import { SentimentQuotesCard } from "@/features/dashboards/c1/components/Sentime
 import { SkillsRadarCard } from "@/features/dashboards/c1/components/SkillsRadarCard";
 import { SecurityResponseCard } from "@/features/dashboards/c1/components/SecurityResponseCard";
 import { preprocessPartners } from "@/features/dashboards/c1/partners";
-import type { C1ReportData } from "@/features/dashboards/c1/types";
+import type { C1ReportData, RiskAndRemedySummary } from "@/features/dashboards/c1/types";
 import { useAppSettings } from "@/components/useAppSettings";
 
 interface C1ComponentProps {
   data?: C1ReportData | null;
   featuredType?: string | null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isOptionalNumber(value: unknown): value is number | undefined {
+  return value === undefined || (typeof value === "number" && Number.isFinite(value));
+}
+
+function isOptionalString(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === "string";
+}
+
+function isOptionalBoolean(value: unknown): value is boolean | undefined {
+  return value === undefined || typeof value === "boolean";
+}
+
+function isRiskAndRemedySummary(value: unknown): value is RiskAndRemedySummary {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const { kev_cve, response_metrics, owned_links, highlights, policy, checks } = value;
+
+  if (kev_cve !== undefined) {
+    if (!isRecord(kev_cve)) {
+      return false;
+    }
+
+    const kevRecord = kev_cve as Record<string, unknown>;
+    const { kev_total, kev_open, kev_closed, cve_total, items } = kevRecord;
+
+    if (![kev_total, kev_open, kev_closed, cve_total].every(isOptionalNumber)) {
+      return false;
+    }
+
+    if (items !== undefined) {
+      if (!Array.isArray(items)) {
+        return false;
+      }
+
+      const kevItemsValid = items.every((item) => {
+        if (!isRecord(item)) {
+          return false;
+        }
+
+        const itemRecord = item as Record<string, unknown>;
+        const { id, kev, status, note, source_id } = itemRecord;
+
+        return (
+          typeof id === "string" &&
+          isOptionalBoolean(kev) &&
+          isOptionalString(status) &&
+          isOptionalString(note) &&
+          isOptionalString(source_id)
+        );
+      });
+
+      if (!kevItemsValid) {
+        return false;
+      }
+    }
+  }
+
+  if (response_metrics !== undefined) {
+    if (!isRecord(response_metrics)) {
+      return false;
+    }
+
+    const metricsRecord = response_metrics as Record<string, unknown>;
+    const { mttr_hours, mttr_days, last_update, note } = metricsRecord;
+
+    if (!isOptionalNumber(mttr_hours) || !isOptionalNumber(mttr_days)) {
+      return false;
+    }
+
+    if (!isOptionalString(last_update) || !isOptionalString(note)) {
+      return false;
+    }
+  }
+
+  if (owned_links !== undefined) {
+    if (!Array.isArray(owned_links)) {
+      return false;
+    }
+
+    const linksValid = owned_links.every((link) => {
+      if (!isRecord(link)) {
+        return false;
+      }
+
+      const linkRecord = link as Record<string, unknown>;
+      const { url, label, source_id } = linkRecord;
+
+      return typeof url === "string" && isOptionalString(label) && isOptionalString(source_id);
+    });
+
+    if (!linksValid) {
+      return false;
+    }
+  }
+
+  if (highlights !== undefined) {
+    if (!Array.isArray(highlights)) {
+      return false;
+    }
+
+    const highlightsValid = highlights.every((highlight) => {
+      if (!isRecord(highlight)) {
+        return false;
+      }
+
+      const highlightRecord = highlight as Record<string, unknown>;
+      const { id, severity, note, status, source_id } = highlightRecord;
+
+      return (
+        isOptionalString(id) &&
+        isOptionalString(severity) &&
+        isOptionalString(note) &&
+        isOptionalString(status) &&
+        isOptionalString(source_id)
+      );
+    });
+
+    if (!highlightsValid) {
+      return false;
+    }
+  }
+
+  if (policy !== undefined) {
+    if (!isRecord(policy)) {
+      return false;
+    }
+
+    const policyRecord = policy as Record<string, unknown>;
+    if (!isOptionalNumber(policyRecord.kev_mttr_days)) {
+      return false;
+    }
+  }
+
+  if (checks !== undefined) {
+    if (!isRecord(checks)) {
+      return false;
+    }
+
+    const checksRecord = checks as Record<string, unknown>;
+    if (!isOptionalNumber(checksRecord.open_kev)) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 export function C1Component({ data, featuredType }: C1ComponentProps) {
@@ -43,7 +196,9 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
   const demoAvailability = data.demo_availability;
   const advertisementsData = (data as any).advertisements;
   const advertisements = Array.isArray(advertisementsData) ? advertisementsData : [];
-  const securitySummary = data.risk_and_remedy;
+  const securitySummary: RiskAndRemedySummary | undefined = isRiskAndRemedySummary(data.risk_and_remedy)
+    ? data.risk_and_remedy
+    : undefined;
 
   const preparedPartners = preprocessPartners(partnerItems, data.metadata);
 
