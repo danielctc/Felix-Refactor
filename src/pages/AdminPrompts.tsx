@@ -478,7 +478,7 @@ function AdminPromptsContent() {
                   <Input
                     id="short-title"
                     value={newPrompt.shortTitle}
-                    onChange={(e) => setNewPrompt({ ...newPrompt, shortTitle: e.target.value })}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPrompt({ ...newPrompt, shortTitle: e.target.value })}
                     placeholder="Universal Report v1"
                   />
                 </div>
@@ -487,7 +487,7 @@ function AdminPromptsContent() {
                   <Input
                     id="version"
                     value={newPrompt.version}
-                    onChange={(e) => setNewPrompt({ ...newPrompt, version: e.target.value })}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPrompt({ ...newPrompt, version: e.target.value })}
                     placeholder="1.0"
                   />
                 </div>
@@ -496,7 +496,7 @@ function AdminPromptsContent() {
                   <Input
                     id="version-note"
                     value={newPrompt.versionNote}
-                    onChange={(e) => setNewPrompt({ ...newPrompt, versionNote: e.target.value })}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPrompt({ ...newPrompt, versionNote: e.target.value })}
                     placeholder="Captures universal layout baseline"
                   />
                 </div>
