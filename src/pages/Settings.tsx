@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
+import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -196,7 +196,6 @@ const normalizeSupabaseError = (
 };
 
 const Settings = () => {
-  const { isAdmin } = useDashboardAuth();
   const queryClient = useQueryClient();
   const defaultEmailPreferences = useMemo(() => createDefaultEmailPreferences(), []);
   const [testSlug, setTestSlug] = useState("");
@@ -245,6 +244,22 @@ const Settings = () => {
     },
     staleTime: 1000 * 60,
   });
+
+  // Check admin status separately
+  const { data: userRoles } = useQuery({
+    queryKey: ["user-roles", data?.user?.id],
+    queryFn: async () => {
+      if (!data?.user?.id) return [];
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", data.user.id);
+      return roles || [];
+    },
+    enabled: !!data?.user?.id,
+  });
+
+  const isAdmin = userRoles?.some(r => r.role === "admin" || r.role === "superadmin") ?? false;
 
   useEffect(() => {
     if (!data?.user) return;
