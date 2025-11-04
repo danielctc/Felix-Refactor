@@ -49,25 +49,25 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
         <Card className="border-primary bg-gradient-to-r from-primary/10 via-primary/5 to-background">
           <CardContent className="flex items-center gap-4 py-4">
             {featuredType === 'analyst_pick' && (
-              <>
+              <div className="flex items-center gap-4">
                 {appSettings?.heroImageUrl && (
                   <img 
                     src={appSettings.heroImageUrl} 
                     alt={appSettings.heroImageAlt || "Logo"} 
-                    className="h-12 w-auto"
+                    className="h-16 w-auto object-contain"
                   />
                 )}
-                <div className="flex items-center gap-2">
-                  <Award className="h-5 w-5 text-primary" />
-                  <Badge variant="default" className="text-sm font-semibold">Analyst Pick</Badge>
+                <div className="flex items-center gap-3 bg-primary text-primary-foreground px-4 py-2 rounded-lg">
+                  <Award className="h-6 w-6" />
+                  <span className="text-lg font-bold">Analyst Pick</span>
                 </div>
-              </>
+              </div>
             )}
             {featuredType === 'community_pick' && (
-              <>
-                <Users className="h-8 w-8 text-primary" />
-                <Badge variant="secondary" className="text-sm font-semibold">Community Pick</Badge>
-              </>
+              <div className="flex items-center gap-3 bg-secondary text-secondary-foreground px-4 py-2 rounded-lg">
+                <Users className="h-6 w-6" />
+                <span className="text-lg font-bold">Community Pick</span>
+              </div>
             )}
           </CardContent>
         </Card>
