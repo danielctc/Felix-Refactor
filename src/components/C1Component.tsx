@@ -7,6 +7,7 @@ import { PartnersCard } from "@/features/dashboards/c1/components/PartnersCard";
 import { ReportSummaryCard } from "@/features/dashboards/c1/components/ReportSummaryCard";
 import { SentimentQuotesCard } from "@/features/dashboards/c1/components/SentimentQuotesCard";
 import { SkillsRadarCard } from "@/features/dashboards/c1/components/SkillsRadarCard";
+import { SecurityResponseCard } from "@/features/dashboards/c1/components/SecurityResponseCard";
 import { preprocessPartners } from "@/features/dashboards/c1/partners";
 import type { C1ReportData } from "@/features/dashboards/c1/types";
 import { useAppSettings } from "@/components/useAppSettings";
@@ -42,6 +43,7 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
   const demoAvailability = data.demo_availability;
   const advertisementsData = (data as any).advertisements;
   const advertisements = Array.isArray(advertisementsData) ? advertisementsData : [];
+  const securitySummary = data.risk_and_remedy;
 
   const preparedPartners = preprocessPartners(partnerItems, data.metadata);
 
@@ -75,6 +77,8 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
         </Card>
       )}
       <ReportSummaryCard title={data.title} summary={data.summary} sentimentScore={sentiment?.score} />
+
+      <SecurityResponseCard risk={securitySummary} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SentimentQuotesCard quotes={sentimentQuotes} />
