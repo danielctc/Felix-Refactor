@@ -98,15 +98,20 @@ function enrichSecurityContext(rawContext: ContextItem[]): EnrichedContextResult
       kevTagged.add(index);
     }
 
-    if (item.source_url) {
+    const addOwnedLink = (value: string | undefined) => {
+      if (!value) return;
       try {
-        const url = new URL(item.source_url);
+        const url = new URL(value);
         if (OWNED_DOMAINS.some((domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`))) {
-          ownedLinks.add(item.source_url);
+          ownedLinks.add(url.toString());
         }
       } catch (_err) {
         // ignore invalid URLs
       }
+    };
+
+    if (item.source_url) {
+      addOwnedLink(item.source_url);
     }
 
     const metadata = item.metadata && typeof item.metadata === "object" ? item.metadata as Record<string, unknown> : null;
@@ -138,18 +143,23 @@ function enrichSecurityContext(rawContext: ContextItem[]): EnrichedContextResult
 
       if (lowerKey.includes("owned") && lowerKey.includes("url")) {
         if (typeof value === "string") {
-          ownedLinks.add(value);
+          addOwnedLink(value);
         } else if (Array.isArray(value)) {
           value.forEach((entry) => {
             if (typeof entry === "string") {
-              ownedLinks.add(entry);
+              addOwnedLink(entry);
             } else if (entry && typeof entry === "object") {
               const maybeUrl = (entry as Record<string, unknown>).url;
               if (typeof maybeUrl === "string") {
-                ownedLinks.add(maybeUrl);
+                addOwnedLink(maybeUrl);
               }
             }
           });
+        } else if (value && typeof value === "object") {
+          const maybeUrl = (value as Record<string, unknown>).url;
+          if (typeof maybeUrl === "string") {
+            addOwnedLink(maybeUrl);
+          }
         }
       }
 
