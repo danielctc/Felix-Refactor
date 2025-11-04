@@ -30,6 +30,73 @@ interface UpdatePromptParams {
   is_active?: boolean;
 }
 
+export interface SampleReportPromptMeta {
+  id: string;
+  version: string;
+  scope: string;
+  type: string | null;
+  sha256: string;
+  preview: string;
+}
+
+export interface SampleReportControlFrame {
+  id: string;
+  name: string;
+  description: string;
+  persona: string;
+  subject: {
+    title: string;
+    slug: string;
+    report_type: string;
+    timeframe: string;
+    comparison_set: string[];
+  };
+  guardrails: string[];
+  tools: string[];
+}
+
+export interface SampleReportSection {
+  key: string;
+  title: string;
+  summary: string;
+  insights: string[];
+  validation: {
+    status: "passed" | "warning" | "failed";
+    message?: string;
+  };
+}
+
+export interface SampleReportToolLog {
+  tool: string;
+  status: "success" | "error";
+  duration_ms: number;
+  raw_output: string;
+}
+
+export interface SampleReportValidationFailure {
+  name: string;
+  severity: "warning" | "error";
+  message: string;
+}
+
+export interface SampleReportRun {
+  run_id: string;
+  started_at: string;
+  completed_at: string;
+  duration_ms: number;
+  status: "success" | "error";
+  sections: SampleReportSection[];
+  tool_logs: SampleReportToolLog[];
+  validation_failures: SampleReportValidationFailure[];
+  raw_output: Record<string, unknown>;
+}
+
+export interface SampleReportResult {
+  prompt: SampleReportPromptMeta;
+  control_frame: SampleReportControlFrame;
+  run: SampleReportRun;
+}
+
 // Fetch all prompts for admin management
 export function usePrompts() {
   return useQuery<Prompt[]>({
@@ -202,6 +269,36 @@ export function useDeactivatePrompt() {
       toast({
         title: "Error deactivating prompt",
         description: error instanceof Error ? error.message : "Failed to deactivate prompt",
+        variant: "destructive",
+      });
+    },
+  });
+}
+
+export function useRunSampleReport() {
+  const { toast } = useToast();
+
+  return useMutation<SampleReportResult, Error, string | undefined>({
+    mutationFn: async (promptId) => {
+      const { data, error } = await supabase.functions.invoke("run-sample-report", {
+        body: promptId ? { prompt_id: promptId } : {},
+      });
+
+      if (error) {
+        const message = error instanceof Error ? error.message : (error as { message?: string }).message;
+        throw new Error(message || "Failed to run sample report");
+      }
+
+      if (!data) {
+        throw new Error("Sample report did not return any data");
+      }
+
+      return data as SampleReportResult;
+    },
+    onError: (error) => {
+      toast({
+        title: "Sample run failed",
+        description: error instanceof Error ? error.message : "Unable to run sample report",
         variant: "destructive",
       });
     },
