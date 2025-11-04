@@ -13,6 +13,7 @@ export interface PublishDesignOptions {
   readonly sheetOverride?: string;
   readonly sentimentOptions?: Record<string, unknown>;
   readonly isConfidential?: boolean;
+  readonly model?: string;
 }
 
 export interface PublishDesignResult {
@@ -78,6 +79,10 @@ export async function publishDesign(
 
   if (options.isConfidential !== undefined) {
     payload.is_confidential = options.isConfidential;
+  }
+
+  if (options.model) {
+    payload.model = options.model;
   }
 
   const { data, error } = await supabase.functions.invoke("build", {

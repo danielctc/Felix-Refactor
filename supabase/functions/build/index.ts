@@ -27,6 +27,7 @@ const buildRequestSchema = z.object({
   sentiment_options: z.record(z.unknown()).optional(),
   report_type: z.string().optional(),
   is_confidential: z.boolean().optional(),
+  model: z.string().optional(),
 });
 
 type BuildRequest = z.infer<typeof buildRequestSchema>;
@@ -127,7 +128,8 @@ serve(async (req) => {
       sheet_override,
       sentiment_options,
       report_type,
-      is_confidential = false
+      is_confidential = false,
+      model
     } = parsedRequest;
 
     // Validate report_type if provided
@@ -458,8 +460,8 @@ serve(async (req) => {
         ? `${userMessage}\n\n${metadataSections.join("\n\n")}`
         : userMessage;
 
-    const thesysModel = Deno.env.get("THESYS_MODEL")?.trim();
-    const modelToUse = thesysModel && thesysModel.length > 0 ? thesysModel : "c1/anthropic/claude-sonnet-4/v-20250930";
+    const thesysModel = model || Deno.env.get("THESYS_MODEL")?.trim();
+    const modelToUse = thesysModel && thesysModel.length > 0 ? thesysModel : "c1/openai/gpt-5/v-20250930";
     
     console.log(`Using Thesys model: ${modelToUse}`);
     

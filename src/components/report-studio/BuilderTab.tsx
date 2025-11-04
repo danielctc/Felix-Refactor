@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Plus, RefreshCw, Sparkles, Target, Wand2, Settings, FileCode, History } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Sparkles, Target, Wand2, Settings, FileCode, History, Zap } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -91,6 +91,7 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
   const [sentimentPlatforms, setSentimentPlatforms] = useState<SentimentPlatform[]>(["news"]);
   const [highlightNegatives, setHighlightNegatives] = useState(true);
   const [comparisonInput, setComparisonInput] = useState("");
+  const [selectedModel, setSelectedModel] = useState("c1/openai/gpt-5/v-20250930");
 
   const [newBundleTitle, setNewBundleTitle] = useState("");
   const [newBundleUrl, setNewBundleUrl] = useState("");
@@ -245,6 +246,7 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
         language: brief.language || undefined,
         comparisonTargets: brief.comparisonTargets,
         contextBundleIds: selectedBundleIds,
+        model: selectedModel,
       });
 
       if (report && onReportGenerated) {
@@ -593,6 +595,46 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
             </AccordionTrigger>
             <AccordionContent>
               <CardContent className="space-y-4 pt-0">
+                <div className="space-y-2">
+                  <Label htmlFor="model" className="flex items-center gap-2">
+                    <Zap className="h-4 w-4" />
+                    AI Model
+                  </Label>
+                  <Select value={selectedModel} onValueChange={setSelectedModel} disabled={isBuilding}>
+                    <SelectTrigger id="model">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background">
+                      <SelectItem value="c1/openai/gpt-5/v-20250930">
+                        <div className="flex flex-col items-start">
+                          <span className="font-medium">GPT-5 (Recommended)</span>
+                          <span className="text-xs text-muted-foreground">380K input / 128K output - Best balance</span>
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="c1/anthropic/claude-sonnet-4/v-20250930">
+                        <div className="flex flex-col items-start">
+                          <span className="font-medium">Claude Sonnet 4</span>
+                          <span className="text-xs text-muted-foreground">180K input / 64K output - Fast & reliable</span>
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="c1-exp/openai/gpt-4.1/v-20250617">
+                        <div className="flex flex-col items-start">
+                          <span className="font-medium">GPT-4.1 (Experimental)</span>
+                          <span className="text-xs text-muted-foreground">1M input / 32K output - Largest context</span>
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="c1-exp/anthropic/claude-3.5-haiku/v-20250709">
+                        <div className="flex flex-col items-start">
+                          <span className="font-medium">Claude 3.5 Haiku (Experimental)</span>
+                          <span className="text-xs text-muted-foreground">180K input / 8K output - Budget option</span>
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Choose based on your needs: GPT-5 for best output quality, GPT-4.1 for largest context, Claude for speed.
+                  </p>
+                </div>
             <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
               <div className="space-y-2">
                 <Label htmlFor="slug">Report slug</Label>

@@ -34,6 +34,7 @@ export interface BuildReportOptions {
   comparisonTargets?: string[];
   contextBundleIds?: string[];
   isConfidential?: boolean;
+  model?: string;
 }
 
 const extractSummary = (response: unknown): string | null => {
@@ -93,6 +94,7 @@ export function useReportBuilder() {
         sheetOverride: options.sheetOverride,
         sentimentOptions: options.sentimentOptions,
         isConfidential: options.isConfidential,
+        model: options.model,
       });
 
       const {
