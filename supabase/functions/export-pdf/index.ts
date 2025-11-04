@@ -6,13 +6,58 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+interface ExportPdfRequest {
+  slug: string;
+}
+
+function parseExportPdfRequest(raw: unknown): ExportPdfRequest | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+
+  const candidate = raw as Record<string, unknown>;
+  const slugValue = candidate.slug;
+
+  if (typeof slugValue !== "string") {
+    return null;
+  }
+
+  const slug = slugValue.trim();
+
+  if (!slug) {
+    return null;
+  }
+
+  return { slug };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { slug } = await req.json();
+    let parsedBody: unknown;
+    try {
+      parsedBody = await req.json();
+    } catch (error) {
+      console.error("Failed to parse request body for export-pdf:", error);
+      return new Response(
+        JSON.stringify({ error: "Invalid JSON body" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const body = parseExportPdfRequest(parsedBody);
+
+    if (!body) {
+      return new Response(
+        JSON.stringify({ error: "Invalid request body" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { slug } = body;
 
     if (!slug) {
       return new Response(

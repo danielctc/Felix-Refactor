@@ -6,6 +6,35 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+interface RubeMcpRequest {
+  query?: string;
+}
+
+type RubeMcpResponse = {
+  id?: string;
+  [key: string]: unknown;
+};
+
+function parseRubeMcpRequest(raw: unknown): RubeMcpRequest | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+
+  const candidate = raw as Record<string, unknown>;
+  const queryValue = candidate.query;
+
+  if (queryValue === undefined) {
+    return {};
+  }
+
+  if (typeof queryValue !== 'string') {
+    return null;
+  }
+
+  const query = queryValue.trim();
+  return query ? { query } : {};
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -28,8 +57,28 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { query } = await req.json();
-    
+    let parsedBody: unknown;
+    try {
+      parsedBody = await req.json();
+    } catch (error) {
+      console.error('Failed to parse request body for rube-mcp:', error);
+      return new Response(
+        JSON.stringify({ error: 'Invalid JSON body' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const body = parseRubeMcpRequest(parsedBody);
+
+    if (!body) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid request body' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { query } = body ?? {};
+
     const rubeMcpUrl = Deno.env.get('RUBE_MCP_API_URL');
     const rubeMcpToken = Deno.env.get('RUBE_MCP_TOKEN');
 
@@ -57,7 +106,7 @@ serve(async (req) => {
       throw new Error(`Rube MCP API error: ${response.status} - ${errorText}`);
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as RubeMcpResponse;
     console.log('Rube MCP response:', data);
 
     return new Response(
