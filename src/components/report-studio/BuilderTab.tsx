@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Plus, RefreshCw, Sparkles, Target, Wand2 } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Sparkles, Target, Wand2, Settings, FileCode, History } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { useReportTypes } from "@/features/report-types";
 import {
@@ -274,18 +275,18 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
   const displayedReports = useMemo(() => cachedReports.slice(0, 12), [cachedReports]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px,1fr]">
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base font-semibold">
-              <Sparkles className="h-4 w-4" /> Guided report brief
-            </CardTitle>
-            <CardDescription>
-              Capture the essentials—entity, goal, and audience—to generate a consistent subject line.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+    <div className="space-y-6">
+      <Accordion type="multiple" defaultValue={["brief", "config"]} className="space-y-4">
+        {/* Brief Section */}
+        <AccordionItem value="brief" className="border rounded-lg">
+          <Card className="border-0">
+            <AccordionTrigger className="px-6 hover:no-underline">
+              <div className="flex items-center gap-2 text-base font-semibold">
+                <Sparkles className="h-4 w-4" /> Guided Report Brief
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="space-y-4 pt-0">
             <div className="space-y-2">
               <Label htmlFor="title">Report title</Label>
               <Input
@@ -452,19 +453,26 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
               disabled={!allowManualSubject || isBuilding}
               rows={4}
             />
-          </CardContent>
-        </Card>
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base font-semibold">
-              <Target className="h-4 w-4" /> Context bundles
-            </CardTitle>
-            <CardDescription>
-              Reuse curated evidence across reports and add new clippings on the fly.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        {/* Context Bundles Section */}
+        <AccordionItem value="context" className="border rounded-lg">
+          <Card className="border-0">
+            <AccordionTrigger className="px-6 hover:no-underline">
+              <div className="flex items-center gap-2 text-base font-semibold">
+                <Target className="h-4 w-4" /> Context Bundles
+                {selectedBundleIds.length > 0 && (
+                  <Badge variant="secondary" className="ml-2">
+                    {selectedBundleIds.length}
+                  </Badge>
+                )}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="space-y-4 pt-0">
             {isLoadingBundles ? (
               <div className="flex items-center justify-center py-6 text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading bundles
@@ -570,17 +578,21 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
                 disabled={isCreatingBundle || isBuilding}
               />
             </div>
-          </CardContent>
-        </Card>
-      </div>
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
 
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-semibold">Report configuration</CardTitle>
-            <CardDescription>Fine-tune slug, report type, system prompt, and analytic knobs.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        {/* Configuration Section */}
+        <AccordionItem value="config" className="border rounded-lg">
+          <Card className="border-0">
+            <AccordionTrigger className="px-6 hover:no-underline">
+              <div className="flex items-center gap-2 text-base font-semibold">
+                <Settings className="h-4 w-4" /> Report Configuration
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="space-y-4 pt-0">
             <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
               <div className="space-y-2">
                 <Label htmlFor="slug">Report slug</Label>
@@ -706,133 +718,152 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
                 disabled={isBuilding}
               />
             </div>
-          </CardContent>
-          <CardFooter className="flex flex-col items-stretch gap-3">
-            <Button onClick={handleBuild} disabled={!canGenerate} className="w-full">
-              {isBuilding ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating report
-                </>
-              ) : (
-                <>
-                  <Wand2 className="mr-2 h-4 w-4" /> Generate report
-                </>
-              )}
-            </Button>
-            <div className="text-center text-xs text-muted-foreground">
-              Rebuilding with the same slug automatically reuses cached dashboards when inputs match.
-            </div>
-          </CardFooter>
-        </Card>
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-semibold">Payload preview</CardTitle>
-            <CardDescription>Inspect the payload sent to the Supabase build function.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-xs">
-              {JSON.stringify(payloadPreview, null, 2)}
-            </pre>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-semibold">Latest API response</CardTitle>
-            <CardDescription>Cached response metadata from the most recent build.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isBuilding ? (
-              <div className="flex items-center justify-center py-10 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Awaiting response
+        {/* Debug Section */}
+        <AccordionItem value="debug" className="border rounded-lg">
+          <Card className="border-0">
+            <AccordionTrigger className="px-6 hover:no-underline">
+              <div className="flex items-center gap-2 text-base font-semibold">
+                <FileCode className="h-4 w-4" /> Debug & Payload
               </div>
-            ) : reportData ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs uppercase tracking-wide text-muted-foreground">
-                  <span>Slug {reportData.slug}</span>
-                  <span>
-                    Updated {reportData.updated_at ? new Date(reportData.updated_at).toLocaleString() : "just now"}
-                  </span>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="space-y-6 pt-0">
+                <div>
+                  <h4 className="text-sm font-semibold mb-2">Payload Preview</h4>
+                  <p className="text-xs text-muted-foreground mb-3">Inspect the payload sent to the build function.</p>
+                  <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-xs">
+                    {JSON.stringify(payloadPreview, null, 2)}
+                  </pre>
                 </div>
-                {deriveSummaryFromContent(reportData.content) && (
-                  <p className="rounded-lg bg-muted/50 p-3 text-sm">
-                    {deriveSummaryFromContent(reportData.content)}
-                  </p>
-                )}
-                <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-xs">
-                  {JSON.stringify(reportData.content, null, 2)}
-                </pre>
-              </div>
-            ) : (
-              <div className="py-10 text-center text-sm text-muted-foreground">
-                Generate a report to see the structured response payload here.
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
-        <Card>
-          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-base font-semibold">Previous reports</CardTitle>
-              <CardDescription>Click any card to load it in the preview tab.</CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void refetchReports()}
-              disabled={isLoadingReports}
-            >
-              {isLoadingReports ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-2 h-3.5 w-3.5" />}Reload
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {isLoadingReports ? (
-              <div className="flex items-center justify-center py-10 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading reports
-              </div>
-            ) : displayedReports.length === 0 ? (
-              <div className="py-6 text-center text-sm text-muted-foreground">
-                No reports yet—your builds will appear here for quick reloading.
-              </div>
-            ) : (
-              <div className="grid gap-3 md:grid-cols-2">
-                {displayedReports.map((report) => (
-                  <button
-                    key={report.id}
-                    type="button"
-                    onClick={() => {
-                      if (onReportGenerated) {
-                        onReportGenerated(report as Tables<"report">);
-                      }
-                    }}
-                    className="group rounded-xl border bg-gradient-to-br from-muted/60 to-muted p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="text-sm font-semibold leading-tight">
-                          {report.title ?? report.subject ?? report.slug}
-                        </div>
-                        <div className="text-xs text-muted-foreground">{report.slug}</div>
+                <div>
+                  <h4 className="text-sm font-semibold mb-2">Latest API Response</h4>
+                  <p className="text-xs text-muted-foreground mb-3">Cached response metadata from the most recent build.</p>
+                  {isBuilding ? (
+                    <div className="flex items-center justify-center py-10 text-muted-foreground">
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Awaiting response
+                    </div>
+                  ) : reportData ? (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+                        <span>Slug {reportData.slug}</span>
+                        <span>
+                          Updated {reportData.updated_at ? new Date(reportData.updated_at).toLocaleString() : "just now"}
+                        </span>
                       </div>
-                      {report.report_type && (
-                        <Badge variant="secondary" className="capitalize">
-                          {report.report_type}
-                        </Badge>
+                      {deriveSummaryFromContent(reportData.content) && (
+                        <p className="rounded-lg bg-muted/50 p-3 text-sm">
+                          {deriveSummaryFromContent(reportData.content)}
+                        </p>
                       )}
+                      <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-xs">
+                        {JSON.stringify(reportData.content, null, 2)}
+                      </pre>
                     </div>
-                    <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-                      <div>Updated {report.updated_at ? formatDate(report.updated_at) : formatDate(report.created_at)}</div>
-                      {report.summary && <div className="line-clamp-2">{report.summary}</div>}
+                  ) : (
+                    <div className="py-10 text-center text-sm text-muted-foreground">
+                      Generate a report to see the structured response payload here.
                     </div>
-                  </button>
-                ))}
+                  )}
+                </div>
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
+
+        {/* Previous Reports Section */}
+        <AccordionItem value="history" className="border rounded-lg">
+          <Card className="border-0">
+            <AccordionTrigger className="px-6 hover:no-underline">
+              <div className="flex items-center gap-2 text-base font-semibold">
+                <History className="h-4 w-4" /> Previous Reports
               </div>
-            )}
-          </CardContent>
-        </Card>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="pt-0">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm text-muted-foreground">Click any card to load it in the preview tab.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void refetchReports()}
+                    disabled={isLoadingReports}
+                  >
+                    {isLoadingReports ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-2 h-3.5 w-3.5" />}Reload
+                  </Button>
+                </div>
+                {isLoadingReports ? (
+                  <div className="flex items-center justify-center py-10 text-muted-foreground">
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading reports
+                  </div>
+                ) : displayedReports.length === 0 ? (
+                  <div className="py-6 text-center text-sm text-muted-foreground">
+                    No reports yet—your builds will appear here for quick reloading.
+                  </div>
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                    {displayedReports.map((report) => (
+                      <button
+                        key={report.id}
+                        type="button"
+                        onClick={() => {
+                          if (onReportGenerated) {
+                            onReportGenerated(report as Tables<"report">);
+                          }
+                        }}
+                        className="group rounded-xl border bg-gradient-to-br from-muted/60 to-muted p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-sm font-semibold leading-tight">
+                              {report.title ?? report.subject ?? report.slug}
+                            </div>
+                            <div className="text-xs text-muted-foreground">{report.slug}</div>
+                          </div>
+                          {report.report_type && (
+                            <Badge variant="secondary" className="capitalize">
+                              {report.report_type}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                          <div>Updated {report.updated_at ? formatDate(report.updated_at) : formatDate(report.created_at)}</div>
+                          {report.summary && <div className="line-clamp-2">{report.summary}</div>}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
+      </Accordion>
+
+      {/* Floating Action Button */}
+      <div className="sticky bottom-6 z-10 flex justify-center">
+        <Button 
+          onClick={handleBuild} 
+          disabled={!canGenerate} 
+          size="lg"
+          className="shadow-lg"
+        >
+          {isBuilding ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating report
+            </>
+          ) : (
+            <>
+              <Wand2 className="mr-2 h-4 w-4" /> Generate report
+            </>
+          )}
+        </Button>
       </div>
     </div>
   );
