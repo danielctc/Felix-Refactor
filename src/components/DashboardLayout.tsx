@@ -31,7 +31,7 @@ function DashboardLayoutShell({
     if (footer) {
       return footer;
     }
-    return <p className="text-xs font-medium tracking-wide text-muted-foreground">Guidance only - Mistakes can be made please always check results</p>;
+    return <p className="text-xs font-medium tracking-wide text-muted-foreground">Guidance only - Mistakes can be made please always check results.</p>;
   }, [footer]);
   return <SidebarProvider>
       <AppSidebar />

@@ -20,10 +20,20 @@ describe("validateAndSanitizeC1Response", () => {
     ],
   };
 
-  const baseRisk = {
-    kev_cve: { kev_total: 1 },
-    response_metrics: { mttr_hours: 24 },
-  };
+  const baseDemoAvailability = {
+    available: true,
+    format: "live sandbox",
+    access_steps: "Book via partner portal within 48 hours.",
+    contact: "Partner success team",
+    evidence: [
+      {
+        summary: "Sandbox confirmed in latest release notes.",
+        source: "Lovable Cloud Docs",
+        permalink: "https://example.com/docs/sandbox",
+        last_verified: "2024-01-01T00:00:00Z",
+      },
+    ],
+  } as const;
 
   it("normalises sections, assigns chart theme, and redacts banned domains", () => {
     const payload = {
@@ -47,6 +57,7 @@ describe("validateAndSanitizeC1Response", () => {
       type: "comparison",
       as_of: "2024-01-01T00:00:00Z",
       hero: { summary: "Summary", status: "on_track", data_mode: "light" },
+      demo_availability: { ...baseDemoAvailability },
     };
 
     const { data, violations } = validateAndSanitizeC1Response(payload);
@@ -61,6 +72,8 @@ describe("validateAndSanitizeC1Response", () => {
       (data.adoption_and_demand as any)?.charts?.[0]?.theme,
     ).toBe("default");
     expect((data.sources as any)[0].url).toBe("[REDACTED]");
+    expect((data.demo_availability as any).available).toBe(true);
+    expect((data.demo_availability as any).evidence[0].last_verified).toBe("2024-01-01T00:00:00.000Z");
     expect(violations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ code: "section.order" }),
@@ -81,6 +94,7 @@ describe("validateAndSanitizeC1Response", () => {
         button: { label: "Sign in", href: "{{LOGIN_URL}}" },
         note: "Test",
       },
+      demo_availability: { ...baseDemoAvailability },
       kpis: [],
       learn: {},
       adoption_and_demand: {
@@ -147,6 +161,7 @@ describe("validateAndSanitizeC1Response", () => {
           { quote: "Challenging setup", permalink: "https://reddit.com/r/example4" },
         ],
       },
+      demo_availability: { ...baseDemoAvailability },
       tools_and_alternatives: {},
       partners: [],
       pilot_or_eval_plan: {},
@@ -161,76 +176,39 @@ describe("validateAndSanitizeC1Response", () => {
     expect(() => validateAndSanitizeC1Response(payload)).toThrowError(ValidationError);
   });
 
-  it("allows owned links to be omitted when no Lovable sources exist", () => {
+  it("throws when demo availability is missing", () => {
     const payload = {
-      title: "No owned links",
+      title: "Missing demo block",
       type: "comparison",
       as_of: "2024-01-01T00:00:00Z",
       hero: { summary: "Summary", status: "on_track", data_mode: "light" },
-      cta: {
-        image: { url: "{{HERO_IMAGE_URL}}", alt: "" },
-        button: { label: "Sign in", href: "{{LOGIN_URL}}" },
-        note: "Test",
-      },
-      kpis: [],
-      learn: {},
-      adoption_and_demand: { charts: [] },
-      risk_and_remedy: { ...baseRisk },
-      deployments: [],
-      value_levers: [],
-      costs: {},
-      skills: {},
       sentiment: { ...baseSentiment },
-      tools_and_alternatives: {},
-      partners: [],
-      pilot_or_eval_plan: {},
-      actions_next_30d: [],
-      charts: [],
-      sources: [],
-      needs_more_context: false,
-      missing_topics: [],
-      disclaimer: "Guide only.",
     };
 
-    const { data, violations } = validateAndSanitizeC1Response(payload, { expectedOwnedLinkCount: 0 });
-
-    expect(violations).toHaveLength(0);
-    expect((data as any).risk_and_remedy.owned_links).toBeUndefined();
+    expect(() => validateAndSanitizeC1Response(payload)).toThrowError(ValidationError);
   });
 
-  it("throws when Lovable sources exist but owned links are missing", () => {
+  it("throws when demo availability evidence is incomplete", () => {
     const payload = {
-      title: "Missing owned links",
+      title: "Incomplete evidence",
       type: "comparison",
       as_of: "2024-01-01T00:00:00Z",
       hero: { summary: "Summary", status: "on_track", data_mode: "light" },
-      cta: {
-        image: { url: "{{HERO_IMAGE_URL}}", alt: "" },
-        button: { label: "Sign in", href: "{{LOGIN_URL}}" },
-        note: "Test",
-      },
-      kpis: [],
-      learn: {},
-      adoption_and_demand: { charts: [] },
-      risk_and_remedy: { ...baseRisk },
-      deployments: [],
-      value_levers: [],
-      costs: {},
-      skills: {},
       sentiment: { ...baseSentiment },
-      tools_and_alternatives: {},
-      partners: [],
-      pilot_or_eval_plan: {},
-      actions_next_30d: [],
-      charts: [],
-      sources: [],
-      needs_more_context: false,
-      missing_topics: [],
-      disclaimer: "Guide only.",
+      demo_availability: {
+        available: false,
+        access_steps: "Contact sales",
+        evidence: [
+          {
+            summary: "Missing fields",
+            source: "", // trimmed to empty triggers validation error
+            permalink: "https://example.com/demo",
+            last_verified: "2024-01-01",
+          },
+        ],
+      },
     };
 
-    expect(() =>
-      validateAndSanitizeC1Response(payload, { expectedOwnedLinkCount: 2 })
-    ).toThrowError(ValidationError);
+    expect(() => validateAndSanitizeC1Response(payload)).toThrowError(ValidationError);
   });
 });

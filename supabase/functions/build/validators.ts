@@ -36,6 +36,7 @@ const SECTION_ORDER: readonly string[] = [
   "sentiment",
   "tools_and_alternatives",
   "partners",
+  "demo_availability",
   "pilot_or_eval_plan",
   "actions_next_30d",
   "charts",
@@ -127,6 +128,125 @@ function ensureChartThemes(
       });
     });
   }
+}
+
+function ensureDemoAvailability(
+  data: Record<string, unknown>,
+) {
+  const demo = data.demo_availability;
+  if (!demo || typeof demo !== "object" || Array.isArray(demo)) {
+    throw new ValidationError("Demo availability block is missing from the analysis response.", [
+      {
+        code: "demo_availability.missing",
+        message: "The demo_availability block must be present and formatted as an object.",
+        path: "demo_availability",
+      },
+    ]);
+  }
+
+  const record = demo as Record<string, unknown>;
+
+  if (typeof record.available !== "boolean") {
+    throw new ValidationError("Demo availability must include an explicit available boolean.", [
+      {
+        code: "demo_availability.available",
+        message: "Provide available as a boolean flag (true/false).",
+        path: "demo_availability.available",
+      },
+    ]);
+  }
+
+  const sanitised: Record<string, unknown> = { available: record.available };
+
+  const trimString = (value: unknown): string | undefined => {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  };
+
+  const accessSteps = trimString(record.access_steps);
+  if (!accessSteps) {
+    throw new ValidationError("Demo availability must explain how to access or request a demo.", [
+      {
+        code: "demo_availability.access_steps",
+        message: "Include access_steps describing the path to a demo or the reason it is unavailable.",
+        path: "demo_availability.access_steps",
+      },
+    ]);
+  }
+  sanitised.access_steps = accessSteps;
+
+  const format = trimString(record.format);
+  if (format) {
+    sanitised.format = format;
+  }
+
+  const contact = trimString(record.contact);
+  if (contact) {
+    sanitised.contact = contact;
+  }
+
+  const evidence = record.evidence;
+  if (!Array.isArray(evidence)) {
+    throw new ValidationError("Demo availability evidence must be an array.", [
+      {
+        code: "demo_availability.evidence",
+        message: "Provide evidence as an array of objects.",
+        path: "demo_availability.evidence",
+      },
+    ]);
+  }
+
+  const sanitisedEvidence = evidence
+    .filter((item) => item && typeof item === "object" && !Array.isArray(item))
+    .map((item) => item as Record<string, unknown>)
+    .map((item, index) => {
+      const summary = trimString(item.summary);
+      const source = trimString(item.source);
+      const permalink = trimString(item.permalink);
+      const lastVerifiedRaw = trimString(item.last_verified);
+
+      if (!summary || !source || !permalink || !lastVerifiedRaw) {
+        throw new ValidationError("Each demo evidence entry must include summary, source, permalink, and last_verified.", [
+          {
+            code: "demo_availability.evidence.fields",
+            message: "Evidence item " + (index + 1) + " is missing required fields.",
+            path: `demo_availability.evidence[${index}]`,
+          },
+        ]);
+      }
+
+      const timestamp = Date.parse(lastVerifiedRaw);
+      if (Number.isNaN(timestamp)) {
+        throw new ValidationError("Evidence last_verified must be an ISO8601 timestamp.", [
+          {
+            code: "demo_availability.evidence.last_verified",
+            message: "Evidence item " + (index + 1) + " has an invalid last_verified timestamp.",
+            path: `demo_availability.evidence[${index}].last_verified`,
+          },
+        ]);
+      }
+
+      return {
+        summary,
+        source,
+        permalink,
+        last_verified: new Date(timestamp).toISOString(),
+      };
+    });
+
+  if (sanitisedEvidence.length === 0) {
+    throw new ValidationError("Provide at least one piece of evidence for demo availability.", [
+      {
+        code: "demo_availability.evidence.count",
+        message: "Include one or more evidence entries describing the demo availability.",
+        path: "demo_availability.evidence",
+      },
+    ]);
+  }
+
+  sanitised.evidence = sanitisedEvidence;
+  data.demo_availability = sanitised;
 }
 
 function ensureRedditSentiment(
@@ -485,6 +605,7 @@ export function validateAndSanitizeC1Response<TData = Record<string, unknown>>(
 
   const reordered = enforceSectionOrder(data, violations);
   ensureChartThemes(reordered, violations);
+  ensureDemoAvailability(reordered);
   ensureRedditSentiment(reordered);
   ensureSecurityBlocks(reordered, violations, options);
   redactBannedDomains(reordered, violations);
