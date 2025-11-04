@@ -1,9 +1,9 @@
 declare global {
-  const Deno: {
-    env: {
+  namespace Deno {
+    export const env: {
       get(key: string): string | undefined;
     };
-  };
+  }
 }
 
 export {};

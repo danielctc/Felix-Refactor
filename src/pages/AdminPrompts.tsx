@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -478,7 +478,7 @@ function AdminPromptsContent() {
                   <Input
                     id="short-title"
                     value={newPrompt.shortTitle}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPrompt({ ...newPrompt, shortTitle: e.currentTarget.value })}
+                    onChange={(e) => setNewPrompt({ ...newPrompt, shortTitle: (e.target as HTMLInputElement).value })}
                     placeholder="Universal Report v1"
                   />
                 </div>
@@ -487,7 +487,7 @@ function AdminPromptsContent() {
                   <Input
                     id="version"
                     value={newPrompt.version}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPrompt({ ...newPrompt, version: e.currentTarget.value })}
+                    onChange={(e) => setNewPrompt({ ...newPrompt, version: (e.target as HTMLInputElement).value })}
                     placeholder="1.0"
                   />
                 </div>
@@ -496,7 +496,7 @@ function AdminPromptsContent() {
                   <Input
                     id="version-note"
                     value={newPrompt.versionNote}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPrompt({ ...newPrompt, versionNote: e.currentTarget.value })}
+                    onChange={(e) => setNewPrompt({ ...newPrompt, versionNote: (e.target as HTMLInputElement).value })}
                     placeholder="Captures universal layout baseline"
                   />
                 </div>
@@ -532,8 +532,8 @@ function AdminPromptsContent() {
                 <Input
                   id="type"
                   value={newPrompt.type}
-                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                    setNewPrompt({ ...newPrompt, type: event.currentTarget.value })
+                  onChange={(e) =>
+                    setNewPrompt({ ...newPrompt, type: (e.target as HTMLInputElement).value })
                   }
                   placeholder="comparison, vendor, technology..."
                 />
@@ -544,8 +544,8 @@ function AdminPromptsContent() {
                 <Textarea
                   id="content"
                   value={newPrompt.content}
-                  onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
-                    setNewPrompt({ ...newPrompt, content: event.currentTarget.value })
+                  onChange={(e) =>
+                    setNewPrompt({ ...newPrompt, content: (e.target as HTMLTextAreaElement).value })
                   }
                   placeholder="Enter your master prompt with {{VARIABLE}} placeholders..."
                   rows={15}
@@ -558,8 +558,8 @@ function AdminPromptsContent() {
                 <Textarea
                   id="control-frame"
                   value={newPrompt.controlFrameTemplate}
-                  onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
-                    setNewPrompt({ ...newPrompt, controlFrameTemplate: event.currentTarget.value })
+                  onChange={(e) =>
+                    setNewPrompt({ ...newPrompt, controlFrameTemplate: (e.target as HTMLTextAreaElement).value })
                   }
                   placeholder='{"messages": [{"role": "system", "content": []}]}'
                   rows={10}
@@ -637,8 +637,8 @@ function AdminPromptsContent() {
                   <Input
                     id="edit-short-title"
                     value={editingPrompt.short_title ?? ""}
-                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                      setEditingPrompt({ ...editingPrompt, short_title: event.currentTarget.value })
+                    onChange={(e) =>
+                      setEditingPrompt({ ...editingPrompt, short_title: (e.target as HTMLInputElement).value })
                     }
                     placeholder="Universal Report v1"
                   />
@@ -648,8 +648,8 @@ function AdminPromptsContent() {
                   <Input
                     id="edit-version-note"
                     value={editingPrompt.version_note ?? ""}
-                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                      setEditingPrompt({ ...editingPrompt, version_note: event.currentTarget.value })
+                    onChange={(e) =>
+                      setEditingPrompt({ ...editingPrompt, version_note: (e.target as HTMLInputElement).value })
                     }
                     placeholder="Captures universal layout baseline"
                   />
@@ -673,8 +673,8 @@ function AdminPromptsContent() {
               </div>
               <Textarea
                 value={editingPrompt.content}
-                onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
-                  setEditingPrompt({ ...editingPrompt, content: event.currentTarget.value })
+                onChange={(e) =>
+                  setEditingPrompt({ ...editingPrompt, content: (e.target as HTMLTextAreaElement).value })
                 }
                 rows={15}
                 className="font-mono text-sm"
@@ -684,8 +684,8 @@ function AdminPromptsContent() {
                 <Textarea
                   id="edit-control-frame"
                   value={editingPrompt.control_frame_template ?? ""}
-                  onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
-                    setEditingPrompt({ ...editingPrompt, control_frame_template: event.currentTarget.value })
+                  onChange={(e) =>
+                    setEditingPrompt({ ...editingPrompt, control_frame_template: (e.target as HTMLTextAreaElement).value })
                   }
                   rows={10}
                   className="font-mono text-sm"
