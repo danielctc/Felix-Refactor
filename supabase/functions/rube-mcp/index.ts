@@ -44,6 +44,7 @@ serve(async (req) => {
       headers: {
         'Authorization': `Bearer ${rubeMcpToken}`,
         'Content-Type': 'application/json',
+        'Accept': 'application/json, text/event-stream',
       },
       body: JSON.stringify({
         query: query || 'test connection',
