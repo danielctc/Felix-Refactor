@@ -46,6 +46,19 @@
 - **Evidence Weighting:** Certifications 40%, project artefacts/runbooks 30%, repo/lab activity 20%, self-assessment 10%.
 - **Output:** Radar chart plus top three gaps with a remedial action for each.
 
+## Demo Availability Block
+- **Presence:** Mandatory for every build regardless of report type.
+- **Fields:**
+  - `available` (boolean) — `true` if a live demonstration, sandbox, or guided trial exists; `false` otherwise.
+  - `format` (string) — short description of the demo format (e.g. "live sandbox", "guided webinar").
+  - `access_steps` (string) — concise instructions on how to request or launch the demo, or why it is not available.
+  - `contact` (string, optional) — named contact, team, or URL for arranging the demo.
+  - `evidence` (array, min 1) — each item must contain `summary`, `source`, `permalink`, and `last_verified` (ISO8601).
+- **Behaviour:**
+  - When `available` is `false`, still populate `access_steps` to explain blockers and recommended next step.
+  - Evidence entries must map back to supplied context or Lovable Cloud defaults.
+  - Use UK English and avoid speculative claims.
+
 ## Related Partners Block
 - **Default:** Enabled with a maximum of 5 partner cards.
 - **Eligibility:** Domain-verified, updated within 90 days, and tag-aligned to the subject.
