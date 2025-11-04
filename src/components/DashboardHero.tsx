@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 
 import { HeroArtwork } from "@/components/HeroArtwork";
 import { useAppSettings } from "@/components/useAppSettings";
@@ -47,7 +48,7 @@ export const DashboardHero = () => {
 
         <div className="space-y-3">
           <Button asChild size="lg" className="shadow-sm">
-            <a href="/reports/new">Start a new build</a>
+            <Link to="/reports/new">Start a new build</Link>
           </Button>
           <p className="text-sm text-muted-foreground">
             Every build is stored in your workspace so you can refresh, export, or share it without exposing the underlying
