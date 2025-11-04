@@ -1054,6 +1054,19 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         </Button>
       );
 
+    case 'ButtonGroup':
+      const isVertical = props.variant === 'vertical';
+      return (
+        <div 
+          key={key} 
+          className={isVertical ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}
+        >
+          {props.children?.map((child: ThesysComponent, i: number) => 
+            renderComponent(child, `${key}-btn-${i}`)
+          )}
+        </div>
+      );
+
     case 'FollowupBlock':
       return (
         <div key={key} className="flex flex-wrap gap-2 mt-4">
