@@ -243,9 +243,28 @@ export default function ReportWizard() {
           { label: "New Report" },
         ]}
         actions={
-          <Button variant="outline" onClick={() => navigate("/reports")} disabled={isBuilding}>
-            Cancel
-          </Button>
+          <div className="flex items-center gap-2">
+            {isBuilding && (
+              <span className="text-sm text-muted-foreground">Generating report...</span>
+            )}
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                if (isBuilding) {
+                  const confirmed = window.confirm(
+                    "Report generation is in progress. Are you sure you want to leave? Your progress will be lost."
+                  );
+                  if (confirmed) {
+                    navigate("/reports");
+                  }
+                } else {
+                  navigate("/reports");
+                }
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
         }
       >
         <div className="mx-auto max-w-3xl">
@@ -679,12 +698,27 @@ export default function ReportWizard() {
                       <div className="rounded-lg border bg-primary/5 p-4">
                         <div className="flex items-center gap-3">
                           <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                          <div className="space-y-1">
+                          <div className="flex-1 space-y-1">
                             <p className="font-medium text-sm">Generating your report...</p>
                             <p className="text-muted-foreground text-xs">
                               This may take 30-60 seconds. Our AI is analyzing your requirements and building a comprehensive report.
                             </p>
                           </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const confirmed = window.confirm(
+                                "Are you sure you want to cancel? The report generation will be interrupted and your progress will be lost."
+                              );
+                              if (confirmed) {
+                                navigate("/reports");
+                              }
+                            }}
+                          >
+                            Stop & Exit
+                          </Button>
                         </div>
                       </div>
                     )}
