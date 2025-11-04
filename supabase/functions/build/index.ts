@@ -1101,7 +1101,9 @@ serve(async (req) => {
 
     let validationViolations: ValidationViolation[] = [];
     try {
-      const validation = validateAndSanitizeC1Response(processedC1Data);
+      const validation = validateAndSanitizeC1Response(processedC1Data, {
+        expectedOwnedLinkCount: securitySummary?.ownedLinks.length ?? 0,
+      });
       processedC1Data = validation.data;
       validationViolations = validation.violations;
     } catch (validationError) {

@@ -20,6 +20,11 @@ describe("validateAndSanitizeC1Response", () => {
     ],
   };
 
+  const baseRisk = {
+    kev_cve: { kev_total: 1 },
+    response_metrics: { mttr_hours: 24 },
+  };
+
   it("normalises sections, assigns chart theme, and redacts banned domains", () => {
     const payload = {
       sentiment: { ...baseSentiment },
@@ -37,6 +42,7 @@ describe("validateAndSanitizeC1Response", () => {
           },
         ],
       },
+      risk_and_remedy: { ...baseRisk },
       title: "Sample Report",
       type: "comparison",
       as_of: "2024-01-01T00:00:00Z",
@@ -89,7 +95,7 @@ describe("validateAndSanitizeC1Response", () => {
           },
         ],
       },
-      risk_and_remedy: {},
+      risk_and_remedy: { ...baseRisk },
       deployments: [],
       value_levers: [],
       costs: {},
@@ -125,7 +131,7 @@ describe("validateAndSanitizeC1Response", () => {
       kpis: [],
       learn: {},
       adoption_and_demand: { charts: [] },
-      risk_and_remedy: {},
+      risk_and_remedy: { ...baseRisk },
       deployments: [],
       value_levers: [],
       costs: {},
@@ -153,5 +159,78 @@ describe("validateAndSanitizeC1Response", () => {
     };
 
     expect(() => validateAndSanitizeC1Response(payload)).toThrowError(ValidationError);
+  });
+
+  it("allows owned links to be omitted when no Lovable sources exist", () => {
+    const payload = {
+      title: "No owned links",
+      type: "comparison",
+      as_of: "2024-01-01T00:00:00Z",
+      hero: { summary: "Summary", status: "on_track", data_mode: "light" },
+      cta: {
+        image: { url: "{{HERO_IMAGE_URL}}", alt: "" },
+        button: { label: "Sign in", href: "{{LOGIN_URL}}" },
+        note: "Test",
+      },
+      kpis: [],
+      learn: {},
+      adoption_and_demand: { charts: [] },
+      risk_and_remedy: { ...baseRisk },
+      deployments: [],
+      value_levers: [],
+      costs: {},
+      skills: {},
+      sentiment: { ...baseSentiment },
+      tools_and_alternatives: {},
+      partners: [],
+      pilot_or_eval_plan: {},
+      actions_next_30d: [],
+      charts: [],
+      sources: [],
+      needs_more_context: false,
+      missing_topics: [],
+      disclaimer: "Guide only.",
+    };
+
+    const { data, violations } = validateAndSanitizeC1Response(payload, { expectedOwnedLinkCount: 0 });
+
+    expect(violations).toHaveLength(0);
+    expect((data as any).risk_and_remedy.owned_links).toBeUndefined();
+  });
+
+  it("throws when Lovable sources exist but owned links are missing", () => {
+    const payload = {
+      title: "Missing owned links",
+      type: "comparison",
+      as_of: "2024-01-01T00:00:00Z",
+      hero: { summary: "Summary", status: "on_track", data_mode: "light" },
+      cta: {
+        image: { url: "{{HERO_IMAGE_URL}}", alt: "" },
+        button: { label: "Sign in", href: "{{LOGIN_URL}}" },
+        note: "Test",
+      },
+      kpis: [],
+      learn: {},
+      adoption_and_demand: { charts: [] },
+      risk_and_remedy: { ...baseRisk },
+      deployments: [],
+      value_levers: [],
+      costs: {},
+      skills: {},
+      sentiment: { ...baseSentiment },
+      tools_and_alternatives: {},
+      partners: [],
+      pilot_or_eval_plan: {},
+      actions_next_30d: [],
+      charts: [],
+      sources: [],
+      needs_more_context: false,
+      missing_topics: [],
+      disclaimer: "Guide only.",
+    };
+
+    expect(() =>
+      validateAndSanitizeC1Response(payload, { expectedOwnedLinkCount: 2 })
+    ).toThrowError(ValidationError);
   });
 });
