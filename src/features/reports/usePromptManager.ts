@@ -13,6 +13,10 @@ interface Prompt {
   tenant_id: string | null;
   prompt_key: string;
   created_at: string;
+  short_title: string | null;
+  version_note: string | null;
+  role: string;
+  control_frame_template: string | null;
 }
 
 interface CreatePromptParams {
@@ -22,12 +26,20 @@ interface CreatePromptParams {
   type?: string;
   tenant_id?: string;
   prompt_key?: string;
+  short_title?: string | null;
+  version_note?: string | null;
+  role?: string | null;
+  control_frame_template?: string | null;
 }
 
 interface UpdatePromptParams {
   id: string;
   content?: string;
   is_active?: boolean;
+  short_title?: string | null;
+  version_note?: string | null;
+  role?: string | null;
+  control_frame_template?: string | null;
 }
 
 export interface SampleReportPromptMeta {
@@ -169,6 +181,10 @@ export function useCreatePrompt() {
           tenant_id: params.tenant_id || null,
           prompt_key: params.prompt_key || "universal_report",
           is_active: true,
+          short_title: params.short_title || null,
+          version_note: params.version_note || null,
+          role: params.role || "system",
+          control_frame_template: params.control_frame_template || null,
         })
         .select()
         .single();
@@ -215,6 +231,22 @@ export function useUpdatePrompt() {
 
       if (params.is_active !== undefined) {
         updateData.is_active = params.is_active;
+      }
+
+      if (params.short_title !== undefined) {
+        updateData.short_title = params.short_title;
+      }
+
+      if (params.version_note !== undefined) {
+        updateData.version_note = params.version_note;
+      }
+
+      if (params.role !== undefined) {
+        updateData.role = params.role;
+      }
+
+      if (params.control_frame_template !== undefined) {
+        updateData.control_frame_template = params.control_frame_template;
       }
 
       const { data: prompt, error } = await supabase
