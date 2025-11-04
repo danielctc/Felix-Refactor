@@ -76,15 +76,18 @@ export function useReportBuilder() {
   const { toast } = useToast();
 
   const buildReport = async (options: BuildReportOptions) => {
+    console.log("🏗️ [useReportBuilder] buildReport called with options:", options);
     setIsBuilding(true);
     setReportData(null);
 
     try {
       const slug = options.slug.trim();
       if (!slug) {
+        console.error("❌ [useReportBuilder] Slug is empty");
         throw new Error("A slug is required before building a report.");
       }
 
+      console.log("📤 [useReportBuilder] Calling publishDesign...");
       const result = await publishDesign({
         slug,
         subject: options.subject,
@@ -98,6 +101,8 @@ export function useReportBuilder() {
         model: options.model,
         controlFrameId: options.controlFrameId,
       });
+      
+      console.log("📥 [useReportBuilder] publishDesign result:", result);
 
       const {
         data: { user },
@@ -119,6 +124,7 @@ export function useReportBuilder() {
         is_confidential: options.isConfidential ?? false,
       };
 
+      console.log("💾 [useReportBuilder] Upserting report to database...", payload);
       const { data: report, error } = await supabase
         .from("report")
         .upsert(payload, { onConflict: "slug" })
@@ -126,9 +132,11 @@ export function useReportBuilder() {
         .single();
 
       if (error) {
+        console.error("❌ [useReportBuilder] Database upsert error:", error);
         throw error;
       }
 
+      console.log("✅ [useReportBuilder] Report saved to database:", report);
       setReportData(report);
       toast({
         title: result.cached ? "Report cache reused" : "Report generated",
@@ -139,7 +147,7 @@ export function useReportBuilder() {
 
       return report;
     } catch (error) {
-      console.error("Error building report:", error);
+      console.error("💥 [useReportBuilder] Error building report:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to generate report",
@@ -147,6 +155,7 @@ export function useReportBuilder() {
       });
       throw error;
     } finally {
+      console.log("🏁 [useReportBuilder] buildReport finished, isBuilding=false");
       setIsBuilding(false);
     }
   };

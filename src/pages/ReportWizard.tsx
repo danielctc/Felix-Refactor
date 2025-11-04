@@ -126,12 +126,17 @@ export default function ReportWizard() {
   };
 
   const onSubmit = async (values: WizardFormValues) => {
+    console.log("🚀 [ReportWizard] onSubmit called", { step, values });
+    
     // Only allow submission from step 3 with explicit button click
     if (step !== 3) {
+      console.log("⚠️ [ReportWizard] Not on step 3, skipping submission", { currentStep: step });
       return;
     }
     
     try {
+      console.log("📝 [ReportWizard] Processing form values...");
+      
       // Sanitize and validate inputs
       const comparisonTargets = values.comparisonTargets
         ? values.comparisonTargets
@@ -154,13 +159,18 @@ export default function ReportWizard() {
         technicalityLevel: values.technicalityLevel,
       };
 
+      console.log("📋 [ReportWizard] Brief composed", brief);
+
       const subject = composeSubjectFromBrief(brief);
+      console.log("📌 [ReportWizard] Subject generated", { subject });
+      
       const slug = buildDescriptiveSlug({
         title: values.entity.trim(),
         audience: values.audience.trim(),
         timeframe: values.timeframe.trim(),
         comparisonTargets,
       });
+      console.log("🔗 [ReportWizard] Slug generated", { slug });
 
       // Add a timeout warning after 45 seconds
       const timeoutId = setTimeout(() => {
@@ -172,6 +182,7 @@ export default function ReportWizard() {
 
       try {
         if (!hasControlFrameSelection) {
+          console.log("❌ [ReportWizard] No control frame selected");
           toast({
             title: "Select a control frame",
             description: "Choose a control frame before generating the report.",
@@ -180,7 +191,7 @@ export default function ReportWizard() {
           return;
         }
 
-        const report = await buildReport({
+        const reportOptions = {
           title: `${values.entity.trim()} - ${values.objective.trim()}`,
           slug,
           subject,
@@ -188,8 +199,14 @@ export default function ReportWizard() {
           isConfidential: values.isConfidential,
           brief,
           controlFrameId: selectedControlFrameId ?? undefined,
-        });
+        };
+        
+        console.log("🔨 [ReportWizard] Calling buildReport with options:", reportOptions);
 
+        const report = await buildReport(reportOptions);
+
+        console.log("✅ [ReportWizard] Report built successfully", { report });
+        
         clearTimeout(timeoutId);
 
         toast({
@@ -197,13 +214,15 @@ export default function ReportWizard() {
           description: "Taking you to your report...",
         });
 
+        console.log("🧭 [ReportWizard] Navigating to report", { slug: report.slug });
         navigate(`/d/${report.slug}`);
       } catch (buildError) {
+        console.error("❌ [ReportWizard] Build error caught:", buildError);
         clearTimeout(timeoutId);
         throw buildError;
       }
     } catch (error) {
-      console.error("Report generation error:", error);
+      console.error("💥 [ReportWizard] Top-level error:", error);
       toast({
         title: "Failed to generate report",
         description: error instanceof Error ? error.message : "Please try again or contact support if the issue persists",
