@@ -238,6 +238,15 @@ export default function ReportWizard() {
         title="New Report"
         description="Build a custom report in 3 simple steps"
         className="report-wizard-page"
+        breadcrumbs={[
+          { label: "Reports", href: "/reports" },
+          { label: "New Report" },
+        ]}
+        actions={
+          <Button variant="outline" onClick={() => navigate("/reports")} disabled={isBuilding}>
+            Cancel
+          </Button>
+        }
       >
         <div className="mx-auto max-w-3xl">
           {/* Progress indicator */}

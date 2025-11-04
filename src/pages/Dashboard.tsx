@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileDown, Loader2, RefreshCw } from "lucide-react";
+import { FileDown, Loader2, RefreshCw, ChevronLeft } from "lucide-react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
@@ -121,22 +121,32 @@ export default function Dashboard() {
     <DashboardLayout>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">Dashboard</h1>
-            {slug ? (
-              <p className="text-muted-foreground mt-2">
-                Showing the latest build for <span className="font-medium text-foreground">{slug}</span>
-                {lastUpdated && (
-                  <span className="block text-sm text-muted-foreground">
-                    Updated {lastUpdated.toLocaleString()}
-                  </span>
-                )}
-              </p>
-            ) : (
-              <p className="text-muted-foreground mt-2">
-                Provide a report slug in the URL to load a dashboard canvas.
-              </p>
-            )}
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => window.history.length > 1 ? window.history.back() : window.location.href = '/reports'}
+              title="Go back"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <div>
+              <h1 className="text-3xl font-bold">Dashboard</h1>
+              {slug ? (
+                <p className="text-muted-foreground mt-2">
+                  Showing the latest build for <span className="font-medium text-foreground">{slug}</span>
+                  {lastUpdated && (
+                    <span className="block text-sm text-muted-foreground">
+                      Updated {lastUpdated.toLocaleString()}
+                    </span>
+                  )}
+                </p>
+              ) : (
+                <p className="text-muted-foreground mt-2">
+                  Provide a report slug in the URL to load a dashboard canvas.
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
