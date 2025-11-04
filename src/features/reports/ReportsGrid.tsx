@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Loader2, MoreHorizontal, RefreshCw } from "lucide-react";
+import { Award, Loader2, MoreHorizontal, RefreshCw, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -276,7 +276,7 @@ export const ReportsGrid = () => {
           const ttlBadge = getTtlBadge(report, nowMs);
           const scopeLabel = getScopeLabel(report);
           const gradient = getPreviewGradient(report.slug ?? "", index);
-          const isFeatured = index < 3;
+          const featuredType = (report as any).featured_type;
           const updatedAt = report.updated_at ?? report.created_at ?? null;
           const updatedLabel = updatedAt ? formatDistanceToNow(new Date(updatedAt), {
             addSuffix: true
@@ -296,8 +296,10 @@ export const ReportsGrid = () => {
                         <div className="text-sm font-semibold text-background">{report.slug}</div>
                       </div>
                     </div>
-                    {isFeatured && <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-background/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground shadow-sm">
-                        Featured
+                    {featuredType && <span className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg">
+                        {featuredType === 'analyst_pick' && <Award className="h-3 w-3" />}
+                        {featuredType === 'community_pick' && <Users className="h-3 w-3" />}
+                        {featuredType === 'analyst_pick' ? 'Analyst Pick' : 'Community Pick'}
                       </span>}
                   </div>
                   <div className="flex flex-1 flex-col gap-4 p-5">
