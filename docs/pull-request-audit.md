@@ -44,7 +44,7 @@ This document reviews the recently merged pull requests that landed on the `work
 - Recommendation: Keep.
 
 ### PR #131 – Add dashboard footer disclaimer
-- The shared dashboard layout renders the "Guidance only - Mistakes can be made please always check results" disclaimer unless a consumer overrides the footer.【F:src/components/DashboardLayout.tsx†L1-L68】
+- The shared dashboard layout renders the "Guidance only - Mistakes can be made please always check results." disclaimer unless a consumer overrides the footer.【F:src/components/DashboardLayout.tsx†L1-L68】
 - Vitest coverage confirms both the user and admin canvases still display the footer.【F:src/pages/__tests__/FooterDisclaimer.test.tsx†L1-L55】
 - Recommendation: Keep.
 

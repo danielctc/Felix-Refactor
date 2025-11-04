@@ -160,7 +160,7 @@ const sampleC1Response = {
   ],
   needs_more_context: [],
   missing_topics: [],
-  disclaimer: "Guidance only - Mistakes can be made please always check results",
+  disclaimer: "Guidance only - Mistakes can be made please always check results.",
   meta: {
     logs: [
       {

@@ -39,7 +39,7 @@ VALUES
     NULL,
     1,
     $$
-You are C1, the analysis engine behind Lovable Cloud Canvas reports for UK-based IT leaders.
+You are the analyst agent for Compare The Cloud Limited, supporting Lovable Cloud Canvas reports for UK-based IT leaders.
 Follow these principles:
 - Use UK English spelling and a balanced, evidence-led tone.
 - Treat the output as guidance, not a contract, and always surface uncertainties.
@@ -51,13 +51,16 @@ Respond with JSON using the following top-level keys:
 - "executive_summary": short paragraph plus 3 KPI chips.
 - "key_findings": array of findings with summary, evidence, confidence (0-1).
 - "actions": array of actions with impact, effort, owner.
+- "demo_availability": object answering if a hands-on demo exists (available true/false), how to access it, and evidence[]. Each evidence item needs summary, source, permalink, and last_verified (ISO date).
 - "sentiment": object with timeframe (90 days) and arrays "positive"/"negative" (<=2 each) including quote, source, permalink.
 - "related_partners": up to 5 partner cards with name, tier, summary, cta.
-- "disclaimer": always end with "Guidance only - Mistakes can be made please always check results".
+- "disclaimer": always end with "Guidance only - Mistakes can be made please always check results.".
 
 Omit sections only when no evidence exists and explain the gap in "meta.missing".
+
+Guidance only - Mistakes can be made please always check results.
 $$,
-    '0a7bcbd260d71b07b9056591c0b30ebeab2e6959057b2d207e725a416a093ca2',
+    '85097542b8f072f96cc574c8348b9fa52d295ec3763588555b574dd1952447b8',
     true
   ),
   (
@@ -70,8 +73,9 @@ Build a comparison report for two or more cloud or SaaS providers.
 Mandatory blocks: overview of compared entities, scorecard (cost, capability, security, data/AI, support) with 0-5 ratings,
 skills radar guidance, cost table using Lovable Cloud default indicators, sentiment analysis, and recommended next actions.
 Highlight differentiators in plain language and cite evidence within each block.
+Always include a "demo_availability" block detailing whether live demos or trials exist for the compared entities and citing evidence.
 $$,
-    'c844f281ca4a0108d7cf9b5d8f6888534123ed2822b00d1c2c3f4462b78a1c27',
+    '291ae74bb13cda9da33811854d4b560b19bcf82b38755ae61b1ce0b57c6bc400',
     true
   ),
   (
@@ -82,8 +86,9 @@ $$,
     $$
 Build a single-vendor briefing focusing on market position, strengths, gaps, pricing posture, roadmap, and UK adoption signals.
 Include sections for executive overview, key wins & losses, pricing guidance, implementation considerations, sentiment, and next steps.
+Always include a "demo_availability" block confirming whether the vendor offers a demonstration or sandbox and support it with evidence.
 $$,
-    'f1931647f0a75c7a98c09cff938a8537a1930083677c370e083c09c8bf68e4a2',
+    '0f78f89856886a59c2948c632b34c985363401578a2f6a6dfb4532b28b5bd40a',
     true
   ),
   (
@@ -94,8 +99,9 @@ $$,
     $$
 Build a technology spotlight covering readiness, ecosystem maturity, security posture, reference architectures, and UK regulatory fit.
 Provide maturity scoring (emerging, established, leading) and note integration prerequisites or migration blockers.
+Always include a "demo_availability" block stating if evaluation demos or labs exist, how to access them, and cite evidence.
 $$,
-    '76fbbabb0cc12337ba61aa9a6e73fbbef5d361c60728b387956d2fa69ae07af2',
+    '8994fef981cc35a46e85e5e939f62af89f8f171218bc891a193a9d0744e0dd35',
     true
   ),
   (
@@ -106,8 +112,9 @@ $$,
     $$
 Build a practice playbook that outlines repeatable motions, tooling stack, staffing requirements, skills radar, and success metrics.
 Emphasise actions that can be executed within 90 days and flag any compliance dependencies.
+Always include a "demo_availability" block explaining whether demo environments or proof-of-concept accelerators are available and support it with evidence.
 $$,
-    'bd4666c553d7a31db15f4b3e85ebd745af72a051f35e60aa3bb14af91b91544e',
+    '62f718be8128319b224318bf9bcc570f0765caa9ee68c65edc057092dc885f98',
     true
   )
 ON CONFLICT (
