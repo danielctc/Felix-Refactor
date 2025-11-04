@@ -198,6 +198,43 @@ describe("validateAndSanitizeC1Response", () => {
     expect((data as any).risk_and_remedy.owned_links).toBeUndefined();
   });
 
+  it("allows an empty owned links array when no Lovable sources exist", () => {
+    const payload = {
+      title: "Empty owned links",
+      type: "comparison",
+      as_of: "2024-01-01T00:00:00Z",
+      hero: { summary: "Summary", status: "on_track", data_mode: "light" },
+      cta: {
+        image: { url: "{{HERO_IMAGE_URL}}", alt: "" },
+        button: { label: "Sign in", href: "{{LOGIN_URL}}" },
+        note: "Test",
+      },
+      kpis: [],
+      learn: {},
+      adoption_and_demand: { charts: [] },
+      risk_and_remedy: { ...baseRisk, owned_links: [] },
+      deployments: [],
+      value_levers: [],
+      costs: {},
+      skills: {},
+      sentiment: { ...baseSentiment },
+      tools_and_alternatives: {},
+      partners: [],
+      pilot_or_eval_plan: {},
+      actions_next_30d: [],
+      charts: [],
+      sources: [],
+      needs_more_context: false,
+      missing_topics: [],
+      disclaimer: "Guide only.",
+    };
+
+    const { data, violations } = validateAndSanitizeC1Response(payload, { expectedOwnedLinkCount: 0 });
+
+    expect(violations).toHaveLength(0);
+    expect((data as any).risk_and_remedy.owned_links).toBeUndefined();
+  });
+
   it("throws when Lovable sources exist but owned links are missing", () => {
     const payload = {
       title: "Missing owned links",

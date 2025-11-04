@@ -323,88 +323,104 @@ function ensureSecurityBlocks(
     delete responseRecord.note;
   }
 
+  const requireOwnedLinks = expectedOwnedLinks > 0;
   const ownedLinks = riskRecord.owned_links;
-  const ownedArray: Array<{ url: string; label?: string; source_id?: string }> = [];
 
-  if (ownedLinks === undefined || ownedLinks === null) {
-    if (expectedOwnedLinks > 0) {
-      throw new ValidationError("risk_and_remedy.owned_links must surface Lovable-owned evidence when provided in context.", [
-        { code: "risk_and_remedy.owned_links.missing", message: "Context included Lovable-owned sources that must be cited.", path: "risk_and_remedy.owned_links" },
-      ]);
+  const sanitiseOwnedLinks = (
+    entries: unknown[],
+  ): Array<{ url: string; label?: string; source_id?: string }> => {
+    const ownedArray: Array<{ url: string; label?: string; source_id?: string }> = [];
+
+    entries.forEach((entry, index) => {
+      if (typeof entry === "string") {
+        const url = entry.trim();
+        if (url.length > 0) {
+          ownedArray.push({ url });
+        }
+        return;
+      }
+
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        violations.push({
+          code: "risk_and_remedy.owned_links.invalid",
+          message: "Invalid owned link entry removed.",
+          path: `risk_and_remedy.owned_links[${index}]`,
+          severity: "warning",
+        });
+        return;
+      }
+
+      const record = entry as Record<string, unknown>;
+      const url = typeof record.url === "string" ? record.url.trim() : "";
+      if (!url) {
+        violations.push({
+          code: "risk_and_remedy.owned_links.url",
+          message: "Owned links must include a URL.",
+          path: `risk_and_remedy.owned_links[${index}]`,
+          severity: "warning",
+        });
+        return;
+      }
+
+      const ownedRecord: { url: string; label?: string; source_id?: string } = { url };
+      if (typeof record.label === "string" && record.label.trim().length > 0) {
+        ownedRecord.label = record.label.trim();
+      }
+      if (typeof record.source_id === "string" && record.source_id.trim().length > 0) {
+        ownedRecord.source_id = record.source_id.trim();
+      }
+
+      ownedArray.push(ownedRecord);
+    });
+
+    return ownedArray;
+  };
+
+  if (!requireOwnedLinks) {
+    if (ownedLinks === undefined || ownedLinks === null) {
+      delete riskRecord.owned_links;
+      return;
     }
 
-    delete riskRecord.owned_links;
+    if (!Array.isArray(ownedLinks)) {
+      violations.push({
+        code: "risk_and_remedy.owned_links.type",
+        message: "Owned links were discarded because they were not provided as an array.",
+        path: "risk_and_remedy.owned_links",
+        severity: "warning",
+      });
+      delete riskRecord.owned_links;
+      return;
+    }
+
+    const optionalOwnedLinks = sanitiseOwnedLinks(ownedLinks as unknown[]);
+    if (optionalOwnedLinks.length === 0) {
+      delete riskRecord.owned_links;
+      return;
+    }
+
+    riskRecord.owned_links = optionalOwnedLinks;
     return;
+  }
+
+  if (ownedLinks === undefined || ownedLinks === null) {
+    throw new ValidationError("risk_and_remedy.owned_links must surface Lovable-owned evidence when provided in context.", [
+      { code: "risk_and_remedy.owned_links.missing", message: "Context included Lovable-owned sources that must be cited.", path: "risk_and_remedy.owned_links" },
+    ]);
   }
 
   if (!Array.isArray(ownedLinks)) {
-    if (expectedOwnedLinks > 0) {
-      throw new ValidationError("risk_and_remedy.owned_links must be returned as an array of Lovable URLs when context includes owned sources.", [
-        { code: "risk_and_remedy.owned_links.type", message: "Provide owned Lovable URLs as an array when evidence exists.", path: "risk_and_remedy.owned_links" },
-      ]);
-    }
-
-    violations.push({
-      code: "risk_and_remedy.owned_links.type", 
-      message: "Owned links were discarded because they were not provided as an array.",
-      path: "risk_and_remedy.owned_links",
-      severity: "warning",
-    });
-    delete riskRecord.owned_links;
-    return;
+    throw new ValidationError("risk_and_remedy.owned_links must be returned as an array of Lovable URLs when context includes owned sources.", [
+      { code: "risk_and_remedy.owned_links.type", message: "Provide owned Lovable URLs as an array when evidence exists.", path: "risk_and_remedy.owned_links" },
+    ]);
   }
 
-  ownedLinks.forEach((entry, index) => {
-    if (typeof entry === "string") {
-      const url = entry.trim();
-      if (url.length > 0) {
-        ownedArray.push({ url });
-      }
-      return;
-    }
-
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      violations.push({
-        code: "risk_and_remedy.owned_links.invalid",
-        message: "Invalid owned link entry removed.",
-        path: `risk_and_remedy.owned_links[${index}]`,
-        severity: "warning",
-      });
-      return;
-    }
-
-    const record = entry as Record<string, unknown>;
-    const url = typeof record.url === "string" ? record.url.trim() : "";
-    if (!url) {
-      violations.push({
-        code: "risk_and_remedy.owned_links.url",
-        message: "Owned links must include a URL.",
-        path: `risk_and_remedy.owned_links[${index}]`,
-        severity: "warning",
-      });
-      return;
-    }
-
-    const ownedRecord: { url: string; label?: string; source_id?: string } = { url };
-    if (typeof record.label === "string" && record.label.trim().length > 0) {
-      ownedRecord.label = record.label.trim();
-    }
-    if (typeof record.source_id === "string" && record.source_id.trim().length > 0) {
-      ownedRecord.source_id = record.source_id.trim();
-    }
-
-    ownedArray.push(ownedRecord);
-  });
+  const ownedArray = sanitiseOwnedLinks(ownedLinks as unknown[]);
 
   if (ownedArray.length === 0) {
-    if (expectedOwnedLinks > 0) {
-      throw new ValidationError("risk_and_remedy.owned_links must surface Lovable-owned evidence when provided in context.", [
-        { code: "risk_and_remedy.owned_links.empty", message: "Context included Lovable-owned sources that must be cited.", path: "risk_and_remedy.owned_links" },
-      ]);
-    }
-
-    delete riskRecord.owned_links;
-    return;
+    throw new ValidationError("risk_and_remedy.owned_links must surface Lovable-owned evidence when provided in context.", [
+      { code: "risk_and_remedy.owned_links.empty", message: "Context included Lovable-owned sources that must be cited.", path: "risk_and_remedy.owned_links" },
+    ]);
   }
 
   riskRecord.owned_links = ownedArray;
