@@ -26,7 +26,6 @@ import ComponentShowcase from "./pages/ComponentShowcase";
 import ReportStudio from "./pages/ReportStudio";
 import AdminReportTypes from "./pages/AdminReportTypes";
 import AdminPrompts from "./pages/AdminPrompts";
-import AdminSettings from "./pages/AdminSettings";
 import AdminControlFrames from "./pages/AdminControlFrames";
 import PendingApproval from "./pages/PendingApproval";
 import RubeMcpTest from "./pages/RubeMcpTest";

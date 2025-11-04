@@ -3,19 +3,16 @@ import {
   GaugeCircle,
   LayoutDashboard,
   FileText,
-  Search,
   Settings,
   LogOut,
   ShieldCheck,
   Palette,
-  PenSquare,
   FileCode2,
   Megaphone,
   BarChart3,
   Building2,
   Sparkles,
   MessageSquareText,
-  SlidersHorizontal,
   Frame,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -66,15 +63,13 @@ const mainItems: MainNavItem[] = [
 
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
-  { title: "Design system", url: "/admin/design-system", icon: Palette },
-  { title: "Components", url: "/admin/c1-ui", icon: LayoutDashboard },
   { title: "Report Studio", url: "/admin/studio", icon: Sparkles },
-  { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
   { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
   { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
-  { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
+  { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
+  { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Partners", url: "/admin/partners", icon: Building2 },
-  { title: "Configuration", url: "/admin/settings", icon: SlidersHorizontal },
+  { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
 ];
 
