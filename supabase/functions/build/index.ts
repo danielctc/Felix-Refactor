@@ -420,6 +420,115 @@ serve(async (req) => {
     const remainingCredits = userTokens ? userTokens.tokens_remaining - 1 : 9;
     console.log(`Credit deducted for user ${user.id}. Remaining: ${remainingCredits}`);
 
+    // Extract tech tags from context bundles for partner matching
+    const contextTags = new Set<string>();
+    context.forEach(item => {
+      if (item.tags && Array.isArray(item.tags)) {
+        item.tags.forEach(tag => contextTags.add(tag.toLowerCase()));
+      }
+    });
+
+    console.log(`Extracted ${contextTags.size} unique tags from context:`, Array.from(contextTags));
+
+    // Fetch partner weights for scoring
+    const { data: weights } = await adminSupabase
+      .from("partner_weights")
+      .select("*")
+      .limit(1)
+      .maybeSingle();
+
+    const partnerWeights = weights || {
+      tag_match_weight: 1.0,
+      engagement_weight: 1.0,
+      tier_boost_weight: 1.0,
+      freshness_weight: 1.0,
+      evidence_weight: 1.0
+    };
+
+    const MIN_PARTNERS = 5;
+    const MAX_PARTNERS = 10;
+    let selectedPartners: any[] = [];
+
+    if (contextTags.size > 0) {
+      // First: Get partners matching tags
+      const { data: tagMatchedPartners, error: tagError } = await adminSupabase
+        .from("partners")
+        .select("*")
+        .eq("is_active", true)
+        .not("hidden", "eq", true);
+
+      if (!tagError && tagMatchedPartners) {
+        // Calculate tag match scores
+        const scoredPartners = tagMatchedPartners
+          .map(partner => {
+            const partnerTags = partner.tags || [];
+            const matchCount = partnerTags.filter((tag: string) => 
+              contextTags.has(tag.toLowerCase())
+            ).length;
+            
+            return {
+              ...partner,
+              tag_match_score: matchCount
+            };
+          })
+          .filter(p => p.tag_match_score > 0)
+          .sort((a, b) => b.tag_match_score - a.tag_match_score);
+
+        selectedPartners = scoredPartners.slice(0, MAX_PARTNERS);
+        console.log(`Found ${selectedPartners.length} tag-matched partners`);
+      }
+    }
+
+    // Second: If not enough partners, add weighted top partners
+    if (selectedPartners.length < MIN_PARTNERS) {
+      const neededCount = MIN_PARTNERS - selectedPartners.length;
+      console.log(`Need ${neededCount} more partners, fetching by weight...`);
+
+      const excludeIds = selectedPartners.map(p => p.id);
+      const { data: additionalPartners, error: weightError } = await adminSupabase
+        .from("partners")
+        .select("*")
+        .eq("is_active", true)
+        .not("hidden", "eq", true)
+        .not("id", "in", `(${excludeIds.join(",") || "'00000000-0000-0000-0000-000000000000'"})`);
+
+      if (!weightError && additionalPartners) {
+        // Calculate weighted scores
+        const tierValues: Record<string, number> = { gold: 3, silver: 2, bronze: 1 };
+        const now = Date.now();
+
+        const scoredByWeight = additionalPartners.map(partner => {
+          const engagement = partner.engagement_score || 0;
+          const tierBoost = tierValues[partner.category?.toLowerCase()] || 0;
+          const lastActive = partner.last_active_at ? new Date(partner.last_active_at).getTime() : 0;
+          const daysSinceActive = (now - lastActive) / (1000 * 60 * 60 * 24);
+          const freshnessScore = Math.max(0, 1 - (daysSinceActive / 365));
+
+          const totalScore = 
+            (engagement * partnerWeights.engagement_weight) +
+            (tierBoost * partnerWeights.tier_boost_weight) +
+            (freshnessScore * partnerWeights.freshness_weight);
+
+          return {
+            ...partner,
+            weighted_score: totalScore
+          };
+        })
+        .sort((a, b) => b.weighted_score - a.weighted_score)
+        .slice(0, neededCount);
+
+        selectedPartners = [...selectedPartners, ...scoredByWeight];
+        console.log(`Added ${scoredByWeight.length} weighted partners. Total: ${selectedPartners.length}`);
+      }
+    }
+
+    // Format partners for context
+    const partnerContext = selectedPartners.length > 0
+      ? `\n\nRelevant Partners:\n${selectedPartners.map(p => 
+          `- ${p.name}: ${p.description || 'No description'}\n  Website: ${p.website_url || 'N/A'}\n  Tags: ${(p.tags || []).join(', ')}`
+        ).join('\n')}`
+      : '';
+
     // Call analysis service
     const THESYS_API_KEY = Deno.env.get("THESYS_API_KEY");
     if (!THESYS_API_KEY) {
@@ -427,8 +536,8 @@ serve(async (req) => {
     }
 
     const userMessage = context.length > 0
-      ? `Subject: ${subject}\n\nContext:\n${context.map(c => `[${c.id}] ${c.title}\n${c.excerpt}\nSource: ${c.source_url}\nTags: ${c.tags.join(", ")}`).join("\n\n")}`
-      : `Subject: ${subject}`;
+      ? `Subject: ${subject}\n\nContext:\n${context.map(c => `[${c.id}] ${c.title}\n${c.excerpt}\nSource: ${c.source_url}\nTags: ${c.tags.join(", ")}`).join("\n\n")}${partnerContext}`
+      : `Subject: ${subject}${partnerContext}`;
 
     const metadataSections: string[] = [];
     if (
