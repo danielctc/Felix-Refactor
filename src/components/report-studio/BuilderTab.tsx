@@ -707,16 +707,41 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="systemPrompt">System prompt override</Label>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="systemPrompt">System prompt override</Label>
+                <Select
+                  onValueChange={(template) => {
+                    if (template === "executive") {
+                      setSystemPrompt("Structure the report with:\n1. Executive Summary (Text + key metrics)\n2. Strategic Overview (BarChart showing trends)\n3. Key Findings (Grid of Cards with insights)\n4. Recommendations (Steps component)\n5. Next Actions (Button triggers)");
+                    } else if (template === "analytical") {
+                      setSystemPrompt("Structure the report with:\n1. Overview (Heading + Paragraph)\n2. Data Analysis (LineChart + BarChart side by side in Grid)\n3. Sentiment Analysis (RadarChart + quote cards)\n4. Detailed Breakdown (Table or ListBlock)\n5. Appendix (CodeBlock with raw data)");
+                    } else if (template === "visual") {
+                      setSystemPrompt("Structure the report with:\n1. Hero Heading with key metric\n2. RadialChart showing progress\n3. Three-column Grid with PieChart, BarChart, MiniChart\n4. Image gallery with captions\n5. Interactive FollowupBlock for drill-down");
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Load template" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="executive">Executive Template</SelectItem>
+                    <SelectItem value="analytical">Analytical Template</SelectItem>
+                    <SelectItem value="visual">Visual Dashboard</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <Textarea
                 id="systemPrompt"
                 value={systemPrompt}
                 onChange={(event) => setSystemPrompt(event.target.value)}
-                placeholder="You are a cloud architecture expert..."
-                rows={4}
+                placeholder="You are a cloud architecture expert. Structure the report with specific Thesys components like: Heading, Text, BarChart, Grid, etc."
+                rows={6}
                 disabled={isBuilding}
               />
+              <p className="text-xs text-muted-foreground">
+                Specify the structure using Thesys component names: Text, Heading, BarChart, LineChart, PieChart, RadarChart, RadialChart, Grid, ListBlock, Steps, Image, Button, etc.
+              </p>
             </div>
               </CardContent>
             </AccordionContent>
