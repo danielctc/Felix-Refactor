@@ -1,4 +1,5 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { ReportTypesTable } from "@/features/admin/report-types";
 import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 
@@ -10,9 +11,12 @@ function AdminReportTypesContent() {
   }
 
   return (
-    <div className="container mx-auto py-8">
+    <DashboardPage
+      title="Report Types"
+      description="Manage report type configurations"
+    >
       <ReportTypesTable />
-    </div>
+    </DashboardPage>
   );
 }
 

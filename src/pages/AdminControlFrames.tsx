@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -283,24 +284,23 @@ function AdminControlFramesContent() {
   };
 
   return (
-    <div className="p-8 space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Control Frame Templates</h1>
-            <p className="text-muted-foreground mt-2">
-              Manage control frame templates for report generation
-            </p>
-          </div>
-          <Button
-            onClick={() => {
-              resetForm();
-              setCreateDialogOpen(true);
-            }}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Create Template
-          </Button>
+    <DashboardPage
+      title="Control Frame Templates"
+      description="Manage control frame templates for report generation"
+      actions={
+        <div className="flex items-center gap-2">
+        <Button
+          onClick={() => {
+            resetForm();
+            setCreateDialogOpen(true);
+          }}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Create Template
+        </Button>
         </div>
+      }
+    >
 
         <Card>
           <CardHeader>
@@ -545,7 +545,7 @@ function AdminControlFramesContent() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
+    </DashboardPage>
   );
 }
 

@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -154,14 +155,10 @@ function AdminPromptsContent() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Master Prompt Manager</h1>
-          <p className="text-muted-foreground mt-2">
-            Create and manage master prompts with variable substitution for dynamic report generation.
-          </p>
-        </div>
+    <DashboardPage
+      title="Master Prompt Manager"
+      description="Create and manage master prompts with variable substitution for dynamic report generation"
+      actions={
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -170,16 +167,17 @@ function AdminPromptsContent() {
           >
             Clear preview
           </Button>
-          <Button onClick={handleRunSampleReport} disabled={runSampleReport.isPending}>
-            {runSampleReport.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <PlayCircle className="mr-2 h-4 w-4" />
-            )}
-            Run sample report
-          </Button>
+        <Button onClick={handleRunSampleReport} disabled={runSampleReport.isPending}>
+          {runSampleReport.isPending ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <PlayCircle className="mr-2 h-4 w-4" />
+          )}
+          Run sample report
+        </Button>
         </div>
-      </div>
+      }
+    >
 
       {sampleResult && (
         <Card>
@@ -704,7 +702,7 @@ function AdminPromptsContent() {
           </DialogContent>
         </Dialog>
       )}
-    </div>
+    </DashboardPage>
   );
 }
 
