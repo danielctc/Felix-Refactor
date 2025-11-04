@@ -36,6 +36,12 @@ jobs:
       - name: Run tests (if available)
         run: npm test --if-present
 
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright tests
+        run: npx playwright test --reporter=line
+
       - name: Install Supabase CLI
         if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
         uses: supabase/setup-cli@v1

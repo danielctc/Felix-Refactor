@@ -828,7 +828,10 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
                           {deriveSummaryFromContent(reportData.content)}
                         </p>
                       )}
-                      <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-xs">
+                      <pre
+                        data-testid="latest-api-response"
+                        className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-xs"
+                      >
                         {JSON.stringify(reportData.content, null, 2)}
                       </pre>
                     </div>
