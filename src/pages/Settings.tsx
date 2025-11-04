@@ -245,6 +245,21 @@ const Settings = () => {
     staleTime: 1000 * 60,
   });
 
+  // Fetch user tokens
+  const { data: userTokens } = useQuery({
+    queryKey: ["user-tokens", data?.user?.id],
+    queryFn: async () => {
+      if (!data?.user?.id) return null;
+      const { data: tokens } = await supabase
+        .from("user_tokens")
+        .select("*")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+      return tokens;
+    },
+    enabled: !!data?.user?.id,
+  });
+
   // Check admin status separately
   const { data: userRoles } = useQuery({
     queryKey: ["user-roles", data?.user?.id],
@@ -501,16 +516,16 @@ const Settings = () => {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">Search credits remaining</p>
+                  <p className="text-sm font-medium text-muted-foreground">Report Credits</p>
                   <p className="text-2xl font-semibold">
-                    {typeof data.profile?.search_credits === "number"
-                      ? data.profile.search_credits
-                      : "—"}
+                    {typeof userTokens?.tokens_remaining === "number"
+                      ? userTokens.tokens_remaining
+                      : "0"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formattedRefreshDate
-                      ? `Renews on ${formattedRefreshDate}`
-                      : "Refresh schedule unavailable"}
+                    {typeof userTokens?.tokens_total === "number"
+                      ? `Out of ${userTokens.tokens_total} total credits`
+                      : "Credits available for generating reports"}
                   </p>
                 </div>
               </div>
