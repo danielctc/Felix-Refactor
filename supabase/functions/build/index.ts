@@ -681,6 +681,13 @@ serve(async (req) => {
 
     console.log("Analysis response received");
 
+    // Post-process the response to replace any remaining placeholders
+    let c1ResponseString = JSON.stringify(c1Data);
+    for (const [placeholder, value] of Object.entries(substitutions)) {
+      c1ResponseString = c1ResponseString.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), "g"), value);
+    }
+    const processedC1Data = JSON.parse(c1ResponseString);
+
     // Upsert dashboard - always set current user as owner
     const { error: upsertError } = await adminSupabase
       .from("dashboard")
@@ -688,7 +695,7 @@ serve(async (req) => {
         {
           slug,
           hash,
-          c1_response: c1Data,
+          c1_response: processedC1Data,
           prompt_sha256: activePrompt.sha256,
           prompt_version: activePrompt.version,
           tenant_id,

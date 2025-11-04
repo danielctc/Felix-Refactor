@@ -83,9 +83,11 @@ export default function ReportWizard() {
     },
   });
 
-  const handleNext = async () => {
+  const handleNext = async (e?: React.MouseEvent) => {
+    e?.preventDefault(); // Prevent any form submission
+    
     const fields = step === 1 
-      ? ["entity", "objective", "audience"] 
+      ? ["entity", "objective", "audience", "technicalityLevel"] 
       : ["timeframe"];
     
     const isValid = await form.trigger(fields as any);
@@ -605,7 +607,14 @@ export default function ReportWizard() {
                 </Button>
 
                 {step < 3 ? (
-                  <Button type="button" onClick={handleNext} disabled={isBuilding}>
+                  <Button 
+                    type="button" 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNext(e);
+                    }} 
+                    disabled={isBuilding}
+                  >
                     Next
                     <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
