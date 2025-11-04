@@ -124,6 +124,7 @@ export default function ReportWizard() {
         comparisonTargets,
         keyQuestions: values.keyQuestions?.trim() || "",
         additionalContext: values.additionalContext?.trim() || "",
+        technicalityLevel: values.technicalityLevel,
       };
 
       const subject = composeSubjectFromBrief(brief);
@@ -149,6 +150,7 @@ export default function ReportWizard() {
           subject,
           reportType: comparisonTargets.length > 0 ? "comparison" : "vendor",
           isConfidential: values.isConfidential,
+          brief,
         });
 
         clearTimeout(timeoutId);
@@ -487,6 +489,12 @@ export default function ReportWizard() {
                       <div>
                         <h4 className="mb-1 font-medium text-sm">Timeframe</h4>
                         <p className="text-muted-foreground">{form.getValues("timeframe")}</p>
+                      </div>
+                      <div>
+                        <h4 className="mb-1 font-medium text-sm">Report complexity</h4>
+                        <p className="text-muted-foreground">
+                          {form.getValues("technicalityLevel")}% ({form.getValues("technicalityLevel") < 30 ? "Simple" : form.getValues("technicalityLevel") < 70 ? "Balanced" : "Technical"})
+                        </p>
                       </div>
                       {form.getValues("comparisonTargets") && (
                         <div>
