@@ -18,6 +18,7 @@ import { composeSubjectFromBrief, buildDescriptiveSlug } from "@/features/report
 import { ChevronLeft, ChevronRight, Sparkles, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Slider } from "@/components/ui/slider";
 
 const wizardSchema = z.object({
   entity: z.string()
@@ -38,6 +39,7 @@ const wizardSchema = z.object({
     .max(100, "Timeframe must be less than 100 characters"),
   tone: z.string().default("Balanced"),
   language: z.string().default("English"),
+  technicalityLevel: z.number().min(0).max(100).default(50),
   comparisonTargets: z.string()
     .trim()
     .max(500, "Comparison targets must be less than 500 characters")
@@ -73,6 +75,7 @@ export default function ReportWizard() {
       timeframe: "",
       tone: "Balanced",
       language: "English",
+      technicalityLevel: 50,
       comparisonTargets: "",
       keyQuestions: "",
       additionalContext: "",
@@ -212,8 +215,8 @@ export default function ReportWizard() {
                 if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'TEXTAREA') {
                   return;
                 }
-                // Prevent Enter key from accidentally submitting on steps 1-2
-                if (e.key === 'Enter' && step !== 3) {
+                // Prevent Enter key from accidentally submitting the form
+                if (e.key === 'Enter') {
                   e.preventDefault();
                 }
               }}
@@ -290,6 +293,36 @@ export default function ReportWizard() {
                           </FormControl>
                           <FormDescription>
                             The target audience will shape the tone and depth of analysis
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="technicalityLevel"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Report complexity</FormLabel>
+                          <FormControl>
+                            <div className="space-y-3">
+                              <Slider
+                                value={[field.value]}
+                                onValueChange={(value) => field.onChange(value[0])}
+                                max={100}
+                                step={1}
+                                className="w-full"
+                              />
+                              <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>Simple & accessible</span>
+                                <span className="font-medium text-foreground">{field.value}%</span>
+                                <span>Technical & detailed</span>
+                              </div>
+                            </div>
+                          </FormControl>
+                          <FormDescription>
+                            Adjust the level of technical detail in the report
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

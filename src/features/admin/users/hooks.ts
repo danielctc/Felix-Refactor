@@ -45,6 +45,7 @@ export interface AdminUserRecord {
   pendingInvite: boolean;
   activity: AdminUserActivityLog[];
   authUser?: User | null;
+  tokensRemaining?: number | null;
 }
 
 export type AdminUsersErrorContext =
@@ -129,6 +130,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
     rolesResult,
     activityResult,
     authUsersResult,
+    tokensResult,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -146,6 +148,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       .order("created_at", { ascending: false })
       .limit(500),
     authUsersPromise,
+    supabase.from("user_tokens").select("user_id, tokens_remaining"),
   ]);
 
   if (profilesResult.error) {
@@ -210,6 +213,11 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
     authUsersById.set(user.id, user);
   }
 
+  const tokensByUser = new Map<string, number>();
+  for (const token of tokensResult.data ?? []) {
+    tokensByUser.set(token.user_id, token.tokens_remaining);
+  }
+
   const userProfilesById = new Map(
     (userProfilesResult.data ?? []).map((userProfile) => [
       userProfile.user_id,
@@ -262,6 +270,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       pendingInvite,
       activity: activityByUser.get(userId) ?? [],
       authUser,
+      tokensRemaining: tokensByUser.get(userId) ?? null,
     };
   });
 
@@ -721,6 +730,28 @@ export const useInviteUser = () => {
       }
 
       return invitedUser;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+    },
+  });
+};
+
+export const useUpdateUserTokens = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ userId, tokensRemaining }: { userId: string; tokensRemaining: number }) => {
+      const { error } = await supabase
+        .from("user_tokens")
+        .update({ 
+          tokens_remaining: tokensRemaining,
+          updated_at: new Date().toISOString() 
+        })
+        .eq("user_id", userId);
+
+      if (error) throw error;
+      return { userId, tokensRemaining };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });

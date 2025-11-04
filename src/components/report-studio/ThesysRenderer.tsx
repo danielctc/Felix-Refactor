@@ -1036,11 +1036,18 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'Button':
       const ButtonIcon = props.icon ? getIconComponent(props.icon) : null;
+      const handleButtonClick = () => {
+        if (props.action?.type === 'open_url' && props.action?.props?.url) {
+          // Open URL in new tab (browser only)
+          (globalThis as any).window?.open?.(props.action.props.url, '_blank', 'noopener,noreferrer');
+        }
+      };
       return (
         <Button
           key={key}
           variant={props.variant || 'default'}
           size={props.size || 'default'}
+          onClick={handleButtonClick}
         >
           {ButtonIcon && <ButtonIcon className="mr-2 h-4 w-4" />}
           {props.text || props.children}

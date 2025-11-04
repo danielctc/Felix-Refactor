@@ -57,12 +57,15 @@ import {
   useUpdateProfileStatus,
   useUpdateUserRoles,
   useUpdateUserTenants,
+  useUpdateUserTokens,
   type AdminUserActivityLog,
   type AdminUserRecord,
   type AdminUsersError,
   type AppRole,
   type ProfileStatus,
 } from "./hooks";
+
+import { CreditsManager } from "./CreditsManager";
 
 const STATUS_OPTIONS: ProfileStatus[] = ["pending", "active", "disabled"];
 const STATUS_BADGE_VARIANT: Record<ProfileStatus, "default" | "secondary" | "outline" | "destructive"> = {
@@ -541,6 +544,7 @@ export const AdminUsersTable = () => {
   const updateRoles = useUpdateUserRoles();
   const updateTenants = useUpdateUserTenants();
   const inviteUser = useInviteUser();
+  const updateTokens = useUpdateUserTokens();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [roleFilter, setRoleFilter] = useState<AppRole | "all">("all");
@@ -724,6 +728,19 @@ export const AdminUsersTable = () => {
     }
   };
 
+  const handleTokensChange = async (userId: string, tokens: number) => {
+    try {
+      await updateTokens.mutateAsync({ userId, tokensRemaining: tokens });
+      toast.success("Credits updated");
+    } catch (mutationError) {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Failed to update credits";
+      toast.error(message);
+    }
+  };
+
   const handleInviteSubmit = async (values: InviteFormValues) => {
     try {
       await inviteUser.mutateAsync(values);
@@ -884,6 +901,7 @@ export const AdminUsersTable = () => {
                   <TableHead>Roles</TableHead>
                   <TableHead>Tenants</TableHead>
                   <TableHead>Admin</TableHead>
+                  <TableHead>Credits</TableHead>
                   <TableHead>Activity</TableHead>
                   <TableHead>Joined</TableHead>
                 </TableRow>
@@ -1000,6 +1018,15 @@ export const AdminUsersTable = () => {
                             {record.isAdmin ? "Admin" : "Member"}
                           </span>
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <CreditsManager
+                          userId={getProfileId(record)}
+                          userName={displayName}
+                          currentCredits={record.tokensRemaining}
+                          onUpdate={handleTokensChange}
+                          isUpdating={updateTokens.isPending && updateTokens.variables?.userId === getProfileId(record)}
+                        />
                       </TableCell>
                       <TableCell>
                         <ActivityLogDialog logs={record.activity} userName={displayName} />
