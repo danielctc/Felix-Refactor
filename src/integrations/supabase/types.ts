@@ -143,6 +143,42 @@ export type Database = {
         }
         Relationships: []
       }
+      control_frames: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean
+          is_default: boolean | null
+          name: string
+          template: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean | null
+          name: string
+          template?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean | null
+          name?: string
+          template?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       chart_requirements: {
         Row: {
           created_at: string | null

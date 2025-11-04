@@ -35,6 +35,7 @@ export interface BuildReportOptions {
   contextBundleIds?: string[];
   isConfidential?: boolean;
   model?: string;
+  controlFrameId?: string;
 }
 
 const extractSummary = (response: unknown): string | null => {
@@ -95,6 +96,7 @@ export function useReportBuilder() {
         sentimentOptions: options.sentimentOptions,
         isConfidential: options.isConfidential,
         model: options.model,
+        controlFrameId: options.controlFrameId,
       });
 
       const {

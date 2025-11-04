@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,7 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import { useReportBuilder } from "@/features/reports/useReportBuilder";
+import { useControlFrames, type ControlFrameTemplate } from "@/features/control-frames";
 import { composeSubjectFromBrief, buildDescriptiveSlug } from "@/features/reports/report-brief";
 import { ChevronLeft, ChevronRight, Sparkles, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -64,7 +66,30 @@ export default function ReportWizard() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { buildReport, isBuilding } = useReportBuilder();
+  const { data: controlFrames = [], isPending: isLoadingControlFrames } = useControlFrames();
   const [step, setStep] = useState(1);
+  const [selectedControlFrameId, setSelectedControlFrameId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (controlFrames.length === 0) return;
+
+    setSelectedControlFrameId((current) => {
+      if (current && controlFrames.some((frame) => frame.id === current)) {
+        return current;
+      }
+
+      const preferred =
+        controlFrames.find((frame) => frame.is_default) ?? controlFrames[0];
+
+      return preferred?.id ?? current;
+    });
+  }, [controlFrames]);
+
+  const selectedControlFrame = useMemo<ControlFrameTemplate | null>(
+    () => controlFrames.find((frame) => frame.id === selectedControlFrameId) ?? null,
+    [controlFrames, selectedControlFrameId],
+  );
+  const hasControlFrameSelection = controlFrames.length === 0 || Boolean(selectedControlFrameId);
 
   const form = useForm<WizardFormValues>({
     resolver: zodResolver(wizardSchema),
@@ -146,6 +171,15 @@ export default function ReportWizard() {
       }, 45000);
 
       try {
+        if (!hasControlFrameSelection) {
+          toast({
+            title: "Select a control frame",
+            description: "Choose a control frame before generating the report.",
+            variant: "destructive",
+          });
+          return;
+        }
+
         const report = await buildReport({
           title: `${values.entity.trim()} - ${values.objective.trim()}`,
           slug,
@@ -153,6 +187,7 @@ export default function ReportWizard() {
           reportType: comparisonTargets.length > 0 ? "comparison" : "vendor",
           isConfidential: values.isConfidential,
           brief,
+          controlFrameId: selectedControlFrameId ?? undefined,
         });
 
         clearTimeout(timeoutId);
@@ -475,6 +510,35 @@ export default function ReportWizard() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium">Control frame</Label>
+                      <Select
+                        value={selectedControlFrameId ?? ""}
+                        onValueChange={(value) => setSelectedControlFrameId(value)}
+                        disabled={isBuilding || isLoadingControlFrames}
+                      >
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={
+                              isLoadingControlFrames ? "Loading control frames" : "Select control frame"
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {controlFrames.map((frame) => (
+                            <SelectItem key={frame.id} value={frame.id}>
+                              {frame.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {selectedControlFrame?.description ? (
+                        <p className="text-sm text-muted-foreground">
+                          {selectedControlFrame.description}
+                        </p>
+                      ) : null}
+                    </div>
+
                     <div className="rounded-lg border bg-muted/50 p-4 space-y-4">
                       <div>
                         <h4 className="mb-1 font-medium text-sm">Entity</h4>
@@ -492,6 +556,12 @@ export default function ReportWizard() {
                         <h4 className="mb-1 font-medium text-sm">Timeframe</h4>
                         <p className="text-muted-foreground">{form.getValues("timeframe")}</p>
                       </div>
+                      {selectedControlFrame ? (
+                        <div>
+                          <h4 className="mb-1 font-medium text-sm">Control frame</h4>
+                          <p className="text-muted-foreground">{selectedControlFrame.name}</p>
+                        </div>
+                      ) : null}
                       <div>
                         <h4 className="mb-1 font-medium text-sm">Report complexity</h4>
                         <p className="text-muted-foreground">
@@ -619,7 +689,7 @@ export default function ReportWizard() {
                     <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isBuilding} size="lg">
+                  <Button type="submit" disabled={isBuilding || !hasControlFrameSelection} size="lg">
                     {isBuilding ? (
                       <>
                         <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

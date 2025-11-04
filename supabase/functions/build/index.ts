@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,6 +29,7 @@ const buildRequestSchema = z.object({
   report_type: z.string().optional(),
   is_confidential: z.boolean().optional(),
   model: z.string().optional(),
+  control_frame_id: z.string().uuid().optional(),
 });
 
 type BuildRequest = z.infer<typeof buildRequestSchema>;
@@ -129,7 +131,8 @@ serve(async (req) => {
       sentiment_options,
       report_type,
       is_confidential = false,
-      model
+      model,
+      control_frame_id
     } = parsedRequest;
 
     // Validate report_type if provided
@@ -325,7 +328,8 @@ serve(async (req) => {
       context,
       comparison_weights,
       sheet_override,
-      sentiment_options
+      sentiment_options,
+      control_frame_id,
     });
     const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hashInput));
     const hash = Array.from(new Uint8Array(hashBuffer))
@@ -524,10 +528,50 @@ serve(async (req) => {
 
     // Format partners for context
     const partnerContext = selectedPartners.length > 0
-      ? `\n\nRelevant Partners:\n${selectedPartners.map(p => 
+      ? `\n\nRelevant Partners:\n${selectedPartners.map(p =>
           `- ${p.name}: ${p.description || 'No description'}\n  Website: ${p.website_url || 'N/A'}\n  Tags: ${(p.tags || []).join(', ')}`
         ).join('\n')}`
       : '';
+
+    let controlFrameContent: Record<string, unknown> | null = null;
+
+    if (control_frame_id) {
+      const { data: controlFrameRow, error: controlFrameError } = await adminSupabase
+        .from("control_frames")
+        .select("template")
+        .eq("id", control_frame_id)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (controlFrameError) {
+        console.error("Error fetching control frame:", controlFrameError);
+        return respond(500, { error: "Failed to load control frame" });
+      }
+
+      if (!controlFrameRow) {
+        return respond(400, { error: "Invalid control frame selection" });
+      }
+
+      const runtimeVariables = {
+        slug,
+        subject,
+        report_type: resolvedReportType,
+        tenant_id: tenant_id ?? null,
+        control_frame_id,
+        context_count: context.length,
+        partner_count: selectedPartners.length,
+        user_id: user.id,
+        user_email: user.email ?? null,
+        comparison_weights,
+        sentiment_options,
+        sheet_override,
+      } satisfies Record<string, unknown>;
+
+      controlFrameContent = applyControlFrameTemplate(
+        controlFrameRow.template ?? {},
+        runtimeVariables,
+      ) as Record<string, unknown>;
+    }
 
     // Call analysis service
     const THESYS_API_KEY = Deno.env.get("THESYS_API_KEY");
@@ -571,15 +615,14 @@ serve(async (req) => {
 
     const thesysModel = model || Deno.env.get("THESYS_MODEL")?.trim();
     const modelToUse = thesysModel && thesysModel.length > 0 ? thesysModel : "c1/openai/gpt-5/v-20250930";
-    
+
     console.log(`Using Thesys model: ${modelToUse}`);
-    
+
+    const messages = buildThesysMessages(systemPrompt, controlFrameContent, extendedUserMessage);
+
     const c1Payload = {
       model: modelToUse,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: extendedUserMessage }
-      ],
+      messages,
       response_format: { type: "json_object" }
     };
 

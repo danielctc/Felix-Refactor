@@ -28,6 +28,7 @@
     "src/test/**/*.ts",
     "src/pages/__tests__/**/*.ts",
     "src/pages/__tests__/**/*.tsx",
-    "src/types/**/*.d.ts"
+    "src/types/**/*.d.ts",
+    "supabase/functions/**/*.ts"
   ]
 }
