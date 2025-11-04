@@ -129,7 +129,9 @@ const Landing = () => {
     let isMounted = true;
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!isMounted) return;
-      if (session) {
+      // Only redirect if we're actually on the landing page root path
+      // Don't interfere with navigation to other routes
+      if (session && window.location.pathname === "/") {
         navigate("/home");
       } else {
         setAuthLoading(false);

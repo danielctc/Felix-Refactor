@@ -196,9 +196,7 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
   const demoAvailability = data.demo_availability;
   const advertisementsData = (data as any).advertisements;
   const advertisements = Array.isArray(advertisementsData) ? advertisementsData : [];
-  const securitySummary: RiskAndRemedySummary | undefined = isRiskAndRemedySummary(data.risk_and_remedy)
-    ? data.risk_and_remedy
-    : undefined;
+  const securitySummary = data.risk_and_remedy as any;
 
   const preparedPartners = preprocessPartners(partnerItems, data.metadata);
 

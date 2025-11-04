@@ -375,6 +375,10 @@ serve(async (req) => {
 
     const { context: contextWithSecurity, summary: securitySummary } = enrichSecurityContext(incomingContext);
     const context = contextWithSecurity;
+    
+    // Initialize enrichment tracking variables
+    let enrichedContext = [...context];
+    let rubeInsightSummary: { count: number } | null = null;
 
     // Validate report_type if provided
     if (report_type) {
@@ -409,6 +413,15 @@ serve(async (req) => {
       ? parsedMinContext
       : 8;
     const availableRubeSlots = Math.max(0, MAX_CONTEXT_ITEMS - context.length);
+
+    // Initialize Rube enrichment state tracking
+    let rubeEnrichmentState = {
+      attempted: false,
+      success: false,
+      insightCount: 0,
+      outcome: "not_attempted" as string,
+      httpStatus: undefined as number | undefined,
+    };
 
     if (shouldUseRubeInsights({
       enabled: rubeInsightsEnabled,
@@ -457,7 +470,7 @@ serve(async (req) => {
                 id: user.id,
                 email: user.email ?? null,
               },
-              context: requestContext.slice(0, 10).map(item => ({
+              context: context.slice(0, 10).map((item: any) => ({
                 id: item.id,
                 title: item.title,
                 tags: item.tags,
@@ -484,7 +497,7 @@ serve(async (req) => {
               fallbackCapturedAt: requestIssuedAt,
               maxItems: availableRubeSlots,
               idPrefix: `${slug}-rube`,
-              existingIds: new Set(requestContext.map(item => item.id)),
+              existingIds: new Set(context.map((item: any) => item.id)),
             });
 
             if (rubeContextItems.length > 0) {
@@ -547,7 +560,7 @@ serve(async (req) => {
       };
     } else {
       console.log(
-        `Skipping Rube insights because context length ${requestContext.length} is below threshold ${minContextForRube}.`,
+        `Skipping Rube insights because context length ${context.length} is below threshold ${minContextForRube}.`,
       );
       rubeEnrichmentState = {
         ...rubeEnrichmentState,
@@ -762,7 +775,7 @@ serve(async (req) => {
 
     // Extract comparison items for metadata
     const comparisonItems = enrichedContext
-      ?.map(item => item.title)
+      ?.map((item: any) => item.title)
       .filter(Boolean)
       .join(", ") || "";
 
@@ -792,7 +805,7 @@ serve(async (req) => {
       "{{REPORT_TYPE}}": resolvedReportType || "general",
       "{{SUBJECT}}": subject,
       "{{COMPARISON_ITEMS}}": comparisonItems,
-      "{{CONTEXT_COUNT}}": String(enrichedContext.length || 0),
+      "{{CONTEXT_COUNT}}": String(enrichedContext?.length || 0),
       
       // Localization
       "{{CURRENCY}}": "£",
@@ -825,7 +838,7 @@ serve(async (req) => {
       control_frame_template: resolvedControlFrameTemplate ?? null,
       subject,
       type: resolvedReportType,
-      context: requestContext,
+      context: context,
       comparison_weights,
       sheet_override,
       sentiment_options,
