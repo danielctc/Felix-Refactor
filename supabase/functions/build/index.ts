@@ -1319,21 +1319,10 @@ serve(async (req) => {
       validationViolations = validation.violations;
     } catch (validationError) {
       if (validationError instanceof ValidationError) {
-        console.error("Analysis response failed validation:", validationError.message);
-        console.error("Validation violations:", JSON.stringify(validationError.violations, null, 2));
-        
-        // Check if the error is related to demo_availability
-        const isDemoError = validationError.violations.some(v => 
-          v.path.includes("demo_availability")
-        );
-        
+        console.error("Analysis response failed validation", validationError.violations);
         return respond(422, {
-          error: "Report validation failed",
-          message: validationError.message,
+          error: validationError.message,
           violations: validationError.violations,
-          hint: isDemoError 
-            ? "The AI response is missing required demo_availability information. The system prompts have been updated to include this requirement. Please try generating the report again."
-            : "The AI response is missing required fields or contains invalid data. Please review the violations and try again.",
         });
       }
 
