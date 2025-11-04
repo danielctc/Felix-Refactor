@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -196,6 +196,7 @@ const normalizeSupabaseError = (
 };
 
 const Settings = () => {
+  const { isAdmin } = useDashboardAuth();
   const queryClient = useQueryClient();
   const defaultEmailPreferences = useMemo(() => createDefaultEmailPreferences(), []);
   const [testSlug, setTestSlug] = useState("");
@@ -695,57 +696,59 @@ const Settings = () => {
                       Available tokens: <code>{"{{title}}"}</code>, <code>{"{{date}}"}</code>, and <code>{"{{slug}}"}</code>.
                     </p>
                   </div>
-                  <div className="rounded-md border border-dashed bg-background/70 p-4">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                      <div className="space-y-1">
-                        <p className="flex items-center gap-2 text-sm font-medium">
-                          <MailCheck className="h-4 w-4" /> Send a test summary
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          We will email {data?.user?.email ?? "your account email"} via Resend using the template above.
-                        </p>
+                  {isAdmin && (
+                    <div className="rounded-md border border-dashed bg-background/70 p-4">
+                      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                        <div className="space-y-1">
+                          <p className="flex items-center gap-2 text-sm font-medium">
+                            <MailCheck className="h-4 w-4" /> Send a test summary
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            We will email {data?.user?.email ?? "your account email"} via Resend using the template above.
+                          </p>
+                        </div>
+                        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+                          <Input
+                            value={testSlug}
+                            onChange={(event) => setTestSlug(event.target.value)}
+                            placeholder="report-slug"
+                            className="md:w-60"
+                            disabled={testEmail.isPending}
+                          />
+                          <Button
+                            type="button"
+                            onClick={() => testEmail.mutate(testSlug)}
+                            disabled={testEmail.isPending || !testSlug.trim()}
+                          >
+                            {testEmail.isPending ? "Sending..." : "Send test"}
+                            <SendHorizontal className="ml-2 h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-2 md:flex-row md:items-center">
-                        <Input
-                          value={testSlug}
-                          onChange={(event) => setTestSlug(event.target.value)}
-                          placeholder="report-slug"
-                          className="md:w-60"
-                          disabled={testEmail.isPending}
-                        />
-                        <Button
-                          type="button"
-                          onClick={() => testEmail.mutate(testSlug)}
-                          disabled={testEmail.isPending || !testSlug.trim()}
+                      {testResult && (
+                        <Alert
+                          className="mt-3"
+                          variant={testResult.status === "success" ? "default" : "secondary"}
                         >
-                          {testEmail.isPending ? "Sending..." : "Send test"}
-                          <SendHorizontal className="ml-2 h-4 w-4" />
-                        </Button>
-                      </div>
+                          <MailCheck className="h-4 w-4" />
+                          <AlertTitle>
+                            {testResult.status === "success"
+                              ? "Test email sent"
+                              : "Delivery skipped by preferences"}
+                          </AlertTitle>
+                          <AlertDescription>
+                            {testResult.subject ? `Subject: ${testResult.subject}` : "Subject will follow your template."}
+                            <br />
+                            {`Triggered ${formatDistanceToNow(new Date(testResult.sentAt), { addSuffix: true })}`}
+                            {testResult.status === "success" && testResult.emailId
+                              ? ` • Resend ID ${testResult.emailId}`
+                              : null}
+                            {testResult.status === "skipped" ? ` • ${testResult.reason}` : null}
+                          </AlertDescription>
+                        </Alert>
+                      )}
                     </div>
-                    {testResult && (
-                      <Alert
-                        className="mt-3"
-                        variant={testResult.status === "success" ? "default" : "secondary"}
-                      >
-                        <MailCheck className="h-4 w-4" />
-                        <AlertTitle>
-                          {testResult.status === "success"
-                            ? "Test email sent"
-                            : "Delivery skipped by preferences"}
-                        </AlertTitle>
-                        <AlertDescription>
-                          {testResult.subject ? `Subject: ${testResult.subject}` : "Subject will follow your template."}
-                          <br />
-                          {`Triggered ${formatDistanceToNow(new Date(testResult.sentAt), { addSuffix: true })}`}
-                          {testResult.status === "success" && testResult.emailId
-                            ? ` • Resend ID ${testResult.emailId}`
-                            : null}
-                          {testResult.status === "skipped" ? ` • ${testResult.reason}` : null}
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                  </div>
+                  )}
                 </div>
                 <div className="flex items-center justify-end gap-2">
                   <Button
