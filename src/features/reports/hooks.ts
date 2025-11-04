@@ -54,5 +54,5 @@ export const useReports = () =>
   useQuery<ReportRow[], Error>({
     queryKey: ["reports"],
     queryFn: fetchReports,
-    staleTime: 1000 * 60,
+    staleTime: 0, // Force fresh data to get new featured_type column
   });

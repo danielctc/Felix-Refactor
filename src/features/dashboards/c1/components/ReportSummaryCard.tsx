@@ -16,9 +16,11 @@ export function ReportSummaryCard({ title, summary, sentimentScore }: ReportSumm
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="whitespace-pre-line text-sm text-muted-foreground">
-          {summary || "No summary provided."}
-        </p>
+        {summary && (
+          <p className="whitespace-pre-line text-sm text-muted-foreground">
+            {summary}
+          </p>
+        )}
       </CardContent>
     </Card>
   );
