@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRequireAdmin } from "@/hooks/useRequireAdmin";
+import { useToast } from "@/hooks/use-toast";
 import {
   usePrompts,
   useCreatePrompt,
@@ -17,8 +18,10 @@ import {
   useDeactivatePrompt,
   getAvailableVariables,
   previewPromptSubstitution,
+  useRunSampleReport,
+  type SampleReportResult,
 } from "@/features/reports/usePromptManager";
-import { Plus, Edit, Trash2, Eye, Info } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Info, PlayCircle, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +37,8 @@ function AdminPromptsContent() {
   const createPrompt = useCreatePrompt();
   const updatePrompt = useUpdatePrompt();
   const deactivatePrompt = useDeactivatePrompt();
+  const runSampleReport = useRunSampleReport();
+  const { toast } = useToast();
 
   const [newPrompt, setNewPrompt] = useState({
     content: "",
@@ -48,6 +53,8 @@ function AdminPromptsContent() {
     content: string;
   } | null>(null);
 
+  const [sampleResult, setSampleResult] = useState<SampleReportResult | null>(null);
+
   const [previewVariables, setPreviewVariables] = useState<Record<string, string>>({
     PRIMARY_COLOR: "221 83% 53%",
     REPORT_TITLE: "Example Report",
@@ -55,6 +62,7 @@ function AdminPromptsContent() {
   });
 
   const availableVariables = getAvailableVariables();
+  const activePrompt = prompts?.find((prompt) => prompt.is_active) ?? null;
 
   if (loading) {
     return null;
@@ -100,14 +108,187 @@ function AdminPromptsContent() {
     setEditingPrompt(null);
   };
 
+  const handleRunSampleReport = async () => {
+    if (!activePrompt) {
+      toast({
+        title: "No active prompt",
+        description: "Activate a prompt before running the sample report.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const result = await runSampleReport.mutateAsync(activePrompt.id);
+      setSampleResult(result);
+    } catch (error) {
+      console.error("Sample report execution failed", error);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Master Prompt Manager</h1>
-        <p className="text-muted-foreground mt-2">
-          Create and manage master prompts with variable substitution for dynamic report generation.
-        </p>
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Master Prompt Manager</h1>
+          <p className="text-muted-foreground mt-2">
+            Create and manage master prompts with variable substitution for dynamic report generation.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setSampleResult(null)}
+            disabled={!sampleResult}
+          >
+            Clear preview
+          </Button>
+          <Button onClick={handleRunSampleReport} disabled={runSampleReport.isPending}>
+            {runSampleReport.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <PlayCircle className="mr-2 h-4 w-4" />
+            )}
+            Run sample report
+          </Button>
+        </div>
       </div>
+
+      {sampleResult && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Sample run output</CardTitle>
+            <CardDescription>
+              Preview generated using <strong className="font-semibold">{sampleResult.control_frame.name}</strong> and the
+              active prompt.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <h3 className="text-sm font-medium text-muted-foreground">Prompt</h3>
+                <div className="rounded-lg border bg-muted/40 p-3">
+                  <div className="flex items-center justify-between text-sm font-medium">
+                    <span>Version {sampleResult.prompt.version}</span>
+                    <Badge variant="outline">{sampleResult.prompt.scope}</Badge>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">
+                    {sampleResult.prompt.preview}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-sm font-medium text-muted-foreground">Control frame</h3>
+                <div className="rounded-lg border bg-muted/40 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                    <span>{sampleResult.control_frame.persona}</span>
+                    <Badge variant="secondary">{sampleResult.control_frame.subject.report_type}</Badge>
+                  </div>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {sampleResult.control_frame.description}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Focus: {sampleResult.control_frame.subject.title} ({sampleResult.control_frame.subject.timeframe})
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              {sampleResult.run.sections.map((section) => {
+                const statusVariant =
+                  section.validation.status === "passed"
+                    ? "secondary"
+                    : section.validation.status === "warning"
+                      ? "outline"
+                      : "destructive";
+                const statusLabel =
+                  section.validation.status === "passed"
+                    ? "Passed"
+                    : section.validation.status === "warning"
+                      ? "Warning"
+                      : "Failed";
+
+                return (
+                  <div key={section.key} className="rounded-lg border bg-background p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-base font-semibold">{section.title}</h3>
+                      <Badge variant={statusVariant}>{statusLabel}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{section.summary}</p>
+                    <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                      {section.insights.map((insight, index) => (
+                        <li key={`${section.key}-insight-${index}`}>{insight}</li>
+                      ))}
+                    </ul>
+                    {section.validation.message && (
+                      <p className="text-xs text-muted-foreground">{section.validation.message}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold">Tool logs</h3>
+                <p className="text-xs text-muted-foreground">
+                  Total duration: {(sampleResult.run.duration_ms / 1000).toFixed(1)}s
+                </p>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                {sampleResult.run.tool_logs.map((log) => (
+                  <div key={`${log.tool}-${log.duration_ms}`} className="rounded-lg border bg-background p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium">{log.tool}</p>
+                        <p className="text-xs text-muted-foreground">{(log.duration_ms / 1000).toFixed(2)}s</p>
+                      </div>
+                      <Badge variant={log.status === "success" ? "secondary" : "destructive"}>
+                        {log.status === "success" ? "Success" : "Error"}
+                      </Badge>
+                    </div>
+                    <pre className="whitespace-pre-wrap rounded-md border bg-muted/60 p-3 text-xs text-muted-foreground">
+                      {log.raw_output}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-base font-semibold">Validation checks</h3>
+              {sampleResult.run.validation_failures.length === 0 ? (
+                <Alert className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700">
+                  <AlertTitle>All checks passed</AlertTitle>
+                  <AlertDescription>
+                    The sample run satisfied all schema and compliance guards for the current control frame.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <div className="space-y-2">
+                  {sampleResult.run.validation_failures.map((failure, index) => (
+                    <Alert
+                      key={`${failure.name}-${index}`}
+                      variant={failure.severity === "error" ? "destructive" : "default"}
+                    >
+                      <AlertTitle className="flex items-center justify-between text-sm font-semibold">
+                        <span>{failure.name}</span>
+                        <Badge variant={failure.severity === "error" ? "destructive" : "outline"}>
+                          {failure.severity === "error" ? "Error" : "Warning"}
+                        </Badge>
+                      </AlertTitle>
+                      <AlertDescription className="text-sm text-muted-foreground">
+                        {failure.message}
+                      </AlertDescription>
+                    </Alert>
+                  ))}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Tabs defaultValue="list" className="w-full">
         <TabsList>
