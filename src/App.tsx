@@ -26,7 +26,9 @@ import ComponentShowcase from "./pages/ComponentShowcase";
 import ReportStudio from "./pages/ReportStudio";
 import AdminReportTypes from "./pages/AdminReportTypes";
 import AdminPrompts from "./pages/AdminPrompts";
+import AdminSettings from "./pages/AdminSettings";
 import PendingApproval from "./pages/PendingApproval";
+import RubeMcpTest from "./pages/RubeMcpTest";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +60,7 @@ const App = () => (
           <Route path="/admin/partners" element={<AdminPartners />} />
           <Route path="/admin/c1-ui" element={<ComponentShowcase />} />
           <Route path="/admin/prompts" element={<AdminPrompts />} />
+          <Route path="/rube-mcp-test" element={<RubeMcpTest />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

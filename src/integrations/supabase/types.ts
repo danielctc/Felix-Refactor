@@ -119,6 +119,8 @@ export type Database = {
       app_settings: {
         Row: {
           created_at: string
+          default_control_frame_template_id: string | null
+          default_prompt_version: string | null
           hero_image_alt: string | null
           hero_image_url: string | null
           id: string
@@ -127,6 +129,8 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          default_control_frame_template_id?: string | null
+          default_prompt_version?: string | null
           hero_image_alt?: string | null
           hero_image_url?: string | null
           id?: string
@@ -135,6 +139,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          default_control_frame_template_id?: string | null
+          default_prompt_version?: string | null
           hero_image_alt?: string | null
           hero_image_url?: string | null
           id?: string
@@ -143,39 +149,36 @@ export type Database = {
         }
         Relationships: []
       }
-      control_frames: {
+      control_frame_templates: {
         Row: {
+          content: string
           created_at: string | null
           description: string | null
-          display_order: number | null
           id: string
           is_active: boolean
-          is_default: boolean | null
           name: string
-          template: Json | null
           updated_at: string | null
+          version: string
         }
         Insert: {
+          content: string
           created_at?: string | null
           description?: string | null
-          display_order?: number | null
           id?: string
           is_active?: boolean
-          is_default?: boolean | null
           name: string
-          template?: Json | null
           updated_at?: string | null
+          version: string
         }
         Update: {
+          content?: string
           created_at?: string | null
           description?: string | null
-          display_order?: number | null
           id?: string
           is_active?: boolean
-          is_default?: boolean | null
           name?: string
-          template?: Json | null
           updated_at?: string | null
+          version?: string
         }
         Relationships: []
       }
@@ -450,37 +453,49 @@ export type Database = {
         Row: {
           content: string
           created_at: string | null
+          control_frame_template: string | null
           id: string
           is_active: boolean
+          role: string
           prompt_key: string
           scope: string
           sha256: string
+          short_title: string | null
           tenant_id: string | null
           type: string | null
+          version_note: string | null
           version: string
         }
         Insert: {
           content: string
           created_at?: string | null
+          control_frame_template?: string | null
           id?: string
           is_active?: boolean
+          role?: string
           prompt_key?: string
           scope: string
           sha256: string
+          short_title?: string | null
           tenant_id?: string | null
           type?: string | null
+          version_note?: string | null
           version: string
         }
         Update: {
           content?: string
           created_at?: string | null
+          control_frame_template?: string | null
           id?: string
           is_active?: boolean
+          role?: string
           prompt_key?: string
           scope?: string
           sha256?: string
+          short_title?: string | null
           tenant_id?: string | null
           type?: string | null
+          version_note?: string | null
           version?: string
         }
         Relationships: []

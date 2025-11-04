@@ -1,6 +1,8 @@
 export interface RequestC1Options {
   readonly signal?: AbortSignal;
   readonly endpoint?: string;
+  readonly systemPrompt?: string;
+  readonly controlFrame?: unknown;
 }
 
 const DEFAULT_ENDPOINT = "/api/c1";
@@ -15,10 +17,22 @@ export async function requestC1(
     throw new Error("Prompt is required");
   }
 
+  const trimmedSystemPrompt = options.systemPrompt?.trim();
+
+  const requestBody: Record<string, unknown> = { prompt: trimmedPrompt };
+
+  if (trimmedSystemPrompt) {
+    requestBody.systemPrompt = trimmedSystemPrompt;
+  }
+
+  if (options.controlFrame !== undefined) {
+    requestBody.controlFrame = options.controlFrame;
+  }
+
   const response = await fetch(options.endpoint ?? DEFAULT_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: trimmedPrompt }),
+    body: JSON.stringify(requestBody),
     signal: options.signal,
   });
 

@@ -1,11 +1,66 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
+import { buildThesysPayload } from "./payload.ts";
+
 const THESYS_API_URL = "https://api.thesys.dev/v1/chat/completions";
 const DEFAULT_SYSTEM_PROMPT = "You generate UI.";
 
+const RUBE_TOOLS_PATH = "/tools";
+
+interface RubeToolsEnvelope {
+  tools?: unknown[];
+}
+
+async function fetchRubeTools(): Promise<unknown[]> {
+  const baseUrl = Deno.env.get("RUBE_MCP_API_URL")?.trim();
+  const token = Deno.env.get("RUBE_MCP_TOKEN")?.trim();
+
+  if (!baseUrl || !token) {
+    console.warn("Rube MCP configuration is missing. Skipping tool fetch.");
+    return [];
+  }
+
+  const url = `${baseUrl.replace(/\/$/, "")}${RUBE_TOOLS_PATH}`;
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(
+        `Failed to fetch Rube tools (${response.status}): ${errorText}`,
+      );
+      return [];
+    }
+
+    const data = (await response.json()) as RubeToolsEnvelope | unknown[];
+
+    if (Array.isArray(data)) {
+      return data;
+    }
+
+    if (Array.isArray(data?.tools)) {
+      return data.tools;
+    }
+
+    return [];
+  } catch (error) {
+    console.error("Error fetching Rube tools", error);
+    return [];
+  }
+}
+
 interface C1RequestBody {
   prompt?: string;
+  systemPrompt?: string;
+  controlFrame?: unknown;
 }
 
 interface ChatCompletionChoice {
@@ -53,10 +108,14 @@ serve(async (req) => {
   }
 
   let prompt: string | undefined;
+  let systemPromptOverride: string | undefined;
+  let controlFrame: unknown;
 
   try {
     const body = (await req.json()) as C1RequestBody;
     prompt = body.prompt?.trim();
+    systemPromptOverride = body.systemPrompt?.trim();
+    controlFrame = body.controlFrame;
   } catch (err) {
     console.error("Failed to parse request body", err);
     return createErrorResponse("Invalid JSON payload", 400);
@@ -72,14 +131,17 @@ serve(async (req) => {
     return createErrorResponse("Server configuration error", 500);
   }
 
-  const payload = {
+  const tools = await fetchRubeTools();
+
+  const payload = buildThesysPayload({
     model: "c1/anthropic/claude-sonnet-4/v-20250930",
-    messages: [
-      { role: "system" as const, content: DEFAULT_SYSTEM_PROMPT },
-      { role: "user" as const, content: prompt },
-    ],
-    stream: false,
-  };
+    prompt,
+    systemPrompt: systemPromptOverride && systemPromptOverride.length > 0
+      ? systemPromptOverride
+      : DEFAULT_SYSTEM_PROMPT,
+    controlFrame,
+    tools,
+  });
 
   try {
     const response = await fetch(THESYS_API_URL, {
