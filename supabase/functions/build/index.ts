@@ -404,20 +404,42 @@ serve(async (req) => {
         return respond(500, { error: "Failed to initialize user credits" });
       }
     } else if (userTokens.tokens_remaining <= 0) {
-      return respond(402, { 
-        error: "Insufficient credits", 
-        message: "You have no remaining credits to generate new reports. Please contact your administrator." 
+      return respond(402, {
+        error: "Insufficient credits",
+        message: "You have no remaining credits to generate new reports. Please contact your administrator."
       });
+    }
+
+    let controlFrameTemplate: Record<string, unknown> | null = null;
+
+    if (control_frame_id) {
+      const { data: controlFrameRow, error: controlFrameError } = await adminSupabase
+        .from("control_frames")
+        .select("template")
+        .eq("id", control_frame_id)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (controlFrameError) {
+        console.error("Error fetching control frame:", controlFrameError);
+        return respond(500, { error: "Failed to load control frame" });
+      }
+
+      if (!controlFrameRow) {
+        return respond(400, { error: "Invalid control frame selection" });
+      }
+
+      controlFrameTemplate = (controlFrameRow.template ?? {}) as Record<string, unknown>;
     }
 
     // Deduct credit
     const creditDeducted = await adminSupabase.rpc("deduct_user_token", { _user_id: user.id });
-    
+
     if (creditDeducted.error || !creditDeducted.data) {
       console.error("Failed to deduct credit:", creditDeducted.error);
-      return respond(402, { 
-        error: "Failed to deduct credit", 
-        message: "Unable to process credit deduction. Please try again." 
+      return respond(402, {
+        error: "Failed to deduct credit",
+        message: "Unable to process credit deduction. Please try again."
       });
     }
 
@@ -535,23 +557,7 @@ serve(async (req) => {
 
     let controlFrameContent: Record<string, unknown> | null = null;
 
-    if (control_frame_id) {
-      const { data: controlFrameRow, error: controlFrameError } = await adminSupabase
-        .from("control_frames")
-        .select("template")
-        .eq("id", control_frame_id)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (controlFrameError) {
-        console.error("Error fetching control frame:", controlFrameError);
-        return respond(500, { error: "Failed to load control frame" });
-      }
-
-      if (!controlFrameRow) {
-        return respond(400, { error: "Invalid control frame selection" });
-      }
-
+    if (control_frame_id && controlFrameTemplate) {
       const runtimeVariables = {
         slug,
         subject,
@@ -568,7 +574,7 @@ serve(async (req) => {
       } satisfies Record<string, unknown>;
 
       controlFrameContent = applyControlFrameTemplate(
-        controlFrameRow.template ?? {},
+        controlFrameTemplate,
         runtimeVariables,
       ) as Record<string, unknown>;
     }
