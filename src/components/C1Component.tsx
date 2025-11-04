@@ -1,4 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Award, Users } from "lucide-react";
 import { CostBreakdownCard } from "@/features/dashboards/c1/components/CostBreakdownCard";
 import { PartnersCard } from "@/features/dashboards/c1/components/PartnersCard";
 import { ReportSummaryCard } from "@/features/dashboards/c1/components/ReportSummaryCard";
@@ -6,12 +8,16 @@ import { SentimentQuotesCard } from "@/features/dashboards/c1/components/Sentime
 import { SkillsRadarCard } from "@/features/dashboards/c1/components/SkillsRadarCard";
 import { preprocessPartners } from "@/features/dashboards/c1/partners";
 import type { C1ReportData } from "@/features/dashboards/c1/types";
+import { useAppSettings } from "@/components/useAppSettings";
 
 interface C1ComponentProps {
   data?: C1ReportData | null;
+  featuredType?: string | null;
 }
 
-export function C1Component({ data }: C1ComponentProps) {
+export function C1Component({ data, featuredType }: C1ComponentProps) {
+  const { data: appSettings } = useAppSettings();
+
   if (!data) {
     return (
       <Card>
@@ -39,6 +45,33 @@ export function C1Component({ data }: C1ComponentProps) {
 
   return (
     <div className="space-y-6">
+      {featuredType && (
+        <Card className="border-primary bg-gradient-to-r from-primary/10 via-primary/5 to-background">
+          <CardContent className="flex items-center gap-4 py-4">
+            {featuredType === 'analyst_pick' && (
+              <>
+                {appSettings?.heroImageUrl && (
+                  <img 
+                    src={appSettings.heroImageUrl} 
+                    alt={appSettings.heroImageAlt || "Logo"} 
+                    className="h-12 w-auto"
+                  />
+                )}
+                <div className="flex items-center gap-2">
+                  <Award className="h-5 w-5 text-primary" />
+                  <Badge variant="default" className="text-sm font-semibold">Analyst Pick</Badge>
+                </div>
+              </>
+            )}
+            {featuredType === 'community_pick' && (
+              <>
+                <Users className="h-8 w-8 text-primary" />
+                <Badge variant="secondary" className="text-sm font-semibold">Community Pick</Badge>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
       <ReportSummaryCard title={data.title} summary={data.summary} sentimentScore={sentiment?.score} />
 
       <div className="grid gap-6 lg:grid-cols-2">

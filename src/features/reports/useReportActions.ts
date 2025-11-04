@@ -76,12 +76,27 @@ export const useReportActions = () => {
 
   const exportPdfMutation = useMutation({
     mutationFn: async (report: ReportRow) => {
-      await trackReportEvent("report_export_requested", report);
-
-      toast({
-        title: "Export requested",
-        description: `We'll prepare a PDF export for ${report.slug}.`,
+      const { data, error } = await supabase.functions.invoke("export-pdf", {
+        body: { slug: report.slug },
       });
+
+      if (error) {
+        throw error;
+      }
+
+      await trackReportEvent("report_export_requested", report, {
+        export_url: data?.signed_url,
+      });
+
+      if (data?.signed_url) {
+        window.open(data.signed_url, "_blank");
+        toast({
+          title: "PDF ready",
+          description: "Your report export is opening in a new tab.",
+        });
+      } else {
+        throw new Error("No download URL received");
+      }
 
       return report;
     },

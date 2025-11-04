@@ -52,6 +52,7 @@ describe("Dashboard page", () => {
     updated_at: null,
     is_stale: false,
     is_confidential: false,
+    featured_type: null,
     ...overrides,
   });
 

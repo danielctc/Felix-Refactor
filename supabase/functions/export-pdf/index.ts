@@ -122,6 +122,7 @@ function generatePdfHtml(dashboard: any, sponsors: any[], appSettings: any): str
   const c1Response = dashboard.c1_response || {};
   const logoUrl = appSettings?.hero_image_url || "";
   const logoAlt = appSettings?.hero_image_alt || "Logo";
+  const featuredType = dashboard.featured_type;
 
   // Extract partners from c1_response
   const partners = c1Response.partners?.items || [];
@@ -250,6 +251,29 @@ function generatePdfHtml(dashboard: any, sponsors: any[], appSettings: any): str
       font-size: 0.875rem;
       color: #6b7280;
     }
+    .featured-banner {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 15px 20px;
+      margin-bottom: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 2px solid #3b82f6;
+    }
+    .featured-logo {
+      max-width: 80px;
+      height: auto;
+    }
+    .featured-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: #3b82f6;
+      color: white;
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
   </style>
 </head>
 <body>
@@ -260,6 +284,15 @@ function generatePdfHtml(dashboard: any, sponsors: any[], appSettings: any): str
       <div>Report ID: ${dashboard.slug}</div>
     </div>
   </div>
+
+  ${featuredType ? `
+    <div class="featured-banner">
+      ${featuredType === 'analyst_pick' && logoUrl ? `<img src="${logoUrl}" alt="${logoAlt}" class="featured-logo">` : ''}
+      <span class="featured-badge">
+        ${featuredType === 'analyst_pick' ? '⭐ Analyst Pick' : '👥 Community Pick'}
+      </span>
+    </div>
+  ` : ''}
 
   <h1>${title}</h1>
 

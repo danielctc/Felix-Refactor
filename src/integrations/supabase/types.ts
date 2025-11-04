@@ -174,6 +174,7 @@ export type Database = {
         Row: {
           c1_response: Json
           created_at: string | null
+          featured_type: string | null
           hash: string
           is_confidential: boolean | null
           is_stale: boolean | null
@@ -187,6 +188,7 @@ export type Database = {
         Insert: {
           c1_response: Json
           created_at?: string | null
+          featured_type?: string | null
           hash: string
           is_confidential?: boolean | null
           is_stale?: boolean | null
@@ -200,6 +202,7 @@ export type Database = {
         Update: {
           c1_response?: Json
           created_at?: string | null
+          featured_type?: string | null
           hash?: string
           is_confidential?: boolean | null
           is_stale?: boolean | null

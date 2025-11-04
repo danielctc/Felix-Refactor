@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
+import { useRequireAdmin } from "@/hooks/useRequireAdmin";
+import { FeaturedToggle } from "./FeaturedToggle";
 
 import { useReports, type ReportRow } from "./hooks";
 import { useReportActions } from "./useReportActions";
@@ -142,6 +144,7 @@ const getInitials = (value: string) => {
 
 export const ReportsGrid = () => {
   const navigate = useNavigate();
+  const { isAdmin } = useRequireAdmin();
   const { data, isPending, isError, error, refetch, isRefetching } = useReports();
   const { openInCanvas, emailSummary, exportPdf, deleteReport, isOpening, isEmailing, isExporting, isDeleting } =
     useReportActions();
@@ -404,13 +407,22 @@ export const ReportsGrid = () => {
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-2 border-t bg-muted/40 p-4">
-                    <Button
-                      size="sm"
-                      onClick={() => handleOpen(report)}
-                      disabled={isOpening}
-                    >
-                      Open in canvas
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => handleOpen(report)}
+                        disabled={isOpening}
+                      >
+                        Open in canvas
+                      </Button>
+                      {isAdmin && (
+                        <FeaturedToggle 
+                          reportSlug={report.slug!}
+                          currentFeaturedType={(report as any).featured_type}
+                          onUpdate={() => refetch()}
+                        />
+                      )}
+                    </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button

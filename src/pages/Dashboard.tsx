@@ -237,7 +237,7 @@ export default function Dashboard() {
             {isThesysFormat ? (
               <ThesysRenderer data={dashboard.c1_response as any} />
             ) : (
-              <C1Component data={parsedResponse} />
+              <C1Component data={parsedResponse} featuredType={dashboard.featured_type} />
             )}
           </>
         ) : (
