@@ -104,6 +104,15 @@ const TRIGGER_KEYS: Record<EmailSummaryTrigger, keyof EmailPreferences | null> =
   major_change: "sendOnMajorChange",
 };
 
+function isEmailSummaryTrigger(value: unknown): value is EmailSummaryTrigger {
+  return value === "manual"
+    || value === "first_build"
+    || value === "refresh"
+    || value === "weekly"
+    || value === "major_change"
+    || value === "test";
+}
+
 function coerceTrigger(value: unknown): EmailSummaryTrigger {
   if (
     value === "first_build" ||
@@ -157,6 +166,70 @@ function parseEmailPreferences(value: unknown): EmailPreferences {
     timezone: ensureString("timezone", preferences.timezone),
     subjectTemplate: ensureString("subjectTemplate", preferences.subjectTemplate),
   };
+}
+
+function parseEmailSummaryRequest(payload: unknown): EmailSummaryRequest {
+  if (!payload || typeof payload !== "object") {
+    throw new Error("Invalid request payload");
+  }
+
+  const candidate = payload as Record<string, unknown>;
+  const slug = typeof candidate.slug === "string" ? candidate.slug.trim() : "";
+
+  if (!slug) {
+    throw new Error("Missing slug in request body");
+  }
+
+  const rawTo = candidate.to;
+
+  let to: string | string[];
+  if (typeof rawTo === "string") {
+    const trimmed = rawTo.trim();
+    if (!trimmed) {
+      throw new Error("Recipient email address is required");
+    }
+    to = trimmed;
+  } else if (Array.isArray(rawTo)) {
+    const recipients = rawTo
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+      .map((value) => value.trim());
+
+    if (recipients.length === 0) {
+      throw new Error("Recipient email address is required");
+    }
+
+    to = recipients;
+  } else {
+    throw new Error("Recipient email address is required");
+  }
+
+  const request: EmailSummaryRequest = { slug, to };
+
+  if (typeof candidate.tenant_id === "string" && candidate.tenant_id.trim().length > 0) {
+    request.tenant_id = candidate.tenant_id.trim();
+  }
+
+  if (typeof candidate.subject === "string" && candidate.subject.trim().length > 0) {
+    request.subject = candidate.subject.trim();
+  }
+
+  if (typeof candidate.sender === "string" && candidate.sender.trim().length > 0) {
+    request.sender = candidate.sender.trim();
+  }
+
+  if (typeof candidate.preference_user_id === "string" && candidate.preference_user_id.trim().length > 0) {
+    request.preference_user_id = candidate.preference_user_id.trim();
+  }
+
+  if (isEmailSummaryTrigger(candidate.trigger)) {
+    request.trigger = candidate.trigger;
+  }
+
+  if (typeof candidate.respect_preferences === "boolean") {
+    request.respect_preferences = candidate.respect_preferences;
+  }
+
+  return request;
 }
 
 function isTriggerAllowed(preferences: EmailPreferences, trigger: EmailSummaryTrigger): boolean {
@@ -492,7 +565,14 @@ serve(async (req) => {
       return jsonResponse({ error: "Insufficient permissions" }, { status: 403 });
     }
 
-    const requestBody: EmailSummaryRequest = await req.json();
+    let requestBody: EmailSummaryRequest;
+    try {
+      const body = await req.json();
+      requestBody = parseEmailSummaryRequest(body);
+    } catch (parseError) {
+      const message = parseError instanceof Error ? parseError.message : "Invalid request payload";
+      return jsonResponse({ error: message }, { status: 400 });
+    }
     const {
       slug,
       to,
@@ -503,14 +583,6 @@ serve(async (req) => {
       respect_preferences,
     } = requestBody;
     const trigger = coerceTrigger(requestBody.trigger);
-
-    if (!slug) {
-      throw new Error("Missing slug in request body");
-    }
-
-    if (!to || (Array.isArray(to) && to.length === 0)) {
-      throw new Error("Recipient email address is required");
-    }
 
     const userTenantId =
       (user.user_metadata?.tenant_id as string | undefined) ??
@@ -637,7 +709,7 @@ serve(async (req) => {
       throw new Error(`Resend API error: ${emailResponse.status} ${errorText}`);
     }
 
-    const emailData = await emailResponse.json();
+    const emailData = (await emailResponse.json()) as { id?: string | null };
 
     await supabaseAdmin.from("analytics_event").insert({
       tenant_id: tenantId,

@@ -6,6 +6,24 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+interface RubeMcpRequest {
+  query?: string;
+}
+
+function parseRubeMcpRequest(payload: unknown): RubeMcpRequest {
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('Invalid request payload');
+  }
+
+  const { query } = payload as { query?: unknown };
+
+  if (query !== undefined && typeof query !== 'string') {
+    throw new Error('Query must be a string when provided');
+  }
+
+  return { query: typeof query === 'string' ? query : undefined };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -17,18 +35,33 @@ serve(async (req) => {
       throw new Error('Missing authorization header');
     }
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error('Supabase credentials not configured');
+    }
+
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
+
     if (authError || !user) {
       throw new Error('Unauthorized');
     }
 
-    const { query } = await req.json();
+    let request: RubeMcpRequest;
+    try {
+      const body = await req.json();
+      request = parseRubeMcpRequest(body);
+    } catch (parseError) {
+      const message = parseError instanceof Error ? parseError.message : 'Invalid request payload';
+      return new Response(JSON.stringify({ error: message }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     
     const rubeMcpUrl = Deno.env.get('RUBE_MCP_API_URL');
     const rubeMcpToken = Deno.env.get('RUBE_MCP_TOKEN');
@@ -47,7 +80,7 @@ serve(async (req) => {
         'Accept': 'application/json, text/event-stream',
       },
       body: JSON.stringify({
-        query: query || 'test connection',
+        query: request.query || 'test connection',
       }),
     });
 

@@ -5,8 +5,8 @@ import { Shield, ShieldAlert, Timer } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-// Define the type inline since it's not exported from types file
-interface RiskAndRemedySummary {
+// Exported for reuse in other C1 components
+export interface RiskAndRemedySummary {
   kev_cve?: {
     kev_total?: number;
     kev_open?: number;

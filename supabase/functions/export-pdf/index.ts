@@ -6,23 +6,54 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+interface ExportPdfRequest {
+  slug: string;
+}
+
+function parseExportPdfRequest(payload: unknown): ExportPdfRequest {
+  if (!payload || typeof payload !== "object") {
+    throw new Error("Invalid request payload");
+  }
+
+  const { slug } = payload as { slug?: unknown };
+
+  if (typeof slug !== "string" || slug.trim().length === 0) {
+    throw new Error("Missing required field: slug");
+  }
+
+  return { slug: slug.trim() };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { slug } = await req.json();
-
-    if (!slug) {
-      return new Response(
-        JSON.stringify({ error: "Missing required field: slug" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    let request: ExportPdfRequest;
+    try {
+      const body = await req.json();
+      request = parseExportPdfRequest(body);
+    } catch (parseError) {
+      const message = parseError instanceof Error ? parseError.message : "Invalid request payload";
+      return new Response(JSON.stringify({ error: message }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const { slug } = request;
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      return new Response(JSON.stringify({ error: "Server configuration error" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
 
     // Fetch the dashboard data

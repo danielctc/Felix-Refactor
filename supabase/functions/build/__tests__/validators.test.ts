@@ -20,6 +20,52 @@ describe("validateAndSanitizeC1Response", () => {
     ],
   };
 
+  const baseRisk = {
+    kev_cve: {
+      kev_total: 12,
+      kev_open: 3,
+      kev_closed: 9,
+      cve_total: 20,
+      items: [
+        {
+          id: "CVE-2024-1234",
+          kev: true,
+          status: "open",
+          note: "Patch in progress",
+          source_id: "ctx_1",
+        },
+      ],
+    },
+    response_metrics: {
+      mttr_hours: 36,
+      mttr_days: 1.5,
+      last_update: "2024-01-01T00:00:00Z",
+      note: "Improving response cadence",
+    },
+    owned_links: [
+      {
+        url: "https://comparethecloud.net/security-update",
+        label: "Security update",
+        source_id: "ctx_2",
+      },
+    ],
+    highlights: [
+      {
+        id: "highlight-1",
+        severity: "high",
+        note: "Critical vulnerability mitigated",
+        status: "resolved",
+        source_id: "ctx_3",
+      },
+    ],
+    policy: {
+      kev_mttr_days: 7,
+    },
+    checks: {
+      open_kev: 1,
+    },
+  } as const;
+
   const baseDemoAvailability = {
     available: true,
     format: "live sandbox",

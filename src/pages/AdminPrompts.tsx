@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -532,7 +532,9 @@ function AdminPromptsContent() {
                 <Input
                   id="type"
                   value={newPrompt.type}
-                  onChange={(e) => setNewPrompt({ ...newPrompt, type: e.target.value })}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setNewPrompt({ ...newPrompt, type: e.currentTarget.value })
+                  }
                   placeholder="comparison, vendor, technology..."
                 />
               </div>
@@ -542,7 +544,9 @@ function AdminPromptsContent() {
                 <Textarea
                   id="content"
                   value={newPrompt.content}
-                  onChange={(e) => setNewPrompt({ ...newPrompt, content: e.target.value })}
+                  onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                    setNewPrompt({ ...newPrompt, content: e.currentTarget.value })
+                  }
                   placeholder="Enter your master prompt with {{VARIABLE}} placeholders..."
                   rows={15}
                   className="font-mono text-sm"
@@ -554,7 +558,9 @@ function AdminPromptsContent() {
                 <Textarea
                   id="control-frame"
                   value={newPrompt.controlFrameTemplate}
-                  onChange={(e) => setNewPrompt({ ...newPrompt, controlFrameTemplate: e.target.value })}
+                  onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                    setNewPrompt({ ...newPrompt, controlFrameTemplate: e.currentTarget.value })
+                  }
                   placeholder='{"messages": [{"role": "system", "content": []}]}'
                   rows={10}
                   className="font-mono text-sm"
@@ -631,7 +637,9 @@ function AdminPromptsContent() {
                   <Input
                     id="edit-short-title"
                     value={editingPrompt.short_title ?? ""}
-                    onChange={(e) => setEditingPrompt({ ...editingPrompt, short_title: e.target.value })}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                      setEditingPrompt({ ...editingPrompt, short_title: e.currentTarget.value })
+                    }
                     placeholder="Universal Report v1"
                   />
                 </div>
@@ -640,7 +648,9 @@ function AdminPromptsContent() {
                   <Input
                     id="edit-version-note"
                     value={editingPrompt.version_note ?? ""}
-                    onChange={(e) => setEditingPrompt({ ...editingPrompt, version_note: e.target.value })}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                      setEditingPrompt({ ...editingPrompt, version_note: e.currentTarget.value })
+                    }
                     placeholder="Captures universal layout baseline"
                   />
                 </div>
@@ -663,7 +673,9 @@ function AdminPromptsContent() {
               </div>
               <Textarea
                 value={editingPrompt.content}
-                onChange={(e) => setEditingPrompt({ ...editingPrompt, content: e.target.value })}
+                onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                  setEditingPrompt({ ...editingPrompt, content: e.currentTarget.value })
+                }
                 rows={15}
                 className="font-mono text-sm"
               />
@@ -672,8 +684,8 @@ function AdminPromptsContent() {
                 <Textarea
                   id="edit-control-frame"
                   value={editingPrompt.control_frame_template ?? ""}
-                  onChange={(e) =>
-                    setEditingPrompt({ ...editingPrompt, control_frame_template: e.target.value })
+                  onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                    setEditingPrompt({ ...editingPrompt, control_frame_template: e.currentTarget.value })
                   }
                   rows={10}
                   className="font-mono text-sm"

@@ -7,7 +7,7 @@ import { PartnersCard } from "@/features/dashboards/c1/components/PartnersCard";
 import { ReportSummaryCard } from "@/features/dashboards/c1/components/ReportSummaryCard";
 import { SentimentQuotesCard } from "@/features/dashboards/c1/components/SentimentQuotesCard";
 import { SkillsRadarCard } from "@/features/dashboards/c1/components/SkillsRadarCard";
-import { SecurityResponseCard } from "@/features/dashboards/c1/components/SecurityResponseCard";
+import { SecurityResponseCard, type RiskAndRemedySummary } from "@/features/dashboards/c1/components/SecurityResponseCard";
 import { preprocessPartners } from "@/features/dashboards/c1/partners";
 import type { C1ReportData } from "@/features/dashboards/c1/types";
 import { useAppSettings } from "@/components/useAppSettings";
@@ -15,6 +15,28 @@ import { useAppSettings } from "@/components/useAppSettings";
 interface C1ComponentProps {
   data?: C1ReportData | null;
   featuredType?: string | null;
+}
+
+function isRiskAndRemedySummary(value: unknown): value is RiskAndRemedySummary {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+
+  const record = value as Record<string, unknown>;
+
+  const isOptionalPlainObject = (entry: unknown) =>
+    entry === undefined || (entry !== null && typeof entry === "object" && !Array.isArray(entry));
+
+  const isOptionalArray = (entry: unknown) => entry === undefined || Array.isArray(entry);
+
+  return (
+    isOptionalPlainObject(record.kev_cve) &&
+    isOptionalPlainObject(record.response_metrics) &&
+    isOptionalArray(record.owned_links) &&
+    isOptionalArray(record.highlights) &&
+    isOptionalPlainObject(record.policy) &&
+    isOptionalPlainObject(record.checks)
+  );
 }
 
 export function C1Component({ data, featuredType }: C1ComponentProps) {
@@ -43,7 +65,7 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
   const demoAvailability = data.demo_availability;
   const advertisementsData = (data as any).advertisements;
   const advertisements = Array.isArray(advertisementsData) ? advertisementsData : [];
-  const securitySummary = data.risk_and_remedy as any;
+  const securitySummary = isRiskAndRemedySummary(data.risk_and_remedy) ? data.risk_and_remedy : undefined;
 
   const preparedPartners = preprocessPartners(partnerItems, data.metadata);
 
