@@ -127,19 +127,6 @@ export const AnalyticsDashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h2 className="text-2xl font-semibold">Analytics overview</h2>
-          <p className="text-sm text-muted-foreground">
-            Monitor recent activity across the platform using real-time tracking data.
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
-      </div>
-
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>

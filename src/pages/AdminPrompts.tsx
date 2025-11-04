@@ -158,6 +158,10 @@ function AdminPromptsContent() {
     <DashboardPage
       title="Master Prompt Manager"
       description="Create and manage master prompts with variable substitution for dynamic report generation"
+      breadcrumbs={[
+        { label: "Admin", href: "/home" },
+        { label: "Master Prompts" },
+      ]}
       actions={
         <div className="flex items-center gap-2">
           <Button

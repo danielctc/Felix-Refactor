@@ -14,6 +14,10 @@ function AdminReportTypesContent() {
     <DashboardPage
       title="Report Types"
       description="Manage report type configurations"
+      breadcrumbs={[
+        { label: "Admin", href: "/home" },
+        { label: "Report Types" },
+      ]}
     >
       <ReportTypesTable />
     </DashboardPage>

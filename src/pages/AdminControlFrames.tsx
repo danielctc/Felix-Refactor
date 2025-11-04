@@ -287,6 +287,10 @@ function AdminControlFramesContent() {
     <DashboardPage
       title="Control Frame Templates"
       description="Manage control frame templates for report generation"
+      breadcrumbs={[
+        { label: "Admin", href: "/home" },
+        { label: "Control Frames" },
+      ]}
       actions={
         <div className="flex items-center gap-2">
         <Button

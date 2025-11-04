@@ -8,6 +8,10 @@ const AdminAdvertisements = () => {
       <DashboardPage
         title="Advertisements"
         description="Manage ad placements, scheduling, and delivery performance."
+        breadcrumbs={[
+          { label: "Admin", href: "/home" },
+          { label: "Advertisements" },
+        ]}
       >
         <AdvertisementsTable />
       </DashboardPage>

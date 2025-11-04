@@ -21,26 +21,13 @@ const ReportStudio = () => {
       <DashboardPage
         title="Report Studio"
         description="Build and preview Thesys-powered reports with structured layouts"
+        breadcrumbs={[
+          { label: "Admin", href: "/home" },
+          { label: "Report Studio" },
+        ]}
       >
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 lg:w-auto">
-            <TabsTrigger value="build" className="gap-2">
-              <FileText className="h-4 w-4" />
-              <span className="hidden sm:inline">Build</span>
-            </TabsTrigger>
-            <TabsTrigger value="preview" className="gap-2">
-              <Eye className="h-4 w-4" />
-              <span className="hidden sm:inline">Preview</span>
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="build" className="mt-6">
-            <BuilderTab onReportGenerated={handleReportGenerated} />
-          </TabsContent>
-
-          <TabsContent value="preview" className="mt-6">
-            <PreviewTab reportData={generatedReport} />
-          </TabsContent>
+...
         </Tabs>
       </DashboardPage>
     </DashboardLayout>

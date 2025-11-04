@@ -473,6 +473,10 @@ export default function AdminDesignSystem() {
     <DashboardLayout>
       <DashboardPage
         title="Design system controls"
+        breadcrumbs={[
+          { label: "Admin", href: "/home" },
+          { label: "Design system" },
+        ]}
         description={
           <p className="max-w-2xl text-sm text-muted-foreground">
             Define the platform colour palette, typography and radii from a single admin hub. Updates propagate instantly across
