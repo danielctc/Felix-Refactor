@@ -15,6 +15,7 @@ export type ReportRow = BaseReportRow & {
   updated_at?: string | null;
   type?: string | null;
   report_type?: string | null;
+  featured_type?: string | null;
 };
 
 const fetchReports = async () => {

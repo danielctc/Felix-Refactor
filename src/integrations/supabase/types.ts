@@ -453,6 +453,7 @@ export type Database = {
         Row: {
           content: Json | null
           created_at: string | null
+          featured_type: string | null
           file_sha256: string | null
           file_status: string | null
           id: string
@@ -467,6 +468,7 @@ export type Database = {
         Insert: {
           content?: Json | null
           created_at?: string | null
+          featured_type?: string | null
           file_sha256?: string | null
           file_status?: string | null
           id?: string
@@ -481,6 +483,7 @@ export type Database = {
         Update: {
           content?: Json | null
           created_at?: string | null
+          featured_type?: string | null
           file_sha256?: string | null
           file_status?: string | null
           id?: string

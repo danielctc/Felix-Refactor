@@ -23,7 +23,7 @@ export function FeaturedToggle({ reportSlug, currentFeaturedType, onUpdate }: Fe
     setIsLoading(true);
     try {
       const { error } = await supabase
-        .from("dashboard")
+        .from("report")
         .update({ featured_type: featuredType })
         .eq("slug", reportSlug);
 
