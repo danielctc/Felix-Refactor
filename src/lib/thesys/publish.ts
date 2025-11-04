@@ -14,6 +14,7 @@ export interface PublishDesignOptions {
   readonly sentimentOptions?: Record<string, unknown>;
   readonly isConfidential?: boolean;
   readonly model?: string;
+  readonly controlFrameId?: string;
 }
 
 export interface PublishDesignResult {
@@ -83,6 +84,10 @@ export async function publishDesign(
 
   if (options.model) {
     payload.model = options.model;
+  }
+
+  if (options.controlFrameId) {
+    payload.control_frame_id = options.controlFrameId;
   }
 
   const { data, error } = await supabase.functions.invoke("build", {

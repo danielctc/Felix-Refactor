@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { useReportTypes } from "@/features/report-types";
+import { useControlFrames, type ControlFrameTemplate } from "@/features/control-frames";
 import {
   DEFAULT_REPORT_BRIEF_STATE,
   buildDescriptiveSlug,
@@ -76,6 +77,7 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
   const { data: contextBundles = [], isPending: isLoadingBundles, refetch: refetchBundles } = useContextBundles();
   const { mutateAsync: createContextBundle, isPending: isCreatingBundle } = useCreateContextBundle();
   const { data: cachedReports = [], isPending: isLoadingReports, refetch: refetchReports } = useReports();
+  const { data: controlFrames = [], isPending: isLoadingControlFrames } = useControlFrames();
 
   const [title, setTitle] = useState("");
   const [reportType, setReportType] = useState("");
@@ -92,6 +94,7 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
   const [highlightNegatives, setHighlightNegatives] = useState(true);
   const [comparisonInput, setComparisonInput] = useState("");
   const [selectedModel, setSelectedModel] = useState("c1/openai/gpt-5/v-20250930");
+  const [selectedControlFrameId, setSelectedControlFrameId] = useState<string | null>(null);
 
   const [newBundleTitle, setNewBundleTitle] = useState("");
   const [newBundleUrl, setNewBundleUrl] = useState("");
@@ -101,6 +104,28 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
 
   const composedSubject = useMemo(() => composeSubjectFromBrief(brief), [brief]);
   const finalSubject = allowManualSubject && manualSubject.trim().length > 0 ? manualSubject : composedSubject;
+
+  useEffect(() => {
+    if (controlFrames.length === 0) return;
+
+    setSelectedControlFrameId((current) => {
+      if (current && controlFrames.some((frame) => frame.id === current)) {
+        return current;
+      }
+
+      const preferred =
+        controlFrames.find((frame) => frame.is_default) ?? controlFrames[0];
+
+      return preferred?.id ?? current;
+    });
+  }, [controlFrames]);
+
+  const selectedControlFrame = useMemo<ControlFrameTemplate | null>(
+    () => controlFrames.find((frame) => frame.id === selectedControlFrameId) ?? null,
+    [controlFrames, selectedControlFrameId],
+  );
+
+  const hasControlFrameSelection = controlFrames.length === 0 || Boolean(selectedControlFrameId);
 
   const autoSlug = useMemo(
     () =>
@@ -151,8 +176,18 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
         comparisonWeights,
         sentimentOptions,
         systemPrompt: systemPrompt || undefined,
+        controlFrameId: selectedControlFrameId ?? undefined,
       }),
-    [comparisonWeights, finalSubject, reportType, selectedBundleIds, sentimentOptions, slug, systemPrompt],
+    [
+      comparisonWeights,
+      finalSubject,
+      reportType,
+      selectedBundleIds,
+      sentimentOptions,
+      slug,
+      systemPrompt,
+      selectedControlFrameId,
+    ],
   );
 
   const derivedBrief = useMemo(
@@ -163,8 +198,20 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
       comparisonWeights,
       sentimentOptions,
       contextBundleIds: selectedBundleIds,
+      controlFrame: selectedControlFrame
+        ? { id: selectedControlFrame.id, name: selectedControlFrame.name }
+        : null,
     }),
-    [allowManualSubject, brief, manualSubject, payloadPreview, comparisonWeights, sentimentOptions, selectedBundleIds],
+    [
+      allowManualSubject,
+      brief,
+      manualSubject,
+      payloadPreview,
+      comparisonWeights,
+      sentimentOptions,
+      selectedBundleIds,
+      selectedControlFrame,
+    ],
   );
 
   const handleBundleToggle = (bundleId: string) => {
@@ -223,10 +270,20 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
     !isBuilding &&
     title.trim().length > 0 &&
     finalSubject.trim().length > 0 &&
-    slug.trim().length > 0;
+    slug.trim().length > 0 &&
+    hasControlFrameSelection;
 
   const handleBuild = async () => {
     if (!canGenerate) return;
+
+    if (!hasControlFrameSelection) {
+      toast({
+        title: "Select a control frame",
+        description: "Choose a control frame before building the report.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     try {
       const report = await buildReport({
@@ -247,6 +304,7 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
         comparisonTargets: brief.comparisonTargets,
         contextBundleIds: selectedBundleIds,
         model: selectedModel,
+        controlFrameId: selectedControlFrameId ?? undefined,
       });
 
       if (report && onReportGenerated) {
@@ -750,6 +808,35 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
             </div>
 
             <div className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="controlFrame">Control frame</Label>
+                <Select
+                  value={selectedControlFrameId ?? ""}
+                  onValueChange={(value) => setSelectedControlFrameId(value)}
+                  disabled={isBuilding || isLoadingControlFrames}
+                >
+                  <SelectTrigger id="controlFrame">
+                    <SelectValue
+                      placeholder={
+                        isLoadingControlFrames ? "Loading control frames" : "Select control frame"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {controlFrames.map((frame) => (
+                      <SelectItem key={frame.id} value={frame.id}>
+                        {frame.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedControlFrame?.description ? (
+                  <p className="text-xs text-muted-foreground">
+                    {selectedControlFrame.description}
+                  </p>
+                ) : null}
+              </div>
+
               <div className="flex items-center justify-between">
                 <Label htmlFor="systemPrompt">System prompt override</Label>
                 <Select

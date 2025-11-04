@@ -121,6 +121,7 @@ export interface ReportBuilderPayloadPreview {
   comparisonWeights?: Record<string, unknown>;
   sentimentOptions?: Record<string, unknown>;
   systemPrompt?: string;
+  controlFrameId?: string;
 }
 
 export const buildPayloadPreview = ({
@@ -131,6 +132,7 @@ export const buildPayloadPreview = ({
   comparisonWeights,
   sentimentOptions,
   systemPrompt,
+  controlFrameId,
 }: ReportBuilderPayloadPreview) => {
   const preview: Record<string, unknown> = {
     slug,
@@ -155,6 +157,10 @@ export const buildPayloadPreview = ({
 
   if (systemPrompt) {
     preview.systemPromptOverride = systemPrompt;
+  }
+
+  if (controlFrameId) {
+    preview.controlFrameId = controlFrameId;
   }
 
   return preview;
