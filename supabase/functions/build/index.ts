@@ -408,12 +408,12 @@ serve(async (req) => {
     const minContextForRube = Number.isFinite(parsedMinContext) && parsedMinContext >= 0
       ? parsedMinContext
       : 8;
-    const availableRubeSlots = Math.max(0, MAX_CONTEXT_ITEMS - requestContext.length);
+    const availableRubeSlots = Math.max(0, MAX_CONTEXT_ITEMS - context.length);
 
     if (shouldUseRubeInsights({
       enabled: rubeInsightsEnabled,
       availableSlots: availableRubeSlots,
-      contextLength: requestContext.length,
+      contextLength: context.length,
       minContext: minContextForRube,
     })) {
       const rubeFunctionUrl = resolveRubeFunctionUrl(
