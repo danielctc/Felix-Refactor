@@ -453,37 +453,49 @@ export type Database = {
         Row: {
           content: string
           created_at: string | null
+          control_frame_template: string | null
           id: string
           is_active: boolean
+          role: string
           prompt_key: string
           scope: string
           sha256: string
+          short_title: string | null
           tenant_id: string | null
           type: string | null
+          version_note: string | null
           version: string
         }
         Insert: {
           content: string
           created_at?: string | null
+          control_frame_template?: string | null
           id?: string
           is_active?: boolean
+          role?: string
           prompt_key?: string
           scope: string
           sha256: string
+          short_title?: string | null
           tenant_id?: string | null
           type?: string | null
+          version_note?: string | null
           version: string
         }
         Update: {
           content?: string
           created_at?: string | null
+          control_frame_template?: string | null
           id?: string
           is_active?: boolean
+          role?: string
           prompt_key?: string
           scope?: string
           sha256?: string
+          short_title?: string | null
           tenant_id?: string | null
           type?: string | null
+          version_note?: string | null
           version?: string
         }
         Relationships: []
