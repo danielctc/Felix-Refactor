@@ -310,7 +310,7 @@ export const ReportsGrid = () => {
                         </h3>
                         
                       </div>
-                      <p className="line-clamp-3 text-sm text-muted-foreground">{summary}</p>
+                      
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                       <Badge variant="outline" className="capitalize">
