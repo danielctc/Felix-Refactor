@@ -186,6 +186,17 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         <div className="h-1 w-48 overflow-hidden rounded-full bg-muted">
           <div className="h-full w-full origin-left animate-pulse bg-primary" />
         </div>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <p className="text-sm text-muted-foreground">Loading your workspace...</p>
+          <button
+            onClick={() => {
+              window.location.href = '/auth';
+            }}
+            className="mt-4 text-xs text-muted-foreground underline hover:text-foreground transition-colors"
+          >
+            Taking too long? Click here to restart
+          </button>
+        </div>
       </div>
     </div>
   );
