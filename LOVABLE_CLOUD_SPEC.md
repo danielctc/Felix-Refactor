@@ -106,7 +106,7 @@
   4. **System:** Queue depth, p95, error rate, last 10 analytics events.
   5. **Settings:** App name, brand logo, `LOGIN_URL`, `HERO_IMAGE_URL`, Region (UK), data mode default, cache TTL (default 30 days).
   6. **Users:** Invite via magic link, manage roles/tenant, enable/disable accounts.
-- **Footer:** "Guidance only — not a contract."
+- **Footer:** "Guidance only - Mistakes can be made please always check results."
 
 ### User Dashboard (Canvas Prompt)
 - **Navigation:** Same as admin with Sign out bottom-left.
@@ -118,7 +118,7 @@
 - **Sentiment:** 90-day positive vs negative quotes with permalinks.
 - **Suggested Comparisons & Products:** Prefilled comparison shortcuts.
 - **Related Partners:** Up to five cards with verified/sponsored labels and action buttons.
-- **Footer:** "Guidance only — not a contract."
+- **Footer:** "Guidance only - Mistakes can be made please always check results."
 
 ## Database Schema (Supabase)
 ```sql
