@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import type { infer as ZodInfer } from "zod";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
@@ -57,7 +58,7 @@ const wizardSchema = z.object({
   isConfidential: z.boolean().default(false),
 });
 
-type WizardFormValues = z.infer<typeof wizardSchema>;
+type WizardFormValues = ZodInfer<typeof wizardSchema>;
 
 const TONES = ["Professional", "Balanced", "Technical", "Executive", "Casual"];
 const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese"];

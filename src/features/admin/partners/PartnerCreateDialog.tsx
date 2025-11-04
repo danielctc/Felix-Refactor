@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import type { infer as ZodInfer } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,7 +66,7 @@ const defaultValues = {
   domain: "",
 };
 
-type PartnerFormValues = z.infer<typeof partnerFormSchema>;
+type PartnerFormValues = ZodInfer<typeof partnerFormSchema>;
 
 const slugify = (value: string) =>
   value
