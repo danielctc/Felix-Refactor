@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
-import { useRequireAdmin } from "@/hooks/useRequireAdmin";
+import { useDashboardAuth } from "@/components/DashboardLayout";
 import { FeaturedToggle } from "./FeaturedToggle";
 import { useReports, type ReportRow } from "./hooks";
 import { useReportActions } from "./useReportActions";
@@ -99,9 +99,7 @@ const getInitials = (value: string) => {
 };
 export const ReportsGrid = () => {
   const navigate = useNavigate();
-  const {
-    isAdmin
-  } = useRequireAdmin();
+  const { isAdmin } = useDashboardAuth();
   const {
     data,
     isPending,
