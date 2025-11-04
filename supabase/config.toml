@@ -23,4 +23,3 @@ verify_jwt = true
 
 [functions."email-summary"]
 verify_jwt = true
-
