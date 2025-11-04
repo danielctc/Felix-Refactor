@@ -32,18 +32,10 @@ async function fetchUserRoles(userId: string): Promise<AppRole[]> {
   console.log("[Auth] Fetching roles for user:", userId);
   
   try {
-    // Increase timeout to 15 seconds for slower connections
-    const timeoutPromise = new Promise<never>((_, reject) => 
-      setTimeout(() => reject(new Error("Roles fetch timeout after 15s")), 15000)
-    );
-    
-    const queryPromise = supabase
+    const { data, error } = await supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", userId);
-
-    const result = await Promise.race([queryPromise, timeoutPromise]);
-    const { data, error } = result;
 
     if (error) {
       console.error("[Auth] Failed to load user roles:", error);
@@ -55,7 +47,6 @@ async function fetchUserRoles(userId: string): Promise<AppRole[]> {
     return Array.from(new Set(roles));
   } catch (error) {
     console.error("[Auth] Exception fetching roles:", error);
-    // Return empty array on timeout - app will still work, just without admin features
     return [];
   }
 }
