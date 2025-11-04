@@ -10,18 +10,25 @@ interface ExportPdfRequest {
   slug: string;
 }
 
-function parseExportPdfRequest(payload: unknown): ExportPdfRequest {
-  if (!payload || typeof payload !== "object") {
-    throw new Error("Invalid request payload");
+function parseExportPdfRequest(raw: unknown): ExportPdfRequest | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
   }
 
-  const { slug } = payload as { slug?: unknown };
+  const candidate = raw as Record<string, unknown>;
+  const slugValue = candidate.slug;
 
-  if (typeof slug !== "string" || slug.trim().length === 0) {
-    throw new Error("Missing required field: slug");
+  if (typeof slugValue !== "string") {
+    return null;
   }
 
-  return { slug: slug.trim() };
+  const slug = slugValue.trim();
+
+  if (!slug) {
+    return null;
+  }
+
+  return { slug };
 }
 
 serve(async (req) => {
@@ -30,17 +37,27 @@ serve(async (req) => {
   }
 
   try {
-    let request: ExportPdfRequest;
+    let parsedBody: unknown;
     try {
-      const body = await req.json();
-      request = parseExportPdfRequest(body);
-    } catch (parseError) {
-      const message = parseError instanceof Error ? parseError.message : "Invalid request payload";
-      return new Response(JSON.stringify({ error: message }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      parsedBody = await req.json();
+    } catch (error) {
+      console.error("Failed to parse request body for export-pdf:", error);
+      return new Response(
+        JSON.stringify({ error: "Invalid JSON body" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
+
+    const body = parseExportPdfRequest(parsedBody);
+
+    if (!body) {
+      return new Response(
+        JSON.stringify({ error: "Invalid request body" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { slug } = body;
 
     const { slug } = request;
 

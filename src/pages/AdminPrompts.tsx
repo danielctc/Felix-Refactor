@@ -532,8 +532,8 @@ function AdminPromptsContent() {
                 <Input
                   id="type"
                   value={newPrompt.type}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                    setNewPrompt({ ...newPrompt, type: e.currentTarget.value })
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                    setNewPrompt({ ...newPrompt, type: event.target.value })
                   }
                   placeholder="comparison, vendor, technology..."
                 />
@@ -544,8 +544,8 @@ function AdminPromptsContent() {
                 <Textarea
                   id="content"
                   value={newPrompt.content}
-                  onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                    setNewPrompt({ ...newPrompt, content: e.currentTarget.value })
+                  onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+                    setNewPrompt({ ...newPrompt, content: event.target.value })
                   }
                   placeholder="Enter your master prompt with {{VARIABLE}} placeholders..."
                   rows={15}
@@ -558,8 +558,8 @@ function AdminPromptsContent() {
                 <Textarea
                   id="control-frame"
                   value={newPrompt.controlFrameTemplate}
-                  onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                    setNewPrompt({ ...newPrompt, controlFrameTemplate: e.currentTarget.value })
+                  onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+                    setNewPrompt({ ...newPrompt, controlFrameTemplate: event.target.value })
                   }
                   placeholder='{"messages": [{"role": "system", "content": []}]}'
                   rows={10}
@@ -637,8 +637,8 @@ function AdminPromptsContent() {
                   <Input
                     id="edit-short-title"
                     value={editingPrompt.short_title ?? ""}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                      setEditingPrompt({ ...editingPrompt, short_title: e.currentTarget.value })
+                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                      setEditingPrompt({ ...editingPrompt, short_title: event.target.value })
                     }
                     placeholder="Universal Report v1"
                   />
@@ -648,8 +648,8 @@ function AdminPromptsContent() {
                   <Input
                     id="edit-version-note"
                     value={editingPrompt.version_note ?? ""}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                      setEditingPrompt({ ...editingPrompt, version_note: e.currentTarget.value })
+                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                      setEditingPrompt({ ...editingPrompt, version_note: event.target.value })
                     }
                     placeholder="Captures universal layout baseline"
                   />
@@ -673,8 +673,8 @@ function AdminPromptsContent() {
               </div>
               <Textarea
                 value={editingPrompt.content}
-                onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                  setEditingPrompt({ ...editingPrompt, content: e.currentTarget.value })
+                onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+                  setEditingPrompt({ ...editingPrompt, content: event.target.value })
                 }
                 rows={15}
                 className="font-mono text-sm"
@@ -684,8 +684,8 @@ function AdminPromptsContent() {
                 <Textarea
                   id="edit-control-frame"
                   value={editingPrompt.control_frame_template ?? ""}
-                  onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                    setEditingPrompt({ ...editingPrompt, control_frame_template: e.currentTarget.value })
+                  onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+                    setEditingPrompt({ ...editingPrompt, control_frame_template: event.target.value })
                   }
                   rows={10}
                   className="font-mono text-sm"

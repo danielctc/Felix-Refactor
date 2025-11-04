@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
+import type { infer as ZodInfer } from "zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -182,7 +183,7 @@ const formSchema = z
     },
   );
 
-type FormValues = z.infer<typeof formSchema>;
+type FormValues = ZodInfer<typeof formSchema>;
 
 type BuildResponse = {
   slug: string;

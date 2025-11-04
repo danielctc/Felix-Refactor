@@ -10,18 +10,29 @@ interface RubeMcpRequest {
   query?: string;
 }
 
-function parseRubeMcpRequest(payload: unknown): RubeMcpRequest {
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Invalid request payload');
+type RubeMcpResponse = {
+  id?: string;
+  [key: string]: unknown;
+};
+
+function parseRubeMcpRequest(raw: unknown): RubeMcpRequest | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
   }
 
-  const { query } = payload as { query?: unknown };
+  const candidate = raw as Record<string, unknown>;
+  const queryValue = candidate.query;
 
-  if (query !== undefined && typeof query !== 'string') {
-    throw new Error('Query must be a string when provided');
+  if (queryValue === undefined) {
+    return {};
   }
 
-  return { query: typeof query === 'string' ? query : undefined };
+  if (typeof queryValue !== 'string') {
+    return null;
+  }
+
+  const query = queryValue.trim();
+  return query ? { query } : {};
 }
 
 serve(async (req) => {
@@ -51,18 +62,28 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    let request: RubeMcpRequest;
+    let parsedBody: unknown;
     try {
-      const body = await req.json();
-      request = parseRubeMcpRequest(body);
-    } catch (parseError) {
-      const message = parseError instanceof Error ? parseError.message : 'Invalid request payload';
-      return new Response(JSON.stringify({ error: message }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      parsedBody = await req.json();
+    } catch (error) {
+      console.error('Failed to parse request body for rube-mcp:', error);
+      return new Response(
+        JSON.stringify({ error: 'Invalid JSON body' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
-    
+
+    const body = parseRubeMcpRequest(parsedBody);
+
+    if (!body) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid request body' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { query } = body ?? {};
+
     const rubeMcpUrl = Deno.env.get('RUBE_MCP_API_URL');
     const rubeMcpToken = Deno.env.get('RUBE_MCP_TOKEN');
 
@@ -90,7 +111,7 @@ serve(async (req) => {
       throw new Error(`Rube MCP API error: ${response.status} - ${errorText}`);
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as RubeMcpResponse;
     console.log('Rube MCP response:', data);
 
     return new Response(

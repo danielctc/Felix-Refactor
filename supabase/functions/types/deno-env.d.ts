@@ -1,7 +1,7 @@
-export {};
-
 declare const Deno: {
-  env: {
+  env?: {
     get(key: string): string | undefined;
   };
 };
+
+export {};
