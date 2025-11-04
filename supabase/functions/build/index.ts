@@ -154,6 +154,36 @@ serve(async (req) => {
     let enrichedContext: BuildContextItem[] = [...requestContext];
     let rubeInsightSummary: { count: number } | null = null;
 
+    type RubeEnrichmentOutcome =
+      | "disabled"
+      | "not_attempted"
+      | "pending"
+      | "missing_function_url"
+      | "insights_merged"
+      | "no_insights_returned"
+      | "http_error"
+      | "timeout"
+      | "request_failed"
+      | "skipped_no_slots"
+      | "skipped_below_threshold";
+
+    interface RubeEnrichmentState {
+      enabled: boolean;
+      attempted: boolean;
+      success: boolean;
+      insightCount: number;
+      outcome: RubeEnrichmentOutcome;
+      httpStatus?: number;
+    }
+
+    let rubeEnrichmentState: RubeEnrichmentState = {
+      enabled: rubeInsightsEnabled,
+      attempted: false,
+      success: false,
+      insightCount: 0,
+      outcome: rubeInsightsEnabled ? "not_attempted" : "disabled",
+    };
+
     // Validate report_type if provided
     if (report_type) {
       const { data: validTypes, error: typesError } = await adminSupabase
@@ -201,12 +231,22 @@ serve(async (req) => {
 
       if (!rubeFunctionUrl) {
         console.warn("Rube insights requested but function URL could not be resolved");
+        rubeEnrichmentState = {
+          ...rubeEnrichmentState,
+          outcome: "missing_function_url",
+        };
       } else {
         const parsedTimeout = Number.parseInt(Deno.env.get("RUBE_INSIGHTS_TIMEOUT_MS") ?? "", 10);
         const rubeTimeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 5000;
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), rubeTimeoutMs);
         const requestIssuedAt = new Date().toISOString();
+
+        rubeEnrichmentState = {
+          ...rubeEnrichmentState,
+          attempted: true,
+          outcome: "pending",
+        };
 
         try {
           const rubeResponse = await fetch(rubeFunctionUrl, {
@@ -239,6 +279,13 @@ serve(async (req) => {
             console.warn(
               `Rube insights request failed with status ${rubeResponse.status}: ${errorText.substring(0, 200)}`,
             );
+            rubeEnrichmentState = {
+              ...rubeEnrichmentState,
+              success: false,
+              insightCount: 0,
+              outcome: "http_error",
+              httpStatus: rubeResponse.status,
+            };
           } else {
             const rawPayload = await rubeResponse.json();
             const rubeContextItems = normaliseRubeInsights(rawPayload, {
@@ -252,15 +299,43 @@ serve(async (req) => {
               enrichedContext = enrichedContext.concat(rubeContextItems);
               rubeInsightSummary = { count: rubeContextItems.length };
               console.log(`Merged ${rubeContextItems.length} Rube insights into build context.`);
+              rubeEnrichmentState = {
+                ...rubeEnrichmentState,
+                success: true,
+                insightCount: rubeContextItems.length,
+                outcome: "insights_merged",
+                httpStatus: undefined,
+              };
             } else {
               console.log("Rube function returned no actionable insights.");
+              rubeEnrichmentState = {
+                ...rubeEnrichmentState,
+                success: true,
+                insightCount: 0,
+                outcome: "no_insights_returned",
+                httpStatus: undefined,
+              };
             }
           }
         } catch (rubeError) {
           if (rubeError instanceof DOMException && rubeError.name === "AbortError") {
             console.warn(`Rube insights request timed out after ${rubeTimeoutMs}ms`);
+            rubeEnrichmentState = {
+              ...rubeEnrichmentState,
+              success: false,
+              insightCount: 0,
+              outcome: "timeout",
+              httpStatus: undefined,
+            };
           } else {
             console.error("Failed to fetch Rube insights:", rubeError);
+            rubeEnrichmentState = {
+              ...rubeEnrichmentState,
+              success: false,
+              insightCount: 0,
+              outcome: "request_failed",
+              httpStatus: undefined,
+            };
           }
         } finally {
           clearTimeout(timeoutId);
@@ -268,12 +343,24 @@ serve(async (req) => {
       }
     } else if (!rubeInsightsEnabled) {
       console.log("Rube insights disabled by configuration.");
+      rubeEnrichmentState = {
+        ...rubeEnrichmentState,
+        outcome: "disabled",
+      };
     } else if (availableRubeSlots <= 0) {
       console.log("Skipping Rube insights because no context slots are available.");
+      rubeEnrichmentState = {
+        ...rubeEnrichmentState,
+        outcome: "skipped_no_slots",
+      };
     } else {
       console.log(
         `Skipping Rube insights because context length ${requestContext.length} is below threshold ${minContextForRube}.`,
       );
+      rubeEnrichmentState = {
+        ...rubeEnrichmentState,
+        outcome: "skipped_below_threshold",
+      };
     }
 
     const promptKey = "universal_report";
@@ -551,6 +638,7 @@ serve(async (req) => {
       sheet_override,
       sentiment_options,
       control_frame_id,
+      rube_enrichment: rubeEnrichmentState,
     });
     const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hashInput));
     const hash = Array.from(new Uint8Array(hashBuffer))
