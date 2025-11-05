@@ -24,7 +24,10 @@ import {
   type VendorReportFormValues,
   type TechnologyReportFormValues,
   type PracticeReportFormValues,
-  useUrlPrefill,
+  useUrlPrefillComparison,
+  useUrlPrefillVendor,
+  useUrlPrefillTechnology,
+  useUrlPrefillPractice,
   TECHNOLOGY_CATEGORIES,
   PRACTICE_AREAS,
   MATURITY_LEVELS,
@@ -116,7 +119,10 @@ export default function ReportWizard() {
     comparisonForm;
 
   // Pre-fill from URL
-  useUrlPrefill(comparisonForm);
+  useUrlPrefillComparison(comparisonForm);
+  useUrlPrefillVendor(vendorForm);
+  useUrlPrefillTechnology(technologyForm);
+  useUrlPrefillPractice(practiceForm);
 
   // Auto-detect report type from URL
   useEffect(() => {

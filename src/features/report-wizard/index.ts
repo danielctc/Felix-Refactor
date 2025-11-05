@@ -9,3 +9,9 @@ export * from "./schemas/vendor.schema";
 export * from "./schemas/technology.schema";
 export * from "./schemas/practice.schema";
 export * from "./hooks/useUrlPrefill";
+export { 
+  useUrlPrefillComparison, 
+  useUrlPrefillVendor, 
+  useUrlPrefillTechnology, 
+  useUrlPrefillPractice 
+} from "./hooks/useUrlPrefill";
