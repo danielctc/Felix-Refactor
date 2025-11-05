@@ -23,6 +23,8 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SupportingEvidenceCard } from "./SupportingEvidenceCard";
+import { SocialSentimentCard } from "./SocialSentimentCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -66,21 +68,59 @@ interface ThesysRendererProps {
 // Utilities
 // ============================================================================
 
+// Icon name mapping for common cases
+const ICON_FALLBACK_MAP: Record<string, keyof typeof Icons> = {
+  'pound-sterling': 'PoundSterling',
+  'dollar-sign': 'DollarSign',
+  'trending-up': 'TrendingUp',
+  'trending-down': 'TrendingDown',
+  'check-circle': 'CheckCircle',
+  'x-circle': 'XCircle',
+  'help-circle': 'HelpCircle',
+  'alert-circle': 'AlertCircle',
+  'arrow-up': 'ArrowUp',
+  'arrow-down': 'ArrowDown',
+  'bar-chart': 'BarChart',
+  'line-chart': 'LineChart',
+  'pie-chart': 'PieChart',
+  'users': 'Users',
+  'building': 'Building',
+  'calendar': 'Calendar',
+  'globe': 'Globe',
+  'shield': 'Shield',
+  'zap': 'Zap',
+  'star': 'Star',
+  'heart': 'Heart',
+  'thumbs-up': 'ThumbsUp',
+  'thumbs-down': 'ThumbsDown',
+};
+
 /**
  * Converts kebab-case icon names to PascalCase and retrieves the icon component
- * from lucide-react. Falls back to HelpCircle if icon not found.
+ * from lucide-react. Uses fallback map first, then tries conversion.
  */
 function getIconComponent(iconName?: string): React.ComponentType<any> | null {
   if (!iconName) return null;
   
+  // Check fallback map first
+  const mappedIcon = ICON_FALLBACK_MAP[iconName.toLowerCase()];
+  if (mappedIcon) {
+    return (Icons as any)[mappedIcon] as React.ComponentType<any>;
+  }
+  
   // Convert kebab-case to PascalCase (e.g., "trending-up" -> "TrendingUp")
   const iconKey = iconName
     .split('-')
-    .map((word, i) => i === 0 ? word : word.charAt(0).toUpperCase() + word.slice(1))
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join('');
   
   const IconComponent = (Icons as any)[iconKey];
-  return IconComponent || Icons.HelpCircle;
+  
+  if (!IconComponent) {
+    console.warn(`Icon "${iconName}" (${iconKey}) not found in lucide-react, using default icon`);
+  }
+  
+  return IconComponent || Icons.Circle;
 }
 
 /**
@@ -151,73 +191,44 @@ const CHART_COLORS = [
 /**
  * Get contextual icon and color for card types
  */
-function getCardIconAndColor(title?: string, text?: string): {
-  icon: React.ComponentType<any>;
+function getCardIconAndColor(title?: string, text?: string, value?: string): {
+  IconComponent: React.ComponentType<any>;
   colorClass: string;
-  bgClass: string;
 } {
-  const content = `${title} ${text}`.toLowerCase();
+  const content = `${title} ${text} ${value || ''}`.toLowerCase();
   
   // Pricing/Cost related
   if (content.includes('pric') || content.includes('cost') || content.includes('£') || content.includes('$')) {
-    return { 
-      icon: Icons.PoundSterling, 
-      colorClass: 'text-success', 
-      bgClass: 'bg-success/10' 
-    };
+    return { IconComponent: Icons.PoundSterling, colorClass: 'chart-1' };
   }
   
   // Integration related
   if (content.includes('integrat') || content.includes('connect') || content.includes('api')) {
-    return { 
-      icon: Icons.Puzzle, 
-      colorClass: 'text-info', 
-      bgClass: 'bg-info/10' 
-    };
+    return { IconComponent: Icons.Puzzle, colorClass: 'chart-2' };
   }
   
   // Ease of use / User experience
   if (content.includes('ease') || content.includes('simple') || content.includes('friendly') || content.includes('intuitive')) {
-    return { 
-      icon: Icons.Smile, 
-      colorClass: 'text-warning', 
-      bgClass: 'bg-warning/10' 
-    };
+    return { IconComponent: Icons.Smile, colorClass: 'chart-3' };
   }
   
   // Features / Capabilities
   if (content.includes('feature') || content.includes('capability') || content.includes('function')) {
-    return { 
-      icon: Icons.CheckCircle, 
-      colorClass: 'text-primary', 
-      bgClass: 'bg-primary/10' 
-    };
+    return { IconComponent: Icons.CheckCircle, colorClass: 'chart-4' };
   }
   
   // Performance / Speed
   if (content.includes('speed') || content.includes('performance') || content.includes('fast')) {
-    return { 
-      icon: Icons.Zap, 
-      colorClass: 'text-warning', 
-      bgClass: 'bg-warning/10' 
-    };
+    return { IconComponent: Icons.Zap, colorClass: 'chart-5' };
   }
   
   // Support / Help
   if (content.includes('support') || content.includes('help') || content.includes('service')) {
-    return { 
-      icon: Icons.Headphones, 
-      colorClass: 'text-info', 
-      bgClass: 'bg-info/10' 
-    };
+    return { IconComponent: Icons.Headphones, colorClass: 'chart-6' };
   }
   
   // Default - use target for general/use-case
-  return { 
-    icon: Icons.Target, 
-    colorClass: 'text-accent-foreground', 
-    bgClass: 'bg-accent/10' 
-  };
+  return { IconComponent: Icons.Target, colorClass: 'chart-7' };
 }
 
 function renderV2LineChart(comp: ThesysComponent, key: string | number): React.ReactNode {
@@ -235,10 +246,10 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
   }) || [];
 
   return (
-    <Card key={key}>
+    <Card key={key} className="mb-8">
       {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
-      <CardContent className="h-[400px]">
-        <ResponsiveContainer width="100%" height="100%">
+      <CardContent className="p-8">
+        <ResponsiveContainer width="100%" height={500}>
           <LineChart data={transformedData}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="name" label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5 }} />
@@ -272,14 +283,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
     case 'BarChartV2':
       const isGrouped = props.variant === 'grouped';
       return (
-        <Card key={key}>
+        <Card key={key} className="mb-8">
           {props.title && (
             <CardHeader>
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
+          <CardContent className="p-8">
+            <ResponsiveContainer width="100%" height={500}>
               <BarChart data={transformV2Data(chartData)}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="name" label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5 }} />
@@ -302,14 +313,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
 
     case 'RadarChartV2':
       return (
-        <Card key={key}>
+        <Card key={key} className="mb-8">
           {props.title && (
             <CardHeader>
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
+          <CardContent className="p-8">
+            <ResponsiveContainer width="100%" height={500}>
               <RadarChart data={transformV2Data(chartData)}>
                 <PolarGrid />
                 <PolarAngleAxis dataKey="name" />
@@ -339,14 +350,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
         fill: CHART_COLORS[i % CHART_COLORS.length]
       }));
       return (
-        <Card key={key}>
+        <Card key={key} className="mb-8">
           {props.title && (
             <CardHeader>
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
+          <CardContent className="p-8">
+            <ResponsiveContainer width="100%" height={500}>
               <PieChart>
                 <Pie
                   data={pieData}
@@ -354,7 +365,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  outerRadius={120}
+                  outerRadius={150}
                   label
                 >
                   {pieData.map((entry: any, index: number) => (
@@ -439,8 +450,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       }
       
       // Legacy format with direct props - Enhanced UI
-      const { icon: ContextIcon, colorClass, bgClass } = getCardIconAndColor(props.title, props.text);
+      const { IconComponent: ContextIcon, colorClass } = getCardIconAndColor(props.title, props.text, props.value);
       const IconToUse = MiniIconComponent || ContextIcon;
+      const bgClass = `bg-${colorClass}-500/10`;
       
       // Convert $ to £ in value and text
       const displayValue = props.value ? convertToUKCurrency(String(props.value)) : props.value;
@@ -450,7 +462,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         <Card key={key} className="group p-5 border-l-4 border-l-primary/50 shadow-md hover:shadow-lg transition-all hover:scale-[1.02] bg-gradient-to-br from-card to-card/80">
           <div className="flex items-start gap-4">
             <div className={`p-3 rounded-xl ${bgClass} group-hover:scale-110 transition-transform`}>
-              <IconToUse className={`h-6 w-6 ${colorClass}`} />
+              <IconToUse className={`h-6 w-6 text-${colorClass}-500`} />
             </div>
             <div className="flex-1 min-w-0">
               {props.title && <h4 className="font-semibold text-base mb-1.5 text-foreground">{props.title}</h4>}
@@ -811,6 +823,16 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           </CardContent>
         </Card>
       );
+
+    // ========================================================================
+    // Data Evidence Components
+    // ========================================================================
+    
+    case 'SupportingEvidence':
+      return <SupportingEvidenceCard key={key} evidence={props.evidence || props.data} title={props.title} description={props.description} />;
+    
+    case 'SocialSentiment':
+      return <SocialSentimentCard key={key} data={props.data} title={props.title} description={props.description} />;
 
     // ========================================================================
     // Chart Components - V2 (labels + series format)

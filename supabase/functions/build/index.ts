@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 import {
   type BuildContextItem,
@@ -1413,7 +1414,12 @@ serve(async (req) => {
 
     console.log(`Using Thesys model: ${modelToUse}`);
 
-    const messages = buildThesysMessages(systemPrompt, controlFrameContent, extendedUserMessage);
+    // Apply banned terms filter to all text before sending to Thesys
+    const sanitizedSubject = replaceBannedTerms(subject);
+    const sanitizedSystemPrompt = replaceBannedTerms(systemPrompt);
+    const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessage);
+
+    const messages = buildThesysMessages(sanitizedSystemPrompt, controlFrameContent, sanitizedExtendedUserMessage);
 
     const c1Payload = {
       model: modelToUse,
