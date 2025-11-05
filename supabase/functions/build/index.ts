@@ -1,13 +1,8 @@
 // @ts-nocheck
-// @ts-ignore - Deno runtime imports
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-// @ts-ignore - Deno runtime imports
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-// @ts-ignore - Deno runtime imports  
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
-// Skip type import to avoid ERR_UNSUPPORTED_ESM_URL_SCHEME during type checking
-// import type { infer as ZodInfer } from "https://deno.land/x/zod@v3.22.4/mod.ts";
-type ZodInfer<T> = any;
+import type { infer as ZodInfer } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 import {
   type BuildContextItem,

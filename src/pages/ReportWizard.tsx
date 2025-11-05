@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { useReportBuilder } from "@/features/reports/useReportBuilder";
 import { useControlFrames, type ControlFrameTemplate } from "@/features/control-frames";
+import { useReportCosts } from "@/features/admin/report-costs/hooks";
 import { composeSubjectFromBrief, buildDescriptiveSlug } from "@/features/reports/report-brief";
 import { ChevronLeft, ChevronRight, Sparkles, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -56,6 +57,7 @@ const wizardSchema = z.object({
     .max(1000, "Additional context must be less than 1000 characters")
     .optional(),
   isConfidential: z.boolean().default(false),
+  detailLevel: z.enum(['brief', 'balanced', 'comprehensive']).default('balanced'),
 });
 
 type WizardFormValues = ZodInfer<typeof wizardSchema>;
@@ -68,6 +70,7 @@ export default function ReportWizard() {
   const { toast } = useToast();
   const { buildReport, isBuilding } = useReportBuilder();
   const { data: controlFrames = [], isPending: isLoadingControlFrames } = useControlFrames();
+  const { data: reportCosts = [] } = useReportCosts();
   const [step, setStep] = useState(1);
   const [selectedControlFrameId, setSelectedControlFrameId] = useState<string | null>(null);
 
@@ -106,6 +109,7 @@ export default function ReportWizard() {
       keyQuestions: "",
       additionalContext: "",
       isConfidential: false,
+      detailLevel: "balanced",
     },
   });
 
@@ -200,6 +204,7 @@ export default function ReportWizard() {
           isConfidential: values.isConfidential,
           brief,
           controlFrameId: selectedControlFrameId ?? undefined,
+          detailLevel: values.detailLevel,
         };
         
         console.log("🔨 [ReportWizard] Calling buildReport with options:", reportOptions);
@@ -587,6 +592,66 @@ export default function ReportWizard() {
                       ) : null}
                     </div>
 
+                    <FormField
+                      control={form.control}
+                      name="detailLevel"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Report detail level</FormLabel>
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            {(['brief', 'balanced', 'comprehensive'] as const).map((level) => {
+                              const cost = reportCosts.find(
+                                c => c.detail_level === level && c.enabled
+                              );
+                              const baseCredits = cost?.base_credits || 1;
+                              const rubePerInsightCredits = cost?.rube_per_insight_credits || 0.1;
+                              
+                              const descriptions = {
+                                brief: 'Quick overview with key insights',
+                                balanced: 'Comprehensive analysis with moderate depth',
+                                comprehensive: 'Extensive deep-dive with maximum detail'
+                              };
+
+                              return (
+                                <Card
+                                  key={level}
+                                  className={`cursor-pointer transition-all hover:border-primary ${
+                                    field.value === level
+                                      ? 'border-primary bg-primary/5 ring-2 ring-primary ring-offset-2'
+                                      : 'border-muted'
+                                  }`}
+                                  onClick={() => field.onChange(level)}
+                                >
+                                  <CardContent className="p-4">
+                                    <div className="space-y-2">
+                                      <div className="flex items-center justify-between">
+                                        <h4 className="font-semibold capitalize">{level}</h4>
+                                        <Badge variant={field.value === level ? 'default' : 'outline'}>
+                                          {baseCredits} {baseCredits === 1 ? 'credit' : 'credits'}
+                                        </Badge>
+                                      </div>
+                                      <p className="text-xs text-muted-foreground">
+                                        {descriptions[level]}
+                                      </p>
+                                      {rubePerInsightCredits > 0 && (
+                                        <p className="text-xs text-muted-foreground italic">
+                                          +{rubePerInsightCredits} credit per AI insight
+                                        </p>
+                                      )}
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              );
+                            })}
+                          </div>
+                          <FormDescription>
+                            Choose the level of detail and depth for your report
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
                     <div className="rounded-lg border bg-muted/50 p-4 space-y-4">
                       <div>
                         <h4 className="mb-1 font-medium text-sm">Entity</h4>
@@ -610,6 +675,18 @@ export default function ReportWizard() {
                           <p className="text-muted-foreground">{selectedControlFrame.name}</p>
                         </div>
                       ) : null}
+                      <div>
+                        <h4 className="mb-1 font-medium text-sm">Detail level</h4>
+                        <p className="text-muted-foreground capitalize">
+                          {form.getValues("detailLevel")}
+                          {(() => {
+                            const cost = reportCosts.find(
+                              c => c.detail_level === form.getValues("detailLevel") && c.enabled
+                            );
+                            return cost ? ` (${cost.base_credits} ${cost.base_credits === 1 ? 'credit' : 'credits'})` : '';
+                          })()}
+                        </p>
+                      </div>
                       <div>
                         <h4 className="mb-1 font-medium text-sm">Report complexity</h4>
                         <p className="text-muted-foreground">
