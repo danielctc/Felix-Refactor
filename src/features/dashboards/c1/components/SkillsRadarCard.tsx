@@ -24,11 +24,31 @@ export function SkillsRadarCard({ data }: SkillsRadarProps) {
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={data}>
-              <PolarGrid />
-              <PolarAngleAxis dataKey="name" />
-              <PolarRadiusAxis angle={30} domain={[0, 100]} />
-              <Tooltip formatter={(value: number) => (typeof value === "number" ? value.toFixed(1) : value)} />
-              <Radar dataKey="score" stroke="#6366f1" fill="#6366f1" fillOpacity={0.5} />
+              <PolarGrid stroke="hsl(var(--border))" />
+              <PolarAngleAxis 
+                dataKey="name" 
+                tick={{ fill: 'hsl(var(--foreground))' }}
+              />
+              <PolarRadiusAxis 
+                angle={30} 
+                domain={[0, 100]}
+                tick={{ fill: 'hsl(var(--foreground))' }}
+              />
+              <Tooltip 
+                formatter={(value: number) => (typeof value === "number" ? value.toFixed(1) : value)}
+                contentStyle={{
+                  backgroundColor: 'hsl(var(--popover))',
+                  border: '1px solid hsl(var(--border))',
+                  borderRadius: '0.5rem',
+                  color: 'hsl(var(--foreground))'
+                }}
+              />
+              <Radar 
+                dataKey="score" 
+                stroke="hsl(var(--primary))" 
+                fill="hsl(var(--primary))" 
+                fillOpacity={0.5} 
+              />
             </RadarChart>
           </ResponsiveContainer>
         )}

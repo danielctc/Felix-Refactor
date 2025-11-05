@@ -1271,7 +1271,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                 <RadialBar
                   dataKey={props.valueKey || "value"}
                   fill="hsl(var(--primary))"
-                  label={{ position: 'insideStart', fill: '#fff' }}
+                  label={{ position: 'insideStart', fill: 'hsl(var(--primary-foreground))' }}
                 />
                 <Legend />
                 <Tooltip />
