@@ -8,15 +8,16 @@ import { PracticeReportFormValues } from "../schemas/practice.schema";
 
 export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportFormValues>) {
   const [searchParams] = useSearchParams();
+  
+  // Extract values
+  const type = searchParams.get("type");
+  const name = searchParams.get("name");
+  const entities = searchParams.get("entities");
+  const dimensions = searchParams.get("dimensions");
+  const industry = searchParams.get("industry");
+  const teamSize = searchParams.get("teamSize");
 
   useEffect(() => {
-    const type = searchParams.get("type");
-    const name = searchParams.get("name");
-    const entities = searchParams.get("entities");
-    const dimensions = searchParams.get("dimensions");
-    const industry = searchParams.get("industry");
-    const teamSize = searchParams.get("teamSize");
-
     if (type === "comparison") {
       if (name) {
         form.setValue("reportName", name);
@@ -34,21 +35,24 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
         form.setValue("teamSize", teamSize as any);
       }
     }
-  }, [searchParams, form]);
+    // Only depend on the actual values, not the objects
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, name, entities, dimensions, industry, teamSize]);
 }
 
 export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>) {
   const [searchParams] = useSearchParams();
+  
+  // Extract values
+  const type = searchParams.get("type");
+  const name = searchParams.get("name");
+  const vendor = searchParams.get("vendor");
+  const purpose = searchParams.get("purpose");
+  const focusAreas = searchParams.get("focusAreas");
+  const focus = searchParams.get("focus"); // Alternative parameter name
+  const dealStage = searchParams.get("dealStage");
 
   useEffect(() => {
-    const type = searchParams.get("type");
-    const name = searchParams.get("name");
-    const vendor = searchParams.get("vendor");
-    const purpose = searchParams.get("purpose");
-    const focusAreas = searchParams.get("focusAreas");
-    const focus = searchParams.get("focus"); // Alternative parameter name
-    const dealStage = searchParams.get("dealStage");
-
     console.log("[useUrlPrefillVendor] URL params:", { type, name, vendor, purpose, focusAreas, focus, dealStage });
 
     if (type === "vendor") {
@@ -71,20 +75,23 @@ export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>)
         form.setValue("dealStage", dealStage as any);
       }
     }
-  }, [searchParams, form]);
+    // Only depend on the actual values, not the objects
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, name, vendor, purpose, focusAreas, focus, dealStage]);
 }
 
 export function useUrlPrefillTechnology(form: UseFormReturn<TechnologyReportFormValues>) {
   const [searchParams] = useSearchParams();
+  
+  // Extract values
+  const type = searchParams.get("type");
+  const name = searchParams.get("name");
+  const technology = searchParams.get("technology");
+  const category = searchParams.get("category");
+  const deployment = searchParams.get("deployment");
+  const compliance = searchParams.get("compliance");
 
   useEffect(() => {
-    const type = searchParams.get("type");
-    const name = searchParams.get("name");
-    const technology = searchParams.get("technology");
-    const category = searchParams.get("category");
-    const deployment = searchParams.get("deployment");
-    const compliance = searchParams.get("compliance");
-
     if (type === "technology") {
       if (name) {
         form.setValue("reportName", name);
@@ -102,21 +109,24 @@ export function useUrlPrefillTechnology(form: UseFormReturn<TechnologyReportForm
         form.setValue("complianceRequirements", compliance.split(",").map((c) => c.trim()));
       }
     }
-  }, [searchParams, form]);
+    // Only depend on the actual values, not the objects
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, name, technology, category, deployment, compliance]);
 }
 
 export function useUrlPrefillPractice(form: UseFormReturn<PracticeReportFormValues>) {
   const [searchParams] = useSearchParams();
+  
+  // Extract values
+  const type = searchParams.get("type");
+  const name = searchParams.get("name");
+  const practice = searchParams.get("practice");
+  const maturity = searchParams.get("maturity");
+  const orgSize = searchParams.get("orgSize");
+  const challenges = searchParams.get("challenges");
+  const timeline = searchParams.get("timeline");
 
   useEffect(() => {
-    const type = searchParams.get("type");
-    const name = searchParams.get("name");
-    const practice = searchParams.get("practice");
-    const maturity = searchParams.get("maturity");
-    const orgSize = searchParams.get("orgSize");
-    const challenges = searchParams.get("challenges");
-    const timeline = searchParams.get("timeline");
-
     if (type === "practice") {
       if (name) {
         form.setValue("reportName", name);
@@ -137,7 +147,9 @@ export function useUrlPrefillPractice(form: UseFormReturn<PracticeReportFormValu
         form.setValue("implementationTimeline", timeline as any);
       }
     }
-  }, [searchParams, form]);
+    // Only depend on the actual values, not the objects
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, name, practice, maturity, orgSize, challenges, timeline]);
 }
 
 // Legacy export for backwards compatibility

@@ -176,7 +176,7 @@ function ReportWizardContent() {
   useSmartDefaults({ form: technologyForm, reportType: reportType === 'technology' ? reportType : null });
   useSmartDefaults({ form: practiceForm, reportType: reportType === 'practice' ? reportType : null });
 
-  // Auto-detect report type from URL
+  // Auto-detect report type from URL - only run once on mount
   useEffect(() => {
     const typeParam = searchParams.get("type") as typeof reportType;
     if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
@@ -184,7 +184,8 @@ function ReportWizardContent() {
       setShowTemplates(true);
       setStep(0); // Show templates first
     }
-  }, [searchParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run once on mount, URL params are already loaded
 
   const handleTemplateSelect = (template: ReportTemplate) => {
     // Apply template settings to the form
