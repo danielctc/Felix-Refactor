@@ -1,5 +1,8 @@
 // @ts-nocheck
-// Comprehensive Supabase client type stub
+// Runtime implementation - re-exports actual Supabase client
+export { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+
+// Type definitions for development
 export interface SupabaseClient {
   from(table: string): any;
   auth: any;
@@ -13,11 +16,3 @@ export interface User {
   email?: string;
   [key: string]: any;
 }
-
-export function createClient(
-  supabaseUrl: string,
-  supabaseKey: string,
-  options?: any
-): SupabaseClient;
-
-export type { SupabaseClient as default };
