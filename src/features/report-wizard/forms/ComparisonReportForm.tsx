@@ -24,6 +24,7 @@ import {
   COMPARISON_DIMENSIONS,
   TEAM_SIZES,
   INDUSTRIES,
+  REPORT_SECTIONS,
 } from "../schemas/comparison.schema";
 import { usePartners } from "@/features/partners/hooks";
 import { VideoUpload } from "@/components/VideoUpload";
@@ -347,6 +348,78 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
                 <FormLabel className="font-normal cursor-pointer">
                   Mark as confidential
                 </FormLabel>
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="themeMode"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Report Theme</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="dark">Dark Mode</SelectItem>
+                    <SelectItem value="light">Light Mode</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormDescription>
+                  Choose the color theme for your report display
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="includedSections"
+            render={() => (
+              <FormItem>
+                <FormLabel>Report Sections (Optional)</FormLabel>
+                <FormDescription className="mb-3">
+                  Select specific sections to include in your report. Leave empty to include all sections.
+                </FormDescription>
+                <div className="grid grid-cols-1 gap-3 max-h-[300px] overflow-y-auto pr-2">
+                  {REPORT_SECTIONS.map((section) => (
+                    <FormField
+                      key={section.value}
+                      control={form.control}
+                      name="includedSections"
+                      render={({ field }) => (
+                        <FormItem className="flex items-start space-x-3 space-y-0 rounded-md border border-border p-3 hover:bg-muted/50 transition-colors">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value?.includes(section.value)}
+                              onCheckedChange={(checked) => {
+                                const current = field.value || [];
+                                const updated = checked
+                                  ? [...current, section.value]
+                                  : current.filter((v) => v !== section.value);
+                                field.onChange(updated);
+                              }}
+                            />
+                          </FormControl>
+                          <div className="flex-1">
+                            <FormLabel className="font-medium cursor-pointer">
+                              {section.label}
+                            </FormLabel>
+                            <FormDescription className="text-xs mt-1">
+                              {section.description}
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                </div>
+                <FormMessage />
               </FormItem>
             )}
           />

@@ -28,6 +28,10 @@ export const comparisonReportSchema = z.object({
   
   // Media
   videoUrl: z.string().optional(),
+  
+  // Display preferences
+  themeMode: z.enum(["light", "dark"]).default("dark"),
+  includedSections: z.array(z.string()).optional(),
 });
 
 export type ComparisonReportFormValues = z.infer<typeof comparisonReportSchema>;
@@ -59,4 +63,18 @@ export const INDUSTRIES = [
   "Education",
   "Government",
   "Other",
+];
+
+export const REPORT_SECTIONS = [
+  { value: "demo_availability", label: "Demo Availability", description: "Live demo and trial information" },
+  { value: "pricing_breakdown", label: "Pricing Breakdown", description: "Cost analysis and pricing tiers" },
+  { value: "key_metrics", label: "Key Metrics", description: "Performance indicators and benchmarks" },
+  { value: "social_sentiment", label: "Social Sentiment", description: "Community feedback from Reddit and social media" },
+  { value: "analyst_opinions", label: "Analyst Opinions", description: "Expert analysis and market research" },
+  { value: "community_activity", label: "Community Activity", description: "GitHub stars, Stack Overflow activity" },
+  { value: "security_compliance", label: "Security & Compliance", description: "Security posture and certifications" },
+  { value: "integration_ecosystem", label: "Integration Ecosystem", description: "Third-party integrations and APIs" },
+  { value: "customer_testimonials", label: "Customer Testimonials", description: "Real user experiences and reviews" },
+  { value: "case_studies", label: "Case Studies", description: "Detailed implementation examples" },
+  { value: "technical_specifications", label: "Technical Specifications", description: "Architecture and technical details" },
 ];

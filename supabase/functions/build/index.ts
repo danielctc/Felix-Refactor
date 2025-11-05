@@ -292,6 +292,8 @@ interface BuildRequest {
   model?: string;
   control_frame_id?: string;
   detail_level?: 'brief' | 'balanced' | 'comprehensive';
+  theme_mode?: 'light' | 'dark';
+  included_sections?: string[];
 }
 
 function validateBuildRequest(body: unknown): { valid: false; error: string } | { valid: true; data: BuildRequest } {
@@ -341,6 +343,23 @@ function validateBuildRequest(body: unknown): { valid: false; error: string } | 
     }
   }
   
+  if (candidate.theme_mode !== undefined) {
+    if (!['light', 'dark'].includes(candidate.theme_mode as string)) {
+      return { valid: false, error: 'theme_mode must be one of: light, dark' };
+    }
+  }
+  
+  if (candidate.included_sections !== undefined) {
+    if (!Array.isArray(candidate.included_sections) || candidate.included_sections.length > 20) {
+      return { valid: false, error: 'included_sections must be an array with max 20 items' };
+    }
+    for (const section of candidate.included_sections) {
+      if (typeof section !== 'string' || section.length === 0 || section.length > 128) {
+        return { valid: false, error: 'included_sections items must be strings between 1-128 characters' };
+      }
+    }
+  }
+  
   return {
     valid: true,
     data: {
@@ -357,6 +376,8 @@ function validateBuildRequest(body: unknown): { valid: false; error: string } | 
       model: candidate.model as string | undefined,
       control_frame_id: candidate.control_frame_id as string | undefined,
       detail_level: candidate.detail_level as 'brief' | 'balanced' | 'comprehensive' | undefined,
+      theme_mode: candidate.theme_mode as 'light' | 'dark' | undefined,
+      included_sections: candidate.included_sections as string[] | undefined,
     }
   };
 }
@@ -476,7 +497,9 @@ serve(async (req) => {
       is_confidential = false,
       model,
       control_frame_id,
-      detail_level
+      detail_level,
+      theme_mode,
+      included_sections
     } = parsedRequest;
 
     const { context: contextWithSecurity, summary: securitySummary } = enrichSecurityContext(incomingContext);
@@ -1350,6 +1373,8 @@ serve(async (req) => {
         sentiment_options,
         sheet_override,
         security_summary: securitySummary,
+        theme_mode: theme_mode ?? 'dark',
+        included_sections: included_sections ?? [],
       } satisfies Record<string, unknown>;
 
       controlFrameContent = applyControlFrameTemplate(

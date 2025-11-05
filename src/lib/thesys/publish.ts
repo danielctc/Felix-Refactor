@@ -16,6 +16,8 @@ export interface PublishDesignOptions {
   readonly model?: string;
   readonly controlFrameId?: string;
   readonly detailLevel?: 'brief' | 'balanced' | 'comprehensive';
+  readonly themeMode?: 'light' | 'dark';
+  readonly includedSections?: string[];
 }
 
 export interface PublishDesignResult {
@@ -101,6 +103,14 @@ export async function publishDesign(
 
   if (options.detailLevel) {
     payload.detail_level = options.detailLevel;
+  }
+
+  if (options.themeMode) {
+    payload.theme_mode = options.themeMode;
+  }
+
+  if (options.includedSections && options.includedSections.length > 0) {
+    payload.included_sections = options.includedSections;
   }
 
   console.log("📤 [publishDesign] Invoking build function with payload:", payload);

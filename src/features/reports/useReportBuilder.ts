@@ -37,6 +37,8 @@ export interface BuildReportOptions {
   model?: string;
   controlFrameId?: string;
   detailLevel?: 'brief' | 'balanced' | 'comprehensive';
+  themeMode?: 'light' | 'dark';
+  includedSections?: string[];
 }
 
 const extractSummary = (response: unknown): string | null => {
@@ -112,6 +114,8 @@ export function useReportBuilder() {
         model: options.model,
         controlFrameId: options.controlFrameId,
         detailLevel: options.detailLevel,
+        themeMode: options.themeMode,
+        includedSections: options.includedSections,
       });
 
       clearTimeout(warningTimeout);
