@@ -26,6 +26,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { SupportingEvidenceCard } from "./SupportingEvidenceCard";
 import { SocialSentimentCard } from "./SocialSentimentCard";
 import { CommunityActivityCard } from "./CommunityActivityCard";
+import { AnalystOpinionBlock } from "./AnalystOpinionBlock";
+import { ComparisonGrid } from "./ComparisonGrid";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -837,6 +839,21 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     
     case 'CommunityActivity':
       return <CommunityActivityCard key={key} data={props.data} title={props.title} description={props.description} />;
+    
+    case 'AnalystOpinion':
+    case 'AnalystOpinionBlock':
+      return <AnalystOpinionBlock key={key} quotes={props.quotes || props.data} title={props.title} />;
+    
+    case 'ComparisonGrid':
+      return (
+        <ComparisonGrid 
+          key={key} 
+          title={props.title}
+          entities={props.entities || []}
+          features={props.features || []}
+          highlightBest={props.highlightBest}
+        />
+      );
 
     // ========================================================================
     // Chart Components - V2 (labels + series format)

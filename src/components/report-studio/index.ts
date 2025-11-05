@@ -5,3 +5,5 @@ export { SmartGrid } from "./SmartGrid";
 export { SupportingEvidenceCard } from "./SupportingEvidenceCard";
 export { SocialSentimentCard } from "./SocialSentimentCard";
 export { CommunityActivityCard } from "./CommunityActivityCard";
+export { AnalystOpinionBlock } from "./AnalystOpinionBlock";
+export { ComparisonGrid } from "./ComparisonGrid";
