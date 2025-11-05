@@ -57,6 +57,15 @@ export function EntityCombobox({
         setInputValue("");
       }
     }
+    // Backspace on empty input removes last item
+    if (e.key === "Backspace" && !inputValue && value.length > 0) {
+      e.preventDefault();
+      onChange(value.slice(0, -1));
+    }
+    // Escape closes popover
+    if (e.key === "Escape") {
+      setOpen(false);
+    }
   };
 
   const filteredSuggestions = suggestions.filter(
@@ -88,15 +97,30 @@ export function EntityCombobox({
         <PopoverContent className="w-full p-0" align="start">
           <Command shouldFilter={false}>
             <CommandInput
-              placeholder="Type to search or add custom..."
+              placeholder="Type and press Enter to add..."
               value={inputValue}
               onValueChange={setInputValue}
               onKeyDown={handleKeyDown}
+              autoFocus
             />
+            {maxItems && value.length > 0 && (
+              <div className="px-2 py-1.5 text-xs text-muted-foreground border-b">
+                {value.length} of {maxItems} selected
+              </div>
+            )}
             <CommandList>
-              {inputValue && !filteredSuggestions.includes(inputValue) && (
+              {inputValue && !filteredSuggestions.includes(inputValue) && !value.includes(inputValue.trim()) && (
                 <CommandEmpty>
-                  Press Enter to add "{inputValue}"
+                  <div className="py-6 text-center">
+                    <p className="text-sm text-muted-foreground">Press <kbd className="px-1.5 py-0.5 text-xs bg-muted rounded border">Enter</kbd> to add "{inputValue}"</p>
+                  </div>
+                </CommandEmpty>
+              )}
+              {inputValue && value.includes(inputValue.trim()) && (
+                <CommandEmpty>
+                  <div className="py-6 text-center">
+                    <p className="text-sm text-muted-foreground">Already added</p>
+                  </div>
                 </CommandEmpty>
               )}
               {filteredSuggestions.length > 0 && (
