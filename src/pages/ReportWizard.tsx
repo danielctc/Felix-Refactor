@@ -732,7 +732,7 @@ ${data.additionalContext || ""}
               )}
 
               {/* Navigation buttons */}
-              {!showTemplates && reportType && (
+              {!showTemplates && reportType && step > 0 && (
                 <div className="flex justify-between">
                   <Button
                     type="button"
