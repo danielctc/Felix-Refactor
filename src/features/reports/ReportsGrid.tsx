@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Award, Loader2, MoreHorizontal, RefreshCw, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import ctcLogo from "@/assets/ctc-logo.png";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -291,7 +292,7 @@ export const ReportsGrid = () => {
                     {featuredType === 'analyst_pick' && (
                       <div className="absolute left-4 top-4">
                         <img 
-                          src="/src/assets/ctc-logo.png" 
+                          src={ctcLogo} 
                           alt="CTC Logo" 
                           className="h-8 w-auto drop-shadow-lg"
                         />
