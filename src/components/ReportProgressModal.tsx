@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export type ProgressStage = "validating" | "processing" | "saving" | "complete" | "error";
 
@@ -48,6 +49,7 @@ export function ReportProgressModal({ open, stage, error }: ReportProgressModalP
   const config = STAGE_CONFIG[stage];
   const isComplete = stage === "complete";
   const isError = stage === "error";
+  const isProcessing = stage === "validating" || stage === "processing" || stage === "saving";
 
   return (
     <Dialog open={open}>
@@ -76,6 +78,14 @@ export function ReportProgressModal({ open, stage, error }: ReportProgressModalP
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {isProcessing && (
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="ml-2">
+                <strong>Please do not close this page.</strong> Report generation may take up to 5 minutes as we pull in large amounts of data.
+              </AlertDescription>
+            </Alert>
+          )}
           <Progress value={config.progress} className="h-2" />
           
           <div className="space-y-2">
