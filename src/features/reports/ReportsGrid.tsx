@@ -101,7 +101,9 @@ const getInitials = (value: string) => {
 };
 export const ReportsGrid = () => {
   const navigate = useNavigate();
-  const { isAdmin } = useDashboardAuth();
+  const {
+    isAdmin
+  } = useDashboardAuth();
   const {
     data,
     isPending,
@@ -290,20 +292,14 @@ export const ReportsGrid = () => {
             }}>
                     <div className="absolute inset-0 bg-gradient-to-br from-background/10 via-background/5 to-background/40" />
                     {/* Logo in left corner for Analyst Pick */}
-                    {featuredType === 'analyst_pick' && (
-                      <div className="absolute left-4 top-4">
-                        <img 
-                          src={ctcLogo} 
-                          alt="CTC Logo" 
-                          className="h-8 w-auto drop-shadow-lg"
-                        />
-                      </div>
-                    )}
+                    {featuredType === 'analyst_pick' && <div className="absolute left-4 top-4">
+                        <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto drop-shadow-lg" />
+                      </div>}
 
                     <div className="absolute bottom-3 left-4 flex items-center gap-3">
                       <div className="space-y-1">
                         <div className="text-[10px] uppercase tracking-wide text-background/80">Slug</div>
-                        <div className="text-sm font-semibold text-background">{report.slug}</div>
+                        
                       </div>
                     </div>
                     {featuredType && <span className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg">
@@ -348,11 +344,9 @@ export const ReportsGrid = () => {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48">
-                        {isAdmin && (
-                          <div className="px-2 py-1.5">
+                        {isAdmin && <div className="px-2 py-1.5">
                             <StickyControls report={report} />
-                          </div>
-                        )}
+                          </div>}
                         <DropdownMenuItem onSelect={event => {
                     event.preventDefault();
                     handleEmailSummary(report);
