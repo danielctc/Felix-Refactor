@@ -496,6 +496,45 @@ export type Database = {
         }
         Relationships: []
       }
+      reference_sources: {
+        Row: {
+          auto_include: boolean | null
+          created_at: string | null
+          description: string | null
+          domain: string
+          id: string
+          is_active: boolean | null
+          name: string
+          priority: number | null
+          tags: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          auto_include?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          domain: string
+          id?: string
+          is_active?: boolean | null
+          name: string
+          priority?: number | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          auto_include?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          domain?: string
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          priority?: number | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       report: {
         Row: {
           content: Json | null

@@ -387,6 +387,52 @@ serve(async (req) => {
     
     // Initialize enrichment tracking variables
     let enrichedContext = [...context];
+    
+    // Fetch and include reference sources if there's room in context
+    const referenceSourcesAdded = { count: 0, sources: [] as string[] };
+    if (enrichedContext.length < MAX_CONTEXT_ITEMS) {
+      try {
+        const { data: referenceSources, error: refError } = await adminSupabase
+          .from("reference_sources")
+          .select("id, name, domain, description, tags, priority")
+          .eq("is_active", true)
+          .eq("auto_include", true)
+          .order("priority", { ascending: false })
+          .limit(Math.min(5, MAX_CONTEXT_ITEMS - enrichedContext.length));
+
+        if (refError) {
+          console.warn("Failed to fetch reference sources:", refError);
+        } else if (referenceSources && referenceSources.length > 0) {
+          // Add reference sources as context items
+          for (const source of referenceSources) {
+            if (enrichedContext.length >= MAX_CONTEXT_ITEMS) break;
+            
+            const referenceContextItem: ContextItem = {
+              id: `ref_source_${source.id}`,
+              title: `${source.name} - Reference Content`,
+              source_url: `https://${source.domain}`,
+              captured_at: new Date().toISOString(),
+              excerpt: source.description || `Reference content from ${source.name} at ${source.domain}. Check this domain for relevant articles and information related to the report subject.`,
+              tags: [...(source.tags || []), "reference", "auto-included"],
+              metadata: {
+                reference_source_id: source.id,
+                domain: source.domain,
+                priority: source.priority,
+              },
+            };
+            
+            enrichedContext.push(referenceContextItem);
+            referenceSourcesAdded.count++;
+            referenceSourcesAdded.sources.push(source.name);
+          }
+          
+          console.log(`Added ${referenceSourcesAdded.count} reference sources to context:`, referenceSourcesAdded.sources.join(", "));
+        }
+      } catch (refFetchError) {
+        console.error("Error fetching reference sources:", refFetchError);
+        // Continue without reference sources - non-fatal error
+      }
+    }
 
     // Validate report_type if provided
     if (report_type) {

@@ -23,6 +23,7 @@ import ReportStudio from "./pages/ReportStudio";
 import AdminReportTypes from "./pages/AdminReportTypes";
 import AdminPrompts from "./pages/AdminPrompts";
 import AdminControlFrames from "./pages/AdminControlFrames";
+import AdminReferenceSources from "./pages/AdminReferenceSources";
 import PendingApproval from "./pages/PendingApproval";
 
 const queryClient = new QueryClient();
@@ -53,6 +54,7 @@ const App = () => (
           <Route path="/admin/partners" element={<AdminPartners />} />
           <Route path="/admin/prompts" element={<AdminPrompts />} />
           <Route path="/admin/control-frames" element={<AdminControlFrames />} />
+          <Route path="/admin/reference-sources" element={<AdminReferenceSources />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
