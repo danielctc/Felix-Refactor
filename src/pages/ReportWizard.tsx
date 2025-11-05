@@ -14,11 +14,15 @@ import {
   ReportTypeSelector,
   ComparisonReportForm,
   VendorReportForm,
+  TechnologyReportForm,
   comparisonReportSchema,
   vendorReportSchema,
+  technologyReportSchema,
   type ComparisonReportFormValues,
   type VendorReportFormValues,
+  type TechnologyReportFormValues,
   useUrlPrefill,
+  TECHNOLOGY_CATEGORIES,
 } from "@/features/report-wizard";
 
 export default function ReportWizard() {
@@ -61,7 +65,27 @@ export default function ReportWizard() {
     },
   });
 
-  const form = reportType === "vendor" ? vendorForm : comparisonForm;
+  const technologyForm = useForm<TechnologyReportFormValues>({
+    resolver: zodResolver(technologyReportSchema),
+    defaultValues: {
+      reportName: "",
+      technologyName: "",
+      category: "",
+      deploymentModel: "saas",
+      integrationRequirements: [],
+      complianceRequirements: [],
+      technicalStack: [],
+      hasMigration: false,
+      audience: "technical",
+      tone: "professional",
+      language: "English",
+      detailLevel: "balanced",
+      timeframe: "90",
+      isConfidential: false,
+    },
+  });
+
+  const form = reportType === "vendor" ? vendorForm : reportType === "technology" ? technologyForm : comparisonForm;
 
   // Pre-fill from URL
   useUrlPrefill(comparisonForm);
@@ -85,6 +109,10 @@ export default function ReportWizard() {
     } else if (reportType === "vendor") {
       if (step === 1) {
         isValid = await vendorForm.trigger(["reportName", "vendorName", "evaluationPurpose", "focusAreas"]);
+      }
+    } else if (reportType === "technology") {
+      if (step === 1) {
+        isValid = await technologyForm.trigger(["reportName", "technologyName", "category", "deploymentModel"]);
       }
     }
 
@@ -175,6 +203,59 @@ ${data.additionalContext || ""}
     return report;
   };
 
+  const onSubmitTechnology = async (data: TechnologyReportFormValues) => {
+    const detailLevelMap = {
+      concise: "brief",
+      balanced: "balanced",
+      comprehensive: "comprehensive",
+    } as const;
+
+    const deploymentLabels = {
+      saas: "SaaS",
+      on_premise: "On-Premise",
+      hybrid: "Hybrid",
+      open_source: "Open Source",
+    };
+
+    const subject = `Technology Evaluation: ${data.technologyName}`;
+    const slug = `technology-${data.technologyName.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
+
+    const categoryLabel = TECHNOLOGY_CATEGORIES.find((c) => c.value === data.category)?.label || data.category;
+
+    const report = await buildReport({
+      title: data.reportName,
+      slug,
+      subject,
+      brief: {
+        entity: data.technologyName,
+        objective: `Evaluate ${data.technologyName} as a ${categoryLabel} solution`,
+        audience: data.audience,
+        timeframe: data.timeframe,
+        tone: data.tone,
+        language: data.language,
+        comparisonTargets: [],
+        keyQuestions: data.keyQuestions || "",
+        additionalContext: `
+Deployment Model: ${deploymentLabels[data.deploymentModel]}
+Category: ${categoryLabel}
+${data.integrationRequirements?.length ? `Required Integrations: ${data.integrationRequirements.join(", ")}` : ""}
+${data.complianceRequirements?.length ? `Compliance: ${data.complianceRequirements.join(", ").toUpperCase()}` : ""}
+${data.technicalStack?.length ? `Current Stack: ${data.technicalStack.join(", ")}` : ""}
+${data.hasMigration ? `Migration from: ${data.currentSolution || "Legacy system"}` : ""}
+${data.hasMigration && data.dataVolume ? `Data Volume: ${data.dataVolume}` : ""}
+${data.hasMigration && data.migrationTimeline ? `Migration Timeline: ${data.migrationTimeline}` : ""}
+${data.customIntegrations || ""}
+${data.additionalContext || ""}
+        `.trim(),
+        technicalityLevel: 50,
+      },
+      detailLevel: detailLevelMap[data.detailLevel],
+      isConfidential: data.isConfidential,
+    });
+
+    return report;
+  };
+
   const onSubmit = async (data: any) => {
     try {
       let report;
@@ -182,6 +263,8 @@ ${data.additionalContext || ""}
         report = await onSubmitComparison(data);
       } else if (reportType === "vendor") {
         report = await onSubmitVendor(data);
+      } else if (reportType === "technology") {
+        report = await onSubmitTechnology(data);
       }
 
       if (report) {
@@ -289,8 +372,12 @@ ${data.additionalContext || ""}
                 <VendorReportForm form={vendorForm} currentStep={step} />
               )}
 
+              {reportType === "technology" && step > 0 && (
+                <TechnologyReportForm form={technologyForm} currentStep={step} />
+              )}
+
               {/* Placeholder for other report types */}
-              {reportType && !["comparison", "vendor"].includes(reportType) && step > 0 && (
+              {reportType && !["comparison", "vendor", "technology"].includes(reportType) && step > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle>Coming Soon</CardTitle>
@@ -300,7 +387,7 @@ ${data.additionalContext || ""}
                   </CardHeader>
                   <CardContent>
                     <p className="text-muted-foreground">
-                      This report type will have a tailored workflow soon. For now, please use the comparison or vendor report types.
+                      This report type will have a tailored workflow soon. For now, please use the comparison, vendor, or technology report types.
                     </p>
                   </CardContent>
                 </Card>
