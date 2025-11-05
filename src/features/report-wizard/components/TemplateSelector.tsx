@@ -46,16 +46,15 @@ const TEMPLATES: ReportTemplate[] = [
 interface TemplateSelectorProps {
   selectedTemplate?: string;
   onSelect: (template: ReportTemplate) => void;
-  onSkip: () => void;
 }
 
-export function TemplateSelector({ selectedTemplate, onSelect, onSkip }: TemplateSelectorProps) {
+export function TemplateSelector({ selectedTemplate, onSelect }: TemplateSelectorProps) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>Choose a Template</CardTitle>
         <CardDescription>
-          Select a pre-configured template to get started quickly, or skip to customize from scratch
+          Select a pre-configured template to get started quickly
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -82,12 +81,6 @@ export function TemplateSelector({ selectedTemplate, onSelect, onSkip }: Templat
               </CardHeader>
             </Card>
           ))}
-        </div>
-        
-        <div className="flex justify-center pt-4">
-          <Button variant="ghost" onClick={onSkip}>
-            Skip templates and customize from scratch
-          </Button>
         </div>
       </CardContent>
     </Card>

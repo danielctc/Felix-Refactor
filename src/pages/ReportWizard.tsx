@@ -207,11 +207,6 @@ function ReportWizardContent() {
     setStep(1);
   };
 
-  const handleSkipTemplates = () => {
-    setShowTemplates(false);
-    setStep(1);
-  };
-
   const handleNext = async () => {
     // Validate current step before moving forward
     const isValid = await form?.trigger();
@@ -666,7 +661,6 @@ ${data.additionalContext || ""}
               {step === 0 && showTemplates && reportType && (
                 <TemplateSelector
                   onSelect={handleTemplateSelect}
-                  onSkip={handleSkipTemplates}
                 />
               )}
 
