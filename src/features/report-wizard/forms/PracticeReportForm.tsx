@@ -35,7 +35,6 @@ import {
   Zap, CheckCircle, Eye, MessageSquare, GraduationCap 
 } from "lucide-react";
 import { VideoUpload } from "@/components/VideoUpload";
-import { AdvancedCustomization } from "../components/AdvancedCustomization";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 
 const challengeIcons: Record<string, any> = {
@@ -492,14 +491,6 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
         </CardContent>
       </Card>
     );
-  }
-
-  if (currentStep === 4) {
-    // Only show advanced customization to admins
-    if (!isAdmin) {
-      return null;
-    }
-    return <AdvancedCustomization form={form} />;
   }
 
   return null;

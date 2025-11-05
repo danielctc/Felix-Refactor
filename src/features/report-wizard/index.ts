@@ -6,6 +6,8 @@ export { PracticeReportForm } from "./forms/PracticeReportForm";
 export { EntityCombobox } from "./components/EntityCombobox";
 export { ReviewStep } from "./components/ReviewStep";
 export { WizardProgress } from "./components/WizardProgress";
+export { TemplateSelector, type ReportTemplate } from "./components/TemplateSelector";
+export * from "./templates";
 export * from "./schemas/comparison.schema";
 export * from "./schemas/vendor.schema";
 export * from "./schemas/technology.schema";

@@ -45,7 +45,6 @@ import {
 import { usePartners } from "@/features/partners/hooks";
 import { Label } from "@/components/ui/label";
 import { VideoUpload } from "@/components/VideoUpload";
-import { SimpleCustomization } from "../components/SimpleCustomization";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { useState } from "react";
 
@@ -459,10 +458,6 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
         </CardContent>
       </Card>
     );
-  }
-
-  if (currentStep === 4) {
-    return <SimpleCustomization form={form} />;
   }
 
   return null;
