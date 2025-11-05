@@ -47,7 +47,7 @@ export default function ReportWizard() {
   const { toast } = useToast();
   const { buildReport, isBuilding } = useReportBuilder();
   const [step, setStep] = useState(0);
-  const [reportType, setReportType<"comparison" | "vendor" | "technology" | "practice" | null>(null);
+  const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
 
   const comparisonForm = useForm<ComparisonReportFormValues>({
@@ -174,10 +174,26 @@ export default function ReportWizard() {
 
   // Template selection handler
   const handleTemplateSelect = (template: ReportTemplate) => {
-    if (reportType && form) {
-      Object.entries(template.values).forEach(([key, value]) => {
-        form.setValue(key as any, value);
-      });
+    if (reportType) {
+      // Apply template values to the appropriate form
+      if (reportType === "comparison") {
+        Object.entries(template.values).forEach(([key, value]) => {
+          comparisonForm.setValue(key as any, value);
+        });
+      } else if (reportType === "vendor") {
+        Object.entries(template.values).forEach(([key, value]) => {
+          vendorForm.setValue(key as any, value);
+        });
+      } else if (reportType === "technology") {
+        Object.entries(template.values).forEach(([key, value]) => {
+          technologyForm.setValue(key as any, value);
+        });
+      } else if (reportType === "practice") {
+        Object.entries(template.values).forEach(([key, value]) => {
+          practiceForm.setValue(key as any, value);
+        });
+      }
+      
       setShowTemplates(false);
       setStep(1);
       toast({
@@ -546,7 +562,7 @@ ${data.additionalContext || ""}
                     <ReportTypeSelector
                       selectedType={reportType || undefined}
                       onSelect={(type) => {
-                        setReportType(type);
+                        setReportType(type as "comparison" | "vendor" | "technology" | "practice");
                         setShowTemplates(true);
                       }}
                     />
