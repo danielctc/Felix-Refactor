@@ -46,7 +46,10 @@ export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>)
     const vendor = searchParams.get("vendor");
     const purpose = searchParams.get("purpose");
     const focusAreas = searchParams.get("focusAreas");
+    const focus = searchParams.get("focus"); // Alternative parameter name
     const dealStage = searchParams.get("dealStage");
+
+    console.log("[useUrlPrefillVendor] URL params:", { type, name, vendor, purpose, focusAreas, focus, dealStage });
 
     if (type === "vendor") {
       if (name) {
@@ -58,8 +61,11 @@ export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>)
       if (purpose && ["new_purchase", "renewal", "competitive_intelligence", "due_diligence"].includes(purpose)) {
         form.setValue("evaluationPurpose", purpose as any);
       }
+      // Handle both 'focusAreas' and 'focus' parameters
       if (focusAreas) {
         form.setValue("focusAreas", focusAreas.split(",").map((f) => f.trim()));
+      } else if (focus) {
+        form.setValue("focusAreas", [focus]);
       }
       if (dealStage && ["research", "evaluation", "negotiation", "renewal"].includes(dealStage)) {
         form.setValue("dealStage", dealStage as any);
