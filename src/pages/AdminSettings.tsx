@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useAppSettings } from "@/components/useAppSettings";
-import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +26,6 @@ const appSettingsSchema = z.object({
 type AppSettingsFormValues = z.infer<typeof appSettingsSchema>;
 
 const AdminSettings = () => {
-  useRequireAdmin();
   const { data: appSettings, isPending: isLoadingSettings } = useAppSettings();
   const [isSaving, setIsSaving] = useState(false);
   const queryClient = useQueryClient();
