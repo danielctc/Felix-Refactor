@@ -540,7 +540,14 @@ ${data.additionalContext || ""}
     }
   };
 
-  const steps = [
+  const steps = reportType === "comparison" ? [
+    { number: 0, title: "Type", description: "Select report type" },
+    { number: 1, title: "Details", description: "Basic information" },
+    { number: 2, title: "Context", description: "Requirements & context" },
+    { number: 3, title: "Preferences", description: "Basic settings" },
+    { number: 4, title: "Advanced", description: "Fonts, layout, charts" },
+    { number: 5, title: "Review", description: "Confirm details" },
+  ] : [
     { number: 0, title: "Type", description: "Select report type" },
     { number: 1, title: "Details", description: "Basic information" },
     { number: 2, title: "Context", description: "Requirements & context" },
@@ -663,7 +670,7 @@ ${data.additionalContext || ""}
               )}
 
               {/* Steps 1-3: Type-specific forms */}
-              {!showTemplates && reportType === "comparison" && step > 0 && step < 4 && (
+              {!showTemplates && reportType === "comparison" && step > 0 && step < 5 && (
                 <ComparisonReportForm form={comparisonForm as any} currentStep={step} />
               )}
 
@@ -679,8 +686,8 @@ ${data.additionalContext || ""}
                 <PracticeReportForm form={practiceForm as any} currentStep={step} />
               )}
 
-              {/* Step 4: Review */}
-              {!showTemplates && step === 4 && reportType && (
+              {/* Step 5: Review */}
+              {!showTemplates && step === 5 && reportType && (
                 <ReviewStep
                   reportType={reportType}
                   formValues={form.getValues()}
@@ -700,7 +707,8 @@ ${data.additionalContext || ""}
                     Back
                   </Button>
 
-                  {step < 4 ? (
+                  {/* Show Next for steps 1-4 (comparison has 4 steps + review) */}
+                  {(reportType === "comparison" && step < 5) || (reportType !== "comparison" && step < 4) ? (
                     <Button
                       type="button"
                       onClick={handleNext}

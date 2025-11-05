@@ -28,6 +28,7 @@ import {
 } from "../schemas/comparison.schema";
 import { usePartners } from "@/features/partners/hooks";
 import { VideoUpload } from "@/components/VideoUpload";
+import { AdvancedCustomization } from "../components/AdvancedCustomization";
 
 interface ComparisonReportFormProps {
   form: UseFormReturn<ComparisonReportFormValues>;
@@ -282,9 +283,9 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Report Preferences</CardTitle>
+          <CardTitle>Basic Preferences</CardTitle>
           <CardDescription>
-            Customize the style and detail level of your report
+            Set the core style and detail level for your report
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -446,6 +447,10 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
         </CardContent>
       </Card>
     );
+  }
+
+  if (currentStep === 4) {
+    return <AdvancedCustomization form={form} />;
   }
 
   return null;

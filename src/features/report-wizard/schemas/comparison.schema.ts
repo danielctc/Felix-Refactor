@@ -32,6 +32,52 @@ export const comparisonReportSchema = z.object({
   // Display preferences
   themeMode: z.enum(["light", "dark"]).default("dark"),
   includedSections: z.array(z.string()).optional(),
+  
+  // Advanced customization
+  layout: z.object({
+    density: z.enum(["compact", "comfortable", "spacious"]).default("comfortable"),
+    columnCount: z.enum(["single", "two-column", "auto"]).default("auto"),
+    cardStyle: z.enum(["minimal", "elevated", "bordered", "glass"]).default("elevated"),
+    maxWidth: z.enum(["default", "wide", "full"]).default("default"),
+  }).optional(),
+  
+  typography: z.object({
+    headingFont: z.string().default("Sora"),
+    bodyFont: z.string().default("Inter"),
+    monoFont: z.string().default("Fira Code"),
+    scale: z.enum(["small", "medium", "large"]).default("medium"),
+    headingWeight: z.enum(["normal", "semibold", "bold"]).default("semibold"),
+  }).optional(),
+  
+  chartStyle: z.object({
+    colorPalette: z.enum([
+      "default",      // Blue, green, orange
+      "professional", // Navy, teal, burgundy
+      "vibrant",      // Bright colors
+      "pastel",       // Soft colors
+      "monochrome",   // Grays and blues
+      "custom"        // User-defined
+    ]).default("default"),
+    chartType: z.enum(["v1", "v2"]).default("v2"),
+    showGrid: z.boolean().default(true),
+    showLegend: z.boolean().default(true),
+    customColors: z.array(z.string()).optional(), // HSL color strings
+  }).optional(),
+  
+  components: z.object({
+    showMiniCards: z.boolean().default(true),
+    showAccordions: z.boolean().default(true),
+    showTables: z.boolean().default(true),
+    showQuotes: z.boolean().default(true),
+    showBadges: z.boolean().default(true),
+    maxChartsPerSection: z.number().min(1).max(10).default(3),
+  }).optional(),
+  
+  maxDetailLevel: z.object({
+    wordCount: z.enum(["standard", "extended", "maximum"]).default("standard"), // 3k, 6k, 10k
+    contextDepth: z.enum(["normal", "deep", "exhaustive"]).default("normal"),
+    chartCount: z.enum(["standard", "high", "maximum"]).default("standard"), // 6, 12, 20+
+  }).optional(),
 });
 
 export type ComparisonReportFormValues = z.infer<typeof comparisonReportSchema>;
