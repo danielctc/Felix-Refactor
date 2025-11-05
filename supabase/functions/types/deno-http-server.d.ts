@@ -1,3 +1,4 @@
+// @ts-nocheck
 export type ServeHandler = (request: Request) => Response | Promise<Response>;
 
 export interface ServeInit {
