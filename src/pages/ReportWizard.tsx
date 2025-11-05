@@ -54,6 +54,13 @@ function ReportWizardContent() {
   const [progressError, setProgressError] = useState<string>();
   const { isAdmin } = useDashboardAuth();
 
+  console.log("[ReportWizard] Mounted", {
+    step,
+    reportType,
+    isAdmin,
+    searchParams: Object.fromEntries(searchParams.entries())
+  });
+
   const comparisonForm = useForm<ComparisonReportFormValues>({
     resolver: zodResolver(comparisonReportSchema),
     defaultValues: {
