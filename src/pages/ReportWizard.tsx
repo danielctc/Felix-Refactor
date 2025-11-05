@@ -208,6 +208,12 @@ function ReportWizardContent() {
   };
 
   const handleNext = async () => {
+    // Skip validation at step 0 (template selection)
+    if (step === 0 && showTemplates) {
+      setStep((prev) => prev + 1);
+      return;
+    }
+    
     // Validate current step before moving forward
     const isValid = await form?.trigger();
     if (isValid) {
