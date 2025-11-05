@@ -22,6 +22,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReports } from "./hooks";
+import { StickyControls } from "./StickyControls";
+import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 
 const formatDate = (value: string | null) => {
   if (!value) return "-";
@@ -32,6 +34,7 @@ const formatDate = (value: string | null) => {
 
 export const ReportsTable = () => {
   const { data, isPending, isError, error, refetch, isRefetching } = useReports();
+  const { isAdmin } = useRequireAdmin();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
@@ -128,6 +131,7 @@ export const ReportsTable = () => {
                   <TableHead>Status</TableHead>
                   <TableHead>Storage path</TableHead>
                   <TableHead>Checksum</TableHead>
+                  {isAdmin && <TableHead>Sticky</TableHead>}
                   <TableHead className="text-right">Created</TableHead>
                 </TableRow>
               </TableHeader>
@@ -148,6 +152,11 @@ export const ReportsTable = () => {
                     <TableCell className="font-mono text-xs">
                       {report.file_sha256 ?? "—"}
                     </TableCell>
+                    {isAdmin && (
+                      <TableCell>
+                        <StickyControls report={report} />
+                      </TableCell>
+                    )}
                     <TableCell className="text-right text-sm text-muted-foreground">
                       {formatDate(report.created_at)}
                     </TableCell>

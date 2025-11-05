@@ -565,8 +565,10 @@ export type Database = {
           file_status: string | null
           id: string
           is_confidential: boolean | null
+          is_sticky: boolean | null
           rube_insights_count: number | null
           slug: string
+          sticky_order: number | null
           stored_path: string | null
           tenant_id: string | null
           title: string | null
@@ -584,8 +586,10 @@ export type Database = {
           file_status?: string | null
           id?: string
           is_confidential?: boolean | null
+          is_sticky?: boolean | null
           rube_insights_count?: number | null
           slug: string
+          sticky_order?: number | null
           stored_path?: string | null
           tenant_id?: string | null
           title?: string | null
@@ -603,8 +607,10 @@ export type Database = {
           file_status?: string | null
           id?: string
           is_confidential?: boolean | null
+          is_sticky?: boolean | null
           rube_insights_count?: number | null
           slug?: string
+          sticky_order?: number | null
           stored_path?: string | null
           tenant_id?: string | null
           title?: string | null

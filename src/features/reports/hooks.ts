@@ -28,6 +28,8 @@ const fetchReports = async () => {
   let query = supabase
     .from("report")
     .select("*")
+    .order("is_sticky", { ascending: false, nullsFirst: false })
+    .order("sticky_order", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
 
   if (tenantIds.length > 0) {
