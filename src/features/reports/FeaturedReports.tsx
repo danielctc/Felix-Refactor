@@ -46,7 +46,7 @@ interface FeaturedReportsProps {
 export const FeaturedReports = ({ type, title, icon, limit = 3 }: FeaturedReportsProps) => {
   const navigate = useNavigate();
   const { data: reports = [], isPending } = useReports();
-  const { openInCanvas, isOpening } = useReportActions();
+  const { openInCanvas, isOpeningReport } = useReportActions();
   
   const featuredReports = reports
     .filter((report) => (report as any).featured_type === type)
@@ -174,9 +174,9 @@ export const FeaturedReports = ({ type, title, icon, limit = 3 }: FeaturedReport
                         e.stopPropagation();
                         handleOpen(report);
                       }}
-                      disabled={isOpening}
+                      disabled={isOpeningReport(report.id)}
                     >
-                      Open
+                      {isOpeningReport(report.id) ? "Opening..." : "Open"}
                     </Button>
                   </div>
                 </CardContent>

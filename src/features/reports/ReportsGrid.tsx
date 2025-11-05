@@ -117,7 +117,7 @@ export const ReportsGrid = () => {
     emailSummary,
     exportPdf,
     deleteReport,
-    isOpening,
+    isOpeningReport,
     isEmailing,
     isExporting,
     isDeleting
@@ -156,8 +156,10 @@ export const ReportsGrid = () => {
   }, [freshReports, scopeFilter, searchTerm, typeFilter]);
   const reportsToRender = useMemo(() => filteredReports.slice(0, 12), [filteredReports]);
   const handleOpen = async (report: ReportRow) => {
+    console.log('handleOpen called for report:', report.slug);
     try {
       await openInCanvas(report);
+      console.log('Navigation to:', `/d/${report.slug}`);
       navigate(`/d/${report.slug}`);
     } catch (err) {
       console.error("Failed to open report", err);
@@ -328,8 +330,8 @@ export const ReportsGrid = () => {
                   </div>
                   <div className="flex items-center justify-between gap-2 border-t bg-muted/40 p-4">
                     <div className="flex items-center gap-2">
-                      <Button size="sm" onClick={() => handleOpen(report)} disabled={isOpening}>
-                        Open in canvas
+                      <Button size="sm" onClick={() => handleOpen(report)} disabled={isOpeningReport(report.id)}>
+                        {isOpeningReport(report.id) ? "Opening..." : "Open in canvas"}
                       </Button>
                       {isAdmin && <FeaturedToggle reportSlug={report.slug!} currentFeaturedType={(report as any).featured_type} onUpdate={() => refetch()} />}
                     </div>

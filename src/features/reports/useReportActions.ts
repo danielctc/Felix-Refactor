@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { toast } from "@/components/ui/use-toast";
@@ -32,11 +33,23 @@ const trackReportEvent = async (
 
 export const useReportActions = () => {
   const queryClient = useQueryClient();
+  const [pendingReportIds, setPendingReportIds] = useState<Set<string>>(new Set());
 
   const openInCanvasMutation = useMutation({
     mutationFn: async (report: ReportRow) => {
+      console.log('Opening report:', report.slug);
+      setPendingReportIds(prev => new Set(prev).add(report.id));
       await trackReportEvent("report_opened", report);
       return report;
+    },
+    onSettled: (report) => {
+      if (report) {
+        setPendingReportIds(prev => {
+          const next = new Set(prev);
+          next.delete(report.id);
+          return next;
+        });
+      }
     },
   });
 
@@ -134,7 +147,7 @@ export const useReportActions = () => {
     emailSummary: emailSummaryMutation.mutateAsync,
     exportPdf: exportPdfMutation.mutateAsync,
     deleteReport: deleteReportMutation.mutateAsync,
-    isOpening: openInCanvasMutation.isPending,
+    isOpeningReport: (reportId: string) => pendingReportIds.has(reportId),
     isEmailing: emailSummaryMutation.isPending,
     isExporting: exportPdfMutation.isPending,
     isDeleting: deleteReportMutation.isPending,
