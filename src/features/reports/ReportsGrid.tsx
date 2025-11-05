@@ -286,11 +286,7 @@ export const ReportsGrid = () => {
           const summary = getSummary(report);
           const initials = getInitials(report.slug ?? report.title ?? report.subject ?? "");
           return <article key={report.id} className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-                  <div className="relative h-28 w-full overflow-hidden" style={{
-              backgroundImage: gradient,
-              backgroundSize: "200% 200%"
-            }}>
-                    <div className="absolute inset-0 bg-gradient-to-br from-background/10 via-background/5 to-background/40" />
+                  <div className="relative h-28 w-full overflow-hidden bg-muted/30">
                     {/* Logo in left corner for Analyst Pick */}
                     {featuredType === 'analyst_pick' && <div className="absolute left-4 top-4">
                         <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto drop-shadow-lg" />
@@ -298,7 +294,7 @@ export const ReportsGrid = () => {
 
                     <div className="absolute bottom-3 left-4 flex items-center gap-3">
                       <div className="space-y-1">
-                        <div className="text-[10px] uppercase tracking-wide text-background/80">Slug</div>
+                        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Slug</div>
                         
                       </div>
                     </div>
