@@ -44,6 +44,8 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell
 } from "recharts";
+import { formatCurrency, convertToUKCurrency } from "@/lib/i18n/formatting";
+import { SmartGrid } from "@/components/report-studio/SmartGrid";
 
 // ============================================================================
 // Types
@@ -134,12 +136,89 @@ const EXAMPLE_RADAR_DATA = [
 
 // Use report-isolated CSS variables for chart colors
 const CHART_COLORS = [
-  'hsl(var(--report-chart-1, var(--primary)))', 
-  'hsl(var(--report-chart-2, var(--secondary)))', 
-  'hsl(var(--report-chart-3, var(--accent)))', 
-  'hsl(var(--report-chart-4, var(--success)))', 
-  'hsl(var(--report-chart-5, var(--warning)))'
+  'hsl(var(--chart-1))', 
+  'hsl(var(--chart-2))', 
+  'hsl(var(--chart-3))', 
+  'hsl(var(--chart-4))', 
+  'hsl(var(--chart-5))',
+  'hsl(var(--chart-6))',
+  'hsl(var(--chart-7))',
+  'hsl(var(--chart-8))',
+  'hsl(var(--chart-9))',
+  'hsl(var(--chart-10))'
 ];
+
+/**
+ * Get contextual icon and color for card types
+ */
+function getCardIconAndColor(title?: string, text?: string): {
+  icon: React.ComponentType<any>;
+  colorClass: string;
+  bgClass: string;
+} {
+  const content = `${title} ${text}`.toLowerCase();
+  
+  // Pricing/Cost related
+  if (content.includes('pric') || content.includes('cost') || content.includes('£') || content.includes('$')) {
+    return { 
+      icon: Icons.PoundSterling, 
+      colorClass: 'text-success', 
+      bgClass: 'bg-success/10' 
+    };
+  }
+  
+  // Integration related
+  if (content.includes('integrat') || content.includes('connect') || content.includes('api')) {
+    return { 
+      icon: Icons.Puzzle, 
+      colorClass: 'text-info', 
+      bgClass: 'bg-info/10' 
+    };
+  }
+  
+  // Ease of use / User experience
+  if (content.includes('ease') || content.includes('simple') || content.includes('friendly') || content.includes('intuitive')) {
+    return { 
+      icon: Icons.Smile, 
+      colorClass: 'text-warning', 
+      bgClass: 'bg-warning/10' 
+    };
+  }
+  
+  // Features / Capabilities
+  if (content.includes('feature') || content.includes('capability') || content.includes('function')) {
+    return { 
+      icon: Icons.CheckCircle, 
+      colorClass: 'text-primary', 
+      bgClass: 'bg-primary/10' 
+    };
+  }
+  
+  // Performance / Speed
+  if (content.includes('speed') || content.includes('performance') || content.includes('fast')) {
+    return { 
+      icon: Icons.Zap, 
+      colorClass: 'text-warning', 
+      bgClass: 'bg-warning/10' 
+    };
+  }
+  
+  // Support / Help
+  if (content.includes('support') || content.includes('help') || content.includes('service')) {
+    return { 
+      icon: Icons.Headphones, 
+      colorClass: 'text-info', 
+      bgClass: 'bg-info/10' 
+    };
+  }
+  
+  // Default - use target for general/use-case
+  return { 
+    icon: Icons.Target, 
+    colorClass: 'text-accent-foreground', 
+    bgClass: 'bg-accent/10' 
+  };
+}
 
 function renderV2LineChart(comp: ThesysComponent, key: string | number): React.ReactNode {
   const { props = {} } = comp;
@@ -329,11 +408,11 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'MiniCardBlock':
       return (
-        <div key={key} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-6">
+        <SmartGrid key={key} columns={3} className="p-6">
           {props.children?.map((child: ThesysComponent, i: number) => 
             renderComponent(child, `${key}-mini-${i}`)
           )}
-        </div>
+        </SmartGrid>
       );
 
     case 'MiniCard':
@@ -342,7 +421,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       // Handle lhs/rhs format (newer format with nested components)
       if (props.lhs || props.rhs) {
         return (
-          <Card key={key} className="p-4">
+          <Card key={key} className="p-4 border-l-4 border-l-primary/50 shadow-md hover:shadow-lg transition-shadow">
             <div className="grid grid-cols-2 gap-4">
               {props.lhs && (
                 <div className="space-y-2">
@@ -359,19 +438,24 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         );
       }
       
-      // Legacy format with direct props
+      // Legacy format with direct props - Enhanced UI
+      const { icon: ContextIcon, colorClass, bgClass } = getCardIconAndColor(props.title, props.text);
+      const IconToUse = MiniIconComponent || ContextIcon;
+      
+      // Convert $ to £ in value and text
+      const displayValue = props.value ? convertToUKCurrency(String(props.value)) : props.value;
+      const displayText = props.text ? props.text.replace(/\$/g, '£') : props.text;
+      
       return (
-        <Card key={key} className="p-4">
-          <div className="flex items-start gap-3">
-            {MiniIconComponent && (
-              <div className="p-2 rounded-lg bg-primary/10">
-                <MiniIconComponent className="h-5 w-5 text-primary" />
-              </div>
-            )}
-            <div className="flex-1">
-              {props.title && <h4 className="font-semibold mb-1">{props.title}</h4>}
-              {props.text && <p className="text-sm text-muted-foreground">{props.text}</p>}
-              {props.value && <p className="text-2xl font-bold mt-2">{props.value}</p>}
+        <Card key={key} className="group p-5 border-l-4 border-l-primary/50 shadow-md hover:shadow-lg transition-all hover:scale-[1.02] bg-gradient-to-br from-card to-card/80">
+          <div className="flex items-start gap-4">
+            <div className={`p-3 rounded-xl ${bgClass} group-hover:scale-110 transition-transform`}>
+              <IconToUse className={`h-6 w-6 ${colorClass}`} />
+            </div>
+            <div className="flex-1 min-w-0">
+              {props.title && <h4 className="font-semibold text-base mb-1.5 text-foreground">{props.title}</h4>}
+              {displayText && <p className="text-sm text-muted-foreground leading-relaxed">{displayText}</p>}
+              {displayValue && <p className="text-2xl font-bold mt-2.5 bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">{displayValue}</p>}
             </div>
           </div>
         </Card>
@@ -408,9 +492,11 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'TextContent':
+      // Convert $ to £ in markdown content
+      const ukMarkdown = (props.textMarkdown || '').replace(/\$(\d)/g, '£$1');
       return (
         <div key={key} className="prose prose-sm max-w-none dark:prose-invert">
-          <ReactMarkdown>{props.textMarkdown || ''}</ReactMarkdown>
+          <ReactMarkdown>{ukMarkdown}</ReactMarkdown>
         </div>
       );
 
