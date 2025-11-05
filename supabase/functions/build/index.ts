@@ -727,7 +727,7 @@ serve(async (req) => {
     // Initialize enrichment tracking variables
     let enrichedContext = [...context];
     
-    // Initialize control frame template variable (used later for Rube settings)
+    // Initialize control frame template variable
     let selectedControlFrameTemplate: any = null;
     
     // Fetch and include reference sources if there's room in context
@@ -801,191 +801,6 @@ serve(async (req) => {
     const resolvedReportType = normalizedReportType && normalizedReportType.length > 0
       ? normalizedReportType
       : null;
-
-    // Check control frame settings for Rube configuration
-    let controlFrameRubeSettings = {
-      enabled: true,
-      required: false,
-      maxInsights: 10,
-      fallbackEnabled: true,
-    };
-
-    if (selectedControlFrameTemplate) {
-      controlFrameRubeSettings = {
-        enabled: selectedControlFrameTemplate.enable_rube_fallback !== false,
-        required: selectedControlFrameTemplate.rube_required === true,
-        maxInsights: selectedControlFrameTemplate.max_rube_insights || 10,
-        fallbackEnabled: selectedControlFrameTemplate.enable_rube_fallback !== false,
-      };
-      console.log("Control frame Rube settings:", controlFrameRubeSettings);
-    }
-
-    const enableRubeFlag = (Deno.env.get("ENABLE_RUBE_INSIGHTS") ?? "true").toLowerCase();
-    const rubeInsightsEnabled = (enableRubeFlag !== "false" && enableRubeFlag !== "0") && controlFrameRubeSettings.enabled;
-    const parsedMinContext = Number.parseInt(Deno.env.get("RUBE_INSIGHTS_MIN_CONTEXT") ?? "", 10);
-    const minContextForRube = Number.isFinite(parsedMinContext) && parsedMinContext >= 0
-      ? parsedMinContext
-      : 8;
-    const maxRubeInsights = Math.min(
-      controlFrameRubeSettings.maxInsights,
-      MAX_CONTEXT_ITEMS - context.length
-    );
-    const availableRubeSlots = Math.max(0, maxRubeInsights);
-    
-    // Initialize Rube enrichment state tracking
-    let rubeEnrichmentState = {
-      attempted: false,
-      success: false,
-      insightCount: 0,
-      outcome: "not_attempted" as string,
-      httpStatus: undefined as number | undefined,
-    };
-    let rubeInsightSummary: { count: number } | null = null;
-
-    // Check if we should use Rube insights
-    const shouldFetchRubeInsights = rubeInsightsEnabled && 
-      availableRubeSlots > 0 && 
-      context.length >= minContextForRube;
-
-    if (shouldFetchRubeInsights) {
-      const rubeFunctionUrl = resolveRubeFunctionUrl(
-        Deno.env.get("SUPABASE_URL"),
-        Deno.env.get("RUBE_MCP_FUNCTION_URL"),
-      );
-
-      if (!rubeFunctionUrl) {
-        console.warn("Rube insights requested but function URL could not be resolved");
-        rubeEnrichmentState = {
-          ...rubeEnrichmentState,
-          outcome: "missing_function_url",
-        };
-      } else {
-        const parsedTimeout = Number.parseInt(Deno.env.get("RUBE_INSIGHTS_TIMEOUT_MS") ?? "", 10);
-        const rubeTimeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 5000;
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), rubeTimeoutMs);
-        const requestIssuedAt = new Date().toISOString();
-
-        rubeEnrichmentState = {
-          ...rubeEnrichmentState,
-          attempted: true,
-          outcome: "pending",
-        };
-
-        try {
-          const rubeResponse = await fetch(rubeFunctionUrl, {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${userToken}`,
-              "Content-Type": "application/json",
-              "X-Rube-Client": "build-function",
-            },
-            body: JSON.stringify({
-              query: `Produce supplemental research for subject "${subject}". Focus on control frame ready insights and return JSON {"insights": [{"id": string, "title": string, "excerpt": string, "source_url": string, "captured_at": string, "tags": string[]}...]}. Limit to ${availableRubeSlots}.`,
-              subject,
-              tenantId: tenant_id ?? null,
-              reportType: resolvedReportType,
-              user: {
-                id: user.id,
-                email: user.email ?? null,
-              },
-              context: context.slice(0, 10).map((item: any) => ({
-                id: item.id,
-                title: item.title,
-                tags: item.tags,
-              })),
-            }),
-            signal: controller.signal,
-          });
-
-          if (!rubeResponse.ok) {
-            const errorText = await rubeResponse.text();
-            console.warn(
-              `Rube insights request failed with status ${rubeResponse.status}: ${errorText.substring(0, 200)}`,
-            );
-            rubeEnrichmentState = {
-              ...rubeEnrichmentState,
-              success: false,
-              insightCount: 0,
-              outcome: "http_error",
-              httpStatus: rubeResponse.status,
-            };
-          } else {
-            const rawPayload = await rubeResponse.json();
-            const rubeContextItems = normaliseRubeInsights(rawPayload, {
-              fallbackCapturedAt: requestIssuedAt,
-              maxItems: availableRubeSlots,
-              idPrefix: `${slug}-rube`,
-              existingIds: new Set(context.map((item: any) => item.id)),
-            });
-
-            if (rubeContextItems.length > 0) {
-              enrichedContext = enrichedContext.concat(rubeContextItems);
-              rubeInsightSummary = { count: rubeContextItems.length };
-              console.log(`Merged ${rubeContextItems.length} Rube insights into build context.`);
-              rubeEnrichmentState = {
-                ...rubeEnrichmentState,
-                success: true,
-                insightCount: rubeContextItems.length,
-                outcome: "insights_merged",
-                httpStatus: undefined,
-              };
-            } else {
-              console.log("Rube function returned no actionable insights.");
-              rubeEnrichmentState = {
-                ...rubeEnrichmentState,
-                success: true,
-                insightCount: 0,
-                outcome: "no_insights_returned",
-                httpStatus: undefined,
-              };
-            }
-          }
-        } catch (rubeError) {
-          if (rubeError instanceof DOMException && rubeError.name === "AbortError") {
-            console.warn(`Rube insights request timed out after ${rubeTimeoutMs}ms`);
-            rubeEnrichmentState = {
-              ...rubeEnrichmentState,
-              success: false,
-              insightCount: 0,
-              outcome: "timeout",
-              httpStatus: undefined,
-            };
-          } else {
-            console.error("Failed to fetch Rube insights:", rubeError);
-            rubeEnrichmentState = {
-              ...rubeEnrichmentState,
-              success: false,
-              insightCount: 0,
-              outcome: "request_failed",
-              httpStatus: undefined,
-            };
-          }
-        } finally {
-          clearTimeout(timeoutId);
-        }
-      }
-    } else if (!rubeInsightsEnabled) {
-      console.log("Rube insights disabled by configuration.");
-      rubeEnrichmentState = {
-        ...rubeEnrichmentState,
-        outcome: "disabled",
-      };
-    } else if (availableRubeSlots <= 0) {
-      console.log("Skipping Rube insights because no context slots are available.");
-      rubeEnrichmentState = {
-        ...rubeEnrichmentState,
-        outcome: "skipped_no_slots",
-      };
-    } else {
-      console.log(
-        `Skipping Rube insights because context length ${context.length} is below threshold ${minContextForRube}.`,
-      );
-      rubeEnrichmentState = {
-        ...rubeEnrichmentState,
-        outcome: "skipped_below_threshold",
-      };
-    }
 
     const promptKey = "universal_report";
 
@@ -1730,7 +1545,6 @@ serve(async (req) => {
     const messages = buildThesysMessages(sanitizedSystemPrompt, controlFrameContent, sanitizedExtendedUserMessage);
 
     console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, control_frame_id || 'none');
-    console.log(`[${requestId}] 📊 Rube insights count:`, rubeInsightsCount);
     
     const c1Payload = {
       model: modelToUse,
