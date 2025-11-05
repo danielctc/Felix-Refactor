@@ -64,6 +64,8 @@ export default function ReportWizard() {
       language: "English",
       detailLevel: "balanced",
       timeframe: "90",
+      keyQuestions: "",
+      additionalContext: "",
       isConfidential: false,
     },
   });
