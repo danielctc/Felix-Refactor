@@ -40,6 +40,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { seedDetailLevelTemplates } from "@/features/admin/control-frames/seed-templates";
 
 interface ControlFrameTemplate {
   id: string;
@@ -48,6 +49,10 @@ interface ControlFrameTemplate {
   content: string;
   version: string;
   is_active: boolean;
+  detail_level?: string | null;
+  rube_required?: boolean;
+  enable_rube_fallback?: boolean;
+  max_rube_insights?: number;
   created_at: string;
   updated_at: string;
 }
@@ -68,6 +73,7 @@ function AdminControlFramesContent() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<ControlFrameTemplate | null>(null);
+  const [isSeedingTemplates, setIsSeedingTemplates] = useState(false);
   const [formData, setFormData] = useState<TemplateFormData>({
     name: "",
     description: "",
@@ -283,6 +289,30 @@ function AdminControlFramesContent() {
     });
   };
 
+  const handleSeedTemplates = async () => {
+    setIsSeedingTemplates(true);
+    try {
+      const results = await seedDetailLevelTemplates();
+      const successCount = results.filter(r => r.success).length;
+      const errorCount = results.filter(r => !r.success).length;
+      
+      queryClient.invalidateQueries({ queryKey: ["control-frame-templates"] });
+      
+      toast({
+        title: "Templates seeded",
+        description: `${successCount} template(s) created successfully${errorCount > 0 ? `, ${errorCount} failed` : ''}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: `Failed to seed templates: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSeedingTemplates(false);
+    }
+  };
+
   return (
     <DashboardPage
       title="Control Frame Templates"
@@ -293,6 +323,13 @@ function AdminControlFramesContent() {
       ]}
       actions={
         <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          onClick={handleSeedTemplates}
+          disabled={isSeedingTemplates}
+        >
+          {isSeedingTemplates ? "Creating..." : "Seed Detail Level Templates"}
+        </Button>
         <Button
           onClick={() => {
             resetForm();
@@ -324,6 +361,7 @@ function AdminControlFramesContent() {
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Description</TableHead>
+                    <TableHead>Detail Level</TableHead>
                     <TableHead>Version</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Updated</TableHead>
@@ -336,6 +374,15 @@ function AdminControlFramesContent() {
                       <TableCell className="font-medium">{template.name}</TableCell>
                       <TableCell className="max-w-xs truncate">
                         {template.description || <span className="text-muted-foreground">—</span>}
+                      </TableCell>
+                      <TableCell>
+                        {(template as any).detail_level ? (
+                          <Badge variant="secondary" className="capitalize">
+                            {(template as any).detail_level}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline">{template.version}</Badge>
