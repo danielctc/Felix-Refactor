@@ -1021,51 +1021,25 @@ serve(async (req) => {
       console.error("Unexpected error loading app settings:", settingsError);
     }
 
-    // Select control frame by detail_level and report_type if provided
+    // Select control frame by detail_level if provided
     if (detail_level && !control_frame_id) {
       try {
-        let query = adminSupabase
+        // Query for active template matching the detail level
+        const { data: template, error: templateError } = await adminSupabase
           .from("control_frame_templates")
           .select("*")
           .eq("is_active", true)
-          .eq("detail_level", detail_level);
+          .eq("detail_level", detail_level)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
         
-        // If report_type is provided, try to find type-specific template first
-        if (resolvedReportType) {
-          const { data: typeSpecificTemplate, error: typeError } = await query
-            .eq("report_type", resolvedReportType)
-            .order("updated_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          
-          if (typeError) {
-            console.error(`Error fetching type-specific control frame:`, typeError);
-          } else if (typeSpecificTemplate) {
-            selectedControlFrameTemplate = typeSpecificTemplate;
-            configuredControlFrameTemplateId = typeSpecificTemplate.id;
-            console.log(`Selected control frame "${typeSpecificTemplate.name}" for detail_level: ${detail_level}, report_type: ${resolvedReportType}`);
-          }
-        }
-        
-        // If no type-specific template found, fall back to generic template for detail_level
-        if (!selectedControlFrameTemplate) {
-          const { data: genericTemplate, error: genericError } = await adminSupabase
-            .from("control_frame_templates")
-            .select("*")
-            .eq("is_active", true)
-            .eq("detail_level", detail_level)
-            .is("report_type", null)
-            .order("updated_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          
-          if (genericError) {
-            console.error(`Error fetching generic control frame:`, genericError);
-          } else if (genericTemplate) {
-            selectedControlFrameTemplate = genericTemplate;
-            configuredControlFrameTemplateId = genericTemplate.id;
-            console.log(`Selected generic control frame "${genericTemplate.name}" for detail_level: ${detail_level}`);
-          }
+        if (templateError) {
+          console.error(`Error fetching control frame:`, templateError);
+        } else if (template) {
+          selectedControlFrameTemplate = template;
+          configuredControlFrameTemplateId = template.id;
+          console.log(`Selected control frame "${template.name}" for detail_level: ${detail_level}`);
         }
       } catch (levelLookupError) {
         console.error("Unexpected error fetching control frame by detail_level:", levelLookupError);
