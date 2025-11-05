@@ -36,45 +36,11 @@ export interface BuildReportOptions {
   isConfidential?: boolean;
   model?: string;
   controlFrameId?: string;
-  detailLevel?: 'brief' | 'balanced' | 'comprehensive';
+  detailLevel?: number;
+  chartDensity?: number;
+  theme?: 'default' | 'professional' | 'vibrant';
   themeMode?: 'light' | 'dark';
   includedSections?: string[];
-  // Advanced Customization
-  customization?: {
-    layout?: {
-      density?: string;
-      columnCount?: string;
-      cardStyle?: string;
-      maxWidth?: string;
-    };
-    typography?: {
-      headingFont?: string;
-      bodyFont?: string;
-      monoFont?: string;
-      scale?: string;
-      headingWeight?: string;
-    };
-    chartStyle?: {
-      colorPalette?: string;
-      chartType?: string;
-      showGrid?: boolean;
-      showLegend?: boolean;
-      customColors?: string[];
-    };
-    components?: {
-      showMiniCards?: boolean;
-      showAccordions?: boolean;
-      showTables?: boolean;
-      showQuotes?: boolean;
-      showBadges?: boolean;
-      maxChartsPerSection?: number;
-    };
-    maxDetailLevel?: {
-      wordCount?: string;
-      contextDepth?: string;
-      chartCount?: string;
-    };
-  };
 }
 
 const extractSummary = (response: unknown): string | null => {
@@ -184,10 +150,11 @@ export function useReportBuilder() {
         isConfidential: options.isConfidential,
         model: options.model,
         controlFrameId: options.controlFrameId,
-        detailLevel: options.detailLevel,
+        detailLevel: options.detailLevel ? String(options.detailLevel) : undefined,
+        chartDensity: options.chartDensity,
+        theme: options.theme,
         themeMode: options.themeMode,
         includedSections: options.includedSections,
-        customization: options.customization,
       });
 
       clearTimeout(warningTimeout);
@@ -237,7 +204,7 @@ export function useReportBuilder() {
         content: (result.c1_response as any) ?? null,
         user_id: user?.id ?? null,
         is_confidential: options.isConfidential ?? false,
-        detail_level: options.detailLevel || null,
+        detail_level: options.detailLevel ? String(options.detailLevel) : null,
         rube_insights_count: rubeInsightsCount,
         credits_used: creditsUsed,
         control_frame_version: controlFrameVersion,

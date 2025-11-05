@@ -15,44 +15,11 @@ export interface PublishDesignOptions {
   readonly isConfidential?: boolean;
   readonly model?: string;
   readonly controlFrameId?: string;
-  readonly detailLevel?: 'brief' | 'balanced' | 'comprehensive';
+  readonly detailLevel?: string;
+  readonly chartDensity?: number;
+  readonly theme?: 'default' | 'professional' | 'vibrant';
   readonly themeMode?: 'light' | 'dark';
   readonly includedSections?: string[];
-  readonly customization?: {
-    layout?: {
-      density?: string;
-      columnCount?: string;
-      cardStyle?: string;
-      maxWidth?: string;
-    };
-    typography?: {
-      headingFont?: string;
-      bodyFont?: string;
-      monoFont?: string;
-      scale?: string;
-      headingWeight?: string;
-    };
-    chartStyle?: {
-      colorPalette?: string;
-      chartType?: string;
-      showGrid?: boolean;
-      showLegend?: boolean;
-      customColors?: string[];
-    };
-    components?: {
-      showMiniCards?: boolean;
-      showAccordions?: boolean;
-      showTables?: boolean;
-      showQuotes?: boolean;
-      showBadges?: boolean;
-      maxChartsPerSection?: number;
-    };
-    maxDetailLevel?: {
-      wordCount?: string;
-      contextDepth?: string;
-      chartCount?: string;
-    };
-  };
 }
 
 export interface PublishDesignResult {
@@ -148,8 +115,12 @@ export async function publishDesign(
     payload.included_sections = options.includedSections;
   }
 
-  if (options.customization) {
-    payload.customization = options.customization;
+  if (options.chartDensity) {
+    payload.chart_density = options.chartDensity;
+  }
+
+  if (options.theme) {
+    payload.theme = options.theme;
   }
 
   console.log("📤 [publishDesign] Invoking build function with payload:", payload);

@@ -87,12 +87,6 @@ export function TemplateSelector({ reportType, onSelectTemplate, onSkip }: Templ
           );
         })}
       </div>
-
-      <div className="flex justify-center pt-4">
-        <Button variant="ghost" onClick={onSkip}>
-          Skip and start from scratch
-        </Button>
-      </div>
     </div>
   );
 }

@@ -418,28 +418,6 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="detailLevel"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Detail Level</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="concise">Concise</SelectItem>
-                      <SelectItem value="balanced">Balanced</SelectItem>
-                      <SelectItem value="comprehensive">Comprehensive</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
           </div>
 
           <FormField
