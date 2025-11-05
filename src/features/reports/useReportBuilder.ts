@@ -39,6 +39,42 @@ export interface BuildReportOptions {
   detailLevel?: 'brief' | 'balanced' | 'comprehensive';
   themeMode?: 'light' | 'dark';
   includedSections?: string[];
+  // Advanced Customization
+  customization?: {
+    layout?: {
+      density?: string;
+      columnCount?: string;
+      cardStyle?: string;
+      maxWidth?: string;
+    };
+    typography?: {
+      headingFont?: string;
+      bodyFont?: string;
+      monoFont?: string;
+      scale?: string;
+      headingWeight?: string;
+    };
+    chartStyle?: {
+      colorPalette?: string;
+      chartType?: string;
+      showGrid?: boolean;
+      showLegend?: boolean;
+      customColors?: string[];
+    };
+    components?: {
+      showMiniCards?: boolean;
+      showAccordions?: boolean;
+      showTables?: boolean;
+      showQuotes?: boolean;
+      showBadges?: boolean;
+      maxChartsPerSection?: number;
+    };
+    maxDetailLevel?: {
+      wordCount?: string;
+      contextDepth?: string;
+      chartCount?: string;
+    };
+  };
 }
 
 const extractSummary = (response: unknown): string | null => {
@@ -116,6 +152,7 @@ export function useReportBuilder() {
         detailLevel: options.detailLevel,
         themeMode: options.themeMode,
         includedSections: options.includedSections,
+        customization: options.customization,
       });
 
       clearTimeout(warningTimeout);

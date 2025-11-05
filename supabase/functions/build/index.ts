@@ -21,7 +21,8 @@ import {
 // Chart requirements generator
 function generateChartRequirementsFromSections(
   includedSections: string[],
-  detailLevel: string
+  detailLevel: string,
+  customization?: any
 ): string {
   const chartMap: Record<string, { type: string; title: string; priority: string; dataPoints: number }[]> = {
     pricing_costs: [
@@ -54,8 +55,26 @@ function generateChartRequirementsFromSections(
   const requiredCharts = requestedCharts.filter(c => c.priority === 'required');
   const recommendedCharts = requestedCharts.filter(c => c.priority === 'recommended');
   
-  const multiplier = detailLevel === 'comprehensive' ? 1.5 : detailLevel === 'balanced' ? 1 : 0.7;
-  const targetChartCount = Math.ceil(requestedCharts.length * multiplier);
+  // Apply detail level multiplier
+  let baseMultiplier = detailLevel === 'comprehensive' ? 1.5 : detailLevel === 'balanced' ? 1 : 0.7;
+  
+  // Apply maxDetailLevel.chartCount override if provided
+  if (customization?.maxDetailLevel?.chartCount) {
+    if (customization.maxDetailLevel.chartCount === 'maximum') {
+      baseMultiplier = 2.0;
+    } else if (customization.maxDetailLevel.chartCount === 'high') {
+      baseMultiplier = 1.5;
+    }
+  }
+  
+  const targetChartCount = Math.ceil(requestedCharts.length * baseMultiplier);
+  
+  // Chart styling from customization
+  const chartType = customization?.chartStyle?.chartType || 'v2';
+  const showGrid = customization?.chartStyle?.showGrid !== false;
+  const showLegend = customization?.chartStyle?.showLegend !== false;
+  const colorPalette = customization?.chartStyle?.colorPalette || 'default';
+  const maxChartsPerSection = customization?.components?.maxChartsPerSection || 5;
 
   return `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -63,6 +82,14 @@ CRITICAL VISUALIZATION REQUIREMENTS (PRIORITY: MAXIMUM)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 TARGET: ${targetChartCount} charts minimum (${requiredCharts.length} required + ${recommendedCharts.length} recommended)
+MAX CHARTS PER SECTION: ${maxChartsPerSection}
+
+CHART STYLING REQUIREMENTS:
+- Chart Version: ${chartType.toUpperCase()} (use ${chartType === 'v2' ? 'BarChartV2, LineChartV2, etc.' : 'BarChart, LineChart, etc.'})
+- Color Palette: ${colorPalette.toUpperCase()}
+- Show Grid Lines: ${showGrid ? 'YES' : 'NO'}
+- Show Legend: ${showLegend ? 'YES' : 'NO'}
+${customization?.chartStyle?.customColors ? `- Custom Colors: ${customization.chartStyle.customColors.join(', ')}` : ''}
 
 REQUIRED CHARTS (MUST INCLUDE):
 ${requiredCharts.map((c, i) => `
@@ -92,15 +119,63 @@ CHART GENERATION RULES:
 `;
 }
 
+// Customization instructions generator
+function generateCustomizationInstructions(customization: any): string {
+  const typography = customization.typography || {};
+  const layout = customization.layout || {};
+  const components = customization.components || {};
+  
+  return `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ADVANCED CUSTOMIZATION SETTINGS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+TYPOGRAPHY:
+- Heading Font: ${typography.headingFont || 'Inter'}
+- Body Font: ${typography.bodyFont || 'Inter'}
+- Monospace Font: ${typography.monoFont || 'Fira Code'}
+- Type Scale: ${typography.scale || 'medium'}
+- Heading Weight: ${typography.headingWeight || 'semibold'}
+
+LAYOUT:
+- Density: ${layout.density || 'comfortable'}
+- Column Count: ${layout.columnCount || 'auto'}
+- Card Style: ${layout.cardStyle || 'minimal'}
+- Max Width: ${layout.maxWidth || 'default'}
+
+COMPONENT VISIBILITY:
+- Mini Cards: ${components.showMiniCards !== false ? 'ENABLED' : 'DISABLED'}
+- Accordions: ${components.showAccordions !== false ? 'ENABLED' : 'DISABLED'}
+- Tables: ${components.showTables !== false ? 'ENABLED' : 'DISABLED'}
+- Quotes: ${components.showQuotes !== false ? 'ENABLED' : 'DISABLED'}
+- Badges: ${components.showBadges !== false ? 'ENABLED' : 'DISABLED'}
+
+CRITICAL: Apply these settings throughout the entire report for consistent styling.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`;
+}
+
 // Token budget optimizer
 function generateTokenBudgetInstructions(
   themeMode: string,
   includedSections: string[],
-  detailLevel: string
+  detailLevel: string,
+  customization?: any
 ): string {
   const sectionCount = includedSections.length || 10;
-  const targetTokens = detailLevel === 'comprehensive' ? 8000 : detailLevel === 'balanced' ? 5000 : 3000;
-  const tokensPerSection = Math.floor(targetTokens / sectionCount);
+  
+  // Calculate target tokens based on detail level and maxDetailLevel override
+  let baseTargetTokens = detailLevel === 'comprehensive' ? 8000 : detailLevel === 'balanced' ? 5000 : 3000;
+  
+  if (customization?.maxDetailLevel?.wordCount) {
+    if (customization.maxDetailLevel.wordCount === 'maximum') {
+      baseTargetTokens = 12000; // ~10,000 words
+    } else if (customization.maxDetailLevel.wordCount === 'extended') {
+      baseTargetTokens = 9000; // ~6,000 words
+    }
+  }
+  
+  const tokensPerSection = Math.floor(baseTargetTokens / sectionCount);
   const chartTokenBudget = Math.floor(tokensPerSection * 0.6); // 60% for charts
   const textTokenBudget = Math.floor(tokensPerSection * 0.4); // 40% for text
 
@@ -109,7 +184,7 @@ function generateTokenBudgetInstructions(
 TOKEN BUDGET OPTIMIZATION
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Total Output Budget: ${targetTokens} tokens (~${Math.floor(targetTokens * 0.75)} words)
+Total Output Budget: ${baseTargetTokens} tokens (~${Math.floor(baseTargetTokens * 0.75)} words)
 Sections: ${sectionCount}
 Per Section: ${tokensPerSection} tokens
 
@@ -410,6 +485,41 @@ interface BuildRequest {
   detail_level?: 'brief' | 'balanced' | 'comprehensive';
   theme_mode?: 'light' | 'dark';
   included_sections?: string[];
+  customization?: {
+    layout?: {
+      density?: string;
+      columnCount?: string;
+      cardStyle?: string;
+      maxWidth?: string;
+    };
+    typography?: {
+      headingFont?: string;
+      bodyFont?: string;
+      monoFont?: string;
+      scale?: string;
+      headingWeight?: string;
+    };
+    chartStyle?: {
+      colorPalette?: string;
+      chartType?: string;
+      showGrid?: boolean;
+      showLegend?: boolean;
+      customColors?: string[];
+    };
+    components?: {
+      showMiniCards?: boolean;
+      showAccordions?: boolean;
+      showTables?: boolean;
+      showQuotes?: boolean;
+      showBadges?: boolean;
+      maxChartsPerSection?: number;
+    };
+    maxDetailLevel?: {
+      wordCount?: string;
+      contextDepth?: string;
+      chartCount?: string;
+    };
+  };
 }
 
 function validateBuildRequest(body: unknown): { valid: false; error: string } | { valid: true; data: BuildRequest } {
@@ -615,7 +725,8 @@ serve(async (req) => {
       control_frame_id,
       detail_level,
       theme_mode,
-      included_sections
+      included_sections,
+      customization
     } = parsedRequest;
 
     const { context: contextWithSecurity, summary: securitySummary } = enrichSecurityContext(incomingContext);
@@ -1214,7 +1325,8 @@ serve(async (req) => {
     // Generate comprehensive chart requirements based on included sections
     const chartRequirementsPrompt = generateChartRequirementsFromSections(
       included_sections || [],
-      detail_level || 'balanced'
+      detail_level || 'balanced',
+      customization
     );
     
     systemPrompt += `\n\n${chartRequirementsPrompt}`;
@@ -1223,10 +1335,17 @@ serve(async (req) => {
     const tokenBudgetInstructions = generateTokenBudgetInstructions(
       theme_mode || 'dark',
       included_sections || [],
-      detail_level || 'balanced'
+      detail_level || 'balanced',
+      customization
     );
     
     systemPrompt += `\n\n${tokenBudgetInstructions}`;
+    
+    // Add advanced customization instructions
+    if (customization) {
+      const customizationInstructions = generateCustomizationInstructions(customization);
+      systemPrompt += `\n\n${customizationInstructions}`;
+    }
 
     if (resolvedControlFrameTemplate && resolvedControlFrameTemplate.trim().length > 0) {
       systemPrompt += `\n\nCONTROL FRAME TEMPLATE\n${resolvedControlFrameTemplate.trim()}`;
@@ -1244,6 +1363,10 @@ serve(async (req) => {
       sentiment_options,
       control_frame_id,
       security_summary: securitySummary,
+      detail_level,
+      theme_mode,
+      included_sections,
+      customization,
     });
     const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hashInput));
     const hash = Array.from(new Uint8Array(hashBuffer))

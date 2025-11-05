@@ -147,7 +147,7 @@ export function filterEmptySections(report: any): any {
     if (Array.isArray(props.children)) {
       props.children = props.children
         .map(filterComponent)
-        .filter(child => child !== null && hasComponentContent(child));
+        .filter((child: any) => child !== null && hasComponentContent(child));
       
       // If no children remain and this is a container, return null
       if (props.children.length === 0 && 
@@ -159,7 +159,7 @@ export function filterEmptySections(report: any): any {
     // Filter sections in SectionBlock
     if (Array.isArray(props.sections)) {
       props.sections = props.sections
-        .filter(section => {
+        .filter((section: any) => {
           const content = section.content || [];
           return Array.isArray(content) && content.some(hasComponentContent);
         });

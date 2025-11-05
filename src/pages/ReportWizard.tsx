@@ -300,6 +300,15 @@ export default function ReportWizard() {
       },
       detailLevel: detailLevelMap[data.detailLevel],
       isConfidential: data.isConfidential,
+      themeMode: data.themeMode,
+      includedSections: data.includedSections,
+      customization: {
+        layout: data.layout,
+        typography: data.typography,
+        chartStyle: data.chartStyle,
+        components: data.components,
+        maxDetailLevel: data.maxDetailLevel,
+      },
     };
 
     console.log("📊 [ReportWizard] Calling buildReport with:", reportOptions);
@@ -350,6 +359,15 @@ ${data.additionalContext || ""}
       },
       detailLevel: detailLevelMap[data.detailLevel],
       isConfidential: data.isConfidential,
+      themeMode: data.themeMode,
+      includedSections: data.includedSections,
+      customization: {
+        layout: data.layout,
+        typography: data.typography,
+        chartStyle: data.chartStyle,
+        components: data.components,
+        maxDetailLevel: data.maxDetailLevel,
+      },
     });
 
     return report;
@@ -404,6 +422,15 @@ ${data.additionalContext || ""}
       },
       detailLevel: detailLevelMap[data.detailLevel],
       isConfidential: data.isConfidential,
+      themeMode: data.themeMode,
+      includedSections: data.includedSections,
+      customization: {
+        layout: data.layout,
+        typography: data.typography,
+        chartStyle: data.chartStyle,
+        components: data.components,
+        maxDetailLevel: data.maxDetailLevel,
+      },
     });
 
     return report;
@@ -451,6 +478,15 @@ ${data.additionalContext || ""}
       },
       detailLevel: detailLevelMap[data.detailLevel],
       isConfidential: data.isConfidential,
+      themeMode: data.themeMode,
+      includedSections: data.includedSections,
+      customization: {
+        layout: data.layout,
+        typography: data.typography,
+        chartStyle: data.chartStyle,
+        components: data.components,
+        maxDetailLevel: data.maxDetailLevel,
+      },
     });
 
     return report;

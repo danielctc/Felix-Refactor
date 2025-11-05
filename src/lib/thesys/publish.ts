@@ -18,6 +18,41 @@ export interface PublishDesignOptions {
   readonly detailLevel?: 'brief' | 'balanced' | 'comprehensive';
   readonly themeMode?: 'light' | 'dark';
   readonly includedSections?: string[];
+  readonly customization?: {
+    layout?: {
+      density?: string;
+      columnCount?: string;
+      cardStyle?: string;
+      maxWidth?: string;
+    };
+    typography?: {
+      headingFont?: string;
+      bodyFont?: string;
+      monoFont?: string;
+      scale?: string;
+      headingWeight?: string;
+    };
+    chartStyle?: {
+      colorPalette?: string;
+      chartType?: string;
+      showGrid?: boolean;
+      showLegend?: boolean;
+      customColors?: string[];
+    };
+    components?: {
+      showMiniCards?: boolean;
+      showAccordions?: boolean;
+      showTables?: boolean;
+      showQuotes?: boolean;
+      showBadges?: boolean;
+      maxChartsPerSection?: number;
+    };
+    maxDetailLevel?: {
+      wordCount?: string;
+      contextDepth?: string;
+      chartCount?: string;
+    };
+  };
 }
 
 export interface PublishDesignResult {
@@ -111,6 +146,10 @@ export async function publishDesign(
 
   if (options.includedSections && options.includedSections.length > 0) {
     payload.included_sections = options.includedSections;
+  }
+
+  if (options.customization) {
+    payload.customization = options.customization;
   }
 
   console.log("📤 [publishDesign] Invoking build function with payload:", payload);
