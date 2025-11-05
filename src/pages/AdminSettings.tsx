@@ -13,7 +13,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Upload, X } from "lucide-react";
 
 const appSettingsSchema = z.object({
   loginUrl: z.string().min(1, "Login URL is required"),
@@ -28,6 +28,8 @@ type AppSettingsFormValues = z.infer<typeof appSettingsSchema>;
 const AdminSettings = () => {
   const { data: appSettings, isPending: isLoadingSettings } = useAppSettings();
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [heroImagePreview, setHeroImagePreview] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const form = useForm<AppSettingsFormValues>({
@@ -40,6 +42,73 @@ const AdminSettings = () => {
       videoGuideUrl: appSettings?.videoGuideUrl ?? "",
     },
   });
+
+  const uploadImage = async (file: File): Promise<string | null> => {
+    try {
+      setIsUploading(true);
+      
+      // Generate unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `hero-${Date.now()}.${fileExt}`;
+      const filePath = `${fileName}`;
+
+      // Upload file to storage
+      const { error: uploadError, data } = await supabase.storage
+        .from('app-assets')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('app-assets')
+        .getPublicUrl(filePath);
+
+      toast.success('Image uploaded successfully');
+      return publicUrl;
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      return;
+    }
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setHeroImagePreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    // Upload and set URL
+    const uploadedUrl = await uploadImage(file);
+    if (uploadedUrl) {
+      form.setValue('heroImageUrl', uploadedUrl);
+    }
+  };
 
   const onSubmit = async (values: AppSettingsFormValues) => {
     setIsSaving(true);
@@ -119,22 +188,81 @@ const AdminSettings = () => {
 
                 <Separator />
 
-                <FormField
-                  control={form.control}
-                  name="heroImageUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Hero Image URL</FormLabel>
-                      <FormControl>
-                        <Input placeholder="https://example.com/hero.jpg" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Fallback image if no video is provided. Recommended 16:9 aspect ratio.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <FormField
+                        control={form.control}
+                        name="heroImageUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Hero Image URL</FormLabel>
+                            <FormControl>
+                              <Input placeholder="https://example.com/hero.jpg" {...field} />
+                            </FormControl>
+                            <FormDescription>
+                              Fallback image if no video is provided. Recommended 16:9 aspect ratio.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2 pt-8">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isUploading}
+                        onClick={() => document.getElementById('hero-image-upload')?.click()}
+                      >
+                        {isUploading ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload Image
+                          </>
+                        )}
+                      </Button>
+                      <input
+                        id="hero-image-upload"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleImageUpload}
+                      />
+                    </div>
+                  </div>
+
+                  {(heroImagePreview || form.watch('heroImageUrl')) && (
+                    <div className="relative">
+                      <img
+                        src={heroImagePreview || form.watch('heroImageUrl')}
+                        alt="Hero preview"
+                        className="h-40 w-full rounded-lg border object-cover"
+                      />
+                      {heroImagePreview && (
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          className="absolute right-2 top-2"
+                          onClick={() => {
+                            setHeroImagePreview(null);
+                            form.setValue('heroImageUrl', '');
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
                   )}
-                />
+                </div>
 
                 <FormField
                   control={form.control}
