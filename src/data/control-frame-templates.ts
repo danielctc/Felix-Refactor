@@ -11,9 +11,46 @@ export const DETAIL_LEVEL_TEMPLATES = [
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate a JSON component tree using Thesys components. Start with a Card wrapper containing Header and child components.",
+      metric_record_shape: {
+        description: "All metrics should follow this standardized structure",
+        schema: {
+          key: "string (e.g., 'pricing_per_user_gbp')",
+          label: "string (e.g., 'Price per user')",
+          value: "number | string",
+          unit: "string (e.g., '£/user/month', '%', 'ms')",
+          scope: "string (e.g., 'tier:E3, region:UK')",
+          method: "measured | declared | estimated",
+          source_url: "string (URL to source)",
+          collected_at: "ISO 8601 date string",
+          confidence: "number (0.0 to 1.0)"
+        }
+      },
+      section_order: ["intro", "summary_table", "identity", "pricing_costs", "performance", "security", "compliance_data_protection", "sentiment_adoption_signals", "next_steps"],
+      theme_hooks: {
+        description: "HSL color tokens for both light and dark modes",
+        light: {
+          series: ["221 83% 53%", "142 76% 36%", "24 100% 50%", "262 83% 58%"],
+          surface: "0 0% 100%",
+          panel: "0 0% 98%",
+          border: "214 32% 91%",
+          textPrimary: "222 47% 11%",
+          textMuted: "215 16% 47%",
+          gridline: "214 32% 91%"
+        },
+        dark: {
+          series: ["221 83% 53%", "142 76% 36%", "24 100% 50%", "262 83% 58%"],
+          surface: "222 47% 11%",
+          panel: "217 33% 17%",
+          border: "217 33% 25%",
+          textPrimary: "210 40% 98%",
+          textMuted: "215 20% 65%",
+          gridline: "217 33% 25%"
+        },
+        units: ["£", "%", "K", "M", "ms", "GB", "TB", "gCO₂/kWh"]
+      },
       data_requirements: {
-        required_blocks: ["demo_availability", "pricing_breakdown", "key_metrics"],
-        optional_blocks: ["social_sentiment", "community_activity"],
+        required_blocks: ["identity", "pricing_costs", "key_metrics"],
+        optional_blocks: ["scope_adoption", "performance", "security", "social_sentiment"],
         collection_priority: "Speed over depth - use existing context, minimal web searches"
       },
       banned_terms: {
@@ -92,10 +129,13 @@ export const DETAIL_LEVEL_TEMPLATES = [
       },
       content_guidelines: [
         "Keep total content under 1000 words",
-        "Focus on 3-5 critical insights",
+        "Focus on 3-5 critical insights using standardized metrics",
+        "All metrics must follow the metric_record_shape schema",
         "Use bullet points and concise language",
-        "Include 2-3 visualizations maximum",
-        "Prioritize actionable recommendations"
+        "Include 2-3 visualizations maximum with light/dark theme support",
+        "Prioritize actionable recommendations",
+        "Currency: Always use £ (GBP) with VAT flag where applicable",
+        "Units: Prefer K/M notation for large numbers, ms for latency, GB/TB for storage"
       ]
     }, null, 2),
   },
@@ -110,15 +150,63 @@ export const DETAIL_LEVEL_TEMPLATES = [
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate a comprehensive JSON component tree with multiple sections, charts, and data visualizations using Thesys components.",
+      metric_record_shape: {
+        description: "All metrics must follow this standardized structure for consistency",
+        schema: {
+          key: "string (snake_case identifier)",
+          label: "string (human-readable)",
+          value: "number | string",
+          unit: "string (£, %, ms, GB, etc.)",
+          scope: "string (tier/region/deployment context)",
+          method: "measured | declared | estimated",
+          source_url: "string (URL to evidence)",
+          collected_at: "ISO 8601 date",
+          confidence: "number (0.0-1.0)"
+        }
+      },
+      section_order: ["intro", "summary_table", "key_diffs", "skills_radar", "identity", "pricing_costs", "performance", "reliability_recovery", "security", "compliance_data_protection", "integration_apis", "sentiment_adoption_signals", "cost_table", "adoption", "next_steps"],
+      theme_hooks: {
+        description: "HSL color tokens for both light and dark modes - override in control frame",
+        light: {
+          series: ["221 83% 53%", "142 76% 36%", "24 100% 50%", "262 83% 58%", "173 80% 40%"],
+          surface: "0 0% 100%",
+          panel: "0 0% 98%",
+          border: "214 32% 91%",
+          textPrimary: "222 47% 11%",
+          textMuted: "215 16% 47%",
+          gridline: "214 32% 91%"
+        },
+        dark: {
+          series: ["221 83% 53%", "142 76% 36%", "24 100% 50%", "262 83% 58%", "173 80% 40%"],
+          surface: "222 47% 11%",
+          panel: "217 33% 17%",
+          border: "217 33% 25%",
+          textPrimary: "210 40% 98%",
+          textMuted: "215 20% 65%",
+          gridline: "217 33% 25%"
+        },
+        units: ["£", "%", "K", "M", "ms", "GB", "TB", "h", "days"]
+      },
       data_requirements: {
         required_blocks: [
-          "demo_availability",
-          "pricing_breakdown", 
-          "social_sentiment",
-          "key_metrics",
-          "analyst_opinions"
+          "identity",
+          "pricing_costs",
+          "architecture_delivery",
+          "performance",
+          "security",
+          "compliance_data_protection",
+          "integration_apis",
+          "sentiment_adoption_signals"
         ],
-        optional_blocks: ["community_activity", "customer_testimonials", "integration_ecosystem"],
+        optional_blocks: [
+          "scope_adoption",
+          "system_requirements",
+          "reliability_recovery",
+          "scalability",
+          "observability",
+          "vendor_health",
+          "alternatives_complements"
+        ],
         collection_instructions: "Balance depth and breadth. Include Reddit sentiment, anonymized analyst insights, and demo availability evidence."
       },
       banned_terms: {
@@ -214,10 +302,16 @@ export const DETAIL_LEVEL_TEMPLATES = [
       content_guidelines: [
         "Aim for 2000-3000 words total",
         "Balance quantitative data with qualitative insights",
-        "Include 4-6 diverse visualizations",
+        "ALL metrics MUST follow metric_record_shape with source URLs and confidence scores",
+        "Include 4-6 diverse visualizations with proper light/dark theme tokens",
         "Provide context for technical concepts",
         "Connect insights to business implications",
-        "Use proper chart data format with labels and series arrays"
+        "Use proper chart data format with labels and series arrays",
+        "Currency: Exclusively £ (GBP), include VAT status where relevant",
+        "Performance: Report p50/p95 latency in ms, throughput in req/s",
+        "Storage: Use GB/TB with IOPS where applicable",
+        "Dates: ISO 8601 format for all timestamps",
+        "UK-specific: Include UK office locations, support hours in GMT/BST"
       ]
     }, null, 2),
   },
@@ -232,19 +326,96 @@ export const DETAIL_LEVEL_TEMPLATES = [
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate an extensive JSON component tree with comprehensive sections, multiple charts, detailed data visualizations, and rich content using all available Thesys components.",
+      metric_record_shape: {
+        description: "Strict metric structure - every metric must be validated against this schema",
+        schema: {
+          key: "string (snake_case, unique per report)",
+          label: "string (display name)",
+          value: "number | string (actual measurement)",
+          unit: "string (£, %, K, M, ms, GB/TB, gCO₂/kWh)",
+          scope: "string (deployment context: tier, region, size)",
+          method: "measured | declared | estimated (data source type)",
+          source_url: "string (must be accessible URL)",
+          collected_at: "ISO 8601 date string (YYYY-MM-DD)",
+          confidence: "number (0.0 to 1.0, based on source quality)"
+        },
+        examples: [
+          {
+            key: "pricing_per_user_gbp",
+            label: "Price per user",
+            value: 22.00,
+            unit: "£/user/month",
+            scope: "tier:E3, region:UK",
+            method: "measured",
+            source_url: "https://example.com/pricing",
+            collected_at: "2025-11-05",
+            confidence: 0.9
+          }
+        ]
+      },
+      section_order: ["intro", "summary_table", "key_diffs", "skills_radar", "identity", "scope_adoption", "pricing_costs", "architecture_delivery", "performance", "reliability_recovery", "security", "compliance_data_protection", "privacy_governance", "integration_apis", "observability", "scalability", "support", "vendor_health", "sustainability", "legal_contracts", "migration", "exit", "risks_dependencies", "alternatives_complements", "sentiment_adoption_signals", "charts_images", "cost_table", "next_steps"],
+      theme_hooks: {
+        description: "Comprehensive HSL theme tokens for both modes - these override default design system",
+        light: {
+          series: ["221 83% 53%", "142 76% 36%", "24 100% 50%", "262 83% 58%", "173 80% 40%", "39 100% 50%", "280 100% 65%"],
+          surface: "0 0% 100%",
+          panel: "0 0% 98%",
+          border: "214 32% 91%",
+          textPrimary: "222 47% 11%",
+          textMuted: "215 16% 47%",
+          gridline: "214 32% 91%",
+          success: "142 76% 36%",
+          warning: "39 100% 50%",
+          error: "0 84% 60%",
+          info: "221 83% 53%"
+        },
+        dark: {
+          series: ["221 83% 53%", "142 76% 36%", "24 100% 50%", "262 83% 58%", "173 80% 40%", "39 100% 50%", "280 100% 65%"],
+          surface: "222 47% 11%",
+          panel: "217 33% 17%",
+          border: "217 33% 25%",
+          textPrimary: "210 40% 98%",
+          textMuted: "215 20% 65%",
+          gridline: "217 33% 25%",
+          success: "142 76% 36%",
+          warning: "39 100% 50%",
+          error: "0 84% 60%",
+          info: "221 83% 53%"
+        },
+        units: ["£", "%", "K", "M", "ms", "GB", "TB", "gCO₂/kWh", "h", "days", "£/GB-month", "£/user/month", "req/s"]
+      },
       data_requirements: {
         required_blocks: [
-          "demo_availability",
-          "pricing_breakdown",
-          "social_sentiment",
-          "analyst_opinions",
-          "key_metrics",
-          "security_compliance",
-          "community_activity",
-          "integration_ecosystem"
+          "identity",
+          "scope_adoption",
+          "pricing_costs",
+          "architecture_delivery",
+          "system_requirements",
+          "performance",
+          "reliability_recovery",
+          "security",
+          "compliance_data_protection",
+          "privacy_governance",
+          "integration_apis",
+          "observability",
+          "automation_tooling",
+          "scalability",
+          "storage",
+          "upgrades_lifecycle",
+          "support",
+          "vendor_health",
+          "sustainability",
+          "accessibility_i18n",
+          "legal_contracts",
+          "migration",
+          "exit",
+          "risks_dependencies",
+          "alternatives_complements",
+          "sentiment_adoption_signals",
+          "charts_images"
         ],
-        optional_blocks: ["customer_testimonials", "case_studies", "technical_specifications"],
-        collection_instructions: "Exhaustive research required. Collect Reddit comments (5-10 positive, 5-10 negative), GitHub stats, Stack Overflow activity, anonymized analyst insights, detailed pricing in £, and comprehensive demo availability evidence."
+        optional_blocks: ["training_content", "case_studies", "customer_testimonials"],
+        collection_instructions: "Exhaustive research required. Collect Reddit comments (5-10 positive, 5-10 negative), GitHub stats, Stack Overflow activity, anonymized analyst insights, detailed pricing in £ with VAT flag, comprehensive system requirements, and all metrics following the standardized record shape."
       },
       banned_terms: {
         "Gartner": "leading industry analyst reports",
@@ -398,15 +569,25 @@ export const DETAIL_LEVEL_TEMPLATES = [
       content_guidelines: [
         "Target 4000-6000 words for exhaustive coverage",
         "Include extensive data analysis with 8-12 visualizations",
-        "Use all available chart types for diverse insights",
+        "STRICT: Every metric MUST use metric_record_shape with complete metadata",
+        "Include method (measured/declared/estimated) and confidence score for ALL data points",
+        "Use all available chart types for diverse insights with theme_hooks for styling",
         "Provide multiple MiniCardBlocks with comprehensive KPIs",
         "Include detailed SectionBlocks with rich content",
         "Add Table components for detailed comparisons",
         "Use List and ListBlock extensively",
         "Include TagBlock for categorization",
-        "Ensure proper chart format with labels and series",
+        "Ensure proper chart format with labels and series matching theme tokens",
         "Cross-reference findings across sources",
-        "Document methodology and data sources"
+        "Document methodology and data sources with URLs",
+        "Currency: £ (GBP) only, include TCO calculations with VAT",
+        "Security: Include KEV/CVE counts, MTTR in hours/days",
+        "Compliance: List ISO 27001, SOC 2, Cyber Essentials Plus status",
+        "Performance: p50/p95 latency (ms), throughput (req/s), cold start (s)",
+        "Sustainability: Carbon intensity (gCO₂/kWh) for UK regions",
+        "Support: UK contact details, hours in GMT/BST, response SLA",
+        "Migration: Time estimates per 100 users, downtime windows in minutes",
+        "Exit: Export time per 1TB with tooling options (CLI/API/UI)"
       ]
     }, null, 2),
   }

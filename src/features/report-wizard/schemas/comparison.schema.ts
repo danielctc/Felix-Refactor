@@ -66,15 +66,58 @@ export const INDUSTRIES = [
 ];
 
 export const REPORT_SECTIONS = [
+  // Core sections
+  { value: "identity", label: "Identity", description: "Product name, version, URLs, release info" },
+  { value: "scope_adoption", label: "Scope & Adoption", description: "Seats, users, tenants, deployment sizes" },
+  { value: "pricing_costs", label: "Pricing & Costs (£)", description: "Per-user pricing, TCO, overages in GBP" },
+  { value: "architecture_delivery", label: "Architecture & Delivery", description: "SaaS/self-hosted, tenancy, data residency" },
+  { value: "system_requirements", label: "System Requirements", description: "OS, CPU, RAM, storage, browsers (self-hosted)" },
+  
+  // Performance & reliability
+  { value: "performance", label: "Performance", description: "Latency (p50/p95), throughput, cold start" },
+  { value: "reliability_recovery", label: "Reliability & Recovery", description: "SLA, MTTR, RTO, RPO, change failure rate" },
+  { value: "scalability", label: "Scalability", description: "Max users/tenants, auto-scale rules" },
+  { value: "storage", label: "Storage", description: "Max object size, versioning, lifecycle, backup" },
+  
+  // Security & compliance
+  { value: "security", label: "Security", description: "MFA, SSO, encryption, KMS, audit logs" },
+  { value: "compliance_data_protection", label: "Compliance & Data Protection", description: "ISO 27001, SOC 2, GDPR DPA, sub-processors" },
+  { value: "privacy_governance", label: "Privacy & Governance", description: "Pseudonymisation, consent, access reviews" },
+  
+  // Integration & automation
+  { value: "integration_apis", label: "Integration & APIs", description: "REST/GraphQL, auth, rate limits, webhooks" },
+  { value: "observability", label: "Observability", description: "Logs, metrics, traces, retention, exports" },
+  { value: "automation_tooling", label: "Automation & Tooling", description: "SDKs, CLI, Terraform, policy-as-code" },
+  
+  // Operations & support
+  { value: "upgrades_lifecycle", label: "Upgrades & Lifecycle", description: "Release cadence, LTS windows, EOL dates" },
+  { value: "support", label: "Support", description: "Hours, channels, response SLA, UK contacts" },
+  { value: "training_content", label: "Training & Content", description: "Courses, certifications, docs, KB articles" },
+  
+  // Vendor & sustainability
+  { value: "vendor_health", label: "Vendor Health", description: "Years trading, headcount, funding, uptime" },
+  { value: "sustainability", label: "Sustainability", description: "Carbon data, power draw, e-waste plan" },
+  { value: "accessibility_i18n", label: "Accessibility & i18n", description: "WCAG level, screen readers, languages, RTL" },
+  
+  // Legal & migration
+  { value: "legal_contracts", label: "Legal & Contracts", description: "DPA, SCC, liability cap, termination notice" },
+  { value: "migration", label: "Migration", description: "Source systems, time per 100 users, downtime" },
+  { value: "exit", label: "Exit", description: "Export formats, tooling, time to export 1TB" },
+  
+  // Analysis & comparison
+  { value: "risks_dependencies", label: "Risks & Dependencies", description: "Hard/soft dependencies, blockers, mitigations" },
+  { value: "alternatives_complements", label: "Alternatives & Complements", description: "Alternative tech, complementary tools, partners" },
+  { value: "sentiment_adoption_signals", label: "Sentiment & Adoption Signals", description: "Reddit/HN/GitHub, quotes, UK customer wins/losses" },
+  
+  // Visual design
+  { value: "charts_images", label: "Charts & Images (Light/Dark)", description: "Palette, chart types, hero images, alt text" },
+  
+  // Legacy compatibility sections
   { value: "demo_availability", label: "Demo Availability", description: "Live demo and trial information" },
-  { value: "pricing_breakdown", label: "Pricing Breakdown", description: "Cost analysis and pricing tiers" },
   { value: "key_metrics", label: "Key Metrics", description: "Performance indicators and benchmarks" },
   { value: "social_sentiment", label: "Social Sentiment", description: "Community feedback from Reddit and social media" },
   { value: "analyst_opinions", label: "Analyst Opinions", description: "Expert analysis and market research" },
   { value: "community_activity", label: "Community Activity", description: "GitHub stars, Stack Overflow activity" },
-  { value: "security_compliance", label: "Security & Compliance", description: "Security posture and certifications" },
-  { value: "integration_ecosystem", label: "Integration Ecosystem", description: "Third-party integrations and APIs" },
   { value: "customer_testimonials", label: "Customer Testimonials", description: "Real user experiences and reviews" },
   { value: "case_studies", label: "Case Studies", description: "Detailed implementation examples" },
-  { value: "technical_specifications", label: "Technical Specifications", description: "Architecture and technical details" },
 ];
