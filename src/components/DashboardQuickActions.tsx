@@ -1,6 +1,6 @@
 import { Link, createSearchParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Building2, Cpu, GitCompare, Workflow } from "lucide-react";
+import { ArrowUpRight, Building2, Cpu, GitCompare, Workflow, Sparkles } from "lucide-react";
 
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -86,43 +86,79 @@ const buildHref = (params: Record<string, string>) =>
   `/reports/build?${createSearchParams(params).toString()}`;
 
 export const DashboardQuickActions = () => (
-  <section className="space-y-4">
-    <div className="space-y-1">
-      <h2 className="text-xl font-semibold tracking-tight">Jump into a structured build</h2>
-      <p className="text-sm text-muted-foreground">
-        Each shortcut opens the builder with sensible defaults so you can focus on tailoring the brief, sources, and weights.
-      </p>
-    </div>
+  <section className="space-y-6">
+    {/* Featured: Advanced Report Builder */}
+    <Card className="border-2 border-primary bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5">
+      <CardHeader>
+        <div className="flex items-start justify-between">
+          <div className="space-y-3 flex-1">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-6 w-6 text-primary" />
+              <Badge className="bg-primary text-primary-foreground">New</Badge>
+            </div>
+            <CardTitle className="text-2xl">Advanced Report Builder</CardTitle>
+            <CardDescription className="text-base">
+              Full customization control: Choose fonts, chart styles, layouts, component visibility, 
+              and push detail levels to maximum (10,000+ words, 20+ charts). Perfect for comprehensive 
+              analysis when you need every insight.
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardFooter className="flex gap-3">
+        <Button asChild size="lg" className="gap-2">
+          <Link to="/report-wizard">
+            <Sparkles className="h-4 w-4" />
+            Launch Advanced Builder
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="lg">
+          <Link to="/report-wizard">
+            View Documentation
+          </Link>
+        </Button>
+      </CardFooter>
+    </Card>
 
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {QUICK_ACTIONS.map((action) => {
-        const href = buildHref(action.params);
-        return (
-          <Card
-            key={action.title}
-            className="flex h-full flex-col justify-between border-border/60 bg-card/60 transition hover:border-primary/60 hover:shadow-md"
-          >
-            <CardHeader className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <Badge variant="secondary" className="bg-primary/10 text-primary">
-                  {action.typeLabel}
-                </Badge>
-                <action.icon className="h-5 w-5 text-primary" />
-              </div>
-              <CardTitle className="text-lg">{action.title}</CardTitle>
-              <CardDescription>{action.description}</CardDescription>
-            </CardHeader>
-            <CardFooter className="mt-auto">
-              <Button asChild variant="secondary" className="group w-full justify-between">
-                <Link to={href}>
-                  <span>Prefill builder</span>
-                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </Link>
-              </Button>
-            </CardFooter>
-          </Card>
-        );
-      })}
+    {/* Quick Actions */}
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <h2 className="text-xl font-semibold tracking-tight">Quick Start Templates</h2>
+        <p className="text-sm text-muted-foreground">
+          Each template opens the builder with optimized defaults for specific report types
+        </p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {QUICK_ACTIONS.map((action) => {
+          const href = buildHref(action.params);
+          return (
+            <Card
+              key={action.title}
+              className="flex h-full flex-col justify-between border-border/60 bg-card/60 transition hover:border-primary/60 hover:shadow-md"
+            >
+              <CardHeader className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="secondary" className="bg-primary/10 text-primary">
+                    {action.typeLabel}
+                  </Badge>
+                  <action.icon className="h-5 w-5 text-primary" />
+                </div>
+                <CardTitle className="text-lg">{action.title}</CardTitle>
+                <CardDescription>{action.description}</CardDescription>
+              </CardHeader>
+              <CardFooter className="mt-auto">
+                <Button asChild variant="secondary" className="group w-full justify-between">
+                  <Link to={href}>
+                    <span>Prefill builder</span>
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </Link>
+                </Button>
+              </CardFooter>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   </section>
 );
