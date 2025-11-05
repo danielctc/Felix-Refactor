@@ -1642,6 +1642,50 @@ serve(async (req) => {
 
     if (upsertError) throw upsertError;
 
+    // Also save to report table for the Reports page
+    console.log(`[${requestId}] Saving report to report table`);
+    
+    // Extract title from the processed data
+    let reportTitle = subject;
+    try {
+      if (processedC1Data?.component?.props?.children) {
+        const header = processedC1Data.component.props.children.find((child: any) => 
+          child?.component === 'Header'
+        );
+        if (header?.props?.title) {
+          reportTitle = header.props.title;
+        }
+      }
+    } catch (e) {
+      console.log(`[${requestId}] Could not extract title from report, using subject`);
+    }
+
+    const { error: reportError } = await adminSupabase
+      .from("report")
+      .upsert(
+        {
+          slug,
+          user_id: user.id,
+          tenant_id,
+          title: reportTitle,
+          content: processedC1Data,
+          is_confidential,
+          credits_used: totalCreditsUsed,
+          rube_insights_count: rubeEnrichmentState.insightCount,
+          detail_level: detail_level || null,
+          control_frame_version: selectedControlFrameTemplate?.version || null,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "slug" }
+      );
+
+    if (reportError) {
+      console.error(`[${requestId}] Failed to save to report table:`, reportError);
+      // Don't throw - dashboard save succeeded, this is secondary
+    } else {
+      console.log(`[${requestId}] Successfully saved to report table`);
+    }
+
     // Track analytics
     console.log(`[${requestId}] Tracking analytics event for user ${user.id}`);
     await adminSupabase.from("analytics_event").insert({
