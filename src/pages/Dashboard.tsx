@@ -18,6 +18,7 @@ import {
 import C1Component, { type C1ReportData } from "@/components/C1Component";
 import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { ReportThemeProvider } from "@/components/report-studio/ReportThemeProvider";
+import { C1_THEMES } from "@/features/dashboards/c1/themes";
 import { supabase } from "@/integrations/supabase/client";
 import {
   exportDashboardPdf,
@@ -315,7 +316,7 @@ export default function Dashboard() {
             )}
 
             {isThesysFormat ? (
-              <ReportThemeProvider>
+              <ReportThemeProvider theme={C1_THEMES.thesys}>
                 <ThesysRenderer data={dashboard.c1_response as any} />
               </ReportThemeProvider>
             ) : (
