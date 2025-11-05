@@ -1755,7 +1755,7 @@ serve(async (req) => {
 
     const messages = buildThesysMessages(sanitizedSystemPrompt, controlFrameContent, sanitizedExtendedUserMessage);
 
-    console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, controlFrameId || 'none');
+    console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, control_frame_id || 'none');
     console.log(`[${requestId}] 📊 Rube insights count:`, rubeInsightsCount);
     
     const c1Payload = {
