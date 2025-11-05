@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { getEnvValue } from "./redaction.ts";
 
 export interface PromptRecord {

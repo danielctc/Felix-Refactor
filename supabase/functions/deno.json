@@ -1,6 +1,7 @@
 {
   "imports": {
-    "https://deno.land/std@0.168.0/http/server.ts": "./types/deno-http-server.d.ts"
+    "https://deno.land/std@0.168.0/http/server.ts": "./types/deno-http-server.d.ts",
+    "https://esm.sh/@supabase/supabase-js@2.39.3": "./types/supabase-js.d.ts"
   },
   "compilerOptions": {
     "allowJs": true,
