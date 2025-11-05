@@ -1,7 +1,7 @@
-import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
 
 import { HeroArtwork } from "@/components/HeroArtwork";
+import { VideoGuideModal } from "@/components/VideoGuideModal";
 import { useAppSettings } from "@/components/useAppSettings";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { capitalizeName } from "@/lib/utils";
 export const DashboardHero = () => {
   const { data: appSettings, isPending } = useAppSettings();
   const { session } = useDashboardAuth();
+  const [showVideoGuide, setShowVideoGuide] = useState(false);
 
   const displayName = useMemo(() => {
     const metadata = session?.user?.user_metadata as { first_name?: string; last_name?: string } | undefined;
@@ -48,17 +49,21 @@ export const DashboardHero = () => {
         </div>
 
         <div className="space-y-3">
-          <Button asChild size="lg" className="shadow-sm">
-            <Link to="/reports/new">Start a new build</Link>
+          <Button size="lg" className="shadow-sm" onClick={() => setShowVideoGuide(true)}>
+            Watch video guide
           </Button>
           <p className="text-sm text-muted-foreground">
-            Every build is stored in your workspace so you can refresh, export, or share it without exposing the underlying
-            automation.
+            Learn how to build comparison, vendor, technology, and practice reports with structured prompts and weighting.
           </p>
         </div>
       </div>
 
       <HeroArtwork imageUrl={heroImageUrl} imageAlt={heroImageAlt} isLoading={isPending} />
+      
+      <VideoGuideModal 
+        open={showVideoGuide} 
+        onOpenChange={setShowVideoGuide}
+      />
     </section>
   );
 };
