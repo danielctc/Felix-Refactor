@@ -288,9 +288,17 @@ export const ReportsGrid = () => {
               backgroundSize: "200% 200%"
             }}>
                     <div className="absolute inset-0 bg-gradient-to-br from-background/10 via-background/5 to-background/40" />
-                    {/* Logo in left corner for Analyst Pick */}
+                    {/* Sticky badge - left side, positioned to not conflict with logo */}
+                    {report.is_sticky && (
+                      <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-yellow-500 px-3 py-1.5 text-yellow-950 shadow-lg">
+                        <Pin className="h-3.5 w-3.5 fill-current" />
+                        <span className="text-xs font-bold">#{report.sticky_order}</span>
+                      </div>
+                    )}
+                    
+                    {/* Logo in right corner for Analyst Pick (moved from left to avoid conflict) */}
                     {featuredType === 'analyst_pick' && (
-                      <div className="absolute left-4 top-4">
+                      <div className="absolute right-4 bottom-3">
                         <img 
                           src={ctcLogo} 
                           alt="CTC Logo" 
@@ -305,12 +313,6 @@ export const ReportsGrid = () => {
                         <div className="text-sm font-semibold text-background">{report.slug}</div>
                       </div>
                     </div>
-                    {report.is_sticky && (
-                      <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary/90 text-primary-foreground px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide shadow-lg">
-                        <Pin className="h-3 w-3" />
-                        #{report.sticky_order}
-                      </span>
-                    )}
                     {featuredType && <span className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg">
                         {featuredType === 'analyst_pick' && <Award className="h-3 w-3" />}
                         {featuredType === 'community_pick' && <Users className="h-3 w-3" />}
