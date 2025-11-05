@@ -24,10 +24,28 @@ export const HeroArtwork = ({ imageUrl, videoUrl, imageAlt, isLoading }: HeroArt
 
   // Prioritize video over image if both are provided
   if (videoUrl) {
+    // Check if it's a direct video file or embed URL
+    const isDirectVideo = videoUrl.match(/\.(mp4|webm|mov|avi)(\?|$)/i);
+    
+    if (isDirectVideo) {
+      return (
+        <div className="relative h-56 w-full overflow-hidden rounded-3xl border bg-muted md:h-64 lg:h-72">
+          <video
+            src={videoUrl}
+            title={imageAlt ?? "Canvas Lens hero video"}
+            className="h-full w-full object-cover"
+            controls
+            playsInline
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-background/60 via-transparent to-background/20" />
+        </div>
+      );
+    }
+
     return (
       <div className="relative h-56 w-full overflow-hidden rounded-3xl border bg-muted md:h-64 lg:h-72">
         <iframe
-          src={videoUrl || undefined}
+          src={videoUrl}
           title={imageAlt ?? "Canvas Lens hero video"}
           className="h-full w-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

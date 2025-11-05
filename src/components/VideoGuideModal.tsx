@@ -14,8 +14,26 @@ interface VideoGuideModalProps {
 }
 
 export const VideoGuideModal = ({ open, onOpenChange, videoUrl }: VideoGuideModalProps) => {
-  // Default to a placeholder if no video URL is provided
-  const embedUrl = videoUrl || "";
+  const convertToEmbedUrl = (url: string): string => {
+    // YouTube
+    const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+    const youtubeMatch = url.match(youtubeRegex);
+    if (youtubeMatch) {
+      return `https://www.youtube.com/embed/${youtubeMatch[1]}`;
+    }
+
+    // Vimeo
+    const vimeoRegex = /vimeo\.com\/(\d+)/;
+    const vimeoMatch = url.match(vimeoRegex);
+    if (vimeoMatch) {
+      return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+    }
+
+    return url;
+  };
+
+  const embedUrl = videoUrl ? convertToEmbedUrl(videoUrl) : "";
+  const isDirectVideo = embedUrl.match(/\.(mp4|webm|mov|avi)(\?|$)/i);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,13 +59,23 @@ export const VideoGuideModal = ({ open, onOpenChange, videoUrl }: VideoGuideModa
 
           <div className="aspect-video w-full bg-muted">
             {embedUrl ? (
-              <iframe
-                src={embedUrl}
-                title="Canvas Lens Video Guide"
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
+              isDirectVideo ? (
+                <video
+                  src={embedUrl}
+                  title="Canvas Lens Video Guide"
+                  className="h-full w-full"
+                  controls
+                  playsInline
+                />
+              ) : (
+                <iframe
+                  src={embedUrl}
+                  title="Canvas Lens Video Guide"
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              )
             ) : (
               <div className="flex h-full items-center justify-center p-8 text-center">
                 <div className="space-y-2">
