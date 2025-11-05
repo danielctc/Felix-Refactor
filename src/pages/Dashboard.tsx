@@ -1,12 +1,20 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileDown, Loader2, RefreshCw, ChevronLeft } from "lucide-react";
+import { FileDown, Loader2, RefreshCw, ChevronLeft, ChevronDown } from "lucide-react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import C1Component, { type C1ReportData } from "@/components/C1Component";
 import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +25,7 @@ import {
   subscribeToReportExport,
   type DashboardExportRecord,
 } from "@/lib/reports";
+import { useReportCosts } from "@/features/admin/report-costs/hooks";
 
 const DASHBOARD_QUERY_KEY = "dashboard";
 
@@ -52,13 +61,16 @@ export default function Dashboard() {
     refetchOnWindowFocus: false,
   });
 
+  const { data: reportCosts } = useReportCosts();
+
   const rebuildMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (detailLevel?: 'brief' | 'balanced' | 'comprehensive') => {
       if (!slug) throw new Error("Missing dashboard slug");
       const { data, error } = await supabase.functions.invoke("build", {
         body: {
           slug,
           subject: `Regenerate report for ${slug}`,
+          detail_level: detailLevel,
         },
       });
 
@@ -159,18 +171,66 @@ export default function Dashboard() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => rebuildMutation.mutate()}
-              disabled={!slug || rebuildMutation.isPending}
-            >
-              {rebuildMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="mr-2 h-4 w-4" />
-              )}
-              Refresh report
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="secondary"
+                  disabled={!slug || rebuildMutation.isPending}
+                >
+                  {rebuildMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                  )}
+                  Refresh report
+                  <ChevronDown className="ml-2 h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuLabel>Select Detail Level</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => rebuildMutation.mutate('brief')}>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-medium">Brief</span>
+                      <span className="text-xs text-muted-foreground">
+                        {reportCosts?.find(c => c.detail_level === 'brief')?.base_credits || 1} credits
+                      </span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Quick overview with essential insights</span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => rebuildMutation.mutate('balanced')}>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-medium">Balanced</span>
+                      <span className="text-xs text-muted-foreground">
+                        {reportCosts?.find(c => c.detail_level === 'balanced')?.base_credits || 2} credits
+                      </span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Standard depth with key details</span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => rebuildMutation.mutate('comprehensive')}>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-medium">Comprehensive</span>
+                      <span className="text-xs text-muted-foreground">
+                        {reportCosts?.find(c => c.detail_level === 'comprehensive')?.base_credits || 3} credits
+                      </span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">In-depth analysis with maximum insights</span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => rebuildMutation.mutate(undefined)}>
+                  <div className="flex flex-col gap-1">
+                    <span className="font-medium">Default</span>
+                    <span className="text-xs text-muted-foreground">Use system default setting</span>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button
               onClick={handleExport}
               disabled={!slug || exportIsPending}
