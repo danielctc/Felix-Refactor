@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,6 +52,7 @@ export default function ReportWizard() {
   const [showTemplates, setShowTemplates] = useState(false);
   const [progressStage, setProgressStage] = useState<"validating" | "processing" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
+  const { isAdmin } = useDashboardAuth();
 
   const comparisonForm = useForm<ComparisonReportFormValues>({
     resolver: zodResolver(comparisonReportSchema),
@@ -583,6 +584,13 @@ ${data.additionalContext || ""}
     { number: 3, title: "Preferences", description: "Basic settings" },
     { number: 4, title: "Advanced", description: "Fonts, layout, charts" },
     { number: 5, title: "Review", description: "Confirm details" },
+  ] : isAdmin ? [
+    { number: 0, title: "Type", description: "Select report type" },
+    { number: 1, title: "Details", description: "Basic information" },
+    { number: 2, title: "Context", description: "Requirements & context" },
+    { number: 3, title: "Preferences", description: "Report settings" },
+    { number: 4, title: "Advanced", description: "Fonts, layout, charts" },
+    { number: 5, title: "Review", description: "Confirm details" },
   ] : [
     { number: 0, title: "Type", description: "Select report type" },
     { number: 1, title: "Details", description: "Basic information" },
@@ -705,25 +713,28 @@ ${data.additionalContext || ""}
                 />
               )}
 
-              {/* Steps 1-3: Type-specific forms */}
+              {/* Steps 1-4: Type-specific forms */}
               {!showTemplates && reportType === "comparison" && step > 0 && step < 5 && (
                 <ComparisonReportForm form={comparisonForm as any} currentStep={step} />
               )}
 
-              {!showTemplates && reportType === "vendor" && step > 0 && step < 4 && (
+              {!showTemplates && reportType === "vendor" && step > 0 && step <= (isAdmin ? 4 : 3) && (
                 <VendorReportForm form={vendorForm as any} currentStep={step} />
               )}
 
-              {!showTemplates && reportType === "technology" && step > 0 && step < 4 && (
+              {!showTemplates && reportType === "technology" && step > 0 && step <= (isAdmin ? 4 : 3) && (
                 <TechnologyReportForm form={technologyForm as any} currentStep={step} />
               )}
 
-              {!showTemplates && reportType === "practice" && step > 0 && step < 4 && (
+              {!showTemplates && reportType === "practice" && step > 0 && step <= (isAdmin ? 4 : 3) && (
                 <PracticeReportForm form={practiceForm as any} currentStep={step} />
               )}
 
-              {/* Step 5: Review */}
-              {!showTemplates && step === 5 && reportType && (
+              {/* Review Step */}
+              {!showTemplates && reportType && (
+                (reportType === "comparison" && step === 5) ||
+                (reportType !== "comparison" && step === (isAdmin ? 5 : 4))
+              ) && (
                 <ReviewStep
                   reportType={reportType}
                   formValues={form.getValues()}
@@ -751,7 +762,7 @@ ${data.additionalContext || ""}
                   </Button>
 
                   {/* Show Next or Generate button based on step */}
-                  {((reportType === "comparison" && step < 5) || (reportType !== "comparison" && step < 4)) ? (
+                  {((reportType === "comparison" && step < 5) || (reportType !== "comparison" && step < (isAdmin ? 5 : 4))) ? (
                     <Button
                       type="button"
                       onClick={handleNext}

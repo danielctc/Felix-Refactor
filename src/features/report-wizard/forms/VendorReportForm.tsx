@@ -13,6 +13,22 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -30,6 +46,8 @@ import { usePartners } from "@/features/partners/hooks";
 import { Label } from "@/components/ui/label";
 import { VideoUpload } from "@/components/VideoUpload";
 import { AdvancedCustomization } from "../components/AdvancedCustomization";
+import { useDashboardAuth } from "@/components/DashboardLayout";
+import { useState } from "react";
 
 interface VendorReportFormProps {
   form: UseFormReturn<VendorReportFormValues>;
@@ -39,6 +57,8 @@ interface VendorReportFormProps {
 export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
   const { data: partners } = usePartners();
   const partnerNames = partners?.map((p) => p.name) || [];
+  const { isAdmin } = useDashboardAuth();
+  const [vendorComboOpen, setVendorComboOpen] = useState(false);
 
   if (currentStep === 1) {
     return (
@@ -71,28 +91,57 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
               <FormItem>
                 <FormLabel>Vendor Name</FormLabel>
                 <FormControl>
-                  <div>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select or type vendor name" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {partnerNames.map((name) => (
-                          <SelectItem key={name} value={name}>
-                            {name}
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="__custom__">Custom vendor...</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {field.value === "__custom__" && (
-                      <Input
-                        placeholder="Enter vendor name"
-                        className="mt-2"
-                        onChange={(e) => field.onChange(e.target.value)}
-                      />
-                    )}
-                  </div>
+                  <Popover open={vendorComboOpen} onOpenChange={setVendorComboOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={vendorComboOpen}
+                        className="w-full justify-between"
+                      >
+                        {field.value || "Select or type vendor name"}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0 z-50" align="start">
+                      <Command shouldFilter={false}>
+                        <CommandInput
+                          placeholder="Type to search or add custom vendor..."
+                          value={field.value || ""}
+                          onValueChange={field.onChange}
+                        />
+                        <CommandList>
+                          <CommandEmpty>
+                            <div className="py-6 text-center text-sm">
+                              Press <kbd className="px-2 py-1 text-xs bg-muted rounded border">Enter</kbd> to use "{field.value}"
+                            </div>
+                          </CommandEmpty>
+                          {partnerNames
+                            .filter((name) =>
+                              name.toLowerCase().includes((field.value || "").toLowerCase())
+                            )
+                            .map((name) => (
+                              <CommandItem
+                                key={name}
+                                value={name}
+                                onSelect={() => {
+                                  field.onChange(name);
+                                  setVendorComboOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    field.value === name ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {name}
+                              </CommandItem>
+                            ))}
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </FormControl>
                 <FormDescription>
                   Select from our database or enter a custom vendor
@@ -433,6 +482,10 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
   }
 
   if (currentStep === 4) {
+    // Only show advanced customization to admins
+    if (!isAdmin) {
+      return null;
+    }
     return <AdvancedCustomization form={form} />;
   }
 

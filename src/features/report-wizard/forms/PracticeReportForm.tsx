@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { VideoUpload } from "@/components/VideoUpload";
 import { AdvancedCustomization } from "../components/AdvancedCustomization";
+import { useDashboardAuth } from "@/components/DashboardLayout";
 
 const challengeIcons: Record<string, any> = {
   TrendingUp, Shield, FileCheck, Users, DollarSign,
@@ -48,6 +49,7 @@ interface PracticeReportFormProps {
 }
 
 export function PracticeReportForm({ form, currentStep }: PracticeReportFormProps) {
+  const { isAdmin } = useDashboardAuth();
   const selectedMaturity = MATURITY_LEVELS.find(
     (level) => level.value === form.watch("maturityLevel")
   );
@@ -513,6 +515,10 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
   }
 
   if (currentStep === 4) {
+    // Only show advanced customization to admins
+    if (!isAdmin) {
+      return null;
+    }
     return <AdvancedCustomization form={form} />;
   }
 

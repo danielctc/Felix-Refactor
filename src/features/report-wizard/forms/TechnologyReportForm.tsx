@@ -35,6 +35,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { VideoUpload } from "@/components/VideoUpload";
 import { AdvancedCustomization } from "../components/AdvancedCustomization";
+import { useDashboardAuth } from "@/components/DashboardLayout";
 
 interface TechnologyReportFormProps {
   form: UseFormReturn<TechnologyReportFormValues>;
@@ -42,6 +43,7 @@ interface TechnologyReportFormProps {
 }
 
 export function TechnologyReportForm({ form, currentStep }: TechnologyReportFormProps) {
+  const { isAdmin } = useDashboardAuth();
   const selectedCategory = TECHNOLOGY_CATEGORIES.find(
     (cat) => cat.value === form.watch("category")
   );
@@ -512,6 +514,10 @@ export function TechnologyReportForm({ form, currentStep }: TechnologyReportForm
   }
 
   if (currentStep === 4) {
+    // Only show advanced customization to admins
+    if (!isAdmin) {
+      return null;
+    }
     return <AdvancedCustomization form={form} />;
   }
 
