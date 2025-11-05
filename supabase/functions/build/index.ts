@@ -385,6 +385,9 @@ serve(async (req) => {
     // Initialize enrichment tracking variables
     let enrichedContext = [...context];
     
+    // Initialize control frame template variable (used later for Rube settings)
+    let selectedControlFrameTemplate: any = null;
+    
     // Fetch and include reference sources if there's room in context
     const referenceSourcesAdded = { count: 0, sources: [] as string[] };
     if (enrichedContext.length < MAX_CONTEXT_ITEMS) {
@@ -646,7 +649,6 @@ serve(async (req) => {
 
     let configuredPromptVersion: number | null = null;
     let configuredControlFrameTemplateId: string | null = null;
-    let selectedControlFrameTemplate: any = null;
 
     try {
       const { data: appSettingsRow, error: appSettingsError } = await adminSupabase
