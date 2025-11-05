@@ -1,8 +1,6 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
-type ZodInfer<T> = any;
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 import {
   type BuildContextItem,
@@ -22,17 +20,38 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const contextItemSchema = z.object({
-  id: z.string().min(1).max(128),
-  title: z.string().min(1).max(512),
-  source_url: z.string().url().max(2048),
-  captured_at: z.string().min(1).max(64),
-  excerpt: z.string().min(1).max(5000),
-  tags: z.array(z.string().min(1).max(64)).max(32),
-  metadata: z.record(z.unknown()).optional(),
-});
+interface ContextItem {
+  id: string;
+  title: string;
+  source_url: string;
+  captured_at: string;
+  excerpt: string;
+  tags: string[];
+  metadata?: Record<string, unknown>;
+}
 
-type ContextItem = ZodInfer<typeof contextItemSchema>;
+function validateContextItem(item: unknown): ContextItem | null {
+  if (!item || typeof item !== 'object') return null;
+  const candidate = item as Record<string, unknown>;
+  
+  if (typeof candidate.id !== 'string' || candidate.id.length === 0 || candidate.id.length > 128) return null;
+  if (typeof candidate.title !== 'string' || candidate.title.length === 0 || candidate.title.length > 512) return null;
+  if (typeof candidate.source_url !== 'string' || candidate.source_url.length === 0 || candidate.source_url.length > 2048) return null;
+  if (typeof candidate.captured_at !== 'string' || candidate.captured_at.length === 0 || candidate.captured_at.length > 64) return null;
+  if (typeof candidate.excerpt !== 'string' || candidate.excerpt.length === 0 || candidate.excerpt.length > 5000) return null;
+  if (!Array.isArray(candidate.tags) || candidate.tags.length > 32) return null;
+  if (!candidate.tags.every(tag => typeof tag === 'string' && tag.length > 0 && tag.length <= 64)) return null;
+  
+  return {
+    id: candidate.id,
+    title: candidate.title,
+    source_url: candidate.source_url,
+    captured_at: candidate.captured_at,
+    excerpt: candidate.excerpt,
+    tags: candidate.tags as string[],
+    metadata: candidate.metadata && typeof candidate.metadata === 'object' ? candidate.metadata as Record<string, unknown> : undefined,
+  };
+}
 
 interface SecuritySummary {
   kevTotal: number | null;
@@ -256,23 +275,88 @@ function enrichSecurityContext(rawContext: ContextItem[]): EnrichedContextResult
   return { context: enrichedContext, summary };
 }
 
-const buildRequestSchema = z.object({
-  slug: z.string().min(1).max(128).regex(/^[a-zA-Z0-9-_]+$/),
-  subject: z.string().min(1).max(512),
-  system_prompt_override: z.string().min(1).max(16000).optional(),
-  tenant_id: z.string().uuid().optional(),
-  context: z.array(contextItemSchema).max(50).optional(),
-  comparison_weights: z.record(z.unknown()).optional(),
-  sheet_override: z.string().optional(),
-  sentiment_options: z.record(z.unknown()).optional(),
-  report_type: z.string().optional(),
-  is_confidential: z.boolean().optional(),
-  model: z.string().optional(),
-  control_frame_id: z.string().uuid().optional(),
-  detail_level: z.enum(['brief', 'balanced', 'comprehensive']).optional(),
-});
+interface BuildRequest {
+  slug: string;
+  subject: string;
+  system_prompt_override?: string;
+  tenant_id?: string;
+  context?: ContextItem[];
+  comparison_weights?: Record<string, unknown>;
+  sheet_override?: string;
+  sentiment_options?: Record<string, unknown>;
+  report_type?: string;
+  is_confidential?: boolean;
+  model?: string;
+  control_frame_id?: string;
+  detail_level?: 'brief' | 'balanced' | 'comprehensive';
+}
 
-type BuildRequest = ZodInfer<typeof buildRequestSchema>;
+function validateBuildRequest(body: unknown): { valid: false; error: string } | { valid: true; data: BuildRequest } {
+  if (!body || typeof body !== 'object') {
+    return { valid: false, error: 'Request body must be an object' };
+  }
+  
+  const candidate = body as Record<string, unknown>;
+  
+  // Validate required fields
+  if (typeof candidate.slug !== 'string' || candidate.slug.length === 0 || candidate.slug.length > 128) {
+    return { valid: false, error: 'slug must be a string between 1-128 characters' };
+  }
+  if (!/^[a-zA-Z0-9-_]+$/.test(candidate.slug)) {
+    return { valid: false, error: 'slug must only contain alphanumeric characters, hyphens, and underscores' };
+  }
+  if (typeof candidate.subject !== 'string' || candidate.subject.length === 0 || candidate.subject.length > 512) {
+    return { valid: false, error: 'subject must be a string between 1-512 characters' };
+  }
+  
+  // Validate optional fields
+  if (candidate.system_prompt_override !== undefined) {
+    if (typeof candidate.system_prompt_override !== 'string' || candidate.system_prompt_override.length === 0 || candidate.system_prompt_override.length > 16000) {
+      return { valid: false, error: 'system_prompt_override must be a string between 1-16000 characters' };
+    }
+  }
+  
+  if (candidate.tenant_id !== undefined && typeof candidate.tenant_id !== 'string') {
+    return { valid: false, error: 'tenant_id must be a string' };
+  }
+  
+  if (candidate.context !== undefined) {
+    if (!Array.isArray(candidate.context) || candidate.context.length > 50) {
+      return { valid: false, error: 'context must be an array with max 50 items' };
+    }
+    for (const item of candidate.context) {
+      const validated = validateContextItem(item);
+      if (!validated) {
+        return { valid: false, error: 'Invalid context item format' };
+      }
+    }
+  }
+  
+  if (candidate.detail_level !== undefined) {
+    if (!['brief', 'balanced', 'comprehensive'].includes(candidate.detail_level as string)) {
+      return { valid: false, error: 'detail_level must be one of: brief, balanced, comprehensive' };
+    }
+  }
+  
+  return {
+    valid: true,
+    data: {
+      slug: candidate.slug as string,
+      subject: candidate.subject as string,
+      system_prompt_override: candidate.system_prompt_override as string | undefined,
+      tenant_id: candidate.tenant_id as string | undefined,
+      context: candidate.context ? (candidate.context as unknown[]).map(item => validateContextItem(item)!).filter(Boolean) : undefined,
+      comparison_weights: candidate.comparison_weights as Record<string, unknown> | undefined,
+      sheet_override: candidate.sheet_override as string | undefined,
+      sentiment_options: candidate.sentiment_options as Record<string, unknown> | undefined,
+      report_type: candidate.report_type as string | undefined,
+      is_confidential: candidate.is_confidential as boolean | undefined,
+      model: candidate.model as string | undefined,
+      control_frame_id: candidate.control_frame_id as string | undefined,
+      detail_level: candidate.detail_level as 'brief' | 'balanced' | 'comprehensive' | undefined,
+    }
+  };
+}
 
 const MAX_CONTEXT_ITEMS = 50;
 
@@ -353,13 +437,13 @@ serve(async (req) => {
     let parsedRequest: BuildRequest;
     try {
       const body = await req.json();
-      parsedRequest = buildRequestSchema.parse(body);
+      const validation = validateBuildRequest(body);
+      if (!validation.valid) {
+        return respond(400, { error: validation.error });
+      }
+      parsedRequest = validation.data;
     } catch (parseError) {
       console.error("Invalid build payload", parseError);
-      if (parseError instanceof z.ZodError) {
-        return respond(400, { error: "Invalid request payload", details: parseError.errors });
-      }
-
       return respond(400, { error: "Invalid JSON body" });
     }
 
