@@ -15,14 +15,19 @@ import {
   ComparisonReportForm,
   VendorReportForm,
   TechnologyReportForm,
+  PracticeReportForm,
   comparisonReportSchema,
   vendorReportSchema,
   technologyReportSchema,
+  practiceReportSchema,
   type ComparisonReportFormValues,
   type VendorReportFormValues,
   type TechnologyReportFormValues,
+  type PracticeReportFormValues,
   useUrlPrefill,
   TECHNOLOGY_CATEGORIES,
+  PRACTICE_AREAS,
+  MATURITY_LEVELS,
 } from "@/features/report-wizard";
 
 export default function ReportWizard() {
@@ -85,7 +90,30 @@ export default function ReportWizard() {
     },
   });
 
-  const form = reportType === "vendor" ? vendorForm : reportType === "technology" ? technologyForm : comparisonForm;
+  const practiceForm = useForm<PracticeReportFormValues>({
+    resolver: zodResolver(practiceReportSchema),
+    defaultValues: {
+      reportName: "",
+      practiceArea: "",
+      maturityLevel: "developing",
+      organizationSize: "mid_market",
+      primaryChallenges: [],
+      implementationTimeline: "short_term",
+      successMetrics: [],
+      audience: "technical",
+      tone: "professional",
+      language: "English",
+      detailLevel: "balanced",
+      timeframe: "90",
+      isConfidential: false,
+    },
+  });
+
+  const form = 
+    reportType === "vendor" ? vendorForm :
+    reportType === "technology" ? technologyForm :
+    reportType === "practice" ? practiceForm :
+    comparisonForm;
 
   // Pre-fill from URL
   useUrlPrefill(comparisonForm);
@@ -113,6 +141,10 @@ export default function ReportWizard() {
     } else if (reportType === "technology") {
       if (step === 1) {
         isValid = await technologyForm.trigger(["reportName", "technologyName", "category", "deploymentModel"]);
+      }
+    } else if (reportType === "practice") {
+      if (step === 1) {
+        isValid = await practiceForm.trigger(["reportName", "practiceArea", "maturityLevel", "organizationSize", "primaryChallenges", "implementationTimeline"]);
       }
     }
 
@@ -256,6 +288,52 @@ ${data.additionalContext || ""}
     return report;
   };
 
+  const onSubmitPractice = async (data: PracticeReportFormValues) => {
+    const detailLevelMap = {
+      concise: "brief",
+      balanced: "balanced",
+      comprehensive: "comprehensive",
+    } as const;
+
+    const practiceLabel = PRACTICE_AREAS.find((p) => p.value === data.practiceArea)?.label || data.practiceArea;
+    const maturityLabel = MATURITY_LEVELS.find((m) => m.value === data.maturityLevel)?.label || data.maturityLevel;
+
+    const subject = `${practiceLabel} Implementation Guide`;
+    const slug = `practice-${data.practiceArea.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
+
+    const report = await buildReport({
+      title: data.reportName,
+      slug,
+      subject,
+      brief: {
+        entity: practiceLabel,
+        objective: `Guide for implementing ${practiceLabel} practices`,
+        audience: data.audience,
+        timeframe: data.timeframe,
+        tone: data.tone,
+        language: data.language,
+        comparisonTargets: [],
+        keyQuestions: data.keyQuestions || "",
+        additionalContext: `
+Current Maturity: ${maturityLabel}
+Organization Size: ${data.organizationSize}
+Primary Challenges: ${data.primaryChallenges.join(", ")}
+Implementation Timeline: ${data.implementationTimeline}
+${data.successMetrics?.length ? `Success Metrics: ${data.successMetrics.join(", ")}` : ""}
+${data.customMetrics ? `Custom Metrics: ${data.customMetrics}` : ""}
+${data.industry ? `Industry: ${data.industry}` : ""}
+${data.teamSize ? `Team Size: ${data.teamSize}` : ""}
+${data.additionalContext || ""}
+        `.trim(),
+        technicalityLevel: 50,
+      },
+      detailLevel: detailLevelMap[data.detailLevel],
+      isConfidential: data.isConfidential,
+    });
+
+    return report;
+  };
+
   const onSubmit = async (data: any) => {
     try {
       let report;
@@ -265,6 +343,8 @@ ${data.additionalContext || ""}
         report = await onSubmitVendor(data);
       } else if (reportType === "technology") {
         report = await onSubmitTechnology(data);
+      } else if (reportType === "practice") {
+        report = await onSubmitPractice(data);
       }
 
       if (report) {
@@ -340,7 +420,7 @@ ${data.additionalContext || ""}
             </div>
           </div>
 
-          <Form {...form}>
+          <Form {...(form as any)}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               {/* Step 0: Report Type Selection */}
               {step === 0 && (
@@ -365,19 +445,23 @@ ${data.additionalContext || ""}
 
               {/* Steps 1-3: Type-specific forms */}
               {reportType === "comparison" && step > 0 && (
-                <ComparisonReportForm form={comparisonForm} currentStep={step} />
+                <ComparisonReportForm form={comparisonForm as any} currentStep={step} />
               )}
 
               {reportType === "vendor" && step > 0 && (
-                <VendorReportForm form={vendorForm} currentStep={step} />
+                <VendorReportForm form={vendorForm as any} currentStep={step} />
               )}
 
               {reportType === "technology" && step > 0 && (
-                <TechnologyReportForm form={technologyForm} currentStep={step} />
+                <TechnologyReportForm form={technologyForm as any} currentStep={step} />
+              )}
+
+              {reportType === "practice" && step > 0 && (
+                <PracticeReportForm form={practiceForm as any} currentStep={step} />
               )}
 
               {/* Placeholder for other report types */}
-              {reportType && !["comparison", "vendor", "technology"].includes(reportType) && step > 0 && (
+              {reportType && !["comparison", "vendor", "technology", "practice"].includes(reportType) && step > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle>Coming Soon</CardTitle>
@@ -387,7 +471,7 @@ ${data.additionalContext || ""}
                   </CardHeader>
                   <CardContent>
                     <p className="text-muted-foreground">
-                      This report type will have a tailored workflow soon. For now, please use the comparison, vendor, or technology report types.
+                      This report type will have a tailored workflow soon. Please try one of the available types.
                     </p>
                   </CardContent>
                 </Card>
