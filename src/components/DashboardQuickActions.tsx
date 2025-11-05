@@ -112,11 +112,6 @@ export const DashboardQuickActions = () => (
             Launch Advanced Builder
           </Link>
         </Button>
-        <Button asChild variant="outline" size="lg">
-          <Link to="/report-wizard">
-            View Documentation
-          </Link>
-        </Button>
       </CardFooter>
     </Card>
 
