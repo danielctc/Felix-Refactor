@@ -69,7 +69,7 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
                 <FormLabel>Entities to Compare (2-10)</FormLabel>
                 <FormControl>
                   <EntityCombobox
-                    value={field.value}
+                    value={field.value || []}
                     onChange={field.onChange}
                     suggestions={partnerNames}
                     placeholder="Type to search or add custom entities..."
@@ -243,8 +243,7 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
                     placeholder="What specific questions should this comparison answer?"
                     className="min-h-[80px]"
                     {...field}
-                    value={Array.isArray(field.value) ? "" : field.value || ""}
-                    onChange={(e) => field.onChange(e.target.value)}
+                    value={field.value || ""}
                   />
                 </FormControl>
                 <FormDescription>
@@ -266,8 +265,7 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
                     placeholder="Any other relevant information..."
                     className="min-h-[80px]"
                     {...field}
-                    value={Array.isArray(field.value) ? "" : field.value || ""}
-                    onChange={(e) => field.onChange(e.target.value)}
+                    value={field.value || ""}
                   />
                 </FormControl>
                 <FormMessage />
