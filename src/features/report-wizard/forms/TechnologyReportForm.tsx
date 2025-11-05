@@ -489,25 +489,27 @@ export function TechnologyReportForm({ form, currentStep }: TechnologyReportForm
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="videoUrl"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Hero Video (Optional)</FormLabel>
-                <FormControl>
-                  <VideoUpload
-                    onVideoChange={field.onChange}
-                    currentVideoUrl={field.value}
-                  />
-                </FormControl>
-                <FormDescription>
-                  Add a video to showcase in your report
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {isAdmin && (
+            <FormField
+              control={form.control}
+              name="videoUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Hero Video (Optional)</FormLabel>
+                  <FormControl>
+                    <VideoUpload
+                      onVideoChange={field.onChange}
+                      currentVideoUrl={field.value}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Add a video to showcase in your report
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
         </CardContent>
       </Card>
     );

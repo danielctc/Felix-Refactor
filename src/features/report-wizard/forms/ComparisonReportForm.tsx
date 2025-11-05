@@ -29,6 +29,7 @@ import {
 import { usePartners } from "@/features/partners/hooks";
 import { VideoUpload } from "@/components/VideoUpload";
 import { AdvancedCustomization } from "../components/AdvancedCustomization";
+import { useDashboardAuth } from "@/components/DashboardLayout";
 
 interface ComparisonReportFormProps {
   form: UseFormReturn<ComparisonReportFormValues>;
@@ -38,6 +39,7 @@ interface ComparisonReportFormProps {
 export function ComparisonReportForm({ form, currentStep }: ComparisonReportFormProps) {
   const { data: partners } = usePartners();
   const partnerNames = partners?.map((p) => p.name) || [];
+  const { isAdmin } = useDashboardAuth();
 
   if (currentStep === 1) {
     return (
@@ -425,25 +427,27 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="videoUrl"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Hero Video (Optional)</FormLabel>
-                <FormControl>
-                  <VideoUpload
-                    onVideoChange={field.onChange}
-                    currentVideoUrl={field.value}
-                  />
-                </FormControl>
-                <FormDescription>
-                  Add a video to showcase in your report
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {isAdmin && (
+            <FormField
+              control={form.control}
+              name="videoUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Hero Video (Optional)</FormLabel>
+                  <FormControl>
+                    <VideoUpload
+                      onVideoChange={field.onChange}
+                      currentVideoUrl={field.value}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Add a video to showcase in your report
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
         </CardContent>
       </Card>
     );
