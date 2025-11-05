@@ -409,25 +409,35 @@ async function authenticateRequest(req: Request): Promise<AuthResult> {
 }
 
 serve(async (req) => {
+  const requestId = crypto.randomUUID().split('-')[0]; // Short ID for easier tracking
+  const requestStart = Date.now();
+  
+  console.log(`[${requestId}] ========== Build request started at ${new Date().toISOString()} ==========`);
+  
   if (req.method === "OPTIONS") {
+    console.log(`[${requestId}] CORS preflight request`);
     return new Response(null, { headers: corsHeaders });
   }
 
   if (req.method !== "POST") {
+    console.log(`[${requestId}] Invalid method: ${req.method}`);
     return respond(405, { error: "Method not allowed" });
   }
 
   const authResult = await authenticateRequest(req);
   if (!authResult.success) {
+    console.log(`[${requestId}] Authentication failed: ${authResult.message}`);
     return respond(authResult.status, { error: authResult.message });
   }
 
   const { user, token: userToken } = authResult;
+  console.log(`[${requestId}] Authenticated user: ${user.email} (${user.id})`);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
   if (!supabaseUrl || !serviceRoleKey) {
+    console.error(`[${requestId}] Missing Supabase configuration`);
     return respond(500, { error: "Server configuration error" });
   }
 
@@ -437,13 +447,16 @@ serve(async (req) => {
     let parsedRequest: BuildRequest;
     try {
       const body = await req.json();
+      console.log(`[${requestId}] Request body received:`, JSON.stringify(body).substring(0, 200) + '...');
       const validation = validateBuildRequest(body);
       if (!validation.valid) {
+        console.log(`[${requestId}] Validation failed: ${validation.error}`);
         return respond(400, { error: validation.error });
       }
       parsedRequest = validation.data;
+      console.log(`[${requestId}] Request validated - slug: ${parsedRequest.slug}, subject: ${parsedRequest.subject}`);
     } catch (parseError) {
-      console.error("Invalid build payload", parseError);
+      console.error(`[${requestId}] JSON parse error:`, parseError);
       return respond(400, { error: "Invalid JSON body" });
     }
 
@@ -1630,6 +1643,7 @@ serve(async (req) => {
     if (upsertError) throw upsertError;
 
     // Track analytics
+    console.log(`[${requestId}] Tracking analytics event for user ${user.id}`);
     await adminSupabase.from("analytics_event").insert({
       tenant_id,
       user_id: user.id,
@@ -1637,6 +1651,10 @@ serve(async (req) => {
       report_slug: slug,
       meta: { cache_hit: false, prompt_version: activePrompt.version }
     });
+
+    const duration = Date.now() - requestStart;
+    console.log(`[${requestId}] ========== Report build completed successfully in ${duration}ms ==========`);
+    console.log(`[${requestId}] Report details: slug=${slug}, user=${user.email}, credits=${totalCreditsUsed}, rube_insights=${rubeEnrichmentState.insightCount}`);
 
     return new Response(
       JSON.stringify({
@@ -1659,7 +1677,18 @@ serve(async (req) => {
       }
     );
   } catch (error) {
-    console.error("Error in build function:", error);
+    const duration = Date.now() - requestStart;
+    console.error(`[${requestId}] ========== BUILD FAILED after ${duration}ms ==========`);
+    console.error(`[${requestId}] Error type: ${error?.constructor?.name || typeof error}`);
+    console.error(`[${requestId}] Error details:`, error);
+    
+    // Log stack trace if available
+    if (error instanceof Error && error.stack) {
+      console.error(`[${requestId}] Stack trace:`, error.stack);
+    }
+    
+    // Log user context for debugging
+    console.error(`[${requestId}] User context: ${user?.email || 'unknown'} (${user?.id || 'unknown'})`);
 
     const errorMessage = (() => {
       if (error instanceof Error) {
