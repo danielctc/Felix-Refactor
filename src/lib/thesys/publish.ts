@@ -103,11 +103,23 @@ export async function publishDesign(
     payload.detail_level = options.detailLevel;
   }
 
-  const { data, error } = await supabase.functions.invoke("build", {
+  console.log("📤 [publishDesign] Invoking build function with payload:", payload);
+  
+  // Set a timeout for the function call (5 minutes)
+  const timeoutPromise = new Promise((_, reject) => {
+    setTimeout(() => reject(new Error("Report generation timed out after 5 minutes")), 5 * 60 * 1000);
+  });
+
+  const invokePromise = supabase.functions.invoke("build", {
     body: payload,
   });
 
+  const { data, error } = await Promise.race([invokePromise, timeoutPromise]) as Awaited<typeof invokePromise>;
+
+  console.log("📥 [publishDesign] Response received:", { data, error });
+
   if (error) {
+    console.error("❌ [publishDesign] Error from build function:", error);
     const message =
       error instanceof Error
         ? error.message
@@ -115,5 +127,11 @@ export async function publishDesign(
     throw new Error(message);
   }
 
+  if (!data) {
+    console.error("❌ [publishDesign] No data returned from build function");
+    throw new Error("Build function returned no data");
+  }
+
+  console.log("✅ [publishDesign] Successfully received data from build function");
   return (data ?? {}) as PublishDesignResult;
 }

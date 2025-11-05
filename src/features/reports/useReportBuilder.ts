@@ -89,6 +89,16 @@ export function useReportBuilder() {
       }
 
       console.log("📤 [useReportBuilder] Calling publishDesign...");
+      
+      // Add timeout warning after 2 minutes
+      const warningTimeout = setTimeout(() => {
+        console.warn("⚠️ [useReportBuilder] Report generation taking longer than expected...");
+        toast({
+          title: "Still processing...",
+          description: "This is taking longer than usual. Please be patient.",
+        });
+      }, 2 * 60 * 1000);
+
       const result = await publishDesign({
         slug,
         subject: options.subject,
@@ -103,7 +113,8 @@ export function useReportBuilder() {
         controlFrameId: options.controlFrameId,
         detailLevel: options.detailLevel,
       });
-      
+
+      clearTimeout(warningTimeout);
       console.log("📥 [useReportBuilder] publishDesign result:", result);
 
       const {
