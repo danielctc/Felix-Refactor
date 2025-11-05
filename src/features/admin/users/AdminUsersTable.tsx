@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { format } from "date-fns";
 import { AlertCircle, RefreshCw, Search, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
+import { capitalizeName } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -135,15 +136,17 @@ const resolveMissingTableMessage = (error: AdminUsersError | null) => {
 const getDisplayName = (record: AdminUserRecord) => {
   // Try to get name from profile first
   const { first_name, last_name, email: profileEmail } = record.profile;
-  const name = [first_name, last_name].filter(Boolean).join(" ").trim();
+  const firstName = capitalizeName(first_name);
+  const lastName = capitalizeName(last_name);
+  const name = [firstName, lastName].filter(Boolean).join(" ").trim();
   if (name.length > 0) {
     return name;
   }
 
   // Fall back to authUser metadata if available
   if (record.authUser?.user_metadata) {
-    const metaFirstName = record.authUser.user_metadata.first_name;
-    const metaLastName = record.authUser.user_metadata.last_name;
+    const metaFirstName = capitalizeName(record.authUser.user_metadata.first_name);
+    const metaLastName = capitalizeName(record.authUser.user_metadata.last_name);
     const metaName = [metaFirstName, metaLastName].filter(Boolean).join(" ").trim();
     if (metaName.length > 0) {
       return metaName;

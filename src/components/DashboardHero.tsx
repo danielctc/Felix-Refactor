@@ -6,6 +6,7 @@ import { useAppSettings } from "@/components/useAppSettings";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDashboardAuth } from "@/components/DashboardLayout";
+import { capitalizeName } from "@/lib/utils";
 
 export const DashboardHero = () => {
   const { data: appSettings, isPending } = useAppSettings();
@@ -13,8 +14,8 @@ export const DashboardHero = () => {
 
   const displayName = useMemo(() => {
     const metadata = session?.user?.user_metadata as { first_name?: string; last_name?: string } | undefined;
-    const firstName = metadata?.first_name?.toString().trim();
-    const lastName = metadata?.last_name?.toString().trim();
+    const firstName = capitalizeName(metadata?.first_name?.toString());
+    const lastName = capitalizeName(metadata?.last_name?.toString());
 
     if (firstName && lastName) {
       return `${firstName} ${lastName}`;
