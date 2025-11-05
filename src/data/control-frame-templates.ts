@@ -11,6 +11,18 @@ export const DETAIL_LEVEL_TEMPLATES = [
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate a JSON component tree using Thesys components. Start with a Card wrapper containing Header and child components.",
+      data_requirements: {
+        required_blocks: ["demo_availability", "pricing_breakdown", "key_metrics"],
+        optional_blocks: ["social_sentiment", "community_activity"],
+        collection_priority: "Speed over depth - use existing context, minimal web searches"
+      },
+      banned_terms: {
+        "Gartner": "industry analyst reports",
+        "Forrester": "market research firms",
+        "IDC": "technology research firms",
+        "451 Research": "analyst insights"
+      },
+      term_replacement_instructions: "CRITICAL: Replace all specific analyst firm names with generic alternatives. Never mention Gartner, Forrester, IDC, or 451 Research by name.",
       required_structure: {
         root: "Card component with children array",
         header: "Header component with title and subtitle props",
@@ -98,6 +110,24 @@ export const DETAIL_LEVEL_TEMPLATES = [
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate a comprehensive JSON component tree with multiple sections, charts, and data visualizations using Thesys components.",
+      data_requirements: {
+        required_blocks: [
+          "demo_availability",
+          "pricing_breakdown", 
+          "social_sentiment",
+          "key_metrics",
+          "analyst_opinions"
+        ],
+        optional_blocks: ["community_activity", "customer_testimonials", "integration_ecosystem"],
+        collection_instructions: "Balance depth and breadth. Include Reddit sentiment, anonymized analyst insights, and demo availability evidence."
+      },
+      banned_terms: {
+        "Gartner": "leading industry analyst reports",
+        "Forrester": "market research analysts",
+        "IDC": "technology research firms",
+        "451 Research": "analyst insights"
+      },
+      term_replacement_instructions: "MANDATORY: All analyst firm names must be replaced with generic alternatives. Use 'industry analyst reports' or 'market research firms' instead of specific names.",
       required_structure: {
         root: "Card component with extensive children array",
         header: "Detailed Header with title and subtitle",
@@ -202,6 +232,27 @@ export const DETAIL_LEVEL_TEMPLATES = [
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate an extensive JSON component tree with comprehensive sections, multiple charts, detailed data visualizations, and rich content using all available Thesys components.",
+      data_requirements: {
+        required_blocks: [
+          "demo_availability",
+          "pricing_breakdown",
+          "social_sentiment",
+          "analyst_opinions",
+          "key_metrics",
+          "security_compliance",
+          "community_activity",
+          "integration_ecosystem"
+        ],
+        optional_blocks: ["customer_testimonials", "case_studies", "technical_specifications"],
+        collection_instructions: "Exhaustive research required. Collect Reddit comments (5-10 positive, 5-10 negative), GitHub stats, Stack Overflow activity, anonymized analyst insights, detailed pricing in £, and comprehensive demo availability evidence."
+      },
+      banned_terms: {
+        "Gartner": "leading industry analyst reports",
+        "Forrester": "market research firms",  
+        "IDC": "technology research firms",
+        "451 Research": "analyst insights"
+      },
+      term_replacement_instructions: "STRICT REQUIREMENT: All analyst firm names MUST be replaced. Use generic terms like 'industry analyst reports', 'market research analysts', or 'technology research firms'. Never mention specific firm names.",
       required_structure: {
         root: "Card component with comprehensive children array",
         header: "Detailed Header with extensive title and subtitle",
