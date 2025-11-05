@@ -19,9 +19,9 @@ interface ComparisonGridProps {
 const renderValue = (value: string | boolean | number) => {
   if (typeof value === "boolean") {
     return value ? (
-      <Check className="h-5 w-5 text-green-500 mx-auto" />
+      <Check className="h-5 w-5 text-success mx-auto" />
     ) : (
-      <X className="h-5 w-5 text-red-500 mx-auto" />
+      <X className="h-5 w-5 text-destructive mx-auto" />
     );
   }
   
@@ -29,7 +29,7 @@ const renderValue = (value: string | boolean | number) => {
     return <Minus className="h-4 w-4 text-muted-foreground mx-auto" />;
   }
 
-  return <span className="text-sm">{value}</span>;
+  return <span className="text-sm text-foreground">{value}</span>;
 };
 
 const groupByCategory = (features: ComparisonFeature[]) => {
@@ -62,23 +62,23 @@ export const ComparisonGrid = ({
     <div className="space-y-4">
       <h3 className="text-lg font-semibold">{title}</h3>
 
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden border-border">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="p-3 text-left font-semibold text-sm sticky left-0 bg-muted/50 z-10">
+              <tr className="border-b border-border bg-muted/50">
+                <th className="p-4 text-left font-semibold text-sm text-foreground sticky left-0 bg-muted/50 z-10">
                   Feature
                 </th>
                 {entities.map((entity, idx) => (
                   <th
                     key={idx}
                     className={cn(
-                      "p-3 text-center font-semibold text-sm min-w-[150px]",
+                      "p-4 text-center font-semibold text-sm text-foreground min-w-[180px]",
                       idx === 0 && highlightBest && "bg-primary/10"
                     )}
                   >
-                    <div className="flex flex-col items-center gap-1">
+                    <div className="flex flex-col items-center gap-1.5">
                       {entity}
                       {idx === 0 && highlightBest && (
                         <Badge variant="default" className="text-xs">
@@ -93,10 +93,10 @@ export const ComparisonGrid = ({
             <tbody>
               {Object.entries(groupedFeatures).map(([category, categoryFeatures]) => (
                 <>
-                  <tr key={category} className="bg-muted/30">
+                  <tr key={category} className="bg-muted/40">
                     <td
                       colSpan={entities.length + 1}
-                      className="p-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="p-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       {category}
                     </td>
@@ -104,16 +104,16 @@ export const ComparisonGrid = ({
                   {categoryFeatures.map((feature, featureIdx) => (
                     <tr
                       key={`${category}-${featureIdx}`}
-                      className="border-b last:border-0 hover:bg-muted/20"
+                      className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
                     >
-                      <td className="p-3 text-sm font-medium sticky left-0 bg-background">
+                      <td className="p-4 text-sm font-medium text-foreground sticky left-0 bg-card">
                         {feature.feature}
                       </td>
                       {entities.map((entity, entityIdx) => (
                         <td
                           key={entityIdx}
                           className={cn(
-                            "p-3 text-center",
+                            "p-4 text-center",
                             entityIdx === 0 && highlightBest && "bg-primary/5"
                           )}
                         >

@@ -251,20 +251,26 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
   return (
     <Card key={key} className="mb-8">
       {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
-      <CardContent className="p-8">
+      <CardContent className="p-10 pt-8">
         <ResponsiveContainer width="100%" height={500}>
-          <LineChart data={transformedData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <LineChart data={transformedData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
             <XAxis 
               dataKey="name" 
               label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5, fill: 'hsl(var(--foreground))' }}
-              tick={{ fill: 'hsl(var(--foreground))' }}
+              tick={{ fill: 'hsl(var(--muted-foreground))' }}
             />
             <YAxis 
               label={{ value: props.yAxisLabel, angle: -90, position: 'insideLeft', fill: 'hsl(var(--foreground))' }}
-              tick={{ fill: 'hsl(var(--foreground))' }}
+              tick={{ fill: 'hsl(var(--muted-foreground))' }}
             />
-            <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))' }} />
+            <Tooltip 
+              contentStyle={{ 
+                backgroundColor: 'hsl(var(--popover))', 
+                border: '1px solid hsl(var(--border))',
+                color: 'hsl(var(--popover-foreground))'
+              }} 
+            />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
             {chartData.series?.map((series: any, i: number) => (
               <Line
@@ -299,20 +305,26 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="p-8">
+          <CardContent className="p-10 pt-8">
             <ResponsiveContainer width="100%" height={500}>
-              <BarChart data={transformV2Data(chartData)}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <BarChart data={transformV2Data(chartData)} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis 
                   dataKey="name" 
                   label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5, fill: 'hsl(var(--foreground))' }}
-                  tick={{ fill: 'hsl(var(--foreground))' }}
+                  tick={{ fill: 'hsl(var(--muted-foreground))' }}
                 />
                 <YAxis 
                   label={{ value: props.yAxisLabel, angle: -90, position: 'insideLeft', fill: 'hsl(var(--foreground))' }}
-                  tick={{ fill: 'hsl(var(--foreground))' }}
+                  tick={{ fill: 'hsl(var(--muted-foreground))' }}
                 />
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))' }} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))'
+                  }} 
+                />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                 {chartData.series?.map((series: any, i: number) => (
                   <Bar
@@ -336,13 +348,19 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="p-8">
+          <CardContent className="p-10 pt-8">
             <ResponsiveContainer width="100%" height={500}>
-              <RadarChart data={transformV2Data(chartData)}>
-                <PolarGrid stroke="hsl(var(--border))" />
-                <PolarAngleAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))' }} />
-                <PolarRadiusAxis tick={{ fill: 'hsl(var(--foreground))' }} />
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))' }} />
+              <RadarChart data={transformV2Data(chartData)} margin={{ top: 40, right: 40, left: 40, bottom: 40 }}>
+                <PolarGrid stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+                <PolarAngleAxis dataKey="name" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                <PolarRadiusAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))'
+                  }} 
+                />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                 {chartData.series?.map((series: any, i: number) => (
                   <Radar
@@ -373,9 +391,9 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="p-8">
+          <CardContent className="p-10 pt-8">
             <ResponsiveContainer width="100%" height={500}>
-              <PieChart>
+              <PieChart margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
                 <Pie
                   data={pieData}
                   dataKey="value"
@@ -383,13 +401,22 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                   cx="50%"
                   cy="50%"
                   outerRadius={150}
-                  label
+                  label={{
+                    fill: 'hsl(var(--foreground))',
+                    fontSize: 14
+                  }}
                 >
                   {pieData.map((entry: any, index: number) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))' }} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))'
+                  }} 
+                />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
               </PieChart>
             </ResponsiveContainer>
@@ -639,22 +666,24 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'Accordion':
       return (
-        <Accordion key={key} type="single" collapsible className="w-full">
+        <Accordion key={key} type="single" collapsible className="w-full mb-6">
           {props.children?.map((item: any, i: number) => (
-            <AccordionItem key={item.value || i} value={item.value || `item-${i}`} className="border-border/50">
-              <AccordionTrigger className="hover:no-underline hover:bg-muted/50 px-4 rounded-lg transition-colors">
-                <div className="flex items-center gap-2">
+            <AccordionItem key={item.value || i} value={item.value || `item-${i}`} className="border-border">
+              <AccordionTrigger className="hover:no-underline hover:bg-muted/50 px-4 py-4 rounded-lg transition-colors text-foreground">
+                <div className="flex items-center gap-3">
                   {item.trigger?.icon?.props?.name && (() => {
                     const IconComponent = getIconComponent(item.trigger.icon.props.name);
-                    return IconComponent ? <IconComponent className="h-5 w-5 text-primary" /> : null;
+                    return IconComponent ? <IconComponent className="h-5 w-5 text-primary flex-shrink-0" /> : null;
                   })()}
-                  <span className="font-semibold">{item.trigger?.text}</span>
+                  <span className="font-semibold text-left">{item.trigger?.text}</span>
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="px-4 pt-4">
-                {item.content?.map((content: ThesysComponent, j: number) => 
-                  renderComponent(content, `${key}-accordion-${i}-${j}`)
-                )}
+              <AccordionContent className="px-4 pt-4 pb-6 text-foreground">
+                <div className="space-y-4">
+                  {item.content?.map((content: ThesysComponent, j: number) => 
+                    renderComponent(content, `${key}-accordion-${i}-${j}`)
+                  )}
+                </div>
               </AccordionContent>
             </AccordionItem>
           ))}
@@ -682,19 +711,25 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'BarChart':
       const barData = props.data && props.data.length > 0 ? props.data : EXAMPLE_BAR_DATA;
       return (
-        <Card key={key}>
+        <Card key={key} className="mb-6">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[400px]">
+          <CardContent className="h-[450px] p-10 pt-4">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey={props.xKey || "name"} />
-                <YAxis />
-                <Tooltip />
-                <Legend />
+              <BarChart data={barData} margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+                <XAxis dataKey={props.xKey || "name"} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                <YAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))'
+                  }} 
+                />
+                <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                 <Bar dataKey={props.yKey || "value"} fill="hsl(var(--primary))" />
               </BarChart>
             </ResponsiveContainer>
@@ -705,18 +740,24 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'LineChart':
       const lineData = props.data && props.data.length > 0 ? props.data : EXAMPLE_LINE_DATA;
       return (
-        <Card key={key}>
+        <Card key={key} className="mb-6">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[400px]">
+          <CardContent className="h-[450px] p-10 pt-4">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={lineData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey={props.xKey || "name"} tick={{ fill: 'hsl(var(--foreground))' }} />
-                <YAxis tick={{ fill: 'hsl(var(--foreground))' }} />
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))' }} />
+              <LineChart data={lineData} margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+                <XAxis dataKey={props.xKey || "name"} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                <YAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))'
+                  }} 
+                />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                 <Line type="monotone" dataKey={props.yKey || "value"} stroke="hsl(var(--primary))" strokeWidth={2} />
               </LineChart>
@@ -729,14 +770,14 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const pieChartData = props.data && props.data.length > 0 ? props.data : EXAMPLE_PIE_DATA;
       const PIE_CHART_COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
       return (
-        <Card key={key}>
+        <Card key={key} className="mb-6">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[400px]">
+          <CardContent className="h-[450px] p-10 pt-4">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
+              <PieChart margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
                 <Pie
                   data={pieChartData}
                   dataKey={props.valueKey || "value"}
@@ -744,13 +785,22 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                   cx="50%"
                   cy="50%"
                   outerRadius={120}
-                  label
+                  label={{
+                    fill: 'hsl(var(--foreground))',
+                    fontSize: 14
+                  }}
                 >
                   {pieChartData?.map((_: any, index: number) => (
                     <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))' }} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))'
+                  }} 
+                />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
               </PieChart>
             </ResponsiveContainer>
@@ -761,18 +811,24 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'RadarChart':
       const radarData = props.data && props.data.length > 0 ? props.data : EXAMPLE_RADAR_DATA;
       return (
-        <Card key={key}>
+        <Card key={key} className="mb-6">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[400px]">
+          <CardContent className="h-[450px] p-10 pt-4">
             <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={radarData}>
-                <PolarGrid stroke="hsl(var(--border))" />
-                <PolarAngleAxis dataKey={props.angleKey || "subject"} tick={{ fill: 'hsl(var(--foreground))' }} />
-                <PolarRadiusAxis tick={{ fill: 'hsl(var(--foreground))' }} />
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))' }} />
+              <RadarChart data={radarData} margin={{ top: 40, right: 40, left: 40, bottom: 40 }}>
+                <PolarGrid stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+                <PolarAngleAxis dataKey={props.angleKey || "subject"} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                <PolarRadiusAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))'
+                  }} 
+                />
                 <Radar
                   name={props.radarName || "A"}
                   dataKey="A"
