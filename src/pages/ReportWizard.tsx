@@ -731,6 +731,13 @@ ${data.additionalContext || ""}
                 />
               )}
 
+              {/* Debug state - remove after testing */}
+              {!showTemplates && reportType && (
+                <div className="text-xs text-muted-foreground mb-2 p-2 bg-muted rounded">
+                  Debug: step={step}, reportType={reportType}, showTemplates={String(showTemplates)}
+                </div>
+              )}
+
               {/* Navigation buttons */}
               {!showTemplates && reportType && step > 0 && (
                 <div className="flex justify-between">
