@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 
 interface AdvancedCustomizationProps<T = any> {
   form: UseFormReturn<T>;
@@ -49,7 +48,8 @@ const COLOR_PALETTES = [
 ];
 
 export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationProps<T>) {
-  // @ts-ignore - Generic form component works with multiple report types
+  const control = form.control as any;
+  
   return (
     <div className="space-y-6">
       {/* Layout Settings */}
@@ -62,40 +62,13 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            {/* @ts-expect-error - Generic form type */}
             <FormField
-              control={form.control}
-              name={"layout.density" as any}
+              control={control}
+              name="layout.density"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Density</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value as string}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select density" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="compact">Compact</SelectItem>
-                      <SelectItem value="comfortable">Comfortable</SelectItem>
-                      <SelectItem value="spacious">Spacious</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormDescription>
-                    Spacing between sections
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-
-            {/* @ts-expect-error - Generic form type */}
-            <FormField
-              control={form.control}
-              name={"layout.columnCount" as any}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Columns</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value as string}>
+                  <Select onValueChange={field.onChange} value={String(field.value || "comfortable")}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select density" />
@@ -115,15 +88,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"layout.columnCount" as any}
+              control={control}
+              name="layout.columnCount"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Columns</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={String(field.value || "auto")}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select columns" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -139,15 +112,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
 
           <div className="grid grid-cols-2 gap-4">
             <FormField
-              control={form.control}
-              name={"layout.cardStyle" as any}
+              control={control}
+              name="layout.cardStyle"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Card Style</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={String(field.value || "minimal")}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select card style" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -162,15 +135,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"layout.maxWidth" as any}
+              control={control}
+              name="layout.maxWidth"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Max Width</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={String(field.value || "default")}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select max width" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -196,15 +169,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
         </CardHeader>
         <CardContent className="space-y-4">
           <FormField
-            control={form.control}
-            name={"typography.headingFont" as any}
+            control={control}
+            name="typography.headingFont"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Heading Font</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={String(field.value || "Inter")}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select heading font" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -220,15 +193,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
           />
 
           <FormField
-            control={form.control}
-            name={"typography.bodyFont" as any}
+            control={control}
+            name="typography.bodyFont"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Body Font</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={String(field.value || "Inter")}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select body font" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -244,15 +217,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
           />
 
           <FormField
-            control={form.control}
-            name={"typography.monoFont" as any}
+            control={control}
+            name="typography.monoFont"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Monospace Font (for code/metrics)</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={String(field.value || "Fira Code")}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select mono font" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -269,15 +242,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
 
           <div className="grid grid-cols-2 gap-4">
             <FormField
-              control={form.control}
-              name={"typography.scale" as any}
+              control={control}
+              name="typography.scale"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Type Scale</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={String(field.value || "medium")}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select scale" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -291,15 +264,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"typography.headingWeight" as any}
+              control={control}
+              name="typography.headingWeight"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Heading Weight</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={String(field.value || "semibold")}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select weight" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -325,15 +298,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
         </CardHeader>
         <CardContent className="space-y-4">
           <FormField
-            control={form.control}
-            name={"chartStyle.colorPalette" as any}
+            control={control}
+            name="chartStyle.colorPalette"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Color Palette</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={String(field.value || "default")}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select palette" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -356,8 +329,8 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
 
           <div className="grid grid-cols-3 gap-4">
             <FormField
-              control={form.control}
-              name={"chartStyle.showGrid" as any}
+              control={control}
+              name="chartStyle.showGrid"
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-3">
                   <div className="space-y-0.5">
@@ -365,7 +338,7 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
                   </div>
                   <FormControl>
                     <Switch
-                      checked={field.value}
+                      checked={!!field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
@@ -374,8 +347,8 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"chartStyle.showLegend" as any}
+              control={control}
+              name="chartStyle.showLegend"
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-3">
                   <div className="space-y-0.5">
@@ -383,7 +356,7 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
                   </div>
                   <FormControl>
                     <Switch
-                      checked={field.value}
+                      checked={!!field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
@@ -392,15 +365,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"chartStyle.chartType" as any}
+              control={control}
+              name="chartStyle.chartType"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Chart Version</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={String(field.value || "v2")}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select version" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -426,14 +399,14 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
         <CardContent>
           <div className="grid grid-cols-2 gap-4">
             <FormField
-              control={form.control}
-              name={"components.showMiniCards" as any}
+              control={control}
+              name="components.showMiniCards"
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-3">
                   <FormLabel>Mini Cards (KPIs)</FormLabel>
                   <FormControl>
                     <Switch
-                      checked={field.value}
+                      checked={!!field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
@@ -442,14 +415,14 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"components.showAccordions" as any}
+              control={control}
+              name="components.showAccordions"
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-3">
                   <FormLabel>Accordions</FormLabel>
                   <FormControl>
                     <Switch
-                      checked={field.value}
+                      checked={!!field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
@@ -458,14 +431,14 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"components.showTables" as any}
+              control={control}
+              name="components.showTables"
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-3">
                   <FormLabel>Tables</FormLabel>
                   <FormControl>
                     <Switch
-                      checked={field.value}
+                      checked={!!field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
@@ -474,14 +447,14 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"components.showQuotes" as any}
+              control={control}
+              name="components.showQuotes"
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-3">
                   <FormLabel>Quotes/Testimonials</FormLabel>
                   <FormControl>
                     <Switch
-                      checked={field.value}
+                      checked={!!field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
@@ -490,14 +463,14 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"components.showBadges" as any}
+              control={control}
+              name="components.showBadges"
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-3">
                   <FormLabel>Badges/Tags</FormLabel>
                   <FormControl>
                     <Switch
-                      checked={field.value}
+                      checked={!!field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
@@ -506,8 +479,8 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
             />
 
             <FormField
-              control={form.control}
-              name={"components.maxChartsPerSection" as any}
+              control={control}
+              name="components.maxChartsPerSection"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Max Charts/Section</FormLabel>
@@ -539,15 +512,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
         </CardHeader>
         <CardContent className="space-y-4">
           <FormField
-            control={form.control}
-            name={"maxDetailLevel.wordCount" as any}
+            control={control}
+            name="maxDetailLevel.wordCount"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Word Count Target</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={String(field.value || "standard")}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select word count" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -564,15 +537,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
           />
 
           <FormField
-            control={form.control}
-            name={"maxDetailLevel.contextDepth" as any}
+            control={control}
+            name="maxDetailLevel.contextDepth"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Context Research Depth</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={String(field.value || "normal")}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select depth" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -589,15 +562,15 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
           />
 
           <FormField
-            control={form.control}
-            name={"maxDetailLevel.chartCount" as any}
+            control={control}
+            name="maxDetailLevel.chartCount"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Chart Generation Target</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={String(field.value || "standard")}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select chart count" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
