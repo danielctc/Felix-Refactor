@@ -743,8 +743,8 @@ ${data.additionalContext || ""}
                     Back
                   </Button>
 
-                  {/* Show Next for steps 1-4 */}
-                  {step < (reportType === "comparison" ? 5 : 4) ? (
+                  {/* Show Next or Generate button based on step */}
+                  {((reportType === "comparison" && step < 5) || (reportType !== "comparison" && step < 4)) ? (
                     <Button
                       type="button"
                       onClick={handleNext}
