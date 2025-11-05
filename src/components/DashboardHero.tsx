@@ -31,6 +31,8 @@ export const DashboardHero = () => {
 
   const heroImageUrl = appSettings?.heroImageUrl ?? undefined;
   const heroImageAlt = appSettings?.heroImageAlt ?? undefined;
+  const heroVideoUrl = appSettings?.heroVideoUrl ?? undefined;
+  const videoGuideUrl = appSettings?.videoGuideUrl ?? undefined;
 
   return (
     <section className="grid gap-8 rounded-3xl border bg-card p-8 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
@@ -58,11 +60,17 @@ export const DashboardHero = () => {
         </div>
       </div>
 
-      <HeroArtwork imageUrl={heroImageUrl} imageAlt={heroImageAlt} isLoading={isPending} />
+      <HeroArtwork 
+        imageUrl={heroImageUrl} 
+        videoUrl={heroVideoUrl}
+        imageAlt={heroImageAlt} 
+        isLoading={isPending} 
+      />
       
       <VideoGuideModal 
         open={showVideoGuide} 
         onOpenChange={setShowVideoGuide}
+        videoUrl={videoGuideUrl}
       />
     </section>
   );

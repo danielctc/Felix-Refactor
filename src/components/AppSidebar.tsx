@@ -75,6 +75,7 @@ const adminItems = [
   { title: "Partners", url: "/admin/partners", icon: Building2 },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
+  { title: "App Settings", url: "/admin/settings", icon: Settings },
 ];
 
 export function AppSidebar() {

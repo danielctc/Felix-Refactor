@@ -123,9 +123,11 @@ export type Database = {
           default_prompt_version: string | null
           hero_image_alt: string | null
           hero_image_url: string | null
+          hero_video_url: string | null
           id: string
           login_url: string | null
           updated_at: string
+          video_guide_url: string | null
         }
         Insert: {
           created_at?: string
@@ -133,9 +135,11 @@ export type Database = {
           default_prompt_version?: string | null
           hero_image_alt?: string | null
           hero_image_url?: string | null
+          hero_video_url?: string | null
           id?: string
           login_url?: string | null
           updated_at?: string
+          video_guide_url?: string | null
         }
         Update: {
           created_at?: string
@@ -143,9 +147,11 @@ export type Database = {
           default_prompt_version?: string | null
           hero_image_alt?: string | null
           hero_image_url?: string | null
+          hero_video_url?: string | null
           id?: string
           login_url?: string | null
           updated_at?: string
+          video_guide_url?: string | null
         }
         Relationships: [
           {

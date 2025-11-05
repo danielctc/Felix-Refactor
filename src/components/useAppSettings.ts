@@ -6,18 +6,24 @@ export type AppSettings = {
   loginUrl: string;
   heroImageUrl: string;
   heroImageAlt: string;
+  videoGuideUrl: string | null;
+  heroVideoUrl: string | null;
 };
 
 const DEFAULT_APP_SETTINGS: AppSettings = {
   loginUrl: "/auth",
   heroImageUrl: "https://placehold.co/600x400",
   heroImageAlt: "Canvas Lens hero image",
+  videoGuideUrl: null,
+  heroVideoUrl: null,
 };
 
 type AppSettingsRow = {
   login_url: string | null;
   hero_image_url: string | null;
   hero_image_alt: string | null;
+  video_guide_url: string | null;
+  hero_video_url: string | null;
 };
 
 const fetchAppSettings = async (): Promise<AppSettings> => {
@@ -25,7 +31,7 @@ const fetchAppSettings = async (): Promise<AppSettings> => {
     const client = supabase as unknown as SupabaseClient<any>;
     const { data, error } = await client
       .from("app_settings")
-      .select("login_url, hero_image_url, hero_image_alt")
+      .select("login_url, hero_image_url, hero_image_alt, video_guide_url, hero_video_url")
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle<AppSettingsRow>();
@@ -43,6 +49,8 @@ const fetchAppSettings = async (): Promise<AppSettings> => {
       loginUrl: data.login_url ?? DEFAULT_APP_SETTINGS.loginUrl,
       heroImageUrl: data.hero_image_url ?? DEFAULT_APP_SETTINGS.heroImageUrl,
       heroImageAlt: data.hero_image_alt ?? DEFAULT_APP_SETTINGS.heroImageAlt,
+      videoGuideUrl: data.video_guide_url ?? DEFAULT_APP_SETTINGS.videoGuideUrl,
+      heroVideoUrl: data.hero_video_url ?? DEFAULT_APP_SETTINGS.heroVideoUrl,
     };
   } catch (error) {
     console.error("Unexpected error loading app settings", error);
