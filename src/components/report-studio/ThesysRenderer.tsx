@@ -51,6 +51,7 @@ import {
 } from "recharts";
 import { formatCurrency, convertToUKCurrency } from "@/lib/i18n/formatting";
 import { SmartGrid } from "@/components/report-studio/SmartGrid";
+import { hasComponentContent, filterEmptySections } from "@/lib/report-validation";
 
 // ============================================================================
 // Types
@@ -1366,9 +1367,27 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 // ============================================================================
 
 export function ThesysRenderer({ data }: ThesysRendererProps) {
+  // Filter out empty sections to avoid showing blank content
+  const filteredData = filterEmptySections(data);
+  
+  if (!filteredData || !hasComponentContent(filteredData.component)) {
+    return (
+      <div className="flex items-center justify-center p-12 text-center">
+        <div className="space-y-4">
+          <div className="text-4xl">📊</div>
+          <h3 className="text-lg font-semibold text-foreground">No content available</h3>
+          <p className="text-sm text-muted-foreground max-w-md">
+            This report section doesn't have enough data to display. 
+            Try adding more context or selecting different report sections.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      {renderComponent(data.component, 'root')}
+      {renderComponent(filteredData.component, 'root')}
     </div>
   );
 }

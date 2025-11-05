@@ -18,6 +18,122 @@ import {
   type ValidationViolation,
 } from "./validators.ts";
 
+// Chart requirements generator
+function generateChartRequirementsFromSections(
+  includedSections: string[],
+  detailLevel: string
+): string {
+  const chartMap: Record<string, { type: string; title: string; priority: string; dataPoints: number }[]> = {
+    pricing_costs: [
+      { type: 'BarChartV2', title: 'Pricing Tiers (£/user/month)', priority: 'required', dataPoints: 3 },
+      { type: 'LineChartV2', title: 'TCO Projection (1-3 years)', priority: 'required', dataPoints: 4 }
+    ],
+    performance: [
+      { type: 'LineChartV2', title: 'Latency (p50/p95 in ms)', priority: 'required', dataPoints: 6 },
+      { type: 'BarChartV2', title: 'Throughput (req/s)', priority: 'recommended', dataPoints: 4 }
+    ],
+    reliability_recovery: [
+      { type: 'BarChartV2', title: 'SLA & MTTR Metrics', priority: 'required', dataPoints: 3 }
+    ],
+    security: [
+      { type: 'RadarChartV2', title: 'Security Posture', priority: 'recommended', dataPoints: 5 }
+    ],
+    sentiment_adoption_signals: [
+      { type: 'PieChartV2', title: 'Sentiment Distribution', priority: 'required', dataPoints: 3 },
+      { type: 'BarChartV2', title: 'Community Activity', priority: 'recommended', dataPoints: 3 }
+    ],
+    scalability: [
+      { type: 'LineChartV2', title: 'Scaling Limits', priority: 'recommended', dataPoints: 4 }
+    ],
+    compliance_data_protection: [
+      { type: 'RadarChartV2', title: 'Compliance Coverage', priority: 'recommended', dataPoints: 6 }
+    ]
+  };
+
+  const requestedCharts = includedSections.flatMap(section => chartMap[section] || []);
+  const requiredCharts = requestedCharts.filter(c => c.priority === 'required');
+  const recommendedCharts = requestedCharts.filter(c => c.priority === 'recommended');
+  
+  const multiplier = detailLevel === 'comprehensive' ? 1.5 : detailLevel === 'balanced' ? 1 : 0.7;
+  const targetChartCount = Math.ceil(requestedCharts.length * multiplier);
+
+  return `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CRITICAL VISUALIZATION REQUIREMENTS (PRIORITY: MAXIMUM)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+TARGET: ${targetChartCount} charts minimum (${requiredCharts.length} required + ${recommendedCharts.length} recommended)
+
+REQUIRED CHARTS (MUST INCLUDE):
+${requiredCharts.map((c, i) => `
+  ${i + 1}. ${c.type}: "${c.title}"
+     - Data points: ${c.dataPoints} minimum
+     - Format: { data: { labels: [...], series: [{ category: "...", values: [...] }] } }
+`).join('')}
+
+RECOMMENDED CHARTS (STRONGLY ENCOURAGED):
+${recommendedCharts.map((c, i) => `
+  ${i + 1}. ${c.type}: "${c.title}"
+`).join('')}
+
+CHART GENERATION RULES:
+1. PRIORITIZE CHARTS OVER TEXT - Each chart is worth 500+ words
+2. Use real data from context when available
+3. Generate realistic estimates when data is missing (mark as "estimated" in metadata)
+4. Every chart MUST have:
+   - Meaningful title
+   - At least ${Math.min(...requestedCharts.map(c => c.dataPoints))} data points
+   - Proper labels and series structure
+   - Source attribution in metadata
+5. Prefer multiple small focused charts over one complex chart
+6. Use appropriate chart types for data (trends=line, comparisons=bar, distributions=pie, multi-axis=radar)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`;
+}
+
+// Token budget optimizer
+function generateTokenBudgetInstructions(
+  themeMode: string,
+  includedSections: string[],
+  detailLevel: string
+): string {
+  const sectionCount = includedSections.length || 10;
+  const targetTokens = detailLevel === 'comprehensive' ? 8000 : detailLevel === 'balanced' ? 5000 : 3000;
+  const tokensPerSection = Math.floor(targetTokens / sectionCount);
+  const chartTokenBudget = Math.floor(tokensPerSection * 0.6); // 60% for charts
+  const textTokenBudget = Math.floor(tokensPerSection * 0.4); // 40% for text
+
+  return `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TOKEN BUDGET OPTIMIZATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Total Output Budget: ${targetTokens} tokens (~${Math.floor(targetTokens * 0.75)} words)
+Sections: ${sectionCount}
+Per Section: ${tokensPerSection} tokens
+
+ALLOCATION PER SECTION:
+- Charts/Visualizations: ${chartTokenBudget} tokens (60%) ← PRIORITY
+- Text/Narrative: ${textTokenBudget} tokens (40%)
+
+OPTIMIZATION STRATEGY:
+1. **Chart-First Approach**: Generate charts before writing text
+2. **Compact Text**: Use bullet points, tables, and concise prose
+3. **No Redundancy**: Don't repeat chart data in text
+4. **Smart Truncation**: If approaching token limit, drop text before charts
+5. **Empty Sections**: If no meaningful data, omit section entirely (empty sections waste tokens)
+
+THEME MODE: ${themeMode}
+- Use theme-appropriate color tokens from theme_hooks
+- Ensure chart labels are readable in ${themeMode} mode
+- Test with theme.${themeMode}.gridline for grid visibility
+
+CRITICAL: Prioritize DATA DENSITY over word count. One well-designed chart > 10 paragraphs.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`;
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -1095,10 +1211,22 @@ serve(async (req) => {
       }
     }
 
-    // Append chart requirements if not already in prompt
-    if (chartRequirements && !systemPrompt.includes("CRITICAL VISUALIZATION REQUIREMENTS")) {
-      systemPrompt += chartRequirements;
-    }
+    // Generate comprehensive chart requirements based on included sections
+    const chartRequirementsPrompt = generateChartRequirementsFromSections(
+      included_sections || [],
+      detail_level || 'balanced'
+    );
+    
+    systemPrompt += `\n\n${chartRequirementsPrompt}`;
+
+    // Add token budget optimization instructions
+    const tokenBudgetInstructions = generateTokenBudgetInstructions(
+      theme_mode || 'dark',
+      included_sections || [],
+      detail_level || 'balanced'
+    );
+    
+    systemPrompt += `\n\n${tokenBudgetInstructions}`;
 
     if (resolvedControlFrameTemplate && resolvedControlFrameTemplate.trim().length > 0) {
       systemPrompt += `\n\nCONTROL FRAME TEMPLATE\n${resolvedControlFrameTemplate.trim()}`;
