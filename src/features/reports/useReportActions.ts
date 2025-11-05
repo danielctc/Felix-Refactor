@@ -11,18 +11,22 @@ const trackReportEvent = async (
   report: ReportRow,
   meta: Record<string, unknown> = {},
 ) => {
-  const { error } = await supabase.functions.invoke("track", {
-    body: {
-      event,
-      report_slug: report.slug,
-      route: "/reports",
-      tenant_id: report.tenant_id ?? undefined,
-      meta,
-    },
-  });
+  try {
+    const { error } = await supabase.functions.invoke("track", {
+      body: {
+        event,
+        report_slug: report.slug,
+        route: "/reports",
+        tenant_id: report.tenant_id ?? undefined,
+        meta,
+      },
+    });
 
-  if (error) {
-    throw error;
+    if (error) {
+      console.warn("Analytics tracking failed:", error);
+    }
+  } catch (err) {
+    console.warn("Analytics tracking error:", err);
   }
 };
 
