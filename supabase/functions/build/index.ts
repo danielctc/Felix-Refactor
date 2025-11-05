@@ -964,6 +964,9 @@ serve(async (req) => {
       .filter(Boolean)
       .join(", ") || "";
 
+    // Initialize partner selection variables early (used in substitutions)
+    let selectedPartners: any[] = [];
+
     // Build substitution map with runtime variables
     const CTC_LOGO_URL = "https://comparethecloud.net/wp-content/uploads/2023/01/ctc-logo.png";
     const ownedLinksJson = securitySummary?.ownedLinks 
@@ -1206,7 +1209,6 @@ serve(async (req) => {
 
     const MIN_PARTNERS = 5;
     const MAX_PARTNERS = 10;
-    let selectedPartners: any[] = [];
 
     if (contextTags.size > 0) {
       // First: Get partners matching tags
