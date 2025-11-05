@@ -31,15 +31,15 @@ export function useSmartDefaults({ form, reportType }: SmartDefaultsConfig) {
 
     // Team size based defaults for detail level
     if (formValues.teamSize === "enterprise" && !form.formState.dirtyFields.detailLevel) {
-      form.setValue("detailLevel", "comprehensive");
+      form.setValue("detailLevel", 4000);
     } else if (formValues.teamSize === "small" && !form.formState.dirtyFields.detailLevel) {
-      form.setValue("detailLevel", "concise");
+      form.setValue("detailLevel", 1000);
     }
 
     // Contract value based defaults
     if (formValues.contractValueMax && formValues.contractValueMax > 500000) {
       if (!form.formState.dirtyFields.detailLevel) {
-        form.setValue("detailLevel", "comprehensive");
+        form.setValue("detailLevel", 4000);
       }
       if (!form.formState.dirtyFields.audience) {
         form.setValue("audience", "executive");
