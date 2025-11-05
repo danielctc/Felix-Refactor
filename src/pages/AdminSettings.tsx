@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Loader2, Upload, X } from "lucide-react";
+import { VideoUpload } from "@/components/VideoUpload";
 
 const appSettingsSchema = z.object({
   loginUrl: z.string().min(1, "Login URL is required"),
@@ -186,12 +187,15 @@ const AdminSettings = () => {
                   name="heroVideoUrl"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Hero Video URL (YouTube/Vimeo embed)</FormLabel>
+                      <FormLabel>Hero Video (YouTube/Vimeo/Upload)</FormLabel>
                       <FormControl>
-                        <Input placeholder="https://www.youtube.com/embed/..." {...field} />
+                        <VideoUpload
+                          onVideoChange={field.onChange}
+                          currentVideoUrl={field.value}
+                        />
                       </FormControl>
                       <FormDescription>
-                        Embed URL for a 16:9 video. This takes priority over the image if provided.
+                        Upload a video or provide an embed URL. This takes priority over the image if provided.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -308,12 +312,15 @@ const AdminSettings = () => {
                   name="videoGuideUrl"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Video Guide URL (YouTube/Vimeo embed)</FormLabel>
+                      <FormLabel>Video Guide (YouTube/Vimeo/Upload)</FormLabel>
                       <FormControl>
-                        <Input placeholder="https://www.youtube.com/embed/..." {...field} />
+                        <VideoUpload
+                          onVideoChange={field.onChange}
+                          currentVideoUrl={field.value}
+                        />
                       </FormControl>
                       <FormDescription>
-                        Embed URL for the tutorial video that appears in the modal
+                        Upload a video or provide an embed URL for the tutorial video shown in the modal
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
