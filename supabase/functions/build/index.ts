@@ -1,6 +1,4 @@
 // @ts-nocheck
-/// <reference types="../types/deno-env.d.ts" />
-/// <reference types="../types/deno-remote-modules.d.ts" />
 import { serve } from "../types/deno-http-server.d.ts";
 import { createClient } from "../types/supabase-js.d.ts";
 import { replaceBannedTerms } from "./banned-terms.ts";
