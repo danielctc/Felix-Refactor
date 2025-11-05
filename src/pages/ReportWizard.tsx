@@ -13,8 +13,11 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ReportTypeSelector,
   ComparisonReportForm,
+  VendorReportForm,
   comparisonReportSchema,
+  vendorReportSchema,
   type ComparisonReportFormValues,
+  type VendorReportFormValues,
   useUrlPrefill,
 } from "@/features/report-wizard";
 
@@ -26,7 +29,7 @@ export default function ReportWizard() {
   const [step, setStep] = useState(0);
   const [reportType, setReportType] = useState<string>();
 
-  const form = useForm<ComparisonReportFormValues>({
+  const comparisonForm = useForm<ComparisonReportFormValues>({
     resolver: zodResolver(comparisonReportSchema),
     defaultValues: {
       reportName: "",
@@ -41,8 +44,27 @@ export default function ReportWizard() {
     },
   });
 
+  const vendorForm = useForm<VendorReportFormValues>({
+    resolver: zodResolver(vendorReportSchema),
+    defaultValues: {
+      reportName: "",
+      vendorName: "",
+      evaluationPurpose: "new_purchase",
+      focusAreas: [],
+      currentAlternatives: [],
+      audience: "technical",
+      tone: "professional",
+      language: "English",
+      detailLevel: "balanced",
+      timeframe: "90",
+      isConfidential: false,
+    },
+  });
+
+  const form = reportType === "vendor" ? vendorForm : comparisonForm;
+
   // Pre-fill from URL
-  useUrlPrefill(form);
+  useUrlPrefill(comparisonForm);
 
   // Auto-detect report type from URL
   useEffect(() => {
@@ -54,15 +76,18 @@ export default function ReportWizard() {
   }, [searchParams, reportType]);
 
   const handleNext = async () => {
-    let fieldsToValidate: (keyof ComparisonReportFormValues)[] = [];
+    let isValid = true;
 
-    if (step === 1) {
-      fieldsToValidate = ["reportName", "entities", "dimensions"];
-    } else if (step === 2) {
-      // Optional fields, can skip validation
+    if (reportType === "comparison") {
+      if (step === 1) {
+        isValid = await comparisonForm.trigger(["reportName", "entities", "dimensions"]);
+      }
+    } else if (reportType === "vendor") {
+      if (step === 1) {
+        isValid = await vendorForm.trigger(["reportName", "vendorName", "evaluationPurpose", "focusAreas"]);
+      }
     }
 
-    const isValid = await form.trigger(fieldsToValidate);
     if (isValid) {
       setStep(step + 1);
     }
@@ -72,67 +97,97 @@ export default function ReportWizard() {
     setStep(step - 1);
   };
 
-  const onSubmit = async (data: ComparisonReportFormValues) => {
+  const onSubmitComparison = async (data: ComparisonReportFormValues) => {
+    const detailLevelMap = {
+      concise: "brief",
+      balanced: "balanced",
+      comprehensive: "comprehensive",
+    } as const;
+
+    const subject = `Comparison: ${data.entities.join(" vs ")}`;
+    const slug = `comparison-${data.entities.join("-").toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
+
+    const report = await buildReport({
+      title: data.reportName,
+      slug,
+      subject,
+      brief: {
+        entity: data.entities.join(", "),
+        objective: `Compare ${data.entities.join(", ")} across ${data.dimensions.join(", ")}`,
+        audience: data.audience,
+        timeframe: data.timeframe,
+        tone: data.tone,
+        language: data.language,
+        comparisonTargets: data.entities,
+        keyQuestions: data.keyQuestions || "",
+        additionalContext: data.additionalContext || "",
+        technicalityLevel: 50,
+      },
+      detailLevel: detailLevelMap[data.detailLevel],
+      isConfidential: data.isConfidential,
+    });
+
+    return report;
+  };
+
+  const onSubmitVendor = async (data: VendorReportFormValues) => {
+    const detailLevelMap = {
+      concise: "brief",
+      balanced: "balanced",
+      comprehensive: "comprehensive",
+    } as const;
+
+    const purposeLabels = {
+      new_purchase: "New Purchase",
+      renewal: "Renewal Decision",
+      competitive_intelligence: "Competitive Intelligence",
+      due_diligence: "Due Diligence",
+    };
+
+    const subject = `Vendor Evaluation: ${data.vendorName}`;
+    const slug = `vendor-${data.vendorName.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
+
+    const report = await buildReport({
+      title: data.reportName,
+      slug,
+      subject,
+      brief: {
+        entity: data.vendorName,
+        objective: `Evaluate ${data.vendorName} for ${purposeLabels[data.evaluationPurpose]}`,
+        audience: data.audience,
+        timeframe: data.timeframe,
+        tone: data.tone,
+        language: data.language,
+        comparisonTargets: data.currentAlternatives || [],
+        keyQuestions: data.keyQuestions || "",
+        additionalContext: `
+Focus Areas: ${data.focusAreas.join(", ")}
+${data.dealStage ? `Deal Stage: ${data.dealStage}` : ""}
+${data.contractValueMin || data.contractValueMax ? `Contract Value: $${data.contractValueMin || 0} - $${data.contractValueMax || "TBD"}` : ""}
+${data.additionalContext || ""}
+        `.trim(),
+        technicalityLevel: 50,
+      },
+      detailLevel: detailLevelMap[data.detailLevel],
+      isConfidential: data.isConfidential,
+    });
+
+    return report;
+  };
+
+  const onSubmit = async (data: any) => {
     try {
-      // Build the report brief from form data
-      const brief = `# Comparison Report: ${data.reportName}
-
-## Entities to Compare
-${data.entities.join(", ")}
-
-## Comparison Dimensions
-${data.dimensions.join(", ")}
-
-## Context
-${data.industry ? `Industry: ${data.industry}` : ""}
-${data.teamSize ? `Team Size: ${data.teamSize}` : ""}
-${data.budgetMin || data.budgetMax ? `Budget Range: $${data.budgetMin || 0} - $${data.budgetMax || "unlimited"}` : ""}
-
-## Key Questions
-${data.keyQuestions || "Standard comparison analysis"}
-
-## Additional Context
-${data.additionalContext || "None provided"}
-
-## Requirements
-- Audience: ${data.audience}
-- Detail Level: ${data.detailLevel}
-- Timeframe: ${data.timeframe} days
-- Confidential: ${data.isConfidential ? "Yes" : "No"}`;
-
-      const subject = `Comparison: ${data.entities.join(" vs ")}`;
-      const slug = `comparison-${data.entities.join("-").toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
-
-      const detailLevelMap = {
-        concise: "brief",
-        balanced: "balanced",
-        comprehensive: "comprehensive",
-      } as const;
-
-      const report = await buildReport({
-        title: data.reportName,
-        slug,
-        subject,
-        brief: {
-          entity: data.entities.join(", "),
-          objective: `Compare ${data.entities.join(", ")} across ${data.dimensions.join(", ")}`,
-          audience: data.audience,
-          timeframe: data.timeframe,
-          tone: data.tone,
-          language: data.language,
-          comparisonTargets: data.entities,
-          keyQuestions: data.keyQuestions || "",
-          additionalContext: data.additionalContext || "",
-          technicalityLevel: 50,
-        },
-        detailLevel: detailLevelMap[data.detailLevel],
-        isConfidential: data.isConfidential,
-      });
+      let report;
+      if (reportType === "comparison") {
+        report = await onSubmitComparison(data);
+      } else if (reportType === "vendor") {
+        report = await onSubmitVendor(data);
+      }
 
       if (report) {
         toast({
           title: "Report generated!",
-          description: "Your comparison report has been created successfully.",
+          description: `Your ${reportType} report has been created successfully.`,
         });
         navigate(`/d/${report.slug}`);
       }
@@ -227,11 +282,15 @@ ${data.additionalContext || "None provided"}
 
               {/* Steps 1-3: Type-specific forms */}
               {reportType === "comparison" && step > 0 && (
-                <ComparisonReportForm form={form} currentStep={step} />
+                <ComparisonReportForm form={comparisonForm} currentStep={step} />
+              )}
+
+              {reportType === "vendor" && step > 0 && (
+                <VendorReportForm form={vendorForm} currentStep={step} />
               )}
 
               {/* Placeholder for other report types */}
-              {reportType && reportType !== "comparison" && step > 0 && (
+              {reportType && !["comparison", "vendor"].includes(reportType) && step > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle>Coming Soon</CardTitle>
@@ -241,7 +300,7 @@ ${data.additionalContext || "None provided"}
                   </CardHeader>
                   <CardContent>
                     <p className="text-muted-foreground">
-                      This report type will have a tailored workflow soon. For now, please use the comparison report type.
+                      This report type will have a tailored workflow soon. For now, please use the comparison or vendor report types.
                     </p>
                   </CardContent>
                 </Card>
