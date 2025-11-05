@@ -552,12 +552,22 @@ ${data.additionalContext || ""}
     (reportType === 'practice' && practicePersistence.hasSavedData())
   );
 
+  const handleCancelGeneration = () => {
+    setProgressStage(null);
+    setProgressError(undefined);
+    toast({
+      title: "Report generation cancelled",
+      description: "You can restart the process at any time.",
+    });
+  };
+
   return (
     <DashboardLayout>
       <ReportProgressModal 
         open={progressStage !== null} 
         stage={progressStage || "validating"}
         error={progressError}
+        onCancel={handleCancelGeneration}
       />
       
       <DashboardPage

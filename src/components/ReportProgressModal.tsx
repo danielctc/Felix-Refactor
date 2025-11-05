@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 
 export type ProgressStage = "validating" | "processing" | "saving" | "complete" | "error";
 
@@ -15,6 +16,7 @@ interface ReportProgressModalProps {
   open: boolean;
   stage: ProgressStage;
   error?: string;
+  onCancel?: () => void;
 }
 
 const STAGE_CONFIG = {
@@ -45,7 +47,7 @@ const STAGE_CONFIG = {
   },
 };
 
-export function ReportProgressModal({ open, stage, error }: ReportProgressModalProps) {
+export function ReportProgressModal({ open, stage, error, onCancel }: ReportProgressModalProps) {
   const config = STAGE_CONFIG[stage];
   const isComplete = stage === "complete";
   const isError = stage === "error";
@@ -124,6 +126,14 @@ export function ReportProgressModal({ open, stage, error }: ReportProgressModalP
             <p className="text-sm text-destructive">
               Please try again or contact support if the problem persists.
             </p>
+          )}
+
+          {isProcessing && onCancel && (
+            <div className="flex justify-end pt-2">
+              <Button variant="outline" onClick={onCancel}>
+                Cancel
+              </Button>
+            </div>
           )}
         </div>
       </DialogContent>
