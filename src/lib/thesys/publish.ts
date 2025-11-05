@@ -15,6 +15,7 @@ export interface PublishDesignOptions {
   readonly isConfidential?: boolean;
   readonly model?: string;
   readonly controlFrameId?: string;
+  readonly detailLevel?: 'brief' | 'balanced' | 'comprehensive';
 }
 
 export interface PublishDesignResult {
@@ -24,6 +25,14 @@ export interface PublishDesignResult {
   readonly prompt_version?: unknown;
   readonly prompt_sha256?: unknown;
   readonly c1_response?: unknown;
+  readonly rube_enrichment?: {
+    attempted: boolean;
+    success: boolean;
+    insightCount: number;
+    outcome: string;
+  };
+  readonly credits_used?: number;
+  readonly control_frame_version?: string | null;
 }
 
 const cleanString = (value?: string) => value?.trim() ?? "";
@@ -88,6 +97,10 @@ export async function publishDesign(
 
   if (options.controlFrameId) {
     payload.control_frame_id = options.controlFrameId;
+  }
+
+  if (options.detailLevel) {
+    payload.detail_level = options.detailLevel;
   }
 
   const { data, error } = await supabase.functions.invoke("build", {

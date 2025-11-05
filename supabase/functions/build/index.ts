@@ -380,7 +380,8 @@ serve(async (req) => {
       report_type,
       is_confidential = false,
       model,
-      control_frame_id
+      control_frame_id,
+      detail_level
     } = parsedRequest;
 
     const { context: contextWithSecurity, summary: securitySummary } = enrichSecurityContext(incomingContext);
@@ -461,13 +462,35 @@ serve(async (req) => {
       ? normalizedReportType
       : null;
 
+    // Check control frame settings for Rube configuration
+    let controlFrameRubeSettings = {
+      enabled: true,
+      required: false,
+      maxInsights: 10,
+      fallbackEnabled: true,
+    };
+
+    if (selectedControlFrameTemplate) {
+      controlFrameRubeSettings = {
+        enabled: selectedControlFrameTemplate.enable_rube_fallback !== false,
+        required: selectedControlFrameTemplate.rube_required === true,
+        maxInsights: selectedControlFrameTemplate.max_rube_insights || 10,
+        fallbackEnabled: selectedControlFrameTemplate.enable_rube_fallback !== false,
+      };
+      console.log("Control frame Rube settings:", controlFrameRubeSettings);
+    }
+
     const enableRubeFlag = (Deno.env.get("ENABLE_RUBE_INSIGHTS") ?? "true").toLowerCase();
-    const rubeInsightsEnabled = enableRubeFlag !== "false" && enableRubeFlag !== "0";
+    const rubeInsightsEnabled = (enableRubeFlag !== "false" && enableRubeFlag !== "0") && controlFrameRubeSettings.enabled;
     const parsedMinContext = Number.parseInt(Deno.env.get("RUBE_INSIGHTS_MIN_CONTEXT") ?? "", 10);
     const minContextForRube = Number.isFinite(parsedMinContext) && parsedMinContext >= 0
       ? parsedMinContext
       : 8;
-    const availableRubeSlots = Math.max(0, MAX_CONTEXT_ITEMS - context.length);
+    const maxRubeInsights = Math.min(
+      controlFrameRubeSettings.maxInsights,
+      MAX_CONTEXT_ITEMS - context.length
+    );
+    const availableRubeSlots = Math.max(0, maxRubeInsights);
     
     // Initialize Rube enrichment state tracking
     let rubeEnrichmentState = {
@@ -628,6 +651,7 @@ serve(async (req) => {
 
     let configuredPromptVersion: number | null = null;
     let configuredControlFrameTemplateId: string | null = null;
+    let selectedControlFrameTemplate: any = null;
 
     try {
       const { data: appSettingsRow, error: appSettingsError } = await adminSupabase
@@ -656,6 +680,30 @@ serve(async (req) => {
       }
     } catch (settingsError) {
       console.error("Unexpected error loading app settings:", settingsError);
+    }
+
+    // Select control frame by detail_level if provided
+    if (detail_level && !control_frame_id) {
+      try {
+        const { data: levelTemplate, error: levelError } = await adminSupabase
+          .from("control_frame_templates")
+          .select("*")
+          .eq("is_active", true)
+          .eq("detail_level", detail_level)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (levelError) {
+          console.error(`Error fetching control frame for detail_level ${detail_level}:`, levelError);
+        } else if (levelTemplate) {
+          selectedControlFrameTemplate = levelTemplate;
+          configuredControlFrameTemplateId = levelTemplate.id;
+          console.log(`Selected control frame "${levelTemplate.name}" for detail_level: ${detail_level}`);
+        }
+      } catch (levelLookupError) {
+        console.error("Unexpected error fetching control frame by detail_level:", levelLookupError);
+      }
     }
 
     console.log(
@@ -835,11 +883,29 @@ serve(async (req) => {
       .filter(Boolean)
       .join(", ") || "";
 
-    // Build substitution map
+    // Build substitution map with runtime variables
+    const CTC_LOGO_URL = "https://comparethecloud.net/wp-content/uploads/2023/01/ctc-logo.png";
+    const ownedLinksJson = securitySummary?.ownedLinks 
+      ? JSON.stringify(securitySummary.ownedLinks)
+      : "[]";
+    const partnersJson = selectedPartners.length > 0
+      ? JSON.stringify(selectedPartners.map(p => ({
+          name: p.name,
+          website: p.website_url,
+          category: p.category,
+          tags: p.tags || []
+        })))
+      : "[]";
+
     const substitutions: Record<string, string> = {
       // Basic env variables
       "{{LOGIN_URL}}": LOGIN_URL,
       "{{HERO_IMAGE_URL}}": HERO_IMAGE_URL,
+      "{{CTC_LOGO_URL}}": CTC_LOGO_URL,
+      
+      // Runtime variables
+      "{{owned_links}}": ownedLinksJson,
+      "{{partners}}": partnersJson,
       
       // Design tokens - colors (HSL format)
       "{{PRIMARY_COLOR}}": lightColors.primary || "221 83% 53%",
@@ -942,6 +1008,8 @@ serve(async (req) => {
           security_summary: securitySummary,
           rube_enrichment: rubeEnrichmentState,
           rube_insight_summary: rubeInsightSummary,
+          credits_used: 0, // No credits used for cached responses
+          control_frame_version: null,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
@@ -1430,6 +1498,23 @@ serve(async (req) => {
       }
     }
 
+    // Calculate credits used (base + Rube insights)
+    const baseCredits = 1;
+    const rubeInsightCredits = rubeEnrichmentState.success 
+      ? rubeEnrichmentState.insightCount * 0.1 
+      : 0;
+    const totalCreditsUsed = Math.ceil(baseCredits + rubeInsightCredits);
+
+    // Prepare report metadata for tracking
+    const reportMetadata = {
+      detail_level: detail_level || null,
+      rube_insights_count: rubeEnrichmentState.insightCount,
+      credits_used: totalCreditsUsed,
+      control_frame_version: selectedControlFrameTemplate?.version || null,
+    };
+
+    console.log("Report metadata:", reportMetadata);
+
     // Upsert dashboard - always set current user as owner
     const { error: upsertError } = await adminSupabase
       .from("dashboard")
@@ -1472,6 +1557,8 @@ serve(async (req) => {
         security_summary: securitySummary,
         rube_enrichment: rubeEnrichmentState,
         rube_insight_summary: rubeInsightSummary,
+        credits_used: totalCreditsUsed,
+        control_frame_version: reportMetadata.control_frame_version,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }

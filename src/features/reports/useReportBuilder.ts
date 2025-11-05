@@ -36,6 +36,7 @@ export interface BuildReportOptions {
   isConfidential?: boolean;
   model?: string;
   controlFrameId?: string;
+  detailLevel?: 'brief' | 'balanced' | 'comprehensive';
 }
 
 const extractSummary = (response: unknown): string | null => {
@@ -100,6 +101,7 @@ export function useReportBuilder() {
         isConfidential: options.isConfidential,
         model: options.model,
         controlFrameId: options.controlFrameId,
+        detailLevel: options.detailLevel,
       });
       
       console.log("📥 [useReportBuilder] publishDesign result:", result);
@@ -116,12 +118,21 @@ export function useReportBuilder() {
             ? Number.parseInt(result.prompt_version, 10) || null
             : null;
 
+      // Extract metadata from result
+      const rubeInsightsCount = result.rube_enrichment?.insightCount || 0;
+      const creditsUsed = result.credits_used || 1;
+      const controlFrameVersion = result.control_frame_version || null;
+
       const payload: TablesInsert<"report"> = {
         slug,
         title: options.title,
         content: (result.c1_response as any) ?? null,
         user_id: user?.id ?? null,
         is_confidential: options.isConfidential ?? false,
+        detail_level: options.detailLevel || null,
+        rube_insights_count: rubeInsightsCount,
+        credits_used: creditsUsed,
+        control_frame_version: controlFrameVersion,
       };
 
       console.log("💾 [useReportBuilder] Upserting report to database...", payload);
