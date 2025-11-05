@@ -25,6 +25,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SupportingEvidenceCard } from "./SupportingEvidenceCard";
 import { SocialSentimentCard } from "./SocialSentimentCard";
+import { CommunityActivityCard } from "./CommunityActivityCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -833,6 +834,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     
     case 'SocialSentiment':
       return <SocialSentimentCard key={key} data={props.data} title={props.title} description={props.description} />;
+    
+    case 'CommunityActivity':
+      return <CommunityActivityCard key={key} data={props.data} title={props.title} description={props.description} />;
 
     // ========================================================================
     // Chart Components - V2 (labels + series format)

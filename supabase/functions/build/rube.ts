@@ -1,3 +1,7 @@
+/**
+ * Enhanced Rube integration with social sentiment and community data collection
+ */
+
 export interface BuildContextItem {
   id: string;
   title: string;
@@ -5,6 +9,18 @@ export interface BuildContextItem {
   captured_at: string;
   excerpt: string;
   tags: string[];
+  metadata?: {
+    sentiment?: 'positive' | 'negative' | 'neutral';
+    upvotes?: number;
+    subreddit?: string;
+    comment_type?: 'reddit' | 'github' | 'stackoverflow';
+    github_stats?: {
+      stars?: number;
+      forks?: number;
+      open_issues?: number;
+      watchers?: number;
+    };
+  };
 }
 
 export interface NormaliseOptions {
@@ -12,6 +28,37 @@ export interface NormaliseOptions {
   maxItems: number;
   idPrefix?: string;
   existingIds?: Set<string>;
+}
+
+export interface SocialSentimentData {
+  positive: Array<{
+    text: string;
+    upvotes: number;
+    subreddit?: string;
+    permalink?: string;
+    sentiment: 'positive';
+  }>;
+  negative: Array<{
+    text: string;
+    upvotes: number;
+    subreddit?: string;
+    permalink?: string;
+    sentiment: 'negative';
+  }>;
+}
+
+export interface CommunityStats {
+  github?: {
+    stars: number;
+    forks: number;
+    open_issues: number;
+    watchers?: number;
+    repository_url: string;
+  };
+  stackoverflow?: {
+    questions: number;
+    tag_url: string;
+  };
 }
 
 function toStringOrNull(value: unknown): string | null {
@@ -89,6 +136,91 @@ function extractArrayFromEnvelope(raw: unknown): unknown[] {
   return [];
 }
 
+/**
+ * Extracts social sentiment data from Rube insights
+ */
+export function extractSocialSentiment(insights: BuildContextItem[]): SocialSentimentData {
+  const sentiment: SocialSentimentData = { positive: [], negative: [] };
+  
+  for (const item of insights) {
+    // Check if this is a Reddit comment
+    const isReddit = item.tags.some(tag => tag.toLowerCase().includes('reddit')) ||
+                     item.source_url.includes('reddit.com') ||
+                     item.metadata?.comment_type === 'reddit';
+    
+    if (!isReddit) continue;
+    
+    const itemSentiment = item.metadata?.sentiment || 'neutral';
+    const upvotes = item.metadata?.upvotes || 0;
+    
+    // Extract subreddit from URL or metadata
+    let subreddit: string | undefined;
+    try {
+      const url = new URL(item.source_url);
+      const match = url.pathname.match(/\/r\/([^\/]+)/);
+      if (match) subreddit = match[1];
+    } catch {}
+    
+    const comment = {
+      text: item.excerpt,
+      upvotes,
+      subreddit: subreddit || item.metadata?.subreddit,
+      permalink: item.source_url,
+      sentiment: itemSentiment
+    };
+    
+    if (itemSentiment === 'positive') {
+      sentiment.positive.push({ ...comment, sentiment: 'positive' });
+    } else if (itemSentiment === 'negative') {
+      sentiment.negative.push({ ...comment, sentiment: 'negative' });
+    }
+  }
+  
+  // Sort by upvotes
+  sentiment.positive.sort((a, b) => b.upvotes - a.upvotes);
+  sentiment.negative.sort((a, b) => b.upvotes - a.upvotes);
+  
+  return sentiment;
+}
+
+/**
+ * Extracts community activity stats from Rube insights
+ */
+export function extractCommunityStats(insights: BuildContextItem[]): CommunityStats {
+  const stats: CommunityStats = {};
+  
+  for (const item of insights) {
+    // Check for GitHub stats
+    if (item.tags.some(tag => tag.toLowerCase().includes('github')) || 
+        item.source_url.includes('github.com')) {
+      if (item.metadata?.github_stats) {
+        stats.github = {
+          stars: item.metadata.github_stats.stars || 0,
+          forks: item.metadata.github_stats.forks || 0,
+          open_issues: item.metadata.github_stats.open_issues || 0,
+          watchers: item.metadata.github_stats.watchers,
+          repository_url: item.source_url
+        };
+      }
+    }
+    
+    // Check for Stack Overflow stats
+    if (item.tags.some(tag => tag.toLowerCase().includes('stackoverflow')) ||
+        item.source_url.includes('stackoverflow.com')) {
+      // Parse question count from excerpt if available
+      const questionMatch = item.excerpt.match(/(\d+)\s+questions?/i);
+      if (questionMatch) {
+        stats.stackoverflow = {
+          questions: parseInt(questionMatch[1], 10),
+          tag_url: item.source_url
+        };
+      }
+    }
+  }
+  
+  return stats;
+}
+
 export function normaliseRubeInsights(
   raw: unknown,
   options: NormaliseOptions,
@@ -157,8 +289,50 @@ export function normaliseRubeInsights(
         (candidate as Record<string, unknown>).keywords ??
         (candidate as Record<string, unknown>).topics,
     );
+    
+    // Extract metadata for social sentiment and community stats
+    const metadata: BuildContextItem['metadata'] = {};
+    const rawMetadata = (candidate as Record<string, unknown>).metadata;
+    
+    if (rawMetadata && typeof rawMetadata === 'object') {
+      const meta = rawMetadata as Record<string, unknown>;
+      
+      if (meta.sentiment && ['positive', 'negative', 'neutral'].includes(String(meta.sentiment))) {
+        metadata.sentiment = meta.sentiment as 'positive' | 'negative' | 'neutral';
+      }
+      
+      if (typeof meta.upvotes === 'number') {
+        metadata.upvotes = meta.upvotes;
+      }
+      
+      if (typeof meta.subreddit === 'string') {
+        metadata.subreddit = meta.subreddit;
+      }
+      
+      if (meta.comment_type && ['reddit', 'github', 'stackoverflow'].includes(String(meta.comment_type))) {
+        metadata.comment_type = meta.comment_type as 'reddit' | 'github' | 'stackoverflow';
+      }
+      
+      if (meta.github_stats && typeof meta.github_stats === 'object') {
+        const githubMeta = meta.github_stats as Record<string, unknown>;
+        metadata.github_stats = {
+          stars: typeof githubMeta.stars === 'number' ? githubMeta.stars : undefined,
+          forks: typeof githubMeta.forks === 'number' ? githubMeta.forks : undefined,
+          open_issues: typeof githubMeta.open_issues === 'number' ? githubMeta.open_issues : undefined,
+          watchers: typeof githubMeta.watchers === 'number' ? githubMeta.watchers : undefined,
+        };
+      }
+    }
 
-    items.push({ id, title, excerpt, captured_at, source_url, tags });
+    items.push({ 
+      id, 
+      title, 
+      excerpt, 
+      captured_at, 
+      source_url, 
+      tags,
+      ...(Object.keys(metadata).length > 0 ? { metadata } : {})
+    });
   }
 
   return items.slice(0, maxItems);
