@@ -776,8 +776,9 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase tracking-wide text-muted-foreground">Highlight negatives</Label>
+                  <Label htmlFor="highlightNegatives" className="text-xs uppercase tracking-wide text-muted-foreground">Highlight negatives</Label>
                   <Switch
+                    id="highlightNegatives"
                     checked={highlightNegatives}
                     onCheckedChange={(checked) => setHighlightNegatives(checked)}
                     disabled={isBuilding}
@@ -788,8 +789,9 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
                 <Label className="text-xs uppercase tracking-wide text-muted-foreground">Platforms</Label>
                 <div className="flex flex-wrap gap-3">
                   {SENTIMENT_PLATFORMS.map((platform) => (
-                    <label key={platform} className="flex items-center gap-2 text-sm">
+                    <label key={platform} htmlFor={`platform-${platform}`} className="flex items-center gap-2 text-sm">
                       <Checkbox
+                        id={`platform-${platform}`}
                         checked={sentimentPlatforms.includes(platform)}
                         onCheckedChange={() =>
                           setSentimentPlatforms((prev) =>
