@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { serve } from "../types/deno-http-server.d.ts";
-import { createClient, type SupabaseClient, type User } from "../types/supabase-js.d.ts";
+import { createClient } from "../types/supabase-js.d.ts";
 import { z } from "../types/zod.d.ts";
 
 const corsHeaders = {
