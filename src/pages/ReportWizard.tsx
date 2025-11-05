@@ -285,6 +285,7 @@ export default function ReportWizard() {
       title: data.reportName,
       slug,
       subject,
+      reportType: "comparison",
       brief: {
         entity: data.entities.join(", "),
         objective: `Compare ${data.entities.join(", ")} across ${data.dimensions.join(", ")}`,
@@ -329,6 +330,7 @@ export default function ReportWizard() {
       title: data.reportName,
       slug,
       subject,
+      reportType: "vendor",
       brief: {
         entity: data.vendorName,
         objective: `Evaluate ${data.vendorName} for ${purposeLabels[data.evaluationPurpose]}`,
@@ -376,6 +378,7 @@ ${data.additionalContext || ""}
       title: data.reportName,
       slug,
       subject,
+      reportType: "technology",
       brief: {
         entity: data.technologyName,
         objective: `Evaluate ${data.technologyName} as a ${categoryLabel} solution`,
@@ -423,6 +426,7 @@ ${data.additionalContext || ""}
       title: data.reportName,
       slug,
       subject,
+      reportType: "practice",
       brief: {
         entity: practiceLabel,
         objective: `Guide for implementing ${practiceLabel} practices`,
