@@ -242,6 +242,8 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
                     placeholder="What specific questions should this comparison answer?"
                     className="min-h-[80px]"
                     {...field}
+                    value={Array.isArray(field.value) ? "" : field.value || ""}
+                    onChange={(e) => field.onChange(e.target.value)}
                   />
                 </FormControl>
                 <FormDescription>
@@ -263,6 +265,8 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
                     placeholder="Any other relevant information..."
                     className="min-h-[80px]"
                     {...field}
+                    value={Array.isArray(field.value) ? "" : field.value || ""}
+                    onChange={(e) => field.onChange(e.target.value)}
                   />
                 </FormControl>
                 <FormMessage />
