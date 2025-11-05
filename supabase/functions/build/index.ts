@@ -1513,27 +1513,38 @@ serve(async (req) => {
     }
     let processedC1Data = JSON.parse(c1ResponseString);
 
+    // Detect if response is in Thesys format (component tree structure)
+    const isThesysFormat = processedC1Data && 
+                          typeof processedC1Data === "object" && 
+                          "component" in processedC1Data;
+
     let validationViolations: ValidationViolation[] = [];
-    try {
-      const validation = validateAndSanitizeC1Response(processedC1Data, {
-        expectedOwnedLinkCount: securitySummary?.ownedLinks.length ?? 0,
-      });
-      processedC1Data = validation.data;
-      validationViolations = validation.violations;
-    } catch (validationError) {
-      if (validationError instanceof ValidationError) {
-        console.error("Analysis response failed validation", validationError.violations);
-        return respond(422, {
-          error: validationError.message,
-          violations: validationError.violations,
+    
+    // Only validate C1 format responses - skip validation for Thesys format
+    if (!isThesysFormat) {
+      try {
+        const validation = validateAndSanitizeC1Response(processedC1Data, {
+          expectedOwnedLinkCount: securitySummary?.ownedLinks.length ?? 0,
         });
+        processedC1Data = validation.data;
+        validationViolations = validation.violations;
+      } catch (validationError) {
+        if (validationError instanceof ValidationError) {
+          console.error("Analysis response failed validation", validationError.violations);
+          return respond(422, {
+            error: validationError.message,
+            violations: validationError.violations,
+          });
+        }
+
+        throw validationError;
       }
 
-      throw validationError;
-    }
-
-    if (validationViolations.length > 0) {
-      console.warn("Recoverable validation violations detected", validationViolations);
+      if (validationViolations.length > 0) {
+        console.warn("Recoverable validation violations detected", validationViolations);
+      }
+    } else {
+      console.log("Thesys format detected, skipping C1 validation");
     }
 
     // Inject partners data into the response
