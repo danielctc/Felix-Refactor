@@ -5,6 +5,9 @@ import { ArrowUpRight, Building2, Cpu, GitCompare, Workflow, Sparkles } from "lu
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useDashboardAuth } from "./DashboardLayout";
 
 type QuickAction = {
   title: string;
@@ -85,10 +88,31 @@ const QUICK_ACTIONS: QuickAction[] = [
 const buildHref = (params: Record<string, string>) =>
   `/reports/build?${createSearchParams(params).toString()}`;
 
-export const DashboardQuickActions = () => (
-  <section className="space-y-6">
-    {/* Featured: Advanced Report Builder */}
-    <Card className="border-2 border-primary bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5">
+export const DashboardQuickActions = () => {
+  const { session } = useDashboardAuth();
+  
+  const { data: userProfile } = useQuery({
+    queryKey: ["user-profile", session?.user?.id],
+    queryFn: async () => {
+      if (!session?.user?.id) return null;
+      const { data, error } = await supabase
+        .from("user_profiles")
+        .select("advanced_builder_enabled")
+        .eq("user_id", session.user.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: Boolean(session?.user?.id),
+  });
+
+  const hasAdvancedAccess = userProfile?.advanced_builder_enabled ?? false;
+
+  return (
+    <section className="space-y-6">
+      {/* Featured: Advanced Report Builder - Only show if user has access */}
+      {hasAdvancedAccess && (
+        <Card className="border-2 border-primary bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5">
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="space-y-3 flex-1">
@@ -105,15 +129,16 @@ export const DashboardQuickActions = () => (
           </div>
         </div>
       </CardHeader>
-      <CardFooter className="flex gap-3">
-        <Button asChild size="lg" className="gap-2">
-          <Link to="/reports/build">
-            <Sparkles className="h-4 w-4" />
-            Launch Advanced Builder
-          </Link>
-        </Button>
-      </CardFooter>
-    </Card>
+          <CardFooter className="flex gap-3">
+            <Button asChild size="lg" className="gap-2">
+              <Link to="/reports/build">
+                <Sparkles className="h-4 w-4" />
+                Launch Advanced Builder
+              </Link>
+            </Button>
+          </CardFooter>
+        </Card>
+      )}
 
     {/* Quick Actions */}
     <div className="space-y-4">
@@ -156,4 +181,5 @@ export const DashboardQuickActions = () => (
       </div>
     </div>
   </section>
-);
+  );
+};

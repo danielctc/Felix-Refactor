@@ -76,6 +76,7 @@ const createUserProfileDefaults = (
   search_credits: profile.search_credits ?? 0,
   search_credits_refresh_at:
     profile.search_credits_refresh_at ?? new Date().toISOString(),
+  advanced_builder_enabled: profile.advanced_builder_enabled ?? false,
   created_at: profile.created_at ?? new Date().toISOString(),
   updated_at: profile.updated_at ?? new Date().toISOString(),
 });
@@ -754,6 +755,59 @@ export const useUpdateUserTokens = () => {
       return { userId, tokensRemaining };
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+    },
+  });
+};
+
+export const useUpdateAdvancedBuilder = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    void,
+    PostgrestError,
+    { userId: string; enabled: boolean },
+    { previous?: AdminUserRecord[] }
+  >({
+    mutationFn: async ({ userId, enabled }) => {
+      const { error } = await supabase
+        .from("user_profiles")
+        .update({ advanced_builder_enabled: enabled })
+        .eq("user_id", userId);
+
+      if (error) {
+        throw error;
+      }
+    },
+    onMutate: async ({ userId, enabled }) => {
+      await queryClient.cancelQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+
+      const previous = queryClient.getQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY);
+
+      queryClient.setQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY, (current) =>
+        (current ?? []).map((record) => {
+          const recordId = record.profile.user_id ?? (record.profile as { id?: string | null }).id ?? "";
+          if (recordId !== userId) {
+            return record;
+          }
+          return {
+            ...record,
+            profile: {
+              ...record.profile,
+              advanced_builder_enabled: enabled,
+            },
+          };
+        }),
+      );
+
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ADMIN_USERS_QUERY_KEY, context.previous);
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
     },
   });

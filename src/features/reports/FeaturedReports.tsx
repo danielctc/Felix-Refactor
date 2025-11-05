@@ -93,12 +93,12 @@ export const FeaturedReports = ({
         }) : "unknown";
         const summary = getSummary(report);
         const isAnalystPick = type === "analyst_pick";
-        return <Card key={report.id} className="group relative h-full overflow-hidden border-border/60 bg-card/70 transition hover:-translate-y-1 hover:shadow-xl cursor-pointer" onClick={() => handleOpen(report)}>
+        return <Card key={report.id} className="group relative h-full overflow-hidden border-border/60 bg-card transition hover:-translate-y-1 hover:shadow-xl cursor-pointer" onClick={() => handleOpen(report)}>
                 <div className="relative h-32 w-full overflow-hidden" style={{
             backgroundImage: gradient,
             backgroundSize: "200% 200%"
           }}>
-                  <div className="absolute inset-0 bg-gradient-to-br from-background/10 via-background/5 to-background/40" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-background/5 via-transparent to-background/20" />
                   
                   {/* Logo in left corner for Analyst Pick */}
                   {isAnalystPick && <div className="absolute left-4 top-4">
@@ -118,12 +118,9 @@ export const FeaturedReports = ({
 
                   {/* Slug at bottom */}
                   <div className="absolute bottom-3 left-4">
-                    <div className="space-y-1">
-                      <div className="text-[10px] uppercase tracking-wide text-background/80">
-                        Slug
-                      </div>
-                      
-                    </div>
+                    <p className="text-sm font-mono font-medium text-foreground/90 bg-background/50 backdrop-blur-sm px-2 py-1 rounded">
+                      {report.slug}
+                    </p>
                   </div>
                 </div>
 

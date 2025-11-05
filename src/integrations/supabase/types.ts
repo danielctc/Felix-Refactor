@@ -726,6 +726,7 @@ export type Database = {
       }
       user_profiles: {
         Row: {
+          advanced_builder_enabled: boolean
           company_name: string | null
           created_at: string | null
           email: string | null
@@ -740,6 +741,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          advanced_builder_enabled?: boolean
           company_name?: string | null
           created_at?: string | null
           email?: string | null
@@ -754,6 +756,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          advanced_builder_enabled?: boolean
           company_name?: string | null
           created_at?: string | null
           email?: string | null

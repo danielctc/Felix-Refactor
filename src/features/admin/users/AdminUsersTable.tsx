@@ -59,6 +59,7 @@ import {
   useUpdateUserRoles,
   useUpdateUserTenants,
   useUpdateUserTokens,
+  useUpdateAdvancedBuilder,
   type AdminUserActivityLog,
   type AdminUserRecord,
   type AdminUsersError,
@@ -548,6 +549,7 @@ export const AdminUsersTable = () => {
   const updateTenants = useUpdateUserTenants();
   const inviteUser = useInviteUser();
   const updateTokens = useUpdateUserTokens();
+  const updateAdvancedBuilder = useUpdateAdvancedBuilder();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [roleFilter, setRoleFilter] = useState<AppRole | "all">("all");
@@ -744,6 +746,19 @@ export const AdminUsersTable = () => {
     }
   };
 
+  const handleAdvancedBuilderToggle = async (userId: string, enabled: boolean) => {
+    try {
+      await updateAdvancedBuilder.mutateAsync({ userId, enabled });
+      toast.success(enabled ? "Advanced builder enabled" : "Advanced builder disabled");
+    } catch (mutationError) {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Failed to update advanced builder access";
+      toast.error(message);
+    }
+  };
+
   const handleInviteSubmit = async (values: InviteFormValues) => {
     try {
       await inviteUser.mutateAsync(values);
@@ -904,6 +919,7 @@ export const AdminUsersTable = () => {
                   <TableHead>Roles</TableHead>
                   <TableHead>Tenants</TableHead>
                   <TableHead>Admin</TableHead>
+                  <TableHead>Advanced Builder</TableHead>
                   <TableHead>Credits</TableHead>
                   <TableHead>Activity</TableHead>
                   <TableHead>Joined</TableHead>
@@ -925,6 +941,9 @@ export const AdminUsersTable = () => {
                   const isTenantsUpdating =
                     updateTenants.isPending &&
                     updateTenants.variables?.userId === getProfileId(record);
+                  const isAdvancedBuilderUpdating =
+                    updateAdvancedBuilder.isPending &&
+                    updateAdvancedBuilder.variables?.userId === getProfileId(record);
 
                   return (
                     <TableRow key={getProfileId(record)}>
@@ -1019,6 +1038,21 @@ export const AdminUsersTable = () => {
                           />
                           <span className="text-sm text-muted-foreground">
                             {record.isAdmin ? "Admin" : "Member"}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Switch
+                            checked={record.profile.advanced_builder_enabled ?? false}
+                            onCheckedChange={(checked) =>
+                              handleAdvancedBuilderToggle(getProfileId(record), checked)
+                            }
+                            disabled={isAdvancedBuilderUpdating}
+                            aria-label="Toggle advanced builder access"
+                          />
+                          <span className="text-sm text-muted-foreground">
+                            {record.profile.advanced_builder_enabled ? "Enabled" : "Disabled"}
                           </span>
                         </div>
                       </TableCell>
