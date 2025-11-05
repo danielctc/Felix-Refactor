@@ -1418,6 +1418,45 @@ serve(async (req) => {
 
     console.log(`Cache miss for slug: ${slug}, invoking analysis service`);
 
+    // Create placeholder record with processing status
+    console.log(`[${requestId}] Creating placeholder dashboard record with processing status`);
+    const { error: placeholderError } = await adminSupabase
+      .from("dashboard")
+      .upsert({
+        slug,
+        tenant_id,
+        owner_id: user.id,
+        hash,
+        processing_status: 'processing',
+        c1_response: { status: 'processing', message: 'Report generation in progress...' },
+        is_confidential,
+        is_stale: false,
+      }, { onConflict: 'slug' });
+
+    if (placeholderError) {
+      console.error(`[${requestId}] Failed to create placeholder:`, placeholderError);
+    }
+
+    // Return immediately with 202 Accepted - processing continues in background
+    const responsePromise = new Response(
+      JSON.stringify({
+        slug,
+        status: 'processing',
+        message: 'Report generation started. Poll for completion.',
+      }),
+      {
+        status: 202,
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      }
+    );
+
+    // Continue processing in background (function stays alive)
+    console.log(`[${requestId}] Starting background report generation...`);
+    
+    // Wrap the rest of the processing in a promise that continues after response
+    (async () => {
+      try {
+
     // Check user credits before generating new report
     const { data: userTokens, error: tokensError } = await adminSupabase
       .from("user_tokens")
@@ -2013,30 +2052,42 @@ serve(async (req) => {
       meta: { cache_hit: false, prompt_version: activePrompt.version }
     });
 
-    const duration = Date.now() - requestStart;
+     const duration = Date.now() - requestStart;
     console.log(`[${requestId}] ========== Report build completed successfully in ${duration}ms ==========`);
     console.log(`[${requestId}] Report details: slug=${slug}, user=${user.email}, credits=${totalCreditsUsed}, rube_insights=${rubeEnrichmentState.insightCount}`);
 
-    return new Response(
-      JSON.stringify({
-        slug,
-        etag: hash,
+    // Update dashboard with completed results
+    console.log(`[${requestId}] Updating dashboard with completed report`);
+    await adminSupabase
+      .from("dashboard")
+      .update({
         c1_response: processedC1Data,
-        cached: false,
-        prompt_version: activePrompt.version,
-        prompt_sha256: activePrompt.sha256,
-        context: context,
-        enriched_context: enrichedContext,
-        security_summary: securitySummary,
-        rube_enrichment: rubeEnrichmentState,
-        rube_insight_summary: rubeInsightSummary,
-        credits_used: totalCreditsUsed,
-        control_frame_version: reportMetadata.control_frame_version,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
-      }
-    );
+        processing_status: 'completed',
+        processing_error: null,
+        hash,
+      })
+      .eq('slug', slug);
+
+    console.log(`[${requestId}] Background processing complete!`);
+    
+  } catch (bgError) {
+    const duration = Date.now() - requestStart;
+    console.error(`[${requestId}] ========== BACKGROUND BUILD FAILED after ${duration}ms ==========`);
+    console.error(`[${requestId}] Error:`, bgError);
+    
+    // Update dashboard with error
+    await adminSupabase
+      .from("dashboard")
+      .update({
+        processing_status: 'failed',
+        processing_error: bgError instanceof Error ? bgError.message : 'Unknown error',
+      })
+      .eq('slug', slug);
+  }
+})(); // End of background processing
+
+    return responsePromise;
+    
   } catch (error) {
     const duration = Date.now() - requestStart;
     console.error(`[${requestId}] ========== BUILD FAILED after ${duration}ms ==========`);

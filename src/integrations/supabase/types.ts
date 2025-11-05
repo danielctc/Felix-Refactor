@@ -244,6 +244,8 @@ export type Database = {
           is_confidential: boolean | null
           is_stale: boolean | null
           owner_id: string | null
+          processing_error: string | null
+          processing_status: string | null
           prompt_sha256: string | null
           prompt_version: string | null
           slug: string
@@ -258,6 +260,8 @@ export type Database = {
           is_confidential?: boolean | null
           is_stale?: boolean | null
           owner_id?: string | null
+          processing_error?: string | null
+          processing_status?: string | null
           prompt_sha256?: string | null
           prompt_version?: string | null
           slug: string
@@ -272,6 +276,8 @@ export type Database = {
           is_confidential?: boolean | null
           is_stale?: boolean | null
           owner_id?: string | null
+          processing_error?: string | null
+          processing_status?: string | null
           prompt_sha256?: string | null
           prompt_version?: string | null
           slug?: string

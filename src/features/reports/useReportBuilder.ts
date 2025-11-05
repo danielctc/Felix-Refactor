@@ -114,6 +114,41 @@ export function useReportBuilder() {
   const [reportData, setReportData] = useState<Tables<"report"> | null>(null);
   const { toast } = useToast();
 
+  const pollForCompletion = async (slug: string, maxAttempts = 60): Promise<any> => {
+    console.log(`🔄 [useReportBuilder] Polling for report completion: ${slug}`);
+    
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds between polls
+      
+      console.log(`🔄 [useReportBuilder] Poll attempt ${attempt}/${maxAttempts}`);
+      
+      const { data: dashboard, error } = await supabase
+        .from("dashboard")
+        .select("*")
+        .eq("slug", slug)
+        .single();
+      
+      if (error) {
+        console.error("❌ [useReportBuilder] Error polling dashboard:", error);
+        throw error;
+      }
+      
+      if (dashboard.processing_status === 'completed') {
+        console.log("✅ [useReportBuilder] Report completed!");
+        return dashboard.c1_response;
+      }
+      
+      if (dashboard.processing_status === 'failed') {
+        console.error("❌ [useReportBuilder] Report generation failed:", dashboard.processing_error);
+        throw new Error(dashboard.processing_error || 'Report generation failed');
+      }
+      
+      console.log(`⏳ [useReportBuilder] Still processing... (${dashboard.processing_status})`);
+    }
+    
+    throw new Error('Report generation timed out after 5 minutes');
+  };
+
   const buildReport = async (options: BuildReportOptions) => {
     console.log("🏗️ [useReportBuilder] buildReport called with options:", options);
     setIsBuilding(true);
@@ -157,23 +192,44 @@ export function useReportBuilder() {
 
       clearTimeout(warningTimeout);
       console.log("📥 [useReportBuilder] publishDesign result:", result);
+      
+      // Check if we got a processing status response (new async pattern)
+      let finalResult = result;
+      const resultStatus = (result as any).status;
+      if (resultStatus === 'processing') {
+        console.log("⏳ [useReportBuilder] Report is processing, starting to poll...");
+        toast({
+          title: "Report generation started",
+          description: "This may take a few minutes. We'll notify you when it's ready.",
+        });
+        
+        try {
+          const c1_response = await pollForCompletion(slug);
+          // Replace result with polled data
+          finalResult = { ...result, c1_response };
+          console.log("✅ [useReportBuilder] Polling complete, report ready!");
+        } catch (pollError) {
+          console.error("❌ [useReportBuilder] Polling failed:", pollError);
+          throw pollError;
+        }
+      }
 
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
-      const summary = extractSummary(result.c1_response);
+      const summary = extractSummary(finalResult.c1_response);
       const promptVersion =
-        typeof result.prompt_version === "number"
-          ? result.prompt_version
-          : typeof result.prompt_version === "string"
-            ? Number.parseInt(result.prompt_version, 10) || null
+        typeof finalResult.prompt_version === "number"
+          ? finalResult.prompt_version
+          : typeof finalResult.prompt_version === "string"
+            ? Number.parseInt(finalResult.prompt_version, 10) || null
             : null;
 
       // Extract metadata from result
-      const rubeInsightsCount = result.rube_enrichment?.insightCount || 0;
-      const creditsUsed = result.credits_used || 1;
-      const controlFrameVersion = result.control_frame_version || null;
+      const rubeInsightsCount = finalResult.rube_enrichment?.insightCount || 0;
+      const creditsUsed = finalResult.credits_used || 1;
+      const controlFrameVersion = finalResult.control_frame_version || null;
 
       const payload: TablesInsert<"report"> = {
         slug,
@@ -202,8 +258,8 @@ export function useReportBuilder() {
       console.log("✅ [useReportBuilder] Report saved to database:", report);
       setReportData(report);
       toast({
-        title: result.cached ? "Report cache reused" : "Report generated",
-        description: result.cached
+        title: finalResult.cached ? "Report cache reused" : "Report generated",
+        description: finalResult.cached
           ? "Identical inputs found an existing cached dashboard."
           : "Your report has been created successfully.",
       });

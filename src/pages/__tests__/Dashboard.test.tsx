@@ -40,6 +40,8 @@ describe("Dashboard page", () => {
     slug: "acme",
     tenant_id: null,
     owner_id: "00000000-0000-0000-0000-000000000000",
+    processing_status: "completed",
+    processing_error: null,
     c1_response: {
       title: "Acme Observability Report",
       summary: "Streaming telemetry across the stack.",
