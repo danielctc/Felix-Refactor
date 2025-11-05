@@ -1,7 +1,7 @@
 // C1 Theme definitions for AI-driven reports
 // These colors can be dynamically applied to report components
 
-export type C1ThemeType = "default" | "financial" | "security" | "performance" | "custom";
+export type C1ThemeType = "default" | "financial" | "security" | "performance" | "thesys" | "custom";
 
 export interface C1ColorScheme {
   primary: string;
@@ -13,6 +13,7 @@ export interface C1ColorScheme {
   muted: string;
   background: string;
   foreground: string;
+  chartColors?: string[];
 }
 
 // Predefined C1 themes that AI can choose from
@@ -60,6 +61,26 @@ export const C1_THEMES: Record<C1ThemeType, C1ColorScheme> = {
     muted: "220 9% 46%",
     background: "0 0% 100%",
     foreground: "220 13% 13%",
+  },
+  thesys: {
+    primary: "217 91% 60%",       // Electric blue
+    secondary: "280 85% 65%",     // Purple accent
+    accent: "25 95% 60%",         // Orange highlight
+    background: "220 20% 10%",    // Near-black
+    foreground: "0 0% 98%",       // Off-white
+    success: "142 71% 45%",       // Green
+    warning: "38 92% 50%",        // Orange
+    danger: "0 84% 60%",          // Red
+    muted: "220 15% 20%",         // Muted dark
+    chartColors: [
+      "217 91% 60%",  // Electric blue
+      "280 85% 65%",  // Purple
+      "25 95% 60%",   // Orange
+      "173 80% 50%",  // Cyan
+      "340 85% 60%",  // Pink
+      "142 71% 45%",  // Green
+      "45 90% 55%",   // Yellow
+    ]
   },
   custom: {
     // AI can provide custom HSL values

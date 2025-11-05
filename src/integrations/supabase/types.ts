@@ -189,9 +189,13 @@ export type Database = {
           content: string
           created_at: string | null
           description: string | null
+          detail_level: string | null
+          enable_rube_fallback: boolean | null
           id: string
           is_active: boolean
+          max_rube_insights: number | null
           name: string
+          rube_required: boolean | null
           updated_at: string | null
           version: string
         }
@@ -199,9 +203,13 @@ export type Database = {
           content: string
           created_at?: string | null
           description?: string | null
+          detail_level?: string | null
+          enable_rube_fallback?: boolean | null
           id?: string
           is_active?: boolean
+          max_rube_insights?: number | null
           name: string
+          rube_required?: boolean | null
           updated_at?: string | null
           version: string
         }
@@ -209,9 +217,13 @@ export type Database = {
           content?: string
           created_at?: string | null
           description?: string | null
+          detail_level?: string | null
+          enable_rube_fallback?: boolean | null
           id?: string
           is_active?: boolean
+          max_rube_insights?: number | null
           name?: string
+          rube_required?: boolean | null
           updated_at?: string | null
           version?: string
         }
@@ -538,12 +550,16 @@ export type Database = {
       report: {
         Row: {
           content: Json | null
+          control_frame_version: string | null
           created_at: string | null
+          credits_used: number | null
+          detail_level: string | null
           featured_type: string | null
           file_sha256: string | null
           file_status: string | null
           id: string
           is_confidential: boolean | null
+          rube_insights_count: number | null
           slug: string
           stored_path: string | null
           tenant_id: string | null
@@ -553,12 +569,16 @@ export type Database = {
         }
         Insert: {
           content?: Json | null
+          control_frame_version?: string | null
           created_at?: string | null
+          credits_used?: number | null
+          detail_level?: string | null
           featured_type?: string | null
           file_sha256?: string | null
           file_status?: string | null
           id?: string
           is_confidential?: boolean | null
+          rube_insights_count?: number | null
           slug: string
           stored_path?: string | null
           tenant_id?: string | null
@@ -568,12 +588,16 @@ export type Database = {
         }
         Update: {
           content?: Json | null
+          control_frame_version?: string | null
           created_at?: string | null
+          credits_used?: number | null
+          detail_level?: string | null
           featured_type?: string | null
           file_sha256?: string | null
           file_status?: string | null
           id?: string
           is_confidential?: boolean | null
+          rube_insights_count?: number | null
           slug?: string
           stored_path?: string | null
           tenant_id?: string | null
@@ -619,6 +643,39 @@ export type Database = {
           tenant_id?: string | null
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      report_costs: {
+        Row: {
+          base_credits: number
+          created_at: string | null
+          detail_level: string
+          enabled: boolean
+          id: string
+          report_type: string
+          rube_per_insight_credits: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          base_credits?: number
+          created_at?: string | null
+          detail_level: string
+          enabled?: boolean
+          id?: string
+          report_type: string
+          rube_per_insight_credits?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          base_credits?: number
+          created_at?: string | null
+          detail_level?: string
+          enabled?: boolean
+          id?: string
+          report_type?: string
+          rube_per_insight_credits?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }

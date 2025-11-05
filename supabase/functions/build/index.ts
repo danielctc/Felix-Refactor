@@ -274,6 +274,7 @@ const buildRequestSchema = z.object({
   is_confidential: z.boolean().optional(),
   model: z.string().optional(),
   control_frame_id: z.string().uuid().optional(),
+  detail_level: z.enum(['brief', 'balanced', 'comprehensive']).optional(),
 });
 
 type BuildRequest = ZodInfer<typeof buildRequestSchema>;
