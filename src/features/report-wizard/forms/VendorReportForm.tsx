@@ -45,7 +45,7 @@ import {
 import { usePartners } from "@/features/partners/hooks";
 import { Label } from "@/components/ui/label";
 import { VideoUpload } from "@/components/VideoUpload";
-import { AdvancedCustomization } from "../components/AdvancedCustomization";
+import { SimpleCustomization } from "../components/SimpleCustomization";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { useState } from "react";
 
@@ -484,11 +484,7 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
   }
 
   if (currentStep === 4) {
-    // Only show advanced customization to admins
-    if (!isAdmin) {
-      return null;
-    }
-    return <AdvancedCustomization form={form} />;
+    return <SimpleCustomization form={form} />;
   }
 
   return null;

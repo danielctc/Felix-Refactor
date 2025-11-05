@@ -3,12 +3,7 @@ import { serve } from "../types/deno-http-server.d.ts";
 import { createClient } from "../types/supabase-js.d.ts";
 import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
-import {
-  type BuildContextItem,
-  normaliseRubeInsights,
-  resolveRubeFunctionUrl,
-  shouldUseRubeInsights,
-} from "./rube.ts";
+// Rube dependencies removed - simplified report generation
 
 import {
   validateAndSanitizeC1Response,
@@ -1405,8 +1400,6 @@ serve(async (req) => {
           context: context,
           enriched_context: enrichedContext,
           security_summary: securitySummary,
-          rube_enrichment: rubeEnrichmentState,
-          rube_insight_summary: rubeInsightSummary,
           credits_used: 0, // No credits used for cached responses
           control_frame_version: null,
         }),
@@ -1971,7 +1964,6 @@ serve(async (req) => {
     // Prepare report metadata for tracking
     const reportMetadata = {
       detail_level: detail_level || null,
-      rube_insights_count: rubeEnrichmentState.insightCount,
       credits_used: totalCreditsUsed,
       control_frame_version: selectedControlFrameTemplate?.version || null,
     };
@@ -2027,7 +2019,6 @@ serve(async (req) => {
           content: processedC1Data,
           is_confidential,
           credits_used: totalCreditsUsed,
-          rube_insights_count: rubeEnrichmentState.insightCount,
           detail_level: detail_level || null,
           control_frame_version: selectedControlFrameTemplate?.version || null,
           updated_at: new Date().toISOString()
@@ -2054,7 +2045,7 @@ serve(async (req) => {
 
      const duration = Date.now() - requestStart;
     console.log(`[${requestId}] ========== Report build completed successfully in ${duration}ms ==========`);
-    console.log(`[${requestId}] Report details: slug=${slug}, user=${user.email}, credits=${totalCreditsUsed}, rube_insights=${rubeEnrichmentState.insightCount}`);
+    console.log(`[${requestId}] Report details: slug=${slug}, user=${user.email}, credits=${totalCreditsUsed}`);
 
     // Update dashboard with completed results
     console.log(`[${requestId}] Updating dashboard with completed report`);

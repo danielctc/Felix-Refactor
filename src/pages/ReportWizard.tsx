@@ -89,7 +89,7 @@ function ReportWizardContent() {
       audience: "technical",
       tone: "professional",
       language: "English",
-      detailLevel: "balanced",
+      detailLevel: 2000,
       timeframe: "90",
       isConfidential: false,
     },
@@ -365,17 +365,13 @@ ${data.additionalContext || ""}
         `.trim(),
         technicalityLevel: 50,
       },
-      detailLevel: detailLevelMap[data.detailLevel],
+      detailLevel: data.detailLevel,
+      chartDensity: data.chartDensity,
+      audience: data.audience,
+      theme: data.theme,
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
       includedSections: data.includedSections,
-      customization: {
-        layout: data.layout,
-        typography: data.typography,
-        chartStyle: data.chartStyle,
-        components: data.components,
-        maxDetailLevel: data.maxDetailLevel,
-      },
     });
 
     return report;

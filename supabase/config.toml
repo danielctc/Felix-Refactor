@@ -3,9 +3,6 @@ project_id = "awltjnhkkqamuvhommxk"
 [functions.build]
 verify_jwt = true
 
-[functions."rube-mcp"]
-verify_jwt = true
-
 [functions.track]
 verify_jwt = true
 

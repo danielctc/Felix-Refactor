@@ -22,7 +22,7 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
     values: {
       dimensions: ["features", "pricing", "integration", "support"],
       audience: "business",
-      detailLevel: "balanced",
+      detailLevel: 2000,
       timeframe: "90",
     } as Partial<ComparisonReportFormValues>,
   },
@@ -38,7 +38,7 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
       hasMigration: true,
       complianceRequirements: ["soc2"],
       audience: "technical",
-      detailLevel: "comprehensive",
+      detailLevel: 4000,
     } as Partial<TechnologyReportFormValues>,
   },
   {
@@ -52,7 +52,7 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
       complianceRequirements: ["soc2", "iso27001"],
       focusAreas: ["security_compliance", "product_capabilities"],
       audience: "technical",
-      detailLevel: "comprehensive",
+      detailLevel: 4000,
     } as Partial<TechnologyReportFormValues>,
   },
   {
@@ -66,7 +66,7 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
       focusAreas: ["customer_satisfaction", "pricing_roi", "innovation_roadmap"],
       dealStage: "renewal",
       audience: "business",
-      detailLevel: "balanced",
+      detailLevel: 2000,
     } as Partial<VendorReportFormValues>,
   },
   {
@@ -79,8 +79,8 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
       evaluationPurpose: "new_purchase",
       focusAreas: ["product_capabilities", "market_position", "security_compliance", "support_training"],
       dealStage: "evaluation",
-      audience: "mixed",
-      detailLevel: "comprehensive",
+      audience: "business",
+      detailLevel: 4000,
     } as Partial<VendorReportFormValues>,
   },
   {
@@ -97,7 +97,7 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
       implementationTimeline: "medium_term",
       successMetrics: ["deployment_frequency", "lead_time", "mttr"],
       audience: "technical",
-      detailLevel: "comprehensive",
+      detailLevel: 4000,
     } as Partial<PracticeReportFormValues>,
   },
   {
@@ -113,7 +113,7 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
       primaryChallenges: ["productivity", "collaboration"],
       implementationTimeline: "medium_term",
       audience: "business",
-      detailLevel: "balanced",
+      detailLevel: 2000,
     } as Partial<PracticeReportFormValues>,
   },
 ];
