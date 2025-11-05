@@ -27,7 +27,7 @@ export const HeroArtwork = ({ imageUrl, videoUrl, imageAlt, isLoading }: HeroArt
     return (
       <div className="relative h-56 w-full overflow-hidden rounded-3xl border bg-muted md:h-64 lg:h-72">
         <iframe
-          src={videoUrl}
+          src={videoUrl || undefined}
           title={imageAlt ?? "Canvas Lens hero video"}
           className="h-full w-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -41,7 +41,7 @@ export const HeroArtwork = ({ imageUrl, videoUrl, imageAlt, isLoading }: HeroArt
   return (
     <div className="relative h-56 w-full overflow-hidden rounded-3xl border bg-muted md:h-64 lg:h-72">
       <img
-        src={imageUrl}
+        src={imageUrl || undefined}
         alt={imageAlt ?? "Canvas Lens hero artwork"}
         className="h-full w-full object-cover"
         loading="lazy"
