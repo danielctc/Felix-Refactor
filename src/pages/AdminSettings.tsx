@@ -111,9 +111,11 @@ const AdminSettings = () => {
   };
 
   const onSubmit = async (values: AppSettingsFormValues) => {
+    console.log('💾 [AdminSettings] Starting save...', values);
     setIsSaving(true);
     try {
-      const { error } = await supabase
+      console.log('📤 [AdminSettings] Upserting to database...');
+      const { error, data } = await supabase
         .from("app_settings")
         .upsert({
           login_url: values.loginUrl,
@@ -122,16 +124,26 @@ const AdminSettings = () => {
           hero_video_url: values.heroVideoUrl || null,
           video_guide_url: values.videoGuideUrl || null,
           updated_at: new Date().toISOString(),
-        });
+        })
+        .select();
 
-      if (error) throw error;
+      console.log('📥 [AdminSettings] Upsert response:', { data, error });
 
+      if (error) {
+        console.error('❌ [AdminSettings] Upsert error:', error);
+        throw error;
+      }
+
+      console.log('🔄 [AdminSettings] Invalidating query cache...');
       await queryClient.invalidateQueries({ queryKey: ["appSettings"] });
+      
+      console.log('✅ [AdminSettings] Settings saved successfully');
       toast.success("Settings saved successfully");
     } catch (error) {
-      console.error("Error saving settings:", error);
-      toast.error("Failed to save settings");
+      console.error("💥 [AdminSettings] Error saving settings:", error);
+      toast.error(`Failed to save settings: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
+      console.log('🏁 [AdminSettings] Save complete, resetting isSaving');
       setIsSaving(false);
     }
   };
