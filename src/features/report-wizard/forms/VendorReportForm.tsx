@@ -28,6 +28,7 @@ import {
 } from "../schemas/vendor.schema";
 import { usePartners } from "@/features/partners/hooks";
 import { Label } from "@/components/ui/label";
+import { VideoUpload } from "@/components/VideoUpload";
 
 interface VendorReportFormProps {
   form: UseFormReturn<VendorReportFormValues>;
@@ -402,6 +403,26 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
                 <FormLabel className="font-normal cursor-pointer">
                   Mark as confidential
                 </FormLabel>
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="videoUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Hero Video (Optional)</FormLabel>
+                <FormControl>
+                  <VideoUpload
+                    onVideoChange={field.onChange}
+                    currentVideoUrl={field.value}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Add a video to showcase in your report
+                </FormDescription>
+                <FormMessage />
               </FormItem>
             )}
           />

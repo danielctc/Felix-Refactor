@@ -30,6 +30,9 @@ export const practiceReportSchema = z.object({
   keyQuestions: z.string().optional(),
   additionalContext: z.string().optional(),
   isConfidential: z.boolean().default(false),
+  
+  // Media
+  videoUrl: z.string().optional(),
 });
 
 export type PracticeReportFormValues = z.infer<typeof practiceReportSchema>;

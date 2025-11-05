@@ -32,6 +32,9 @@ export const technologyReportSchema = z.object({
   keyQuestions: z.string().optional(),
   additionalContext: z.string().optional(),
   isConfidential: z.boolean().default(false),
+  
+  // Media
+  videoUrl: z.string().optional(),
 });
 
 export type TechnologyReportFormValues = z.infer<typeof technologyReportSchema>;

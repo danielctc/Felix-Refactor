@@ -25,6 +25,9 @@ export const comparisonReportSchema = z.object({
   keyQuestions: z.string().optional(),
   additionalContext: z.string().optional(),
   isConfidential: z.boolean().default(false),
+  
+  // Media
+  videoUrl: z.string().optional(),
 });
 
 export type ComparisonReportFormValues = z.infer<typeof comparisonReportSchema>;

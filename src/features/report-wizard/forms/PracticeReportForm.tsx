@@ -34,6 +34,7 @@ import {
   TrendingUp, Shield, FileCheck, Users, DollarSign, 
   Zap, CheckCircle, Eye, MessageSquare, GraduationCap 
 } from "lucide-react";
+import { VideoUpload } from "@/components/VideoUpload";
 
 const challengeIcons: Record<string, any> = {
   TrendingUp, Shield, FileCheck, Users, DollarSign,
@@ -482,6 +483,26 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
                 <FormLabel className="font-normal cursor-pointer">
                   Mark as confidential
                 </FormLabel>
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="videoUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Hero Video (Optional)</FormLabel>
+                <FormControl>
+                  <VideoUpload
+                    onVideoChange={field.onChange}
+                    currentVideoUrl={field.value}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Add a video to showcase in your report
+                </FormDescription>
+                <FormMessage />
               </FormItem>
             )}
           />

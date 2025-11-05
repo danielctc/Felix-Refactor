@@ -26,6 +26,7 @@ import {
   INDUSTRIES,
 } from "../schemas/comparison.schema";
 import { usePartners } from "@/features/partners/hooks";
+import { VideoUpload } from "@/components/VideoUpload";
 
 interface ComparisonReportFormProps {
   form: UseFormReturn<ComparisonReportFormValues>;
@@ -348,6 +349,26 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
                 <FormLabel className="font-normal cursor-pointer">
                   Mark as confidential
                 </FormLabel>
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="videoUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Hero Video (Optional)</FormLabel>
+                <FormControl>
+                  <VideoUpload
+                    onVideoChange={field.onChange}
+                    currentVideoUrl={field.value}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Add a video to showcase in your report
+                </FormDescription>
+                <FormMessage />
               </FormItem>
             )}
           />

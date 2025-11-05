@@ -33,6 +33,7 @@ import {
 } from "../schemas/technology.schema";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { VideoUpload } from "@/components/VideoUpload";
 
 interface TechnologyReportFormProps {
   form: UseFormReturn<TechnologyReportFormValues>;
@@ -481,6 +482,26 @@ export function TechnologyReportForm({ form, currentStep }: TechnologyReportForm
                 <FormLabel className="font-normal cursor-pointer">
                   Mark as confidential
                 </FormLabel>
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="videoUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Hero Video (Optional)</FormLabel>
+                <FormControl>
+                  <VideoUpload
+                    onVideoChange={field.onChange}
+                    currentVideoUrl={field.value}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Add a video to showcase in your report
+                </FormDescription>
+                <FormMessage />
               </FormItem>
             )}
           />
