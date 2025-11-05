@@ -35,6 +35,7 @@ import {
   Zap, CheckCircle, Eye, MessageSquare, GraduationCap 
 } from "lucide-react";
 import { VideoUpload } from "@/components/VideoUpload";
+import { AdvancedCustomization } from "../components/AdvancedCustomization";
 
 const challengeIcons: Record<string, any> = {
   TrendingUp, Shield, FileCheck, Users, DollarSign,
@@ -509,6 +510,10 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
         </CardContent>
       </Card>
     );
+  }
+
+  if (currentStep === 4) {
+    return <AdvancedCustomization form={form} />;
   }
 
   return null;

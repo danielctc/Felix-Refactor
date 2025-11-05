@@ -29,6 +29,7 @@ import {
 import { usePartners } from "@/features/partners/hooks";
 import { Label } from "@/components/ui/label";
 import { VideoUpload } from "@/components/VideoUpload";
+import { AdvancedCustomization } from "../components/AdvancedCustomization";
 
 interface VendorReportFormProps {
   form: UseFormReturn<VendorReportFormValues>;
@@ -429,6 +430,10 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
         </CardContent>
       </Card>
     );
+  }
+
+  if (currentStep === 4) {
+    return <AdvancedCustomization form={form} />;
   }
 
   return null;
