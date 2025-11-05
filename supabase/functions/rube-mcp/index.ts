@@ -84,7 +84,10 @@ serve(async (req) => {
     }
 
     const { query } = body ?? {};
-
+    
+    console.log('🔍 [Rube-MCP] Incoming request from user:', user.id);
+    console.log('🔍 [Rube-MCP] Query:', query || 'test connection');
+    
     const rubeMcpUrl = Deno.env.get('RUBE_MCP_API_URL');
     const rubeMcpToken = Deno.env.get('RUBE_MCP_TOKEN');
 
@@ -92,7 +95,7 @@ serve(async (req) => {
       throw new Error('Rube MCP credentials not configured');
     }
 
-    console.log('Calling Rube MCP API:', rubeMcpUrl);
+    console.log('🔍 [Rube-MCP] Calling Rube MCP API:', rubeMcpUrl);
     
     const response = await fetch(rubeMcpUrl, {
       method: 'POST',
@@ -106,14 +109,16 @@ serve(async (req) => {
       }),
     });
 
+    console.log('🔍 [Rube-MCP] Response status:', response.status);
+
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('Rube MCP error:', response.status, errorText);
+      console.error('❌ [Rube-MCP] API error:', response.status, errorText);
       throw new Error(`Rube MCP API error: ${response.status} - ${errorText}`);
     }
 
     const data = (await response.json()) as RubeMcpResponse;
-    console.log('Rube MCP response:', data);
+    console.log('✅ [Rube-MCP] Response received, keys:', Object.keys(data).join(', '));
 
     return new Response(
       JSON.stringify(data),

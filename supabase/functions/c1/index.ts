@@ -17,12 +17,17 @@ async function fetchRubeTools(): Promise<unknown[]> {
   const baseUrl = Deno.env.get("RUBE_MCP_API_URL")?.trim();
   const token = Deno.env.get("RUBE_MCP_TOKEN")?.trim();
 
+  console.log("🔧 [C1] Attempting to fetch Rube MCP tools...");
+  console.log(`🔧 [C1] RUBE_MCP_API_URL configured: ${!!baseUrl}`);
+  console.log(`🔧 [C1] RUBE_MCP_TOKEN configured: ${!!token}`);
+
   if (!baseUrl || !token) {
-    console.warn("Rube MCP configuration is missing. Skipping tool fetch.");
+    console.warn("⚠️ [C1] Rube MCP configuration is missing. Skipping tool fetch.");
     return [];
   }
 
   const url = `${baseUrl.replace(/\/$/, "")}${RUBE_TOOLS_PATH}`;
+  console.log(`🔧 [C1] Fetching tools from: ${url}`);
 
   try {
     const response = await fetch(url, {
@@ -33,10 +38,12 @@ async function fetchRubeTools(): Promise<unknown[]> {
       },
     });
 
+    console.log(`🔧 [C1] Rube tools fetch response status: ${response.status}`);
+
     if (!response.ok) {
       const errorText = await response.text();
       console.error(
-        `Failed to fetch Rube tools (${response.status}): ${errorText}`,
+        `❌ [C1] Failed to fetch Rube tools (${response.status}): ${errorText}`,
       );
       return [];
     }
@@ -44,16 +51,19 @@ async function fetchRubeTools(): Promise<unknown[]> {
     const data = (await response.json()) as RubeToolsEnvelope | unknown[];
 
     if (Array.isArray(data)) {
+      console.log(`✅ [C1] Fetched ${data.length} Rube tools (array format)`);
       return data;
     }
 
     if (Array.isArray(data?.tools)) {
+      console.log(`✅ [C1] Fetched ${data.tools.length} Rube tools (envelope format)`);
       return data.tools;
     }
 
+    console.warn("⚠️ [C1] Rube tools response was not in expected format");
     return [];
   } catch (error) {
-    console.error("Error fetching Rube tools", error);
+    console.error("❌ [C1] Error fetching Rube tools", error);
     return [];
   }
 }
@@ -133,6 +143,11 @@ serve(async (req) => {
   }
 
   const tools = await fetchRubeTools();
+  
+  console.log(`📦 [C1] Building Thesys payload with ${tools.length} tools`);
+  if (tools.length > 0) {
+    console.log(`📦 [C1] Tool names: ${tools.map((t: any) => t?.function?.name || 'unknown').join(', ')}`);
+  }
 
   const payload = buildThesysPayload({
     model: "c1/anthropic/claude-sonnet-4/v-20250930",

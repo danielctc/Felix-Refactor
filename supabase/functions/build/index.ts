@@ -1724,6 +1724,9 @@ serve(async (req) => {
 
     const messages = buildThesysMessages(sanitizedSystemPrompt, controlFrameContent, sanitizedExtendedUserMessage);
 
+    console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, controlFrameId || 'none');
+    console.log(`[${requestId}] 📊 Rube insights count:`, rubeInsightsCount);
+    
     const c1Payload = {
       model: modelToUse,
       messages,
@@ -1746,6 +1749,9 @@ serve(async (req) => {
     let lastErrorMessage = "";
 
     for (const endpoint of analysisEndpoints) {
+      console.log(`[${requestId}] 🚀 Calling Thesys endpoint: ${endpoint}`);
+      console.log(`[${requestId}] 🚀 Using model: ${modelToUse}`);
+      
       let response: Response;
 
       try {
@@ -1757,6 +1763,8 @@ serve(async (req) => {
           },
           body: JSON.stringify(c1Payload)
         });
+        
+        console.log(`[${requestId}] 📥 Thesys response status: ${response.status}`);
       } catch (err) {
         lastErrorMessage = err instanceof Error ? err.message : String(err);
         console.error(`Analysis service call failed for ${endpoint}:`, lastErrorMessage);
