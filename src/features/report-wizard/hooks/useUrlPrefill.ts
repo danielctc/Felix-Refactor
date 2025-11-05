@@ -18,22 +18,35 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
   const teamSize = searchParams.get("teamSize");
 
   useEffect(() => {
+    console.log("[useUrlPrefillComparison] URL params:", { type, name, entities, dimensions, industry, teamSize });
+    
     if (type === "comparison") {
+      console.log("[useUrlPrefillComparison] Applying comparison prefills...");
+      
       if (name) {
+        console.log("[useUrlPrefillComparison] Setting reportName:", name);
         form.setValue("reportName", name);
       }
       if (entities) {
-        form.setValue("entities", entities.split(",").map((e) => e.trim()));
+        const entityArray = entities.split(",").map((e) => e.trim());
+        console.log("[useUrlPrefillComparison] Setting entities:", entityArray);
+        form.setValue("entities", entityArray);
       }
       if (dimensions) {
-        form.setValue("dimensions", dimensions.split(",").map((d) => d.trim()));
+        const dimensionArray = dimensions.split(",").map((d) => d.trim());
+        console.log("[useUrlPrefillComparison] Setting dimensions:", dimensionArray);
+        form.setValue("dimensions", dimensionArray);
       }
       if (industry) {
+        console.log("[useUrlPrefillComparison] Setting industry:", industry);
         form.setValue("industry", industry);
       }
       if (teamSize && ["small", "medium", "large", "enterprise"].includes(teamSize)) {
+        console.log("[useUrlPrefillComparison] Setting teamSize:", teamSize);
         form.setValue("teamSize", teamSize as any);
       }
+      
+      console.log("[useUrlPrefillComparison] Final form values:", form.getValues());
     }
     // Only depend on the actual values, not the objects
     // eslint-disable-next-line react-hooks/exhaustive-deps

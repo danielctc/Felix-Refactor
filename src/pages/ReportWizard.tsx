@@ -750,7 +750,19 @@ ${data.additionalContext || ""}
                       Next
                     </Button>
                   ) : (
-                    <Button type="submit" disabled={isBuilding}>
+                    <Button 
+                      type="submit" 
+                      disabled={isBuilding}
+                      onClick={(e) => {
+                        console.log("🔘 [ReportWizard] Generate button clicked", {
+                          reportType,
+                          step,
+                          formValues: form.getValues(),
+                          formState: form.formState,
+                          errors: form.formState.errors,
+                        });
+                      }}
+                    >
                       {isBuilding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       {isBuilding ? "Generating..." : "Generate Report"}
                     </Button>
