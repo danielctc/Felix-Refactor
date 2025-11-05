@@ -842,12 +842,12 @@ serve(async (req) => {
     };
     let rubeInsightSummary: { count: number } | null = null;
 
-    if (shouldUseRubeInsights({
-      enabled: rubeInsightsEnabled,
-      availableSlots: availableRubeSlots,
-      contextLength: context.length,
-      minContext: minContextForRube,
-    })) {
+    // Check if we should use Rube insights
+    const shouldFetchRubeInsights = rubeInsightsEnabled && 
+      availableRubeSlots > 0 && 
+      context.length >= minContextForRube;
+
+    if (shouldFetchRubeInsights) {
       const rubeFunctionUrl = resolveRubeFunctionUrl(
         Deno.env.get("SUPABASE_URL"),
         Deno.env.get("RUBE_MCP_FUNCTION_URL"),
