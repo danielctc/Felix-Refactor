@@ -1,4 +1,4 @@
-// Example control frame templates for different detail levels
+// Control frame templates for different detail levels with explicit Thesys format instructions
 export const DETAIL_LEVEL_TEMPLATES = [
   {
     name: "Brief Report Template",
@@ -9,42 +9,82 @@ export const DETAIL_LEVEL_TEMPLATES = [
     enable_rube_fallback: true,
     max_rube_insights: 5,
     content: JSON.stringify({
-      persona: "You are a concise report generator focused on delivering key insights quickly.",
-      subject: {
-        entity: "{{SUBJECT}}",
-        context_summary: "Analyzing with {{CONTEXT_COUNT}} data points"
+      format: "thesys_component_tree",
+      output_instructions: "Generate a JSON component tree using Thesys components. Start with a Card wrapper containing Header and child components.",
+      required_structure: {
+        root: "Card component with children array",
+        header: "Header component with title and subtitle props",
+        kpis: "MiniCardBlock containing 3-4 MiniCard components",
+        charts: "Minimum 2 charts using BarChartV2 or LineChartV2",
+        sections: "SectionBlock with 2-3 collapsible sections"
       },
-      guardrails: [
-        "Keep responses under 1000 words total",
-        "Focus on the most critical 3-5 insights only",
-        "Use bullet points instead of lengthy paragraphs",
-        "Prioritize actionable recommendations over detailed analysis",
-        "Include only essential visualizations (max 2-3 charts)"
-      ],
-      output_structure: {
-        sections: [
-          {
-            title: "Executive Summary",
-            max_length: "200 words",
-            required_elements: ["key_finding", "primary_recommendation"]
-          },
-          {
-            title: "Key Insights",
-            max_length: "400 words",
-            format: "bullet_points"
-          },
-          {
-            title: "Recommendations",
-            max_length: "300 words",
-            format: "numbered_list"
+      chart_format: {
+        component: "BarChartV2 | LineChartV2 | PieChartV2",
+        props: {
+          title: "string",
+          chartData: {
+            data: {
+              labels: ["string array"],
+              series: [
+                { category: "string", values: ["number array"] }
+              ]
+            }
           }
-        ]
+        }
       },
-      style: {
-        tone: "direct and actionable",
-        complexity: "simplified",
-        audience: "busy executives"
-      }
+      example_structure: {
+        component: {
+          component: "Card",
+          props: {
+            children: [
+              {
+                component: "Header",
+                props: {
+                  title: "Report Title",
+                  subtitle: "Brief description"
+                }
+              },
+              {
+                component: "MiniCardBlock",
+                props: {
+                  children: [
+                    {
+                      component: "MiniCard",
+                      props: {
+                        icon: { name: "trending-up" },
+                        title: "KPI Name",
+                        value: "100",
+                        text: "Description"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                component: "BarChartV2",
+                props: {
+                  title: "Performance Metrics",
+                  chartData: {
+                    data: {
+                      labels: ["Q1", "Q2", "Q3", "Q4"],
+                      series: [
+                        { category: "Revenue", values: [100, 120, 110, 130] }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      content_guidelines: [
+        "Keep total content under 1000 words",
+        "Focus on 3-5 critical insights",
+        "Use bullet points and concise language",
+        "Include 2-3 visualizations maximum",
+        "Prioritize actionable recommendations"
+      ]
     }, null, 2),
   },
   {
@@ -56,52 +96,99 @@ export const DETAIL_LEVEL_TEMPLATES = [
     enable_rube_fallback: true,
     max_rube_insights: 10,
     content: JSON.stringify({
-      persona: "You are a thorough analyst who balances depth with clarity.",
-      subject: {
-        entity: "{{SUBJECT}}",
-        report_type: "{{REPORT_TYPE}}",
-        context: "Comprehensive analysis with {{CONTEXT_COUNT}} context items",
-        partners: "{{partners}}"
+      format: "thesys_component_tree",
+      output_instructions: "Generate a comprehensive JSON component tree with multiple sections, charts, and data visualizations using Thesys components.",
+      required_structure: {
+        root: "Card component with extensive children array",
+        header: "Detailed Header with title and subtitle",
+        kpis: "MiniCardBlock with 6-8 MiniCard components showing key metrics",
+        charts: "Minimum 4 charts using various types (Bar, Line, Pie, Radar)",
+        sections: "Multiple SectionBlock components with detailed accordion content",
+        lists: "List and ListBlock components for structured information"
       },
-      guardrails: [
+      chart_types_required: ["BarChartV2", "LineChartV2", "PieChartV2", "RadarChartV2"],
+      chart_format: {
+        component: "BarChartV2 | LineChartV2 | PieChartV2 | RadarChartV2",
+        props: {
+          title: "string",
+          xAxisLabel: "string (optional)",
+          yAxisLabel: "string (optional)",
+          chartData: {
+            header: {
+              component: "InlineHeader",
+              props: {
+                heading: "Chart title",
+                description: "Chart description"
+              }
+            },
+            data: {
+              labels: ["Array of x-axis labels"],
+              series: [
+                {
+                  category: "Series name",
+                  values: ["Array of numbers matching labels length"]
+                }
+              ]
+            }
+          }
+        }
+      },
+      component_examples: {
+        mini_card: {
+          component: "MiniCard",
+          props: {
+            icon: { name: "trending-up" },
+            title: "Metric Name",
+            value: "42%",
+            text: "Detailed description of the metric"
+          }
+        },
+        section_block: {
+          component: "SectionBlock",
+          props: {
+            sections: [
+              {
+                trigger: "Section Title",
+                value: "section-1",
+                content: [
+                  {
+                    component: "TextContent",
+                    props: {
+                      textMarkdown: "## Markdown content here"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        bar_chart: {
+          component: "BarChartV2",
+          props: {
+            title: "Market Share Analysis",
+            variant: "grouped",
+            xAxisLabel: "Companies",
+            yAxisLabel: "Market Share (%)",
+            chartData: {
+              data: {
+                labels: ["Company A", "Company B", "Company C"],
+                series: [
+                  { category: "2023", values: [35, 28, 22] },
+                  { category: "2024", values: [38, 30, 25] }
+                ]
+              }
+            }
+          }
+        }
+      },
+      content_guidelines: [
         "Aim for 2000-3000 words total",
         "Balance quantitative data with qualitative insights",
-        "Include 4-6 relevant visualizations",
+        "Include 4-6 diverse visualizations",
         "Provide context for technical concepts",
-        "Connect insights to business implications"
-      ],
-      output_structure: {
-        sections: [
-          {
-            title: "Executive Summary",
-            max_length: "300 words",
-            required_elements: ["overview", "key_findings", "recommendations"]
-          },
-          {
-            title: "Detailed Analysis",
-            subsections: ["market_position", "capabilities", "competitive_landscape"],
-            max_length: "1200 words"
-          },
-          {
-            title: "Data Insights",
-            required_elements: ["charts", "metrics", "trends"]
-          },
-          {
-            title: "Recommendations",
-            max_length: "500 words",
-            format: "prioritized_list_with_rationale"
-          },
-          {
-            title: "Risk Assessment",
-            max_length: "400 words"
-          }
-        ]
-      },
-      style: {
-        tone: "professional and analytical",
-        complexity: "intermediate",
-        audience: "informed decision-makers"
-      }
+        "Connect insights to business implications",
+        "Use proper chart data format with labels and series arrays"
+      ]
     }, null, 2),
   },
   {
@@ -113,87 +200,163 @@ export const DETAIL_LEVEL_TEMPLATES = [
     enable_rube_fallback: false,
     max_rube_insights: 20,
     content: JSON.stringify({
-      persona: "You are an expert analyst providing exhaustive, research-grade analysis.",
-      subject: {
-        entity: "{{SUBJECT}}",
-        report_type: "{{REPORT_TYPE}}",
-        context: "In-depth research with {{CONTEXT_COUNT}} sources",
-        owned_links: "{{owned_links}}",
-        partners: "{{partners}}",
-        comparison_items: "{{COMPARISON_ITEMS}}"
+      format: "thesys_component_tree",
+      output_instructions: "Generate an extensive JSON component tree with comprehensive sections, multiple charts, detailed data visualizations, and rich content using all available Thesys components.",
+      required_structure: {
+        root: "Card component with comprehensive children array",
+        header: "Detailed Header with extensive title and subtitle",
+        kpis: "Multiple MiniCardBlock components with 8-12 MiniCard components",
+        charts: "Minimum 6-8 charts using all available types",
+        sections: "Extensive SectionBlock components with detailed accordion sections",
+        tables: "Table components for detailed data comparisons",
+        lists: "Extensive use of List and ListBlock components",
+        tags: "TagBlock components for categorization"
       },
-      guardrails: [
-        "Target 4000-6000 words for thorough coverage",
-        "Include extensive data analysis and validation",
-        "Provide 8-12 detailed visualizations",
-        "Document methodology and data sources",
-        "Include multiple perspectives and scenarios",
-        "Cross-reference findings across sources"
-      ],
-      output_structure: {
-        sections: [
-          {
-            title: "Executive Summary",
-            max_length: "500 words",
-            required_elements: ["comprehensive_overview", "methodology", "key_findings", "strategic_recommendations"]
-          },
-          {
-            title: "Methodology & Data Sources",
-            max_length: "400 words",
-            required_elements: ["source_validation", "analysis_approach"]
-          },
-          {
-            title: "Market Analysis",
-            subsections: [
-              "market_overview",
-              "competitive_positioning",
-              "market_dynamics",
-              "industry_trends"
-            ],
-            max_length: "1500 words"
-          },
-          {
-            title: "Technical Deep Dive",
-            subsections: [
-              "architecture_capabilities",
-              "integration_assessment",
-              "performance_analysis",
-              "security_evaluation"
-            ],
-            max_length: "1500 words"
-          },
-          {
-            title: "Cost-Benefit Analysis",
-            max_length: "800 words",
-            required_elements: ["tco_breakdown", "roi_projections", "cost_comparisons"]
-          },
-          {
-            title: "Risk & Opportunity Assessment",
-            max_length: "700 words",
-            required_elements: ["risk_matrix", "mitigation_strategies", "opportunities"]
-          },
-          {
-            title: "Strategic Recommendations",
-            max_length: "600 words",
-            format: "prioritized_roadmap_with_timelines"
-          },
-          {
-            title: "Appendix",
-            required_elements: ["detailed_metrics", "additional_charts", "glossary"]
+      chart_types_required: ["BarChartV2", "LineChartV2", "PieChartV2", "RadarChartV2", "AreaChartV2"],
+      chart_format: {
+        component: "BarChartV2 | LineChartV2 | PieChartV2 | RadarChartV2 | AreaChartV2",
+        props: {
+          title: "string",
+          xAxisLabel: "string (optional)",
+          yAxisLabel: "string (optional)",
+          variant: "grouped | stacked (for BarChartV2)",
+          chartData: {
+            header: {
+              component: "InlineHeader",
+              props: {
+                heading: "Detailed chart title",
+                description: "Comprehensive chart description"
+              }
+            },
+            data: {
+              labels: ["Comprehensive array of x-axis labels"],
+              series: [
+                {
+                  category: "Series name",
+                  values: ["Array of numbers with detailed data points"]
+                }
+              ]
+            }
           }
-        ]
+        }
       },
-      analysis_requirements: {
-        minimum_data_points: 20,
-        required_perspectives: ["technical", "business", "financial", "strategic"],
-        validation_level: "high",
-        source_diversity: "mandatory"
+      component_examples: {
+        comprehensive_structure: {
+          component: "Card",
+          props: {
+            children: [
+              {
+                component: "Header",
+                props: {
+                  title: "Comprehensive Report Title",
+                  subtitle: "Detailed subtitle with context and scope"
+                }
+              },
+              {
+                component: "MiniCardBlock",
+                props: {
+                  children: [
+                    {
+                      component: "MiniCard",
+                      props: {
+                        icon: { name: "trending-up" },
+                        title: "Key Performance Indicator",
+                        value: "42%",
+                        text: "Detailed metric description with context"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                component: "BarChartV2",
+                props: {
+                  title: "Detailed Market Analysis",
+                  variant: "grouped",
+                  xAxisLabel: "Market Segments",
+                  yAxisLabel: "Market Share (%)",
+                  chartData: {
+                    header: {
+                      component: "InlineHeader",
+                      props: {
+                        heading: "Market Share Trends",
+                        description: "Comprehensive analysis of market dynamics"
+                      }
+                    },
+                    data: {
+                      labels: ["Segment A", "Segment B", "Segment C", "Segment D"],
+                      series: [
+                        { category: "2022", values: [30, 25, 22, 23] },
+                        { category: "2023", values: [32, 27, 24, 17] },
+                        { category: "2024", values: [35, 28, 25, 12] }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                component: "LineChartV2",
+                props: {
+                  title: "Revenue Trends",
+                  xAxisLabel: "Months",
+                  yAxisLabel: "Revenue ($M)",
+                  chartData: {
+                    data: {
+                      labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+                      series: [
+                        { category: "Revenue", values: [100, 120, 110, 130, 125, 140] },
+                        { category: "Costs", values: [80, 85, 82, 88, 87, 92] }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                component: "SectionBlock",
+                props: {
+                  sections: [
+                    {
+                      trigger: "Detailed Analysis Section",
+                      value: "analysis-1",
+                      content: [
+                        {
+                          component: "TextContent",
+                          props: {
+                            textMarkdown: "## Comprehensive markdown analysis here\n\n- Detailed point 1\n- Detailed point 2"
+                          }
+                        },
+                        {
+                          component: "Table",
+                          props: {
+                            headers: ["Metric", "Value", "Change"],
+                            rows: [
+                              ["Revenue", "$100M", "+20%"],
+                              ["Customers", "50K", "+15%"]
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
       },
-      style: {
-        tone: "authoritative and scholarly",
-        complexity: "advanced",
-        audience: "C-level executives and technical decision-makers"
-      }
+      content_guidelines: [
+        "Target 4000-6000 words for exhaustive coverage",
+        "Include extensive data analysis with 8-12 visualizations",
+        "Use all available chart types for diverse insights",
+        "Provide multiple MiniCardBlocks with comprehensive KPIs",
+        "Include detailed SectionBlocks with rich content",
+        "Add Table components for detailed comparisons",
+        "Use List and ListBlock extensively",
+        "Include TagBlock for categorization",
+        "Ensure proper chart format with labels and series",
+        "Cross-reference findings across sources",
+        "Document methodology and data sources"
+      ]
     }, null, 2),
   }
 ];
