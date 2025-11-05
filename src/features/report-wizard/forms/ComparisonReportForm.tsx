@@ -29,7 +29,9 @@ import {
 import { usePartners } from "@/features/partners/hooks";
 import { VideoUpload } from "@/components/VideoUpload";
 import { AdvancedCustomization } from "../components/AdvancedCustomization";
+import { SimpleCustomization } from "../components/SimpleCustomization";
 import { useDashboardAuth } from "@/components/DashboardLayout";
+import { Slider } from "@/components/ui/slider";
 
 interface ComparisonReportFormProps {
   form: UseFormReturn<ComparisonReportFormValues>;
@@ -285,38 +287,156 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Basic Preferences</CardTitle>
+          <CardTitle>Report Customization</CardTitle>
           <CardDescription>
-            Set the core style and detail level for your report
+            Adjust detail level, visual style, and presentation
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="audience"
-              render={({ field }) => (
+          {/* Detail Level Slider */}
+          <FormField
+            control={form.control}
+            name="detailLevel"
+            render={({ field }) => {
+              const value = field.value || 2000;
+              return (
                 <FormItem>
-                  <FormLabel>Audience</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="technical">Technical</SelectItem>
-                      <SelectItem value="business">Business</SelectItem>
-                      <SelectItem value="executive">Executive</SelectItem>
-                      <SelectItem value="mixed">Mixed</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Detail Level</FormLabel>
+                  <FormControl>
+                    <div className="space-y-3">
+                      <Slider
+                        min={500}
+                        max={5000}
+                        step={500}
+                        value={[value]}
+                        onValueChange={(vals) => field.onChange(vals[0])}
+                      />
+                      <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>Concise (500 words)</span>
+                        <span>Balanced ({value} words)</span>
+                        <span>Comprehensive (5000 words)</span>
+                      </div>
+                    </div>
+                  </FormControl>
+                  <FormDescription>Controls the depth of analysis and explanation</FormDescription>
                   <FormMessage />
                 </FormItem>
-              )}
-            />
+              );
+            }}
+          />
 
-          </div>
+          {/* Chart Density Slider */}
+          <FormField
+            control={form.control}
+            name="chartDensity"
+            render={({ field }) => {
+              const value = field.value || 10;
+              return (
+                <FormItem>
+                  <FormLabel>Chart Density</FormLabel>
+                  <FormControl>
+                    <div className="space-y-3">
+                      <Slider
+                        min={3}
+                        max={20}
+                        step={1}
+                        value={[value]}
+                        onValueChange={(vals) => field.onChange(vals[0])}
+                      />
+                      <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>Minimal (3-5 charts)</span>
+                        <span>Standard ({value} charts)</span>
+                        <span>Maximum (15-20 charts)</span>
+                      </div>
+                    </div>
+                  </FormControl>
+                  <FormDescription>Number of data visualizations to include</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
+          />
+
+          {/* Visual Theme */}
+          <FormField
+            control={form.control}
+            name="theme"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Visual Theme</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select theme" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="default">
+                      <div className="flex flex-col">
+                        <span>Default</span>
+                        <span className="text-xs text-muted-foreground">Clean and professional</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="professional">
+                      <div className="flex flex-col">
+                        <span>Professional</span>
+                        <span className="text-xs text-muted-foreground">Corporate and formal</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="vibrant">
+                      <div className="flex flex-col">
+                        <span>Vibrant</span>
+                        <span className="text-xs text-muted-foreground">Bold and engaging</span>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormDescription>Overall look and feel of the report</FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Audience */}
+          <FormField
+            control={form.control}
+            name="audience"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Target Audience</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="technical">
+                      <div className="flex flex-col">
+                        <span>Technical</span>
+                        <span className="text-xs text-muted-foreground">Developer/architect focus</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="business">
+                      <div className="flex flex-col">
+                        <span>Business</span>
+                        <span className="text-xs text-muted-foreground">Management focus</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="executive">
+                      <div className="flex flex-col">
+                        <span>Executive</span>
+                        <span className="text-xs text-muted-foreground">C-level focus</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="mixed">Mixed</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormDescription>Adjusts tone and technical depth</FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <FormField
             control={form.control}
