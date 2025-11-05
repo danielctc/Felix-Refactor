@@ -21,7 +21,6 @@ import {
   PracticeReportForm,
   ReviewStep,
   WizardProgress,
-  TemplateSelector,
   comparisonReportSchema,
   vendorReportSchema,
   technologyReportSchema,
@@ -30,7 +29,6 @@ import {
   type VendorReportFormValues,
   type TechnologyReportFormValues,
   type PracticeReportFormValues,
-  type ReportTemplate,
   useUrlPrefillComparison,
   useUrlPrefillVendor,
   useUrlPrefillTechnology,
@@ -49,7 +47,6 @@ function ReportWizardContent() {
   const { buildReport, isBuilding } = useReportBuilder();
   const [step, setStep] = useState(0);
   const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | null>(null);
-  const [showTemplates, setShowTemplates] = useState(false);
   const [progressStage, setProgressStage] = useState<"validating" | "processing" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
   const { isAdmin } = useDashboardAuth();
@@ -179,62 +176,13 @@ function ReportWizardContent() {
   // Auto-detect report type from URL
   useEffect(() => {
     const typeParam = searchParams.get("type") as typeof reportType;
-    const skipTemplates = searchParams.get("skipTemplates") === "true";
     if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
       setReportType(typeParam);
-      if (skipTemplates) {
-        setStep(1); // Skip directly to form
-        setShowTemplates(false);
-      } else if (!showTemplates && step === 0) {
-        setShowTemplates(true); // Show templates first
-      }
+      setStep(1); // Go directly to form
     }
   }, [searchParams]);
 
-  // Template selection handler
-  const handleTemplateSelect = (template: ReportTemplate) => {
-    if (reportType) {
-      // Apply template values to the appropriate form
-      if (reportType === "comparison") {
-        Object.entries(template.values).forEach(([key, value]) => {
-          comparisonForm.setValue(key as any, value);
-        });
-      } else if (reportType === "vendor") {
-        Object.entries(template.values).forEach(([key, value]) => {
-          vendorForm.setValue(key as any, value);
-        });
-      } else if (reportType === "technology") {
-        Object.entries(template.values).forEach(([key, value]) => {
-          technologyForm.setValue(key as any, value);
-        });
-      } else if (reportType === "practice") {
-        Object.entries(template.values).forEach(([key, value]) => {
-          practiceForm.setValue(key as any, value);
-        });
-      }
-      
-      setShowTemplates(false);
-      setStep(1);
-      toast({
-        title: "Template applied",
-        description: `Using "${template.name}" template. You can customize the values.`,
-      });
-    }
-  };
-
-  const handleSkipTemplates = () => {
-    setShowTemplates(false);
-    setStep(1);
-  };
-
   const handleNext = async () => {
-    if (step === 0) {
-      if (reportType) {
-        setShowTemplates(true);
-      }
-      return;
-    }
-
     // Validate current step before moving forward
     const isValid = await form?.trigger();
     if (isValid) {
@@ -243,12 +191,6 @@ function ReportWizardContent() {
   };
 
   const handleBack = () => {
-    if (showTemplates) {
-      setShowTemplates(false);
-      setStep(0);
-      setReportType(null);
-      return;
-    }
     if (step === 1) {
       setStep(0);
       setReportType(null);
@@ -266,7 +208,6 @@ function ReportWizardContent() {
   const handleReset = () => {
     setStep(0);
     setReportType(null);
-    setShowTemplates(false);
     comparisonForm.reset();
     vendorForm.reset();
     technologyForm.reset();
@@ -657,7 +598,7 @@ ${data.additionalContext || ""}
       >
         <div className="mx-auto max-w-4xl">
           {/* Saved data notification */}
-          {hasSavedData && step > 0 && !showTemplates && (
+          {hasSavedData && step > 0 && (
             <Alert className="mb-6">
               <Info className="h-4 w-4" />
               <AlertDescription>
@@ -667,7 +608,7 @@ ${data.additionalContext || ""}
           )}
 
           {/* Progress indicator */}
-          {reportType && !showTemplates && (
+          {reportType && (
             <div className="mb-8">
               <WizardProgress 
                 steps={steps} 
@@ -681,7 +622,7 @@ ${data.additionalContext || ""}
           <Form {...(form as any)}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               {/* Step 0: Report Type Selection */}
-              {step === 0 && !showTemplates && (
+              {step === 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle>Choose Report Type</CardTitle>
@@ -694,41 +635,32 @@ ${data.additionalContext || ""}
                       selectedType={reportType || undefined}
                       onSelect={(type) => {
                         setReportType(type as "comparison" | "vendor" | "technology" | "practice");
-                        setShowTemplates(true);
+                        setStep(1);
                       }}
                     />
                   </CardContent>
                 </Card>
               )}
 
-              {/* Template Selection */}
-              {showTemplates && reportType && (
-                <TemplateSelector
-                  reportType={reportType}
-                  onSelectTemplate={handleTemplateSelect}
-                  onSkip={handleSkipTemplates}
-                />
-              )}
-
               {/* Steps 1-4: Type-specific forms */}
-              {!showTemplates && reportType === "comparison" && step > 0 && step < 5 && (
+              {reportType === "comparison" && step > 0 && step < 5 && (
                 <ComparisonReportForm form={comparisonForm as any} currentStep={step} />
               )}
 
-              {!showTemplates && reportType === "vendor" && step > 0 && step <= (isAdmin ? 4 : 3) && (
+              {reportType === "vendor" && step > 0 && step <= (isAdmin ? 4 : 3) && (
                 <VendorReportForm form={vendorForm as any} currentStep={step} />
               )}
 
-              {!showTemplates && reportType === "technology" && step > 0 && step <= (isAdmin ? 4 : 3) && (
+              {reportType === "technology" && step > 0 && step <= (isAdmin ? 4 : 3) && (
                 <TechnologyReportForm form={technologyForm as any} currentStep={step} />
               )}
 
-              {!showTemplates && reportType === "practice" && step > 0 && step <= (isAdmin ? 4 : 3) && (
+              {reportType === "practice" && step > 0 && step <= (isAdmin ? 4 : 3) && (
                 <PracticeReportForm form={practiceForm as any} currentStep={step} />
               )}
 
               {/* Review Step */}
-              {!showTemplates && reportType && (
+              {reportType && (
                 (reportType === "comparison" && step === 5) ||
                 (reportType !== "comparison" && step === (isAdmin ? 5 : 4))
               ) && (
@@ -740,7 +672,7 @@ ${data.additionalContext || ""}
               )}
 
               {/* Navigation buttons */}
-              {!showTemplates && reportType && step > 0 && (
+              {reportType && step > 0 && (
                 <div className="flex justify-between">
                   <Button
                     type="button"
