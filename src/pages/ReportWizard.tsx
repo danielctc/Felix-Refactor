@@ -263,6 +263,8 @@ export default function ReportWizard() {
   };
 
   const onSubmitComparison = async (data: ComparisonReportFormValues) => {
+    console.log("📊 [ReportWizard] onSubmitComparison started", data);
+    
     const detailLevelMap = {
       concise: "brief",
       balanced: "balanced",
@@ -272,7 +274,9 @@ export default function ReportWizard() {
     const subject = `Comparison: ${data.entities.join(" vs ")}`;
     const slug = `comparison-${data.entities.join("-").toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
 
-    const report = await buildReport({
+    console.log("📊 [ReportWizard] Comparison report config:", { subject, slug });
+
+    const reportOptions = {
       title: data.reportName,
       slug,
       subject,
@@ -290,7 +294,11 @@ export default function ReportWizard() {
       },
       detailLevel: detailLevelMap[data.detailLevel],
       isConfidential: data.isConfidential,
-    });
+    };
+
+    console.log("📊 [ReportWizard] Calling buildReport with:", reportOptions);
+    const report = await buildReport(reportOptions);
+    console.log("📊 [ReportWizard] buildReport returned:", report);
 
     return report;
   };
@@ -440,34 +448,72 @@ ${data.additionalContext || ""}
   };
 
   const onSubmit = async (data: any) => {
+    console.log("📋 [ReportWizard] onSubmit called", { reportType, data });
+    
     try {
+      // Validation check
+      if (!reportType) {
+        console.error("❌ [ReportWizard] No report type selected");
+        toast({
+          title: "Validation Error",
+          description: "Please select a report type before submitting",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      console.log("✅ [ReportWizard] Validation passed, starting report generation...");
+      
+      toast({
+        title: "Generating report...",
+        description: "Please wait while we create your report",
+      });
+
       let report;
       if (reportType === "comparison") {
+        console.log("🔄 [ReportWizard] Processing comparison report...");
         report = await onSubmitComparison(data);
         comparisonPersistence.clearSaved();
       } else if (reportType === "vendor") {
+        console.log("🔄 [ReportWizard] Processing vendor report...");
         report = await onSubmitVendor(data);
         vendorPersistence.clearSaved();
       } else if (reportType === "technology") {
+        console.log("🔄 [ReportWizard] Processing technology report...");
         report = await onSubmitTechnology(data);
         technologyPersistence.clearSaved();
       } else if (reportType === "practice") {
+        console.log("🔄 [ReportWizard] Processing practice report...");
         report = await onSubmitPractice(data);
         practicePersistence.clearSaved();
       }
 
       if (report) {
+        console.log("✅ [ReportWizard] Report generated successfully:", report);
         toast({
           title: "Report generated!",
           description: `Your ${reportType} report has been created successfully.`,
         });
         navigate(`/d/${report.slug}`);
+      } else {
+        console.error("❌ [ReportWizard] No report returned from submission");
+        toast({
+          title: "Error",
+          description: "Report generation did not return a result",
+          variant: "destructive",
+        });
       }
     } catch (error) {
-      console.error("Error generating report:", error);
+      console.error("💥 [ReportWizard] Error generating report:", error);
+      console.error("💥 [ReportWizard] Error details:", {
+        name: error instanceof Error ? error.name : "Unknown",
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to generate report",
+        title: "Error Generating Report",
+        description: error instanceof Error ? error.message : "Failed to generate report. Please try again.",
         variant: "destructive",
       });
     }
