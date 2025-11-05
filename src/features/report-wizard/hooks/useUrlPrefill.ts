@@ -14,6 +14,7 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
   const name = searchParams.get("name");
   const entities = searchParams.get("entities");
   const dimensions = searchParams.get("dimensions");
+  const focus = searchParams.get("focus"); // Alternative to dimensions
   const industry = searchParams.get("industry");
   const teamSize = searchParams.get("teamSize");
 
@@ -36,6 +37,13 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
         const dimensionArray = dimensions.split(",").map((d) => d.trim());
         console.log("[useUrlPrefillComparison] Setting dimensions:", dimensionArray);
         form.setValue("dimensions", dimensionArray);
+      } else if (focus && !dimensions) {
+        // If focus is provided but no dimensions, use common defaults
+        const defaultDimensions = ["features", "pricing", "security", "performance", "support"];
+        console.log("[useUrlPrefillComparison] No dimensions provided, using defaults:", defaultDimensions);
+        form.setValue("dimensions", defaultDimensions);
+        // Store the focus description in additionalContext
+        form.setValue("additionalContext", `Focus: ${focus}`);
       }
       if (industry) {
         console.log("[useUrlPrefillComparison] Setting industry:", industry);
@@ -50,7 +58,7 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
     }
     // Only depend on the actual values, not the objects
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, name, entities, dimensions, industry, teamSize]);
+  }, [type, name, entities, dimensions, focus, industry, teamSize]);
 }
 
 export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>) {
