@@ -107,7 +107,7 @@ export const DashboardQuickActions = () => (
       </CardHeader>
       <CardFooter className="flex gap-3">
         <Button asChild size="lg" className="gap-2">
-          <Link to="/report-wizard">
+          <Link to="/reports/build">
             <Sparkles className="h-4 w-4" />
             Launch Advanced Builder
           </Link>
