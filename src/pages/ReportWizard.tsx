@@ -42,7 +42,7 @@ import {
   MATURITY_LEVELS,
 } from "@/features/report-wizard";
 
-export default function ReportWizard() {
+function ReportWizardContent() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
@@ -52,14 +52,7 @@ export default function ReportWizard() {
   const [showTemplates, setShowTemplates] = useState(false);
   const [progressStage, setProgressStage] = useState<"validating" | "processing" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
-  const { isAdmin, loading: authLoading } = useDashboardAuth();
-
-  console.log("[ReportWizard] Component mounted/updated", { 
-    authLoading, 
-    isAdmin, 
-    step, 
-    reportType 
-  });
+  const { isAdmin } = useDashboardAuth();
 
   const comparisonForm = useForm<ComparisonReportFormValues>({
     resolver: zodResolver(comparisonReportSchema),
@@ -624,8 +617,8 @@ ${data.additionalContext || ""}
   };
 
   return (
-    <DashboardLayout>
-      <ReportProgressModal 
+    <>
+      <ReportProgressModal
         open={progressStage !== null} 
         stage={progressStage || "validating"}
         error={progressError}
@@ -799,6 +792,16 @@ ${data.additionalContext || ""}
           </Form>
         </div>
       </DashboardPage>
-    </DashboardLayout>
+    </>
   );
 }
+
+const ReportWizard = () => {
+  return (
+    <DashboardLayout>
+      <ReportWizardContent />
+    </DashboardLayout>
+  );
+};
+
+export default ReportWizard;
