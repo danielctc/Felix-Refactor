@@ -89,6 +89,7 @@ export const useReportActions = () => {
       });
 
       if (data?.signed_url) {
+        // @ts-ignore - DOM types
         window.open(data.signed_url, "_blank");
         toast({
           title: "PDF ready",

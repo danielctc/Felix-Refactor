@@ -194,6 +194,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           <p className="text-sm text-primary/80 font-mono">Loading your workspace...</p>
           <button
             onClick={() => {
+              // @ts-ignore - DOM types
               window.location.href = '/auth';
             }}
             className="mt-4 text-xs text-primary/60 underline hover:text-primary transition-colors font-mono"

@@ -125,7 +125,16 @@ export default function Dashboard() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => window.history.length > 1 ? window.history.back() : window.location.href = '/reports'}
+              onClick={() => {
+                // @ts-ignore - DOM types
+                if (window.history.length > 1) {
+                  // @ts-ignore - DOM types
+                  window.history.back();
+                } else {
+                  // @ts-ignore - DOM types
+                  window.location.href = '/reports';
+                }
+              }}
               title="Go back"
             >
               <ChevronLeft className="h-5 w-5" />
