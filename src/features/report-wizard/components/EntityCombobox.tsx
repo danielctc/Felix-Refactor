@@ -36,31 +36,34 @@ export function EntityCombobox({
 }: EntityComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const [inputValue, setInputValue] = React.useState("");
+  
+  // Ensure value is always an array
+  const safeValue = Array.isArray(value) ? value : [];
 
   const handleSelect = (selectedValue: string) => {
-    if (!value.includes(selectedValue) && (!maxItems || value.length < maxItems)) {
-      onChange([...value, selectedValue]);
+    if (!safeValue.includes(selectedValue) && (!maxItems || safeValue.length < maxItems)) {
+      onChange([...safeValue, selectedValue]);
       setInputValue("");
     }
   };
 
   const handleRemove = (item: string) => {
-    onChange(value.filter((v) => v !== item));
+    onChange(safeValue.filter((v) => v !== item));
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && inputValue.trim()) {
       e.preventDefault();
       const trimmedValue = inputValue.trim();
-      if (!value.includes(trimmedValue) && (!maxItems || value.length < maxItems)) {
-        onChange([...value, trimmedValue]);
+      if (!safeValue.includes(trimmedValue) && (!maxItems || safeValue.length < maxItems)) {
+        onChange([...safeValue, trimmedValue]);
         setInputValue("");
       }
     }
     // Backspace on empty input removes last item
-    if (e.key === "Backspace" && !inputValue && value.length > 0) {
+    if (e.key === "Backspace" && !inputValue && safeValue.length > 0) {
       e.preventDefault();
-      onChange(value.slice(0, -1));
+      onChange(safeValue.slice(0, -1));
     }
     // Escape closes popover
     if (e.key === "Escape") {
@@ -70,7 +73,7 @@ export function EntityCombobox({
 
   const filteredSuggestions = suggestions.filter(
     (suggestion) =>
-      !value.includes(suggestion) &&
+      !safeValue.includes(suggestion) &&
       suggestion.toLowerCase().includes(inputValue.toLowerCase())
   );
 
@@ -83,13 +86,13 @@ export function EntityCombobox({
             role="combobox"
             aria-expanded={open}
             className="w-full justify-start text-left font-normal"
-            disabled={maxItems ? value.length >= maxItems : false}
+            disabled={maxItems ? safeValue.length >= maxItems : false}
           >
-            {value.length === 0 ? (
+            {safeValue.length === 0 ? (
               <span className="text-muted-foreground">{placeholder}</span>
             ) : (
               <span className="text-muted-foreground">
-                {maxItems ? `${value.length} of ${maxItems} selected` : `${value.length} selected`}
+                {maxItems ? `${safeValue.length} of ${maxItems} selected` : `${safeValue.length} selected`}
               </span>
             )}
           </Button>
@@ -103,20 +106,20 @@ export function EntityCombobox({
               onKeyDown={handleKeyDown}
               autoFocus
             />
-            {maxItems && value.length > 0 && (
+            {maxItems && safeValue.length > 0 && (
               <div className="px-2 py-1.5 text-xs text-muted-foreground border-b">
-                {value.length} of {maxItems} selected
+                {safeValue.length} of {maxItems} selected
               </div>
             )}
             <CommandList>
-              {inputValue && !filteredSuggestions.includes(inputValue) && !value.includes(inputValue.trim()) && (
+              {inputValue && !filteredSuggestions.includes(inputValue) && !safeValue.includes(inputValue.trim()) && (
                 <CommandEmpty>
                   <div className="py-6 text-center">
                     <p className="text-sm text-muted-foreground">Press <kbd className="px-1.5 py-0.5 text-xs bg-muted rounded border">Enter</kbd> to add "{inputValue}"</p>
                   </div>
                 </CommandEmpty>
               )}
-              {inputValue && value.includes(inputValue.trim()) && (
+              {inputValue && safeValue.includes(inputValue.trim()) && (
                 <CommandEmpty>
                   <div className="py-6 text-center">
                     <p className="text-sm text-muted-foreground">Already added</p>
@@ -137,7 +140,7 @@ export function EntityCombobox({
                       <Check
                         className={cn(
                           "mr-2 h-4 w-4",
-                          value.includes(suggestion) ? "opacity-100" : "opacity-0"
+                          safeValue.includes(suggestion) ? "opacity-100" : "opacity-0"
                         )}
                       />
                       {suggestion}
@@ -150,9 +153,9 @@ export function EntityCombobox({
         </PopoverContent>
       </Popover>
 
-      {value.length > 0 && (
+      {safeValue.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {value.map((item) => (
+          {safeValue.map((item) => (
             <Badge key={item} variant="secondary" className="gap-1">
               {item}
               <button
