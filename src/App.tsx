@@ -43,6 +43,7 @@ const App = () => (
           <Route path="/d/:slug" element={<Dashboard />} />
           <Route path="/dashboards" element={<Dashboards />} />
           <Route path="/reports/new" element={<ReportWizard />} />
+          <Route path="/reports/build" element={<ReportWizard />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/partners" element={<Partners />} />
           <Route path="/settings" element={<Settings />} />
