@@ -1,9 +1,11 @@
-// Stub module for tsconfig.node.json
+/// <reference no-default-lib="true"/>
+
 declare global {
   namespace Deno {
-    namespace env {
-      function get(key: string): string | undefined;
+    export namespace env {
+      export function get(key: string): string | undefined;
     }
   }
 }
+
 export {};
