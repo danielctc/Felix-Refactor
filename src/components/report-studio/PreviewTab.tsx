@@ -1,9 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThesysRenderer } from "./ThesysRenderer";
+import { ReportThemeProvider } from "./ReportThemeProvider";
 import { SponsorCard } from "./SponsorCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { C1_THEMES } from "@/features/dashboards/c1/themes";
 
 interface PreviewTabProps {
   reportData?: any | null;
@@ -58,26 +60,28 @@ export function PreviewTab({ reportData }: PreviewTabProps) {
   console.log('PreviewTab rendering with data:', displayData);
 
   return (
-    <div className="space-y-6">
-      <ThesysRenderer data={displayData} />
-      
-      {sponsors && sponsors.length > 0 && (
-        <div className="mt-8 space-y-4">
-          <h3 className="text-lg font-semibold text-muted-foreground">Sponsored Content</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {sponsors.map((sponsor) => (
-              <SponsorCard
-                key={sponsor.id}
-                title={sponsor.title}
-                description={sponsor.description || undefined}
-                imageUrl={sponsor.image_url || undefined}
-                linkUrl={sponsor.link_url || undefined}
-                placement={sponsor.placement || undefined}
-              />
-            ))}
+    <ReportThemeProvider theme={C1_THEMES.default}>
+      <div className="space-y-6">
+        <ThesysRenderer data={displayData} />
+        
+        {sponsors && sponsors.length > 0 && (
+          <div className="mt-8 space-y-4">
+            <h3 className="text-lg font-semibold text-muted-foreground">Sponsored Content</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {sponsors.map((sponsor) => (
+                <SponsorCard
+                  key={sponsor.id}
+                  title={sponsor.title}
+                  description={sponsor.description || undefined}
+                  imageUrl={sponsor.image_url || undefined}
+                  linkUrl={sponsor.link_url || undefined}
+                  placement={sponsor.placement || undefined}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </ReportThemeProvider>
   );
 }

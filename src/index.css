@@ -165,4 +165,17 @@ All colors MUST be HSL.
   .reports-grid-controls > * {
     @apply md:w-auto;
   }
+
+  /* Report Theme Isolation - Use report-specific CSS variables */
+  .report-isolated-theme {
+    /* Ensure report uses its own color scheme */
+    color: var(--report-foreground);
+    background: var(--report-background);
+  }
+  
+  /* Scope report cards and components to use report theme */
+  .report-isolated-theme .recharts-surface {
+    /* Ensure charts render within report theme context */
+    isolation: isolate;
+  }
 }

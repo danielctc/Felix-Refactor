@@ -9,6 +9,17 @@ interface ReportThemeProviderProps {
 export function ReportThemeProvider({ theme, children }: ReportThemeProviderProps) {
   if (!theme) return <>{children}</>;
 
+  // Default chart colors if not provided in theme
+  const defaultChartColors = [
+    theme.primary,
+    theme.secondary,
+    theme.accent,
+    theme.success,
+    theme.warning
+  ];
+
+  const chartColors = theme.chartColors || defaultChartColors;
+
   const cssVars = {
     '--report-primary': theme.primary,
     '--report-secondary': theme.secondary,
@@ -19,10 +30,11 @@ export function ReportThemeProvider({ theme, children }: ReportThemeProviderProp
     '--report-success': theme.success,
     '--report-warning': theme.warning,
     '--report-danger': theme.danger,
-    ...(theme.chartColors ? theme.chartColors.reduce((acc, color, idx) => ({
+    // Define chart colors (up to 10 series)
+    ...chartColors.slice(0, 10).reduce((acc, color, idx) => ({
       ...acc,
       [`--report-chart-${idx + 1}`]: color
-    }), {}) : {})
+    }), {})
   } as React.CSSProperties;
 
   return (

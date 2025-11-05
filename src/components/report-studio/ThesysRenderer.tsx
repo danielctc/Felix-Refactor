@@ -128,19 +128,17 @@ const EXAMPLE_RADAR_DATA = [
   { subject: 'Innovation', A: 85, B: 90 },
 ];
 
-const PIE_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6'];
-
 // ============================================================================
 // Chart Renderers
 // ============================================================================
 
 // Use report-isolated CSS variables for chart colors
 const CHART_COLORS = [
-  'var(--report-chart-1, hsl(var(--primary)))', 
-  'var(--report-chart-2, hsl(var(--chart-2)))', 
-  'var(--report-chart-3, hsl(var(--chart-3)))', 
-  'var(--report-chart-4, hsl(var(--chart-4)))', 
-  'var(--report-chart-5, hsl(var(--chart-5)))'
+  'hsl(var(--report-chart-1, var(--primary)))', 
+  'hsl(var(--report-chart-2, var(--secondary)))', 
+  'hsl(var(--report-chart-3, var(--accent)))', 
+  'hsl(var(--report-chart-4, var(--success)))', 
+  'hsl(var(--report-chart-5, var(--warning)))'
 ];
 
 function renderV2LineChart(comp: ThesysComponent, key: string | number): React.ReactNode {
