@@ -1,6 +1,5 @@
-// @ts-nocheck
-import { serve } from "../types/deno-http-server.d.ts";
-import { createClient, type SupabaseClient, type User } from "../types/supabase-js.d.ts";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { DEFAULT_CONTROL_FRAME, generateSampleReport, type PromptRecord } from "../_shared/sample-report.ts";
 import { redactObject } from "../_shared/redaction.ts";
