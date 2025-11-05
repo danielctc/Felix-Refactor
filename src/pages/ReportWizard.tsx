@@ -214,8 +214,40 @@ function ReportWizardContent() {
       return;
     }
     
-    // Validate current step before moving forward
-    const isValid = await form?.trigger();
+    // Validate only the fields relevant to the current step
+    let fieldsToValidate: string[] = [];
+    
+    if (reportType === "comparison") {
+      if (step === 1) {
+        fieldsToValidate = ["reportName", "entities", "dimensions"];
+      } else if (step === 2) {
+        fieldsToValidate = ["industry", "teamSize", "budgetMin", "budgetMax", "keyQuestions", "additionalContext"];
+      }
+    } else if (reportType === "vendor") {
+      if (step === 1) {
+        fieldsToValidate = ["reportName", "vendorName", "evaluationPurpose", "focusAreas"];
+      } else if (step === 2) {
+        fieldsToValidate = ["currentAlternatives", "dealStage", "contractValueMin", "contractValueMax", "keyQuestions", "additionalContext"];
+      }
+    } else if (reportType === "technology") {
+      if (step === 1) {
+        fieldsToValidate = ["reportName", "technologyName", "category", "deploymentModel"];
+      } else if (step === 2) {
+        fieldsToValidate = ["integrationRequirements", "complianceRequirements", "technicalStack", "keyQuestions", "additionalContext"];
+      }
+    } else if (reportType === "practice") {
+      if (step === 1) {
+        fieldsToValidate = ["reportName", "practiceArea", "maturityLevel", "organizationSize"];
+      } else if (step === 2) {
+        fieldsToValidate = ["primaryChallenges", "implementationTimeline", "successMetrics", "keyQuestions", "additionalContext"];
+      }
+    }
+    
+    // Validate only the relevant fields for this step
+    const isValid = fieldsToValidate.length > 0 
+      ? await form?.trigger(fieldsToValidate as any)
+      : true;
+      
     if (isValid) {
       setStep((prev) => prev + 1);
     }
