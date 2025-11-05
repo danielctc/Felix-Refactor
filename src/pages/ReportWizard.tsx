@@ -732,7 +732,7 @@ ${data.additionalContext || ""}
               )}
 
               {/* Navigation buttons */}
-              {!showTemplates && step > 0 && (
+              {!showTemplates && reportType && (
                 <div className="flex justify-between">
                   <Button
                     type="button"
@@ -743,17 +743,17 @@ ${data.additionalContext || ""}
                     Back
                   </Button>
 
-                  {/* Show Next for steps 1-4 (comparison has 4 steps + review) */}
-                  {(reportType === "comparison" && step < 5) || (reportType !== "comparison" && step < 4) ? (
+                  {/* Show Next for steps 1-4 */}
+                  {step < (reportType === "comparison" ? 5 : 4) ? (
                     <Button
                       type="button"
                       onClick={handleNext}
-                      disabled={isBuilding || (step === 0 && !reportType)}
+                      disabled={isBuilding}
                     >
                       Next
                     </Button>
                   ) : (
-                    <Button type="submit" disabled={isBuilding || !reportType}>
+                    <Button type="submit" disabled={isBuilding}>
                       {isBuilding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       {isBuilding ? "Generating..." : "Generate Report"}
                     </Button>
