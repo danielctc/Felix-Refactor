@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useReportBuilder } from "@/features/reports/useReportBuilder";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, RotateCcw, Info } from "lucide-react";
+import { ReportProgressModal } from "@/components/ReportProgressModal";
 import {
   ReportTypeSelector,
   ComparisonReportForm,
@@ -49,6 +50,8 @@ export default function ReportWizard() {
   const [step, setStep] = useState(0);
   const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [progressStage, setProgressStage] = useState<"validating" | "processing" | "saving" | "complete" | "error" | null>(null);
+  const [progressError, setProgressError] = useState<string>();
 
   const comparisonForm = useForm<ComparisonReportFormValues>({
     resolver: zodResolver(comparisonReportSchema),
@@ -452,22 +455,22 @@ ${data.additionalContext || ""}
     
     try {
       // Validation check
+      setProgressStage("validating");
+      setProgressError(undefined);
+      
       if (!reportType) {
         console.error("❌ [ReportWizard] No report type selected");
-        toast({
-          title: "Validation Error",
-          description: "Please select a report type before submitting",
-          variant: "destructive",
-        });
+        setProgressStage("error");
+        setProgressError("Please select a report type before submitting");
+        
+        setTimeout(() => setProgressStage(null), 3000);
         return;
       }
 
       console.log("✅ [ReportWizard] Validation passed, starting report generation...");
       
-      toast({
-        title: "Generating report...",
-        description: "Please wait while we create your report",
-      });
+      // Processing stage
+      setProgressStage("processing");
 
       let report;
       if (reportType === "comparison") {
@@ -490,18 +493,31 @@ ${data.additionalContext || ""}
 
       if (report) {
         console.log("✅ [ReportWizard] Report generated successfully:", report);
+        
+        // Saving stage
+        setProgressStage("saving");
+        
+        // Simulate saving delay
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Complete stage
+        setProgressStage("complete");
+        
         toast({
           title: "Report generated!",
           description: `Your ${reportType} report has been created successfully.`,
         });
-        navigate(`/d/${report.slug}`);
+        
+        // Navigate after a brief delay
+        setTimeout(() => {
+          navigate(`/d/${report.slug}`);
+        }, 1000);
       } else {
         console.error("❌ [ReportWizard] No report returned from submission");
-        toast({
-          title: "Error",
-          description: "Report generation did not return a result",
-          variant: "destructive",
-        });
+        setProgressStage("error");
+        setProgressError("Report generation did not return a result");
+        
+        setTimeout(() => setProgressStage(null), 3000);
       }
     } catch (error) {
       console.error("💥 [ReportWizard] Error generating report:", error);
@@ -511,11 +527,10 @@ ${data.additionalContext || ""}
         stack: error instanceof Error ? error.stack : undefined,
       });
       
-      toast({
-        title: "Error Generating Report",
-        description: error instanceof Error ? error.message : "Failed to generate report. Please try again.",
-        variant: "destructive",
-      });
+      setProgressStage("error");
+      setProgressError(error instanceof Error ? error.message : "Failed to generate report. Please try again.");
+      
+      setTimeout(() => setProgressStage(null), 3000);
     }
   };
 
@@ -537,6 +552,12 @@ ${data.additionalContext || ""}
 
   return (
     <DashboardLayout>
+      <ReportProgressModal 
+        open={progressStage !== null} 
+        stage={progressStage || "validating"}
+        error={progressError}
+      />
+      
       <DashboardPage
         title="Create New Report"
         description="Generate a custom research report tailored to your needs"
