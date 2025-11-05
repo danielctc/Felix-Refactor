@@ -52,7 +52,14 @@ export default function ReportWizard() {
   const [showTemplates, setShowTemplates] = useState(false);
   const [progressStage, setProgressStage] = useState<"validating" | "processing" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
-  const { isAdmin } = useDashboardAuth();
+  const { isAdmin, loading: authLoading } = useDashboardAuth();
+
+  console.log("[ReportWizard] Component mounted/updated", { 
+    authLoading, 
+    isAdmin, 
+    step, 
+    reportType 
+  });
 
   const comparisonForm = useForm<ComparisonReportFormValues>({
     resolver: zodResolver(comparisonReportSchema),
