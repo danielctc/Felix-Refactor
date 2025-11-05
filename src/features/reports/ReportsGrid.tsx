@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { FeaturedToggle } from "./FeaturedToggle";
+import { StickyControls } from "./StickyControls";
 import { useReports, type ReportRow } from "./hooks";
 import { useReportActions } from "./useReportActions";
 export const REPORT_CACHE_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -288,17 +289,9 @@ export const ReportsGrid = () => {
               backgroundSize: "200% 200%"
             }}>
                     <div className="absolute inset-0 bg-gradient-to-br from-background/10 via-background/5 to-background/40" />
-                    {/* Sticky badge - left side, positioned to not conflict with logo */}
-                    {report.is_sticky && (
-                      <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-yellow-500 px-3 py-1.5 text-yellow-950 shadow-lg">
-                        <Pin className="h-3.5 w-3.5 fill-current" />
-                        <span className="text-xs font-bold">#{report.sticky_order}</span>
-                      </div>
-                    )}
-                    
-                    {/* Logo in right corner for Analyst Pick (moved from left to avoid conflict) */}
+                    {/* Logo in left corner for Analyst Pick */}
                     {featuredType === 'analyst_pick' && (
-                      <div className="absolute right-4 bottom-3">
+                      <div className="absolute left-4 top-4">
                         <img 
                           src={ctcLogo} 
                           alt="CTC Logo" 
@@ -355,6 +348,11 @@ export const ReportsGrid = () => {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48">
+                        {isAdmin && (
+                          <div className="px-2 py-1.5">
+                            <StickyControls report={report} />
+                          </div>
+                        )}
                         <DropdownMenuItem onSelect={event => {
                     event.preventDefault();
                     handleEmailSummary(report);
