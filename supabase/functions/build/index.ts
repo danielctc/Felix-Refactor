@@ -4,6 +4,9 @@ import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 // Legacy enrichment dependencies removed - simplified report generation
 
+// Control frame toggle (defaults to true for backward compatibility)
+const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !== "false";
+
 import {
   validateAndSanitizeC1Response,
   ValidationError,
@@ -1545,9 +1548,13 @@ serve(async (req) => {
     const sanitizedSystemPrompt = replaceBannedTerms(systemPrompt);
     const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessage);
 
-    const messages = buildThesysMessages(sanitizedSystemPrompt, controlFrameContent, sanitizedExtendedUserMessage);
+    const messages = buildThesysMessages(
+      sanitizedSystemPrompt, 
+      ENABLE_CONTROL_FRAME ? controlFrameContent : null, 
+      sanitizedExtendedUserMessage
+    );
 
-    console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, control_frame_id || 'none');
+    console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, ENABLE_CONTROL_FRAME ? (control_frame_id || 'none') : 'disabled');
     
     const c1Payload = {
       model: modelToUse,

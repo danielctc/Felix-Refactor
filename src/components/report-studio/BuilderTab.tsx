@@ -663,16 +663,16 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-background">
-                      <SelectItem value="c1/openai/gpt-5/v-20250930">
-                        <div className="flex flex-col items-start">
-                          <span className="font-medium">GPT-5 (Recommended)</span>
-                          <span className="text-xs text-muted-foreground">380K input / 128K output - Best balance</span>
-                        </div>
-                      </SelectItem>
                       <SelectItem value="c1/anthropic/claude-sonnet-4/v-20250930">
                         <div className="flex flex-col items-start">
-                          <span className="font-medium">Claude Sonnet 4</span>
+                          <span className="font-medium">Claude Sonnet 4 (Recommended)</span>
                           <span className="text-xs text-muted-foreground">180K input / 64K output - Fast & reliable</span>
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="c1/openai/gpt-5/v-20250930">
+                        <div className="flex flex-col items-start">
+                          <span className="font-medium">GPT-5</span>
+                          <span className="text-xs text-muted-foreground">380K input / 128K output - Large context</span>
                         </div>
                       </SelectItem>
                       <SelectItem value="c1-exp/openai/gpt-4.1/v-20250617">
@@ -690,7 +690,7 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    Choose based on your needs: GPT-5 for best output quality, GPT-4.1 for largest context, Claude for speed.
+                    Choose based on your needs: Claude for balanced performance, GPT-5 for larger context, GPT-4.1 for experimental features.
                   </p>
                 </div>
             <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
