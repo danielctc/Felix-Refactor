@@ -258,19 +258,99 @@ serve(async (req) => {
   }
 });
 
+function renderContent(content: any[]): string {
+  if (!Array.isArray(content)) return '';
+  
+  return content.map((item: any) => {
+    if (item.component === 'TextContent' && item.props?.textMarkdown) {
+      // Simple markdown to HTML conversion
+      let text = item.props.textMarkdown;
+      // Convert headers
+      text = text.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+      text = text.replace(/^## (.*$)/gim, '<h3>$1</h3>');
+      // Convert bold
+      text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      // Convert line breaks
+      text = text.replace(/\n\n/g, '</p><p>');
+      return `<div class="text-content"><p>${text}</p></div>`;
+    }
+    
+    if (item.component === 'List' && item.props?.items) {
+      return `
+        <ul class="content-list">
+          ${item.props.items.map((listItem: any) => `
+            <li>
+              <strong>${listItem.title || ''}</strong>
+              ${listItem.subtitle ? `<p>${listItem.subtitle}</p>` : ''}
+            </li>
+          `).join('')}
+        </ul>
+      `;
+    }
+
+    if (item.component === 'Steps' && item.props?.children) {
+      return `
+        <ol class="steps-list">
+          ${item.props.children.map((step: any) => `
+            <li>
+              <strong>${step.props?.title || ''}</strong>
+              ${step.props?.details ? renderContent([step.props.details]) : ''}
+            </li>
+          `).join('')}
+        </ol>
+      `;
+    }
+
+    if (item.component === 'CalloutV2' && item.props) {
+      return `
+        <div class="callout callout-${item.props.variant || 'info'}">
+          ${item.props.title ? `<strong>${item.props.title}</strong>` : ''}
+          ${item.props.description ? `<p>${item.props.description}</p>` : ''}
+        </div>
+      `;
+    }
+
+    // Skip charts and complex components for PDF
+    if (item.component && item.component.includes('Chart')) {
+      return `<div class="chart-placeholder">[Chart: ${item.component}]</div>`;
+    }
+
+    return '';
+  }).join('');
+}
+
 function generatePdfHtml(dashboard: any, sponsors: any[], appSettings: any): string {
   const c1Response = dashboard.c1_response || {};
   const logoUrl = appSettings?.hero_image_url || "";
   const logoAlt = appSettings?.hero_image_alt || "Logo";
   const featuredType = dashboard.featured_type;
 
-  // Extract partners from c1_response
+  // Extract data
   const partners = c1Response.partners?.items || [];
   const partnersSummary = c1Response.partners?.summary || "";
+  
+  // Try to extract from Thesys component tree
+  const component = c1Response.component;
+  let title = dashboard.slug;
+  let subtitle = "";
+  let contentSections = [];
 
-  // Extract other sections
-  const title = c1Response.title || dashboard.slug;
-  const summary = c1Response.summary || "";
+  if (component && component.props && component.props.children) {
+    const children = component.props.children;
+    
+    // Extract header
+    const header = children.find((c: any) => c.component === "Header");
+    if (header) {
+      title = header.props.title || title;
+      subtitle = header.props.subtitle || "";
+    }
+
+    // Extract accordion sections
+    const accordion = children.find((c: any) => c.props && c.props.sections);
+    if (accordion && accordion.props.sections) {
+      contentSections = accordion.props.sections;
+    }
+  }
 
   return `
 <!DOCTYPE html>
@@ -321,11 +401,117 @@ function generatePdfHtml(dashboard: any, sponsors: any[], appSettings: any): str
       margin: 30px 0 15px;
       color: #374151;
     }
+    .subtitle {
+      font-size: 1.125rem;
+      color: #6b7280;
+      margin-bottom: 30px;
+    }
     .summary {
       background: #f9fafb;
       padding: 20px;
       border-radius: 8px;
       margin-bottom: 30px;
+    }
+    .content-sections {
+      margin: 30px 0;
+    }
+    .section {
+      margin-bottom: 40px;
+      page-break-inside: avoid;
+    }
+    .text-content {
+      line-height: 1.8;
+      margin: 15px 0;
+    }
+    .text-content p {
+      margin: 10px 0;
+    }
+    .text-content h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 20px 0 10px;
+      color: #374151;
+    }
+    .content-list {
+      list-style: none;
+      padding: 0;
+      margin: 20px 0;
+    }
+    .content-list li {
+      padding: 15px;
+      margin-bottom: 10px;
+      background: #f9fafb;
+      border-radius: 6px;
+      border-left: 3px solid #3b82f6;
+    }
+    .content-list li strong {
+      display: block;
+      font-size: 1.0625rem;
+      margin-bottom: 5px;
+      color: #111827;
+    }
+    .content-list li p {
+      margin: 5px 0 0;
+      color: #6b7280;
+    }
+    .steps-list {
+      counter-reset: step-counter;
+      list-style: none;
+      padding: 0;
+    }
+    .steps-list li {
+      counter-increment: step-counter;
+      padding: 20px;
+      margin-bottom: 15px;
+      background: #f9fafb;
+      border-radius: 8px;
+      position: relative;
+      padding-left: 60px;
+    }
+    .steps-list li::before {
+      content: counter(step-counter);
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      background: #3b82f6;
+      color: white;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+    }
+    .callout {
+      padding: 15px 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+      border-left: 4px solid;
+    }
+    .callout-info {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+    .callout-warning {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .callout-success {
+      background: #d1fae5;
+      border-color: #10b981;
+      color: #065f46;
+    }
+    .chart-placeholder {
+      background: #f3f4f6;
+      padding: 40px;
+      text-align: center;
+      color: #6b7280;
+      border-radius: 8px;
+      margin: 20px 0;
+      font-style: italic;
     }
     .partners-section {
       margin-top: 40px;
@@ -436,7 +622,18 @@ function generatePdfHtml(dashboard: any, sponsors: any[], appSettings: any): str
 
   <h1>${title}</h1>
 
-  ${summary ? `<div class="summary">${summary}</div>` : ''}
+  ${subtitle ? `<p class="subtitle">${subtitle}</p>` : ''}
+
+  ${contentSections.length > 0 ? `
+    <div class="content-sections">
+      ${contentSections.map((section: any) => `
+        <div class="section">
+          <h2>${section.trigger || 'Section'}</h2>
+          ${section.content ? renderContent(section.content) : ''}
+        </div>
+      `).join('')}
+    </div>
+  ` : ''}
 
   ${partners.length > 0 ? `
     <div class="partners-section">
