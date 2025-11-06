@@ -39,7 +39,7 @@ const REPORT_TYPES: ReportType[] = [
     name: "Agile Transformation",
     description: "Agile transformation, sprint planning, and team practices",
     icon: <Users className="h-8 w-8" />,
-    examples: ["Agile adoption roadmap", "Scrum implementation", "Sprint optimization"],
+    examples: ["Agile adoption roadmap", "Scrum implementation", "Sprint optimisation"],
   },
   {
     id: "practice-devops",
@@ -60,9 +60,9 @@ const REPORT_TYPES: ReportType[] = [
   {
     id: "practice-cloud",
     name: "Cloud Strategy",
-    description: "Cloud migration, architecture, and optimization strategies",
+    description: "Cloud migration, architecture, and optimisation strategies",
     icon: <Cloud className="h-8 w-8" />,
-    examples: ["Cloud migration plan", "Multi-cloud strategy", "Cost optimization"],
+    examples: ["Cloud migration plan", "Multi-cloud strategy", "Cost optimisation"],
     comingSoon: true,
   },
   {

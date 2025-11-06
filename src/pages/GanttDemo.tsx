@@ -51,7 +51,7 @@ export default function GanttDemo() {
       description: "Full-scale deployment across all teams and departments",
       deliverables: [
         "Production environment deployment",
-        "Organization-wide training",
+        "Organisation-wide training",
         "Integration with existing systems"
       ]
     },
@@ -62,7 +62,7 @@ export default function GanttDemo() {
       color: "hsl(262, 83%, 58%)", // Purple
       description: "Performance tuning, bug fixes, and continuous improvement",
       deliverables: [
-        "Performance optimization",
+        "Performance optimisation",
         "Documentation and knowledge base",
         "Support handover to operations team"
       ]
@@ -80,9 +80,9 @@ export default function GanttDemo() {
     { number: 7, startDate: "01/03/2026", endDate: "14/03/2026", goal: "Production deployment and monitoring setup" },
     { number: 8, startDate: "15/03/2026", endDate: "31/03/2026", goal: "Team onboarding and integration phase 1" },
     { number: 9, startDate: "01/04/2026", endDate: "14/04/2026", goal: "Integration phase 2 and training rollout" },
-    { number: 10, startDate: "15/04/2026", endDate: "30/04/2026", goal: "Full organization deployment" },
+    { number: 10, startDate: "15/04/2026", endDate: "30/04/2026", goal: "Full organisation deployment" },
     { number: 11, startDate: "01/05/2026", endDate: "14/05/2026", goal: "Performance tuning and bug fixes" },
-    { number: 12, startDate: "15/05/2026", endDate: "31/05/2026", goal: "Final optimization and handover" }
+    { number: 12, startDate: "15/05/2026", endDate: "31/05/2026", goal: "Final optimisation and handover" }
   ];
 
   // === 5 KEY MILESTONES ===

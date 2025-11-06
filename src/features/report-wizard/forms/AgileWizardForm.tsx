@@ -148,7 +148,7 @@ export function AgileWizardForm({ onSubmit, defaultValues }: AgileWizardFormProp
             </div>
 
             <div>
-              <Label htmlFor="organizationSize">Organization Size</Label>
+              <Label htmlFor="organizationSize">Organisation Size</Label>
               <Select
                 value={form.watch("organizationSize")}
                 onValueChange={(value: any) => form.setValue("organizationSize", value)}

@@ -65,7 +65,7 @@ export const PRACTICE_AREAS = [
   { value: "agile", label: "Agile & Scrum", description: "Agile methodologies and sprint management" },
   { value: "security", label: "Security & Compliance", description: "Security frameworks and compliance practices" },
   { value: "data_governance", label: "Data Governance", description: "Data management and privacy practices" },
-  { value: "change_management", label: "Change Management", description: "Organizational change and adoption" },
+  { value: "change_management", label: "Change Management", description: "Organisational change and adoption" },
   { value: "cloud_migration", label: "Cloud Migration", description: "Moving workloads to the cloud" },
   { value: "incident_management", label: "Incident Management", description: "Incident response and resolution" },
   { value: "quality_assurance", label: "Quality Assurance", description: "Testing and quality practices" },
@@ -93,7 +93,7 @@ export const MATURITY_LEVELS = [
     label: "Defined",
     level: 3,
     description: "Processes are documented and standardized",
-    characteristics: ["Documented standards", "Organization-wide processes", "Formal training programs"],
+    characteristics: ["Documented standards", "Organisation-wide processes", "Formal training programs"],
   },
   {
     value: "managed",
@@ -107,7 +107,7 @@ export const MATURITY_LEVELS = [
     label: "Optimized",
     level: 5,
     description: "Focus on continuous improvement and innovation",
-    characteristics: ["Continuous optimization", "Innovation enabled", "Industry leading practices"],
+    characteristics: ["Continuous optimisation", "Innovation enabled", "Industry leading practices"],
   },
 ];
 
@@ -124,7 +124,7 @@ export const PRIMARY_CHALLENGES = [
   { value: "security", label: "Security & Risk", icon: "Shield" },
   { value: "compliance", label: "Compliance & Governance", icon: "FileCheck" },
   { value: "productivity", label: "Team Productivity", icon: "Users" },
-  { value: "cost", label: "Cost Optimization", icon: "DollarSign" },
+  { value: "cost", label: "Cost Optimisation", icon: "DollarSign" },
   { value: "speed", label: "Speed to Market", icon: "Zap" },
   { value: "quality", label: "Quality & Reliability", icon: "CheckCircle" },
   { value: "visibility", label: "Visibility & Monitoring", icon: "Eye" },

@@ -62,7 +62,7 @@ const iconData: IconItem[] = [
   {
     icon: <Zap className="h-8 w-8" />,
     label: "Performance",
-    category: "Optimization",
+    category: "Optimisation",
     description: "High-speed processing capabilities",
   },
   {

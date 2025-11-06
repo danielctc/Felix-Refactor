@@ -115,7 +115,7 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
               <FormItem>
                 <FormLabel>Current Maturity Level</FormLabel>
                 <FormDescription className="mb-3">
-                  Where is your organization today?
+                  Where is your organisation today?
                 </FormDescription>
                 <FormControl>
                   <RadioGroup
@@ -335,7 +335,7 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
                 <FormLabel>Custom Metrics (Optional)</FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder="List any additional metrics specific to your organization..."
+                    placeholder="List any additional metrics specific to your organisation..."
                     className="min-h-[60px]"
                     {...field}
                   />

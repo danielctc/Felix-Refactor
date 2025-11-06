@@ -580,7 +580,7 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
                   </SelectContent>
                 </Select>
                 <FormDescription>
-                  More charts = more visual insights but longer generation time
+                More charts = more visual insights but longer generation time
                 </FormDescription>
               </FormItem>
             )}

@@ -105,7 +105,7 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
    - Required tool categories with specific examples
    - Integration requirements and architecture
    - Vendor selection criteria
-   - Cost analysis (licenses, training, maintenance)
+   - Cost analysis (licences, training, maintenance)
    - Tool maturity assessment
 
 7. **Team Structure & Skills** (250+ words)

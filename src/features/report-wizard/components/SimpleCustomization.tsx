@@ -30,7 +30,7 @@ export function SimpleCustomization<T extends FieldValues>({ form }: SimpleCusto
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Customization</CardTitle>
+        <CardTitle>Customisation</CardTitle>
         <CardDescription>Adjust report detail and presentation</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -86,7 +86,7 @@ export function SimpleCustomization<T extends FieldValues>({ form }: SimpleCusto
                     </div>
                   </div>
                 </FormControl>
-                <FormDescription>Number of data visualizations to include</FormDescription>
+                <FormDescription>Number of data visualisations to include</FormDescription>
               </FormItem>
             );
           }}

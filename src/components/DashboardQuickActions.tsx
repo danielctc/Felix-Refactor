@@ -70,7 +70,7 @@ export function DashboardQuickActions() {
                 <div className="space-y-2">
                   <CardTitle className="text-xl">Advanced Report Builder</CardTitle>
                   <CardDescription className="text-base">
-                    Full control over report generation with advanced customization options
+                    Full control over report generation with advanced customisation options
                   </CardDescription>
                 </div>
                 <Badge variant="secondary" className="ml-4">Premium</Badge>

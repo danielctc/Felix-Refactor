@@ -123,7 +123,7 @@ export const AGILE_ROLLOUT_TEMPLATE = {
 export const DETAIL_LEVEL_TEMPLATES = [
   {
     name: "Brief Report Template",
-    description: "Quick overview with key insights - optimized for speed and conciseness",
+    description: "Quick overview with key insights - optimised for speed and conciseness",
     version: "1.0",
     detail_level: "brief",
     content: JSON.stringify({

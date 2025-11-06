@@ -190,7 +190,7 @@ export function ReviewStep({ reportType, formValues, onEdit }: ReviewStepProps) 
               { label: "Report Name", value: values.reportName },
               { label: "Practice Area", value: values.practiceArea },
               { label: "Maturity Level", value: values.maturityLevel },
-              { label: "Organization Size", value: values.organizationSize },
+              { label: "Organisation Size", value: values.organizationSize },
               { label: "Primary Challenges", value: values.primaryChallenges },
               { label: "Implementation Timeline", value: values.implementationTimeline },
               { label: "Success Metrics", value: values.successMetrics },
