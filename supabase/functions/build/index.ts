@@ -1897,9 +1897,6 @@ serve(async (req) => {
   }
 })(); // End of background processing
 
-    // Use EdgeRuntime.waitUntil to allow background work to continue beyond response
-    EdgeRuntime.waitUntil(backgroundWork);
-
     return responsePromise;
     
   } catch (error) {
