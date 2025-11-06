@@ -49,7 +49,7 @@ export interface BuildReportOptions {
   practiceEnhancement?: PracticeEnhancementConfig;
   // Agile rollout specific fields
   agileRolloutConfig?: AgileRolloutConfig;
-  onProgressUpdate?: (stage: 'validating' | 'processing' | 'saving') => void;
+  onProgressUpdate?: (stage: 'validating' | 'processing' | 'part1' | 'part2' | 'part3' | 'combining' | 'saving') => void;
   onError?: (error: Error, details?: { requestId?: string; payload?: unknown; response?: unknown }) => void;
 }
 

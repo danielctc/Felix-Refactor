@@ -53,7 +53,7 @@ function ReportWizardContent() {
   const [step, setStep] = useState(0);
   const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | "practice-agile" | "practice-devops" | "practice-security" | "practice-cloud" | "practice-data" | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
-  const [progressStage, setProgressStage] = useState<"validating" | "processing" | "saving" | "complete" | "error" | null>(null);
+  const [progressStage, setProgressStage] = useState<"validating" | "processing" | "part1" | "part2" | "part3" | "combining" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
   const [requestId, setRequestId] = useState<string>();
   const [debugPayload, setDebugPayload] = useState<unknown>();
@@ -75,7 +75,7 @@ function ReportWizardContent() {
       audience: "business",
       tone: "professional",
       language: "English",
-      detailLevel: "balanced",
+      detailLevel: "comprehensive",
       chartDensity: 10,
       theme: "default",
       timeframe: "90",
@@ -96,7 +96,7 @@ function ReportWizardContent() {
       audience: "technical",
       tone: "professional",
       language: "English",
-      detailLevel: "balanced",
+      detailLevel: "comprehensive",
       timeframe: "90",
       isConfidential: false,
     },
@@ -116,7 +116,7 @@ function ReportWizardContent() {
       audience: "business",
       tone: "professional",
       language: "English",
-      detailLevel: "balanced",
+      detailLevel: "comprehensive",
       chartDensity: 10,
       theme: "default",
       timeframe: "90",
@@ -137,7 +137,7 @@ function ReportWizardContent() {
       audience: "business",
       tone: "professional",
       language: "English",
-      detailLevel: "balanced",
+      detailLevel: "comprehensive",
       chartDensity: 10,
       theme: "default",
       timeframe: "90",
@@ -380,7 +380,7 @@ function ReportWizardContent() {
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
       includedSections: data.includedSections,
-      onProgressUpdate: (stage: 'validating' | 'processing' | 'saving') => {
+      onProgressUpdate: (stage: 'validating' | 'processing' | 'part1' | 'part2' | 'part3' | 'combining' | 'saving') => {
         console.log(`[ReportWizard] Progress: ${stage}`);
         setProgressStage(stage);
       },

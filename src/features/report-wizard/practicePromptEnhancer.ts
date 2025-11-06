@@ -23,21 +23,21 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
 ## COMPREHENSIVE CONTENT REQUIREMENTS
 
 ### Content Depth Standards
-- **Minimum 300 words per major section** - Provide detailed explanations, not summaries
-- **Real-world examples** - Include 2-3 concrete examples per key concept
+- **Minimum 200 words per major section** - Provide detailed explanations, not summaries
+- **Real-world examples** - Include 1-2 concrete examples per key concept
 - **Actionable guidance** - Every recommendation must include specific steps
 - **Data-driven insights** - Use statistics, benchmarks, and metrics throughout
 
 ### Required Sections (ALL MUST HAVE SUBSTANTIAL CONTENT)
 
-1. **Practice Overview** (500+ words)
+1. **Practice Overview** (300+ words)
    - Comprehensive definition of ${practiceArea}
    - Business value proposition with ROI metrics
    - Industry adoption trends and statistics
    - Key success factors and common misconceptions
    - Integration with existing processes
 
-2. **Current State Assessment** (400+ words)
+2. **Current State Assessment** (250+ words)
    - Detailed analysis of ${maturityLevel} maturity level
    - ${organizationSize} organization-specific considerations
    - Gap analysis framework
@@ -48,7 +48,7 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
      Use realistic completion percentages based on current maturity level.
      Colors should progress from green (Level 1) through blue, purple, pink to orange (Level 5).
 
-3. **Adoption Roadmap & Timeline** (800+ words) **CRITICAL SECTION**
+3. **Adoption Roadmap & Timeline** (400+ words) **CRITICAL SECTION**
    Based on ${timeline} timeline, provide a comprehensive adoption plan:
    
    **Phase 1: Foundation (Months 1-${timeline === '3-6 months' ? '2' : timeline === '6-12 months' ? '3' : '1'})**
@@ -84,7 +84,7 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
    - 30/60/90-day review checkpoints
    - Include a Steps component for milestone sequence
 
-4. **Implementation Strategy** (600+ words)
+4. **Implementation Strategy** (350+ words)
    - Detailed change management approach
    - Communication strategy and cadence
    - Training curriculum with learning paths
@@ -93,29 +93,29 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
    - Risk mitigation for each phase
    - Include cost breakdown chart (PieChartV2 or BarChartV2)
 
-4. **Challenge Resolution** (Addressing: ${challenges.join(', ')})
-   For EACH challenge (minimum 150 words per challenge):
+5. **Challenge Resolution** (Addressing: ${challenges.join(', ')})
+   For EACH challenge (minimum 100 words per challenge):
    - Root cause analysis
    - 3-5 specific mitigation strategies
    - Success indicators
    - Real-world case examples
    - Prevention measures
 
-5. **Tooling & Technology** (350+ words)
+6. **Tooling & Technology** (250+ words)
    - Required tool categories with specific examples
    - Integration requirements and architecture
    - Vendor selection criteria
    - Cost analysis (licenses, training, maintenance)
    - Tool maturity assessment
 
-6. **Team Structure & Skills** (350+ words)
+7. **Team Structure & Skills** (250+ words)
    - Required roles and responsibilities
    - Skills matrix and competency levels
    - Training curriculum with timelines
    - Team composition recommendations
    - Career progression paths
 
-7. **Governance & Metrics** (400+ words)
+8. **Governance & Metrics** (300+ words)
    - Governance framework and decision rights
    - 15-20 specific KPIs with targets
    - Measurement cadence and reporting
@@ -147,21 +147,20 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
 
 **CRITICAL: Every section must include visual elements**
 
-- **Minimum 16 charts** across all sections:
-  - 4 BarChartV2 (comparison data, grouped or stacked, cost breakdowns)
-  - 3 LineChartV2 (trends, maturity progression, adoption over time)
-  - 3 AreaChartV2 (cumulative metrics, adoption curves, growth projections)
+- **Minimum 10 charts** across all sections:
+  - 3 BarChartV2 (comparison data, grouped or stacked, cost breakdowns)
+  - 2 LineChartV2 (trends, maturity progression, adoption over time)
+  - 2 AreaChartV2 (cumulative metrics, adoption curves, growth projections)
   - 1 RadarChartV2 (maturity assessment, capability comparison)
   - **1 RadialProgressChart (maturity progression from current to target state)**
-  - 2 PieChartV2 (distribution, composition, budget allocation)
-  - 2 additional charts of appropriate type
+  - 1 PieChartV2 (distribution, composition, budget allocation)
 
 - **Rich content blocks:**
-  - 8-10 List components with icons (use for activities, deliverables, requirements)
-  - 5-6 Steps components (use for processes, timelines, adoption phases)
-  - 6-8 Callout/Alert components for key insights and warnings
+  - 5-6 List components with icons (use for activities, deliverables, requirements)
+  - 3-4 Steps components (use for processes, timelines, adoption phases)
+  - 4-5 Callout/Alert components for key insights and warnings
   - Multiple TextContent blocks with markdown formatting
-  - 8-10 MiniCard components for KPIs (velocity, quality, efficiency, cost metrics)
+  - 6-8 MiniCard components for KPIs (velocity, quality, efficiency, cost metrics)
 
 ### Chart Content Requirements
 
@@ -219,10 +218,10 @@ Create detailed adoption plans that include:
 ## FINAL VALIDATION
 
 Before considering the report complete, verify:
-- [ ] Every section has 300+ words of unique content
-- [ ] Adoption Roadmap section has 800+ words with detailed phase breakdown
-- [ ] All ${challenges.length} challenges have detailed solutions (150+ words each)
-- [ ] 16+ charts are included with real data and proper context
+- [ ] Every section has 200+ words of unique content
+- [ ] Adoption Roadmap section has 400+ words with detailed phase breakdown
+- [ ] All ${challenges.length} challenges have detailed solutions (100+ words each)
+- [ ] 10+ charts are included with real data and proper context
 - [ ] **RadialProgressChart is included in Current State Assessment section**
 - [ ] 5-6 Steps components show processes and timelines
 - [ ] 8-10 MiniCard components display key metrics
