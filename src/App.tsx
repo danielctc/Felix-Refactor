@@ -3,8 +3,6 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
-import { useEffect } from "react";
-import { useDashboardAuth } from "@/features/dashboards/auth";
 import Landing from "./pages/Landing";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
@@ -32,25 +30,9 @@ import PendingApproval from "./pages/PendingApproval";
 
 const queryClient = new QueryClient();
 
-// Theme enforcement wrapper for non-admin users
-function ThemeEnforcer({ children }: { children: React.ReactNode }) {
-  const { isAdmin, loading } = useDashboardAuth();
-
-  useEffect(() => {
-    if (!loading && !isAdmin) {
-      // Force dark mode for non-admin users
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-    }
-  }, [isAdmin, loading]);
-
-  return <>{children}</>;
-}
-
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} forcedTheme={undefined}>
-      <ThemeEnforcer>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} forcedTheme="dark">
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -82,7 +64,6 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
-      </ThemeEnforcer>
     </ThemeProvider>
   </QueryClientProvider>
 );
