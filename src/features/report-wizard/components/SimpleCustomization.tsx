@@ -8,6 +8,12 @@ interface SimpleCustomizationProps<T extends FieldValues> {
   form: UseFormReturn<T>;
 }
 
+const DETAIL_LEVELS = [
+  { value: "brief", label: "Brief", description: "Concise overview (~1000 words)" },
+  { value: "balanced", label: "Balanced", description: "Standard analysis (~2500 words)" },
+  { value: "comprehensive", label: "Comprehensive", description: "Detailed evaluation (~5000 words)" },
+];
+
 const THEMES = [
   { value: "default", label: "Default", description: "Clean and professional" },
   { value: "professional", label: "Professional", description: "Corporate and formal" },
@@ -31,31 +37,29 @@ export function SimpleCustomization<T extends FieldValues>({ form }: SimpleCusto
         <FormField
           control={form.control}
           name={"detailLevel" as Path<T>}
-          render={({ field }) => {
-            const value = (field.value as number) || 2000;
-            return (
-              <FormItem>
-                <FormLabel>Detail Level</FormLabel>
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Detail Level</FormLabel>
+              <Select onValueChange={field.onChange} value={(field.value as string) || "balanced"}>
                 <FormControl>
-                  <div className="space-y-3">
-                    <Slider
-                      min={500}
-                      max={5000}
-                      step={500}
-                      value={[value]}
-                      onValueChange={(vals) => field.onChange(vals[0])}
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>Concise (500 words)</span>
-                      <span>Balanced ({value} words)</span>
-                      <span>Comprehensive (5000 words)</span>
-                    </div>
-                  </div>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select detail level" />
+                  </SelectTrigger>
                 </FormControl>
-                <FormDescription>Controls the depth of analysis and explanation</FormDescription>
-              </FormItem>
-            );
-          }}
+                <SelectContent>
+                  {DETAIL_LEVELS.map((level) => (
+                    <SelectItem key={level.value} value={level.value}>
+                      <div className="flex flex-col">
+                        <span>{level.label}</span>
+                        <span className="text-xs text-muted-foreground">{level.description}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormDescription>Controls the depth of analysis and explanation</FormDescription>
+            </FormItem>
+          )}
         />
 
         <FormField

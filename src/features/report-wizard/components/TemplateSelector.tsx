@@ -8,7 +8,7 @@ export interface ReportTemplate {
   name: string;
   description: string;
   icon: React.ReactNode;
-  detailLevel: number;
+  detailLevel: "brief" | "balanced" | "comprehensive";
   chartDensity: number;
   theme: string;
 }
@@ -19,7 +19,7 @@ const TEMPLATES: ReportTemplate[] = [
     name: "Executive Summary",
     description: "Concise overview for decision-makers with key insights and recommendations",
     icon: <Sparkles className="h-8 w-8" />,
-    detailLevel: 1000,
+    detailLevel: "brief",
     chartDensity: 5,
     theme: "professional",
   },
@@ -28,7 +28,7 @@ const TEMPLATES: ReportTemplate[] = [
     name: "Standard Report",
     description: "Balanced analysis with comprehensive coverage and data visualization",
     icon: <FileText className="h-8 w-8" />,
-    detailLevel: 2500,
+    detailLevel: "balanced",
     chartDensity: 12,
     theme: "default",
   },
@@ -37,7 +37,7 @@ const TEMPLATES: ReportTemplate[] = [
     name: "Deep Dive Analysis",
     description: "Detailed technical evaluation with extensive charts and research",
     icon: <Zap className="h-8 w-8" />,
-    detailLevel: 4000,
+    detailLevel: "comprehensive",
     chartDensity: 18,
     theme: "vibrant",
   },

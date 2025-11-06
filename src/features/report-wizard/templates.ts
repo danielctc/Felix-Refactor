@@ -2,7 +2,7 @@ export interface ReportTemplate {
   id: string;
   name: string;
   description: string;
-  detailLevel: number;
+  detailLevel: "brief" | "balanced" | "comprehensive";
   chartDensity: number;
   theme: string;
 }
@@ -12,7 +12,7 @@ export const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
     id: "executive",
     name: "Executive Summary",
     description: "Concise overview for decision-makers",
-    detailLevel: 1000,
+    detailLevel: "brief",
     chartDensity: 5,
     theme: "professional",
   },
@@ -20,7 +20,7 @@ export const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
     id: "standard",
     name: "Standard Report",
     description: "Balanced analysis with comprehensive coverage",
-    detailLevel: 2500,
+    detailLevel: "balanced",
     chartDensity: 12,
     theme: "default",
   },
@@ -28,7 +28,7 @@ export const REPORT_TEMPLATES: Record<string, ReportTemplate> = {
     id: "deep-dive",
     name: "Deep Dive Analysis",
     description: "Detailed technical evaluation",
-    detailLevel: 4000,
+    detailLevel: "comprehensive",
     chartDensity: 18,
     theme: "vibrant",
   },
