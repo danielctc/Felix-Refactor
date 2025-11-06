@@ -3,6 +3,7 @@ export interface BuildThesysPayloadOptions {
   readonly systemPrompt: string;
   readonly controlFrame?: unknown;
   readonly model: string;
+  readonly includeControlFrame?: boolean;
 }
 
 export interface ThesysMessage {
@@ -34,16 +35,23 @@ export function buildThesysMessages(options: {
   readonly prompt: string;
   readonly systemPrompt: string;
   readonly controlFrame?: unknown;
+  readonly includeControlFrame?: boolean;
 }): ThesysMessage[] {
-  return [
+  const messages: ThesysMessage[] = [
     { role: "system", content: options.systemPrompt },
-    {
+  ];
+
+  if (options.includeControlFrame ?? true) {
+    messages.push({
       role: "system",
       name: "control_frame",
       content: serializeControlFrame(options.controlFrame),
-    },
-    { role: "user", content: options.prompt },
-  ];
+    });
+  }
+
+  messages.push({ role: "user", content: options.prompt });
+
+  return messages;
 }
 
 export function buildThesysPayload(
@@ -59,6 +67,7 @@ export function buildThesysPayload(
       prompt: options.prompt,
       systemPrompt: options.systemPrompt,
       controlFrame: options.controlFrame,
+      includeControlFrame: options.includeControlFrame,
     }),
     stream: false,
   } as const;
