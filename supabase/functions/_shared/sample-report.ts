@@ -178,7 +178,7 @@ export function generateSampleReport({
     },
   ];
 
-  const sensitiveToken = getEnvValue("RUBE_MCP_TOKEN") ?? "token-placeholder";
+  const sensitiveToken = getEnvValue("THESYS_API_KEY") ?? "token-placeholder";
 
   const toolLogs: SampleReportToolLog[] = tools.map((tool, index) => ({
     tool,

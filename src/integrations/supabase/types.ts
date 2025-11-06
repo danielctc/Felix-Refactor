@@ -563,7 +563,6 @@ export type Database = {
           id: string
           is_confidential: boolean | null
           is_sticky: boolean | null
-          rube_insights_count: number | null
           slug: string
           sticky_order: number | null
           stored_path: string | null
@@ -584,7 +583,6 @@ export type Database = {
           id?: string
           is_confidential?: boolean | null
           is_sticky?: boolean | null
-          rube_insights_count?: number | null
           slug: string
           sticky_order?: number | null
           stored_path?: string | null
@@ -605,7 +603,6 @@ export type Database = {
           id?: string
           is_confidential?: boolean | null
           is_sticky?: boolean | null
-          rube_insights_count?: number | null
           slug?: string
           sticky_order?: number | null
           stored_path?: string | null
@@ -663,7 +660,6 @@ export type Database = {
           enabled: boolean
           id: string
           report_type: string
-          rube_per_insight_credits: number | null
           updated_at: string | null
         }
         Insert: {
@@ -673,7 +669,6 @@ export type Database = {
           enabled?: boolean
           id?: string
           report_type: string
-          rube_per_insight_credits?: number | null
           updated_at?: string | null
         }
         Update: {
@@ -683,7 +678,6 @@ export type Database = {
           enabled?: boolean
           id?: string
           report_type?: string
-          rube_per_insight_credits?: number | null
           updated_at?: string | null
         }
         Relationships: []

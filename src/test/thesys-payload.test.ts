@@ -27,16 +27,15 @@ describe("Thesys payload builder", () => {
     expect(messages[2]).toEqual({ role: "user", content: "Generate a dashboard" });
   });
 
-  it("provides the tools list on the payload", () => {
+  it("builds a payload without tool metadata", () => {
     const payload = buildThesysPayload({
       model: "model-id",
       prompt: "Generate a dashboard",
       systemPrompt: "You are a UI agent",
       controlFrame: "{\"rules\":[\"A\"]}",
-      tools: [{ name: "tool-a" }, { name: "tool-b" }],
     });
 
-    expect(payload.tools).toEqual([{ name: "tool-a" }, { name: "tool-b" }]);
+    expect("tools" in payload).toBe(false);
     expect(payload.messages[1]).toMatchObject({ name: "control_frame" });
   });
 
@@ -48,7 +47,6 @@ describe("Thesys payload builder", () => {
       model: "model-id",
       prompt: "Generate a dashboard",
       systemPrompt: "You are a UI agent",
-      tools: [],
     });
 
     expect(payload.messages[1].content).toBe("{}");
