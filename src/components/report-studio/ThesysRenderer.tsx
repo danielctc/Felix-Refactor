@@ -1308,30 +1308,63 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'RadialChart':
     case 'RadialBarChart':
       const radialData = props.data || [];
+      const radialColors = [
+        'hsl(var(--primary))',
+        'hsl(var(--chart-1))',
+        'hsl(var(--chart-2))',
+        'hsl(var(--chart-3))',
+        'hsl(var(--chart-4))',
+      ];
+      
       return (
-        <Card key={key}>
+        <Card key={key} className="bg-card">
           {props.title && (
             <CardHeader>
-              <CardTitle>{props.title}</CardTitle>
+              <CardTitle className="text-lg">{props.title}</CardTitle>
+              {props.subtitle && (
+                <p className="text-sm text-muted-foreground">{props.subtitle}</p>
+              )}
             </CardHeader>
           )}
-          <CardContent className="h-[300px]">
+          <CardContent className="h-[400px] flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <RadialBarChart
-                innerRadius="20%"
-                outerRadius="100%"
+                innerRadius="10%"
+                outerRadius="90%"
                 data={radialData}
                 startAngle={90}
                 endAngle={-270}
+                barSize={radialData.length > 0 ? Math.max(10, Math.floor(280 / radialData.length)) : 20}
               >
-                <PolarGrid />
+                <PolarGrid 
+                  stroke="hsl(var(--border))" 
+                  strokeOpacity={0.3}
+                />
                 <RadialBar
                   dataKey={props.valueKey || "value"}
-                  fill="hsl(var(--primary))"
-                  label={{ position: 'insideStart', fill: 'hsl(var(--primary-foreground))' }}
+                  cornerRadius={8}
+                  background={{ fill: 'hsl(var(--muted))' }}
+                >
+                  {radialData.map((_: any, index: number) => (
+                    <Cell key={`cell-${index}`} fill={radialColors[index % radialColors.length]} />
+                  ))}
+                </RadialBar>
+                <Legend 
+                  iconSize={10}
+                  layout="horizontal"
+                  verticalAlign="bottom"
+                  align="center"
+                  wrapperStyle={{ paddingTop: '20px', color: 'hsl(var(--foreground))' }}
                 />
-                <Legend />
-                <Tooltip />
+                <Tooltip 
+                  contentStyle={{
+                    backgroundColor: 'hsl(var(--popover))',
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '0.5rem',
+                    color: 'hsl(var(--foreground))'
+                  }}
+                  formatter={(value: number) => (typeof value === "number" ? value.toFixed(0) : value)}
+                />
               </RadialBarChart>
             </ResponsiveContainer>
           </CardContent>

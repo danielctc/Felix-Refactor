@@ -1112,7 +1112,7 @@ serve(async (req) => {
       "{{COMPARISON_ITEMS}}": comparisonItems,
       "{{CONTEXT_COUNT}}": String(enrichedContext?.length || 0),
       
-      // Localization
+      // Localisation
       "{{CURRENCY}}": "£",
       "{{LOCALE}}": "en-GB",
       
@@ -1135,7 +1135,35 @@ serve(async (req) => {
       customization
     );
     
-    systemPrompt += `\n\n${chartRequirementsPrompt}`;
+    // Add strict UK English enforcement
+    const ukEnglishInstructions = `
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+UK ENGLISH LANGUAGE REQUIREMENTS (CRITICAL - NON-NEGOTIABLE)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MANDATORY: ALL text output MUST use UK English spelling and conventions:
+
+SPELLING RULES (USE UK, NOT US):
+- optimise, organise, realise (NOT optimize, organize, realize)
+- colour, favour, honour (NOT color, favor, honor)
+- centre, metre, litre (NOT center, meter, liter)
+- analyse, paralyse (NOT analyze, paralyze)
+- defence, offence, licence (NOT defense, offense, license)
+- programme (for software/TV), catalog → catalogue
+- travelling, modelling, labelling (double L)
+- grey (NOT gray)
+- aluminium, sulphur (NOT aluminum, sulfur)
+
+DATE FORMAT: DD/MM/YYYY (e.g., 06/11/2025, not 11/06/2025)
+CURRENCY: £ (pound sterling symbol)
+DECIMAL: Use full stop (.) for decimals, comma (,) for thousands (e.g., £1,234.56)
+
+This is a UK-based publication. Every word, date, and number format must reflect UK English standards.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`;
+    
+    systemPrompt += `\n\n${chartRequirementsPrompt}${ukEnglishInstructions}`;
 
     // Add token budget optimization instructions
     const tokenBudgetInstructions = generateTokenBudgetInstructions(
