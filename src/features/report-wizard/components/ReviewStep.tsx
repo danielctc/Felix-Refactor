@@ -11,7 +11,7 @@ import type { PracticeReportFormValues } from "../schemas/practice.schema";
 type ReportFormValues = ComparisonReportFormValues | VendorReportFormValues | TechnologyReportFormValues | PracticeReportFormValues;
 
 interface ReviewStepProps {
-  reportType: "comparison" | "vendor" | "technology" | "practice" | null;
+  reportType: "comparison" | "vendor" | "technology" | "practice" | "practice-agile" | "practice-devops" | "practice-security" | "practice-cloud" | "practice-data" | null;
   formValues: ReportFormValues;
   onEdit: (step: number) => void;
 }
@@ -182,7 +182,7 @@ export function ReviewStep({ reportType, formValues, onEdit }: ReviewStepProps) 
         );
       })()}
 
-      {reportType === "practice" && (() => {
+      {(reportType === "practice" || reportType?.startsWith("practice-")) && (() => {
         const values = formValues as PracticeReportFormValues;
         return (
           <>

@@ -51,7 +51,7 @@ function ReportWizardContent() {
   const { toast } = useToast();
   const { buildReport, isBuilding } = useReportBuilder();
   const [step, setStep] = useState(0);
-  const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | null>(null);
+  const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | "practice-agile" | "practice-devops" | "practice-security" | "practice-cloud" | "practice-data" | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
   const [progressStage, setProgressStage] = useState<"validating" | "processing" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
@@ -830,8 +830,15 @@ ${data.additionalContext || ""}
                     <ReportTypeSelector
                       selectedType={reportType || undefined}
                       onSelect={(type) => {
-                        setReportType(type as "comparison" | "vendor" | "technology" | "practice");
-                        setShowTemplates(true);
+                        setReportType(type as "comparison" | "vendor" | "technology" | "practice" | "practice-agile" | "practice-devops" | "practice-security" | "practice-cloud" | "practice-data");
+                        // For practice-agile, skip templates and set practiceArea
+                        if (type === "practice-agile") {
+                          practiceForm.setValue("practiceArea", "agile");
+                          setShowTemplates(false);
+                          setStep(1);
+                        } else {
+                          setShowTemplates(true);
+                        }
                       }}
                     />
                   </CardContent>
@@ -858,13 +865,14 @@ ${data.additionalContext || ""}
                 <TechnologyReportForm form={technologyForm as any} currentStep={step} />
               )}
 
-              {reportType === "practice" && step > 0 && step < 3 && !showTemplates && (
+              {(reportType === "practice" || reportType === "practice-agile") && step > 0 && step < 3 && !showTemplates && (
                 <>
-                  {/* Use AgileWizardForm if practice area is agile */}
-                  {practiceForm.watch("practiceArea") === "agile" ? (
+                  {/* Use AgileWizardForm if practice area is agile or report type is practice-agile */}
+                  {(practiceForm.watch("practiceArea") === "agile" || reportType === "practice-agile") ? (
                     <AgileWizardForm 
                       onSubmit={(values) => {
                         // Merge agile wizard values into practice form
+                        practiceForm.setValue("practiceArea", "agile");
                         practiceForm.setValue("reportName", values.reportName);
                         practiceForm.setValue("organizationSize", values.organizationSize);
                         practiceForm.setValue("maturityLevel", values.maturityLevel);

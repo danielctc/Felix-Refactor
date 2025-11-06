@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { GitCompare, Building2, Cpu, BookOpen } from "lucide-react";
+import { GitCompare, Building2, Cpu, BookOpen, Shield, Cloud, Cog, Users, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 interface ReportType {
   id: string;
@@ -8,6 +9,7 @@ interface ReportType {
   description: string;
   icon: React.ReactNode;
   examples: string[];
+  comingSoon?: boolean;
 }
 
 const REPORT_TYPES: ReportType[] = [
@@ -33,11 +35,43 @@ const REPORT_TYPES: ReportType[] = [
     examples: ["CRM platform analysis", "CI/CD tools review", "Cloud infrastructure"],
   },
   {
-    id: "practice",
-    name: "Practice Report",
-    description: "Best practices, methodologies, and implementation guides",
+    id: "practice-agile",
+    name: "Agile & Scrum",
+    description: "Agile transformation, sprint planning, and team practices",
+    icon: <Users className="h-8 w-8" />,
+    examples: ["Agile adoption roadmap", "Scrum implementation", "Sprint optimization"],
+  },
+  {
+    id: "practice-devops",
+    name: "DevOps & CI/CD",
+    description: "DevOps practices, automation, and continuous delivery",
+    icon: <Cog className="h-8 w-8" />,
+    examples: ["CI/CD pipeline setup", "DevOps maturity", "Automation strategy"],
+    comingSoon: true,
+  },
+  {
+    id: "practice-security",
+    name: "Security & Compliance",
+    description: "Security frameworks, compliance requirements, and risk management",
+    icon: <Shield className="h-8 w-8" />,
+    examples: ["Security audit", "NIST framework", "Compliance roadmap"],
+    comingSoon: true,
+  },
+  {
+    id: "practice-cloud",
+    name: "Cloud Strategy",
+    description: "Cloud migration, architecture, and optimization strategies",
+    icon: <Cloud className="h-8 w-8" />,
+    examples: ["Cloud migration plan", "Multi-cloud strategy", "Cost optimization"],
+    comingSoon: true,
+  },
+  {
+    id: "practice-data",
+    name: "Data & Analytics",
+    description: "Data governance, analytics platforms, and BI strategies",
     icon: <BookOpen className="h-8 w-8" />,
-    examples: ["DevOps practices", "Agile methodology", "Security frameworks"],
+    examples: ["Data strategy", "BI implementation", "Analytics maturity"],
+    comingSoon: true,
   },
 ];
 
@@ -53,16 +87,23 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
         <Card
           key={type.id}
           className={cn(
-            "cursor-pointer transition-all hover:shadow-md",
+            "transition-all",
+            !type.comingSoon && "cursor-pointer hover:shadow-md",
+            type.comingSoon && "opacity-60 cursor-not-allowed",
             selectedType === type.id && "ring-2 ring-primary"
           )}
-          onClick={() => onSelect(type.id)}
+          onClick={() => !type.comingSoon && onSelect(type.id)}
         >
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="text-primary">{type.icon}</div>
-              <div>
-                <CardTitle className="text-lg">{type.name}</CardTitle>
+              <div className={cn("text-primary", type.comingSoon && "opacity-50")}>{type.icon}</div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-lg">{type.name}</CardTitle>
+                  {type.comingSoon && (
+                    <Badge variant="secondary" className="text-xs">Coming Soon</Badge>
+                  )}
+                </div>
                 <CardDescription className="text-sm mt-1">
                   {type.description}
                 </CardDescription>
