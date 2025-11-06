@@ -23,7 +23,9 @@ import {
   useRunSampleReport,
   type SampleReportResult,
 } from "@/features/reports/usePromptManager";
-import { Plus, Edit, Trash2, Eye, Info, PlayCircle, Loader2 } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, Info, PlayCircle, Loader2, Copy } from "lucide-react";
+import { seedAgileRolloutPrompts } from "@/features/admin/prompts/seed-agile-prompts";
+import { PromptNavigationHelper } from "@/features/admin/prompt-navigation";
 import {
   Dialog,
   DialogContent,
@@ -71,8 +73,24 @@ function AdminPromptsContent() {
     COMPARISON_ITEMS: "AWS, Azure, GCP",
   });
 
+  const [practiceFilter, setPracticeFilter] = useState<string>("all");
+  const [cloningPrompt, setCloningPrompt] = useState<{
+    id: string;
+    content: string;
+    short_title: string | null;
+    version_note: string | null;
+    role: string;
+    control_frame_template: string | null;
+  } | null>(null);
+
   const availableVariables = getAvailableVariables();
   const activePrompt = prompts?.find((prompt) => prompt.is_active) ?? null;
+
+  // Filter prompts by practice area
+  const filteredPrompts = prompts?.filter((prompt) => {
+    if (practiceFilter === "all") return true;
+    return prompt.practice_area === practiceFilter;
+  });
 
   if (loading) {
     return null;
@@ -154,6 +172,48 @@ function AdminPromptsContent() {
     }
   };
 
+  const handleSeedAgilePrompts = async () => {
+    try {
+      const results = await seedAgileRolloutPrompts();
+      const successCount = results.filter((r) => r.success).length;
+      const errorCount = results.filter((r) => !r.success).length;
+
+      toast({
+        title: "Agile prompts seeded",
+        description: `${successCount} prompts created successfully${errorCount > 0 ? `, ${errorCount} failed` : ""}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Seeding failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleClonePrompt = async () => {
+    if (!cloningPrompt) return;
+
+    // Create a new prompt based on the cloned one
+    await createPrompt.mutateAsync({
+      content: cloningPrompt.content,
+      version: "1.0",
+      scope: "global",
+      type: editingPrompt?.role === "system" ? "practice_cloned" : undefined,
+      prompt_key: `cloned_${Date.now()}`,
+      short_title: `${cloningPrompt.short_title || "Cloned Prompt"} (Copy)`,
+      version_note: `Cloned from original prompt`,
+      role: cloningPrompt.role,
+      control_frame_template: cloningPrompt.control_frame_template,
+    });
+
+    setCloningPrompt(null);
+    toast({
+      title: "Prompt cloned",
+      description: "You can now edit the cloned prompt",
+    });
+  };
+
   return (
     <DashboardPage
       title="Master Prompt Manager"
@@ -164,6 +224,10 @@ function AdminPromptsContent() {
       ]}
       actions={
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleSeedAgilePrompts}>
+            <Plus className="mr-2 h-4 w-4" />
+            Seed Agile Templates
+          </Button>
           <Button
             variant="outline"
             onClick={() => setSampleResult(null)}
@@ -171,17 +235,18 @@ function AdminPromptsContent() {
           >
             Clear preview
           </Button>
-        <Button onClick={handleRunSampleReport} disabled={runSampleReport.isPending}>
-          {runSampleReport.isPending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <PlayCircle className="mr-2 h-4 w-4" />
-          )}
-          Run sample report
-        </Button>
+          <Button onClick={handleRunSampleReport} disabled={runSampleReport.isPending}>
+            {runSampleReport.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <PlayCircle className="mr-2 h-4 w-4" />
+            )}
+            Run sample report
+          </Button>
         </div>
       }
     >
+      <PromptNavigationHelper />
 
       {sampleResult && (
         <Card>
@@ -327,12 +392,29 @@ function AdminPromptsContent() {
         </TabsList>
 
         <TabsContent value="list" className="space-y-4">
+          <div className="flex items-center gap-4 mb-4">
+            <Label htmlFor="practice-filter">Filter by Practice Area:</Label>
+            <Select value={practiceFilter} onValueChange={setPracticeFilter}>
+              <SelectTrigger id="practice-filter" className="w-[200px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Practice Areas</SelectItem>
+                <SelectItem value="agile">Agile & Scrum</SelectItem>
+                <SelectItem value="devsecops">DevSecOps</SelectItem>
+                <SelectItem value="cloud">Cloud Migration</SelectItem>
+                <SelectItem value="data_governance">Data Governance</SelectItem>
+                <SelectItem value="platform_engineering">Platform Engineering</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           {isLoading ? (
             <Card>
               <CardContent className="pt-6">Loading prompts...</CardContent>
             </Card>
-          ) : prompts && prompts.length > 0 ? (
-            prompts.map((prompt) => (
+          ) : filteredPrompts && filteredPrompts.length > 0 ? (
+            filteredPrompts.map((prompt) => (
               <Card key={prompt.id}>
                 <CardHeader>
                   <div className="flex items-start justify-between">
@@ -353,6 +435,16 @@ function AdminPromptsContent() {
                         <Badge className="ml-2" variant="outline">
                           {prompt.role}
                         </Badge>
+                        {prompt.practice_area && (
+                          <Badge className="ml-2" variant="secondary">
+                            {prompt.practice_area}
+                          </Badge>
+                        )}
+                        {prompt.is_template && (
+                          <Badge className="ml-2" variant="default">
+                            Template
+                          </Badge>
+                        )}
                       </CardTitle>
                       <CardDescription>
                         Version {prompt.version}
@@ -405,6 +497,22 @@ function AdminPromptsContent() {
                           </div>
                         </DialogContent>
                       </Dialog>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setCloningPrompt({
+                            id: prompt.id,
+                            content: prompt.content,
+                            short_title: prompt.short_title,
+                            version_note: prompt.version_note,
+                            role: prompt.role,
+                            control_frame_template: prompt.control_frame_template,
+                          })
+                        }
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"

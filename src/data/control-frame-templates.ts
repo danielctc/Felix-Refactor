@@ -3,10 +3,18 @@
  * 
  * These templates guide the AI's output structure for different report types.
  * Each template is clearly labeled for easy modification.
+ * 
+ * @admin_path /admin/control-frames
+ * @related_prompts /admin/prompts (filter by practice_area)
+ * @documentation https://docs.yourcompany.com/control-frames
  */
 
 // === AGILE ROLLOUT PLAN TEMPLATE ===
 // Used for generating sprint-based delivery plans for agile projects
+// 
+// @admin_view /admin/control-frames (search: "Agile Rollout")
+// @paired_prompts /admin/prompts (practice_area="agile")
+// @description Generates comprehensive agile delivery plans with sprint breakdown
 export const AGILE_ROLLOUT_TEMPLATE = {
   name: "Agile Rollout Plan Template",
   description: "Sprint-based delivery plan with milestones, risks, and resource estimates",

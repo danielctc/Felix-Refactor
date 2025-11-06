@@ -8,3 +8,4 @@ export { CommunityActivityCard } from "./CommunityActivityCard";
 export { AnalystOpinionBlock } from "./AnalystOpinionBlock";
 export { ComparisonGrid } from "./ComparisonGrid";
 export { GanttChart } from "./GanttChart";
+export { InteractiveGanttChart } from "./InteractiveGanttChart";

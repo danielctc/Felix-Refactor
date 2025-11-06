@@ -17,6 +17,8 @@ interface Prompt {
   version_note: string | null;
   role: string;
   control_frame_template: string | null;
+  practice_area?: string | null;
+  is_template?: boolean | null;
 }
 
 interface CreatePromptParams {
