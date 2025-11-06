@@ -526,6 +526,51 @@ export type Database = {
         }
         Relationships: []
       }
+      quick_start_templates: {
+        Row: {
+          coming_soon: boolean
+          created_at: string
+          description: string
+          featured_order: number | null
+          icon_name: string
+          id: string
+          is_active: boolean
+          is_featured: boolean
+          params: Json
+          title: string
+          type_label: string
+          updated_at: string
+        }
+        Insert: {
+          coming_soon?: boolean
+          created_at?: string
+          description: string
+          featured_order?: number | null
+          icon_name: string
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          params?: Json
+          title: string
+          type_label: string
+          updated_at?: string
+        }
+        Update: {
+          coming_soon?: boolean
+          created_at?: string
+          description?: string
+          featured_order?: number | null
+          icon_name?: string
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          params?: Json
+          title?: string
+          type_label?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       reference_sources: {
         Row: {
           auto_include: boolean | null
