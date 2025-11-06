@@ -41,6 +41,7 @@ import {
   PRACTICE_AREAS,
   MATURITY_LEVELS,
 } from "@/features/report-wizard";
+import { AgileWizardForm } from "@/features/report-wizard/forms/AgileWizardForm";
 import type { PracticeEnhancementConfig } from "@/features/report-wizard/practicePromptEnhancer";
 import { IMPLEMENTATION_TIMELINES } from "@/features/report-wizard/schemas/practice.schema";
 
@@ -858,7 +859,31 @@ ${data.additionalContext || ""}
               )}
 
               {reportType === "practice" && step > 0 && step < 3 && !showTemplates && (
-                <PracticeReportForm form={practiceForm as any} currentStep={step} />
+                <>
+                  {/* Use AgileWizardForm if practice area is agile */}
+                  {practiceForm.watch("practiceArea") === "agile" ? (
+                    <AgileWizardForm 
+                      onSubmit={(values) => {
+                        // Merge agile wizard values into practice form
+                        practiceForm.setValue("reportName", values.reportName);
+                        practiceForm.setValue("organizationSize", values.organizationSize);
+                        practiceForm.setValue("maturityLevel", values.maturityLevel);
+                        practiceForm.setValue("implementationTimeline", values.implementationTimeline);
+                        practiceForm.setValue("primaryChallenges", values.primaryChallenges);
+                        practiceForm.setValue("additionalContext", values.additionalContext || "");
+                        practiceForm.setValue("chartDensity", values.chartDensity);
+                        practiceForm.setValue("theme", values.theme as any);
+                        practiceForm.setValue("audience", values.audience);
+                        
+                        // Skip to review step
+                        setStep(3);
+                      }}
+                      defaultValues={practiceForm.getValues() as any}
+                    />
+                  ) : (
+                    <PracticeReportForm form={practiceForm as any} currentStep={step} />
+                  )}
+                </>
               )}
 
               {/* Review Step */}
