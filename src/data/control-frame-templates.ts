@@ -1,3 +1,116 @@
+/**
+ * CONTROL FRAME TEMPLATES
+ * 
+ * These templates guide the AI's output structure for different report types.
+ * Each template is clearly labeled for easy modification.
+ */
+
+// === AGILE ROLLOUT PLAN TEMPLATE ===
+// Used for generating sprint-based delivery plans for agile projects
+export const AGILE_ROLLOUT_TEMPLATE = {
+  name: "Agile Rollout Plan Template",
+  description: "Sprint-based delivery plan with milestones, risks, and resource estimates",
+  version: "1.0",
+  report_type: "practice_agile_rollout",
+  content: JSON.stringify({
+    format: "thesys_component_tree",
+    report_type: "practice_agile_rollout",
+    output_instructions: "Generate a comprehensive agile delivery plan with sprint-by-sprint breakdown, milestones, risks, and metrics.",
+    
+    layout: {
+      sections_order: [
+        "executive_summary",
+        "project_overview",
+        "rollout_phases",
+        "sprint_plan",
+        "milestones_gates",
+        "risks_mitigations",
+        "success_metrics",
+        "resource_estimate",
+        "timeline_visualization",
+        "adoption_curve"
+      ]
+    },
+    
+    // Modify these to change sprint configuration per depth level
+    sprint_configuration: {
+      brief: { 
+        sprint_length_weeks: 2, 
+        max_sprints: 2, 
+        detail_level: "high_level_only" 
+      },
+      balanced: { 
+        sprint_length_weeks: 2, 
+        max_sprints: 6, 
+        detail_level: "sprint_goals_deliverables" 
+      },
+      comprehensive: { 
+        sprint_length_weeks: 1, 
+        max_sprints: 12, 
+        detail_level: "full_backlog_with_tasks" 
+      }
+    },
+    
+    // Modify these to change required component types
+    required_components: {
+      executive_summary: {
+        component: "TextContent",
+        max_words: 150,
+        format: "3-4 concise sentences covering: goal, approach, timeline, key risks"
+      },
+      rollout_phases: {
+        component: "List",
+        phases: ["Prepare", "Pilot", "Scale", "Stabilize"],
+        structure: ["phase_name", "duration_weeks", "key_activities", "exit_criteria"]
+      },
+      sprint_plan: {
+        component: "Table",
+        columns: ["Sprint #", "Start Date", "End Date", "Sprint Goal", "Key Deliverables", "Owner"],
+        min_rows: "based on depth and timeline"
+      },
+      risks_mitigations: {
+        component: "Table",
+        columns: ["Risk ID", "Description", "Impact (H/M/L)", "Mitigation Strategy", "Owner", "Confidence %"],
+        min_rows: 5
+      },
+      success_metrics: {
+        component: "MiniCardBlock",
+        min_cards: 6,
+        metrics: ["user_onboard_rate", "deployment_frequency", "lead_time", "mttr", "team_velocity", "adoption_rate"]
+      },
+      timeline_visualization: {
+        component: "BarChartV2",
+        type: "gantt_style",
+        title: "Project Timeline & Milestones"
+      },
+      adoption_curve: {
+        component: "LineChartV2",
+        title: "Projected User Adoption Over Time",
+        x_axis: "weeks",
+        y_axis: "users or %"
+      }
+    },
+    
+    // Modify these formatting rules as needed
+    content_requirements: {
+      date_format: "DD/MM/YYYY",
+      currency: "£ GBP",
+      sprint_estimation: "Calculate sprint count by dividing timeline by sprint_length, round up",
+      responsible_roles: "Map each deliverable to a team role (PM, DevOps, Security, Support, etc.)",
+      gates: "Define clear exit criteria for each phase using SMART criteria"
+    },
+    
+    // Modify these validation rules
+    validation_rules: {
+      sprint_count_limits: { brief: 2, balanced: 6, comprehensive: 12 },
+      min_milestones: 3,
+      min_risks: 5,
+      min_metrics: 6,
+      date_logic: "end_date must be after start_date; sprint dates must not overlap"
+    }
+  }, null, 2)
+};
+
 // Control frame templates for different detail levels with explicit Thesys format instructions
 export const DETAIL_LEVEL_TEMPLATES = [
   {

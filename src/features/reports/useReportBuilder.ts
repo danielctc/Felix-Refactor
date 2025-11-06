@@ -7,6 +7,7 @@ import type { PublishDesignOptions } from "@/lib/thesys";
 import { useToast } from "@/hooks/use-toast";
 import { enhancePracticePrompt, buildPracticeContext } from "@/features/report-wizard/practicePromptEnhancer";
 import type { PracticeEnhancementConfig } from "@/features/report-wizard/practicePromptEnhancer";
+import { buildAgileRolloutSystemPrompt, buildAgileUserPrompt, type AgileRolloutConfig } from "@/features/report-wizard/agileRolloutPromptEnhancer";
 
 export interface ReportContextItem {
   id?: string;
@@ -46,6 +47,8 @@ export interface BuildReportOptions {
   includedSections?: string[];
   // Practice report specific fields
   practiceEnhancement?: PracticeEnhancementConfig;
+  // Agile rollout specific fields
+  agileRolloutConfig?: AgileRolloutConfig;
   onProgressUpdate?: (stage: 'validating' | 'processing' | 'saving') => void;
   onError?: (error: Error, details?: { requestId?: string; payload?: unknown; response?: unknown }) => void;
 }
@@ -146,7 +149,27 @@ export function useReportBuilder() {
       
       // Enhance system prompt for practice reports
       let enhancedSystemPrompt = options.systemPrompt;
-      if (options.reportType === 'practice' && options.practiceEnhancement) {
+      
+      // === AGILE ROLLOUT ENHANCEMENT ===
+      // Check if this is an agile practice report with rollout config
+      if (options.reportType === 'practice' && 
+          options.practiceEnhancement?.practiceArea === 'Agile & Scrum' && 
+          options.agileRolloutConfig) {
+        // Build agile-specific system prompt
+        enhancedSystemPrompt = buildAgileRolloutSystemPrompt({
+          depthLevel: options.agileRolloutConfig.depthLevel,
+          locale: 'en-GB'
+        });
+        
+        // Build structured user prompt with agile parameters
+        const agileUserPrompt = buildAgileUserPrompt(options.agileRolloutConfig);
+        
+        // Update the subject to include agile context
+        options.subject = agileUserPrompt;
+        
+        console.log(`🎯 [useReportBuilder:${requestId}] Enhanced with agile rollout plan generation`);
+      } else if (options.reportType === 'practice' && options.practiceEnhancement) {
+        // Standard practice report enhancement
         const contextBlock = buildPracticeContext(options.practiceEnhancement);
         const enhancementBlock = enhancePracticePrompt(options.practiceEnhancement);
         enhancedSystemPrompt = `${contextBlock}\n\n${enhancementBlock}\n\n${options.systemPrompt || ''}`;

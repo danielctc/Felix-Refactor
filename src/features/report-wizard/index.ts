@@ -26,3 +26,9 @@ export {
   buildPracticeContext,
   type PracticeEnhancementConfig 
 } from "./practicePromptEnhancer";
+export { 
+  buildAgileRolloutSystemPrompt, 
+  buildAgileUserPrompt, 
+  type AgileRolloutConfig 
+} from "./agileRolloutPromptEnhancer";
+export { AgileRolloutFields } from "./components/AgileRolloutFields";

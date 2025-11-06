@@ -40,6 +40,22 @@ export const practiceReportSchema = z.object({
   // Display preferences
   themeMode: z.enum(["light", "dark"]).default("dark"),
   includedSections: z.array(z.string()).optional(),
+  
+  // === AGILE ROLLOUT PLAN FIELDS ===
+  // Conditional fields when practiceArea === "agile"
+  projectName: z.string().optional(),
+  projectObjective: z.string().optional(),
+  scopeIn: z.array(z.string()).optional(),
+  scopeOut: z.array(z.string()).optional(),
+  targetStartDate: z.string().optional(),
+  targetEndDate: z.string().optional(),
+  stakeholders: z.array(z.string()).optional(),
+  priorityFeatures: z.array(z.string()).optional(),
+  nonfunctionalRequirements: z.array(z.string()).optional(),
+  deploymentModel: z.enum(["saas", "self_hosted", "hybrid"]).optional(),
+  budgetGbp: z.number().optional(),
+  riskTolerance: z.enum(["low", "medium", "high"]).optional(),
+  seedUrls: z.array(z.string()).optional(),
 });
 
 export type PracticeReportFormValues = z.infer<typeof practiceReportSchema>;

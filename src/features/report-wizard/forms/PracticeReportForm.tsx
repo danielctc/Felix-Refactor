@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { VideoUpload } from "@/components/VideoUpload";
 import { useDashboardAuth } from "@/components/DashboardLayout";
+import { AgileRolloutFields } from "../components/AgileRolloutFields";
 
 const challengeIcons: Record<string, any> = {
   TrendingUp, Shield, FileCheck, Users, DollarSign,
@@ -196,13 +197,17 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
 
   if (currentStep === 2) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Challenges & Implementation</CardTitle>
-          <CardDescription>
-            Define your key challenges and implementation goals
-          </CardDescription>
-        </CardHeader>
+      <>
+        {/* === AGILE ROLLOUT FIELDS === */}
+        <AgileRolloutFields form={form} />
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Challenges & Implementation</CardTitle>
+            <CardDescription>
+              Define your key challenges and implementation goals
+            </CardDescription>
+          </CardHeader>
         <CardContent className="space-y-6">
           <FormField
             control={form.control}
@@ -412,6 +417,7 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
           />
         </CardContent>
       </Card>
+      </>
     );
   }
 

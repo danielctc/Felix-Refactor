@@ -525,7 +525,7 @@ ${data.additionalContext || ""}
     const subject = `${practiceLabel} Implementation Guide`;
     const slug = `practice-${data.practiceArea.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
 
-    // Build practice enhancement config for detailed prompt generation
+    // === BUILD PRACTICE ENHANCEMENT CONFIG ===
     const practiceEnhancement: PracticeEnhancementConfig = {
       practiceArea: practiceLabel,
       maturityLevel: maturityLabel,
@@ -542,12 +542,31 @@ ${data.additionalContext || ""}
       ].filter(Boolean).join('\n')
     };
 
+    // === BUILD AGILE ROLLOUT CONFIG (if applicable) ===
+    const agileRolloutConfig = data.practiceArea === "agile" && data.projectName ? {
+      projectName: data.projectName,
+      objective: data.projectObjective || '',
+      scopeIn: data.scopeIn || [],
+      scopeOut: data.scopeOut || [],
+      startDate: data.targetStartDate || new Date().toISOString().split('T')[0],
+      endDate: data.targetEndDate || '',
+      teamRoles: data.stakeholders || [],
+      priorityFeatures: data.priorityFeatures || [],
+      nonfunctionalRequirements: data.nonfunctionalRequirements || [],
+      deploymentModel: data.deploymentModel || 'saas',
+      budgetGbp: data.budgetGbp || 25000,
+      riskTolerance: data.riskTolerance || 'medium',
+      seedUrls: data.seedUrls || [],
+      depthLevel: data.detailLevel
+    } : undefined;
+
     const report = await buildReport({
       title: data.reportName,
       slug,
       subject,
       reportType: "practice",
       practiceEnhancement,
+      agileRolloutConfig,
       brief: {
         entity: practiceLabel,
         objective: `Guide for implementing ${practiceLabel} practices`,
