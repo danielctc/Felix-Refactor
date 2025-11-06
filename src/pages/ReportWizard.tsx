@@ -176,6 +176,15 @@ function ReportWizardContent() {
   useSmartDefaults({ form: technologyForm, reportType: reportType === 'technology' ? reportType : null });
   useSmartDefaults({ form: practiceForm, reportType: reportType === 'practice' ? reportType : null });
 
+  // Enforce max 20 sections limit on form load
+  useEffect(() => {
+    const sections = comparisonForm.getValues("includedSections");
+    if (Array.isArray(sections) && sections.length > 20) {
+      console.log(`[ReportWizard] Trimming sections from ${sections.length} to 20`);
+      comparisonForm.setValue("includedSections", sections.slice(0, 20));
+    }
+  }, [comparisonForm]);
+
   // Auto-detect report type from URL - only run once on mount
   useEffect(() => {
     const typeParam = searchParams.get("type") as typeof reportType;
@@ -673,7 +682,16 @@ ${data.additionalContext || ""}
           )}
 
           <Form {...(form as any)}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form 
+              onSubmit={form.handleSubmit(onSubmit)} 
+              onKeyDown={(e) => {
+                // Prevent Enter key from submitting unless on Generate button
+                if (e.key === 'Enter' && e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('submit-button')) {
+                  e.preventDefault();
+                }
+              }}
+              className="space-y-6"
+            >
               {/* Step 0: Report Type Selection or Template Selection */}
               {step === 0 && !showTemplates && (
                 <Card>
@@ -753,6 +771,7 @@ ${data.additionalContext || ""}
                     <Button 
                       type="submit" 
                       disabled={isBuilding}
+                      className="submit-button"
                       onClick={(e) => {
                         console.log("🔘 [ReportWizard] Generate button clicked", {
                           reportType,
