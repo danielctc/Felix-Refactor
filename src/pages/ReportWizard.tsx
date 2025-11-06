@@ -72,7 +72,7 @@ function ReportWizardContent() {
       audience: "business",
       tone: "professional",
       language: "English",
-      detailLevel: 2000,
+      detailLevel: "balanced",
       chartDensity: 10,
       theme: "default",
       timeframe: "90",
@@ -243,19 +243,25 @@ function ReportWizardContent() {
   }, []); // Run once on mount, URL params are already loaded
 
   const handleTemplateSelect = (template: ReportTemplate) => {
+    // Convert template detail level to appropriate type for each form
+    const detailLevelToNumber = (level: "brief" | "balanced" | "comprehensive"): number => {
+      const map = { brief: 1000, balanced: 2500, comprehensive: 5000 };
+      return map[level];
+    };
+
     // Apply template settings to the form
     if (reportType === "comparison") {
-      comparisonForm.setValue("detailLevel", template.detailLevel);
+      comparisonForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
       comparisonForm.setValue("chartDensity", template.chartDensity);
       comparisonForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     } else if (reportType === "vendor") {
-      vendorForm.setValue("detailLevel", template.detailLevel);
+      vendorForm.setValue("detailLevel", detailLevelToNumber(template.detailLevel));
     } else if (reportType === "technology") {
-      technologyForm.setValue("detailLevel", template.detailLevel);
+      technologyForm.setValue("detailLevel", detailLevelToNumber(template.detailLevel));
       technologyForm.setValue("chartDensity", template.chartDensity);
       technologyForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     } else if (reportType === "practice") {
-      practiceForm.setValue("detailLevel", template.detailLevel);
+      practiceForm.setValue("detailLevel", detailLevelToNumber(template.detailLevel));
       practiceForm.setValue("chartDensity", template.chartDensity);
       practiceForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     }
@@ -348,11 +354,11 @@ function ReportWizardContent() {
   const onSubmitComparison = async (data: ComparisonReportFormValues) => {
     console.log("📊 [ReportWizard] onSubmitComparison started", data);
     
-    const detailLevelMap = {
-      concise: "brief",
-      balanced: "balanced",
-      comprehensive: "comprehensive",
-    } as const;
+    const detailLevelMap: Record<string, number> = {
+      brief: 1000,
+      balanced: 2500,
+      comprehensive: 5000,
+    };
 
     const subject = `Comparison: ${data.entities.join(" vs ")}`;
     const slug = `comparison-${data.entities.join("-").toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
@@ -376,7 +382,7 @@ function ReportWizardContent() {
         additionalContext: data.additionalContext || "",
         technicalityLevel: 50,
       },
-      detailLevel: data.detailLevel,
+      detailLevel: detailLevelMap[data.detailLevel] || 2500,
       chartDensity: data.chartDensity,
       audience: data.audience,
       theme: data.theme,
@@ -402,12 +408,6 @@ function ReportWizardContent() {
   };
 
   const onSubmitVendor = async (data: VendorReportFormValues) => {
-    const detailLevelMap = {
-      concise: "brief",
-      balanced: "balanced",
-      comprehensive: "comprehensive",
-    } as const;
-
     const purposeLabels = {
       new_purchase: "New Purchase",
       renewal: "Renewal Decision",
@@ -464,12 +464,6 @@ ${data.additionalContext || ""}
   };
 
   const onSubmitTechnology = async (data: TechnologyReportFormValues) => {
-    const detailLevelMap = {
-      concise: "brief",
-      balanced: "balanced",
-      comprehensive: "comprehensive",
-    } as const;
-
     const deploymentLabels = {
       saas: "SaaS",
       on_premise: "On-Premise",
@@ -534,12 +528,6 @@ ${data.additionalContext || ""}
   };
 
   const onSubmitPractice = async (data: PracticeReportFormValues) => {
-    const detailLevelMap = {
-      concise: "brief",
-      balanced: "balanced",
-      comprehensive: "comprehensive",
-    } as const;
-
     const practiceLabel = PRACTICE_AREAS.find((p) => p.value === data.practiceArea)?.label || data.practiceArea;
     const maturityLabel = MATURITY_LEVELS.find((m) => m.value === data.maturityLevel)?.label || data.maturityLevel;
 
