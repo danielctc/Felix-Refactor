@@ -7,7 +7,8 @@
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-import { GanttChart, GanttPhase, GanttMilestone, GanttSprint } from "@/components/report-studio/GanttChart";
+import { InteractiveGanttChart } from "@/components/report-studio/InteractiveGanttChart";
+import { GanttPhase, GanttMilestone, GanttSprint } from "@/components/report-studio/GanttChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Layers, Flag } from "lucide-react";
@@ -177,9 +178,9 @@ export default function GanttDemo() {
           </Card>
 
           {/* Gantt Chart Visualization */}
-          <GanttChart
+          <InteractiveGanttChart
             title="Agile Delivery Timeline"
-            description="Interactive timeline showing phases, sprints, and milestones. Hover over elements for details."
+            description="Interactive timeline showing phases, sprints, and milestones. Click elements for details!"
             phases={phases}
             sprints={sprints}
             milestones={milestones}
