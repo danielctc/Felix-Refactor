@@ -1532,8 +1532,11 @@ serve(async (req) => {
         ? `${userMessage}\n\n${metadataSections.join("\n\n")}`
         : userMessage;
 
-    const thesysModel = model || Deno.env.get("THESYS_MODEL")?.trim();
-    const modelToUse = thesysModel && thesysModel.length > 0 ? thesysModel : "c1/openai/gpt-5/v-20250930";
+    const requestedModel =
+      typeof model === "string" && model.trim().length > 0 ? model.trim() : undefined;
+    const envModel = Deno.env.get("THESYS_MODEL")?.trim();
+    const defaultThesysModel = "c1/anthropic/claude-sonnet-4/v-20250930";
+    const modelToUse = requestedModel ?? (envModel && envModel.length > 0 ? envModel : defaultThesysModel);
 
     console.log(`Using Thesys model: ${modelToUse}`);
 

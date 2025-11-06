@@ -93,7 +93,7 @@ export function BuilderTab({ onReportGenerated }: BuilderTabProps) {
   const [sentimentPlatforms, setSentimentPlatforms] = useState<SentimentPlatform[]>(["news"]);
   const [highlightNegatives, setHighlightNegatives] = useState(true);
   const [comparisonInput, setComparisonInput] = useState("");
-  const [selectedModel, setSelectedModel] = useState("c1/openai/gpt-5/v-20250930");
+  const [selectedModel, setSelectedModel] = useState("c1/anthropic/claude-sonnet-4/v-20250930");
   const [selectedControlFrameId, setSelectedControlFrameId] = useState<string | null>(null);
 
   const [newBundleTitle, setNewBundleTitle] = useState("");

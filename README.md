@@ -122,6 +122,8 @@ VITE_SUPABASE_PUBLISHABLE_KEY="YOUR-ANON-KEY"
 
 Lovable Cloud stores these secrets securely for production, but Vite only reads them from your local environment when running `npm run dev`.
 
+If you do not configure a `THESYS_MODEL`, the Supabase `build` function and the Report Studio will fall back to the legacy `c1/anthropic/claude-sonnet-4/v-20250930` identifier so previously generated reports remain compatible.
+
 ### Running Supabase locally
 
 If you want to exercise the SQL schema under `supabase/migrations/20251030144752_fc48f646-7f9f-4a33-84c4-b1f3d0882144.sql` or test the Edge Functions in `supabase/functions/`, install the [Supabase CLI](https://supabase.com/docs/guides/cli) and start the services locally:
