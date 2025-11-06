@@ -51,7 +51,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell
 } from "recharts";
-import { formatCurrency, convertToUSCurrency } from "@/lib/i18n/formatting";
+import { formatCurrency, convertToGBPCurrency } from "@/lib/i18n/formatting";
 import { SmartGrid } from "@/components/report-studio/SmartGrid";
 import { hasComponentContent, filterEmptySections } from "@/lib/report-validation";
 import { 
@@ -633,7 +633,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       if (props.lhs || props.rhs) {
         return (
           <Card key={key} className="p-4 border-l-4 border-l-primary/50 shadow-md hover:shadow-lg transition-shadow">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {props.lhs && (
                 <div className="space-y-2">
                   {renderComponent(props.lhs, `${key}-lhs`)}
@@ -654,8 +654,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const IconToUse = MiniIconComponent || ContextIcon;
       const bgClass = `bg-${colorClass}-500/10`;
       
-      // Normalize currency display to USD
-      const displayValue = props.value ? convertToUSCurrency(String(props.value)) : props.value;
+      // Normalize currency display to GBP
+      const displayValue = props.value ? convertToGBPCurrency(String(props.value)) : props.value;
       const displayText = props.text;
       
       return (
