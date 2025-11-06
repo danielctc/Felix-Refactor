@@ -16,6 +16,7 @@ import {
   Frame,
   Link as LinkIcon,
   DollarSign,
+  Zap,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -69,6 +70,7 @@ const adminItems = [
   { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
   { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
   { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
+  { title: "Quick Start Templates", url: "/admin/quick-start-templates", icon: Zap },
   { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
   { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
