@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { supabase } from "@/integrations/supabase/client";
 import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
@@ -356,6 +357,29 @@ function ReportWizardContent() {
 
     console.log("📊 [ReportWizard] Comparison report config:", { subject, slug });
 
+    // Fetch comparison-specific control frame template
+    let controlFrameId: string | undefined;
+    try {
+      const { data: template, error } = await supabase
+        .from("control_frame_templates")
+        .select("id")
+        .eq("is_active", true)
+        .eq("detail_level", data.detailLevel)
+        .ilike("name", "%comparison%")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Failed to fetch comparison control frame:", error);
+      } else if (template) {
+        controlFrameId = template.id;
+        console.log(`📋 [ReportWizard] Using comparison control frame: ${controlFrameId}`);
+      }
+    } catch (err) {
+      console.error("Error fetching comparison control frame:", err);
+    }
+
     const reportOptions = {
       title: data.reportName,
       slug,
@@ -380,6 +404,7 @@ function ReportWizardContent() {
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
       includedSections: data.includedSections,
+      controlFrameId: controlFrameId,
       onProgressUpdate: (stage: 'validating' | 'processing' | 'part1' | 'part2' | 'part3' | 'combining' | 'saving') => {
         console.log(`[ReportWizard] Progress: ${stage}`);
         setProgressStage(stage);
