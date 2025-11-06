@@ -1,12 +1,12 @@
 /**
- * UK Locale Formatting Utilities
- * All currency, date, and number formatting for British English
+ * US Locale Formatting Utilities
+ * All currency, date, and number formatting for US English
  */
 
-const UK_LOCALE = 'en-GB';
+const US_LOCALE = 'en-US';
 
 /**
- * Format currency in GBP (£)
+ * Format currency in USD ($)
  */
 export function formatCurrency(amount: number | string, options?: {
   minimumFractionDigits?: number;
@@ -14,25 +14,25 @@ export function formatCurrency(amount: number | string, options?: {
 }): string {
   const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
   
-  if (isNaN(numAmount)) return '£0.00';
+  if (isNaN(numAmount)) return '$0.00';
   
-  return new Intl.NumberFormat(UK_LOCALE, {
+  return new Intl.NumberFormat(US_LOCALE, {
     style: 'currency',
-    currency: 'GBP',
+    currency: 'USD',
     minimumFractionDigits: options?.minimumFractionDigits ?? 2,
     maximumFractionDigits: options?.maximumFractionDigits ?? 2,
   }).format(numAmount);
 }
 
 /**
- * Format date in UK format (DD/MM/YYYY)
+ * Format date in US format (MM/DD/YYYY)
  */
 export function formatDate(date: Date | string, options?: Intl.DateTimeFormatOptions): string {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   
   if (isNaN(dateObj.getTime())) return '';
   
-  return new Intl.DateTimeFormat(UK_LOCALE, {
+  return new Intl.DateTimeFormat(US_LOCALE, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -41,14 +41,14 @@ export function formatDate(date: Date | string, options?: Intl.DateTimeFormatOpt
 }
 
 /**
- * Format number with UK conventions (commas for thousands)
+ * Format number with US conventions (commas for thousands)
  */
 export function formatNumber(num: number | string, options?: Intl.NumberFormatOptions): string {
   const numValue = typeof num === 'string' ? parseFloat(num) : num;
   
   if (isNaN(numValue)) return '0';
   
-  return new Intl.NumberFormat(UK_LOCALE, options).format(numValue);
+  return new Intl.NumberFormat(US_LOCALE, options).format(numValue);
 }
 
 /**
@@ -62,9 +62,9 @@ export function parseCurrencyAmount(value: string): number {
 }
 
 /**
- * Convert US price format to UK format
+ * Format any currency string to USD format
  */
-export function convertToUKCurrency(usPrice: string): string {
-  const amount = parseCurrencyAmount(usPrice);
+export function convertToUSCurrency(price: string): string {
+  const amount = parseCurrencyAmount(price);
   return formatCurrency(amount);
 }

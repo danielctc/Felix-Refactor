@@ -382,8 +382,8 @@ export function getAvailableVariables(): Record<string, string> {
     CONTEXT_COUNT: "Number of context bundles/data sources",
     
     // Localization
-    CURRENCY: "Currency symbol - Always '£' for all reports",
-    LOCALE: "Language/region setting - Always 'en-GB' for UK English spelling and formatting",
+    CURRENCY: "Currency symbol - Always '$' for all reports",
+    LOCALE: "Language/region setting - Always 'en-US' for US English spelling and formatting",
     
     // Chart Requirements
     CHART_REQUIREMENTS: "Detailed chart requirements from chart_requirements table based on report_type",

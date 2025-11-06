@@ -49,7 +49,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell
 } from "recharts";
-import { formatCurrency, convertToUKCurrency } from "@/lib/i18n/formatting";
+import { formatCurrency, convertToUSCurrency } from "@/lib/i18n/formatting";
 import { SmartGrid } from "@/components/report-studio/SmartGrid";
 import { hasComponentContent, filterEmptySections } from "@/lib/report-validation";
 import { 
@@ -297,6 +297,62 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
   );
 }
 
+function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.ReactNode {
+  const { props = {} } = comp;
+  const chartData = props.chartData?.data;
+  
+  if (!chartData) return null;
+
+  const transformedData = chartData.labels?.map((label: string, i: number) => {
+    const dataPoint: any = { name: label };
+    chartData.series?.forEach((series: any) => {
+      dataPoint[series.category] = series.values?.[i];
+    });
+    return dataPoint;
+  }) || [];
+
+  return (
+    <Card key={key} className="mb-8">
+      {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
+      <CardContent className="p-10 pt-8">
+        <ResponsiveContainer width="100%" height={500}>
+          <AreaChart data={transformedData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+            <XAxis 
+              dataKey="name" 
+              label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5, fill: 'hsl(var(--foreground))' }}
+              tick={{ fill: 'hsl(var(--muted-foreground))' }}
+            />
+            <YAxis 
+              label={{ value: props.yAxisLabel, angle: -90, position: 'insideLeft', fill: 'hsl(var(--foreground))' }}
+              tick={{ fill: 'hsl(var(--muted-foreground))' }}
+            />
+            <Tooltip 
+              contentStyle={{ 
+                backgroundColor: 'hsl(var(--popover))', 
+                border: '1px solid hsl(var(--border))',
+                color: 'hsl(var(--popover-foreground))'
+              }} 
+            />
+            <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
+            {chartData.series?.map((series: any, i: number) => (
+              <Area
+                key={series.category}
+                type="monotone"
+                dataKey={series.category}
+                stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                fill={CHART_COLORS[i % CHART_COLORS.length]}
+                fillOpacity={0.6}
+                strokeWidth={2}
+              />
+            ))}
+          </AreaChart>
+        </ResponsiveContainer>
+      </CardContent>
+    </Card>
+  );
+}
+
 function renderV2Chart(comp: ThesysComponent, key: string | number): React.ReactNode {
   const { component, props = {} } = comp;
   const chartData = props.chartData?.data;
@@ -506,9 +562,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const IconToUse = MiniIconComponent || ContextIcon;
       const bgClass = `bg-${colorClass}-500/10`;
       
-      // Convert $ to £ in value and text
-      const displayValue = props.value ? convertToUKCurrency(String(props.value)) : props.value;
-      const displayText = props.text ? props.text.replace(/\$/g, '£') : props.text;
+      // Normalize currency display to USD
+      const displayValue = props.value ? convertToUSCurrency(String(props.value)) : props.value;
+      const displayText = props.text;
       
       return (
         <Card key={key} className="group p-5 border-l-4 border-l-primary/50 shadow-md hover:shadow-lg transition-all hover:scale-[1.02] bg-gradient-to-br from-card to-card/80">
@@ -556,11 +612,11 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'TextContent':
-      // Convert $ to £ in markdown content
-      const ukMarkdown = (props.textMarkdown || '').replace(/\$(\d)/g, '£$1');
+      // No currency conversion needed - keep original formatting
+      const markdown = props.textMarkdown || '';
       return (
         <div key={key} className="prose prose-sm max-w-none dark:prose-invert">
-          <ReactMarkdown>{ukMarkdown}</ReactMarkdown>
+          <ReactMarkdown>{markdown}</ReactMarkdown>
         </div>
       );
 
@@ -1016,6 +1072,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'LineChartV2':
       return renderV2LineChart(comp, key);
+
+    case 'AreaChartV2':
+      return renderV2AreaChart(comp, key);
 
     // ========================================================================
     // Mini Chart (compact inline charts)
@@ -1494,24 +1553,10 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 // ============================================================================
 
 export function ThesysRenderer({ data }: ThesysRendererProps) {
-  // Add debugging
-  console.log('[ThesysRenderer] Received data:', {
-    hasData: !!data,
-    hasComponent: !!(data?.component),
-    componentType: data?.component?.component,
-    dataStructure: JSON.stringify(data).substring(0, 200)
-  });
-
   // Filter out empty sections to avoid showing blank content
   const filteredData = filterEmptySections(data);
   
-  console.log('[ThesysRenderer] After filtering:', {
-    hasFilteredData: !!filteredData,
-    hasContent: filteredData ? hasComponentContent(filteredData.component) : false
-  });
-  
   if (!filteredData || !hasComponentContent(filteredData.component)) {
-    console.warn('[ThesysRenderer] No content to display');
     return (
       <div className="flex items-center justify-center p-12 text-center">
         <div className="space-y-4">
@@ -1525,8 +1570,6 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
       </div>
     );
   }
-  
-  console.log('[ThesysRenderer] Rendering component:', filteredData.component.component);
   
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
