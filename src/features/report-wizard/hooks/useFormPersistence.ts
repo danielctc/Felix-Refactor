@@ -8,7 +8,7 @@ interface FormPersistenceOptions {
 }
 
 export function useFormPersistence({ storageKey, form, debounceMs = 1000 }: FormPersistenceOptions) {
-  // Load saved form data on mount
+  // Load saved form data on mount with validation
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -16,7 +16,16 @@ export function useFormPersistence({ storageKey, form, debounceMs = 1000 }: Form
         const data = JSON.parse(saved);
         // Only restore if data exists and was saved within last 7 days
         if (data.timestamp && Date.now() - data.timestamp < 7 * 24 * 60 * 60 * 1000) {
-          form.reset(data.values);
+          // Validate data before loading
+          const values = data.values;
+          
+          // Check for sections limit (max 20)
+          if (values.includedSections && Array.isArray(values.includedSections) && values.includedSections.length > 20) {
+            console.warn(`[useFormPersistence] Saved data has ${values.includedSections.length} sections (max 20), trimming`);
+            values.includedSections = values.includedSections.slice(0, 20);
+          }
+          
+          form.reset(values);
         } else {
           // Clear expired data
           localStorage.removeItem(storageKey);
@@ -28,15 +37,24 @@ export function useFormPersistence({ storageKey, form, debounceMs = 1000 }: Form
     }
   }, [storageKey, form]);
 
-  // Save form data to localStorage with debouncing
+  // Save form data to localStorage with debouncing and validation
   useEffect(() => {
     const subscription = form.watch((values) => {
       const timer = setTimeout(() => {
         try {
+          // Validate before saving
+          const valuesToSave = { ...values };
+          
+          // Enforce sections limit
+          if (valuesToSave.includedSections && Array.isArray(valuesToSave.includedSections) && valuesToSave.includedSections.length > 20) {
+            console.warn(`[useFormPersistence] Attempting to save ${valuesToSave.includedSections.length} sections (max 20), trimming`);
+            valuesToSave.includedSections = valuesToSave.includedSections.slice(0, 20);
+          }
+          
           localStorage.setItem(
             storageKey,
             JSON.stringify({
-              values,
+              values: valuesToSave,
               timestamp: Date.now(),
             })
           );

@@ -1,4 +1,5 @@
-import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Copy, ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,6 +10,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 export type ProgressStage = "validating" | "processing" | "saving" | "complete" | "error";
 
@@ -16,6 +18,9 @@ interface ReportProgressModalProps {
   open: boolean;
   stage: ProgressStage;
   error?: string;
+  requestId?: string;
+  debugPayload?: unknown;
+  isAdmin?: boolean;
   onCancel?: () => void;
 }
 
@@ -47,11 +52,21 @@ const STAGE_CONFIG = {
   },
 };
 
-export function ReportProgressModal({ open, stage, error, onCancel }: ReportProgressModalProps) {
+export function ReportProgressModal({ 
+  open, 
+  stage, 
+  error, 
+  requestId, 
+  debugPayload, 
+  isAdmin = false,
+  onCancel 
+}: ReportProgressModalProps) {
   const config = STAGE_CONFIG[stage];
   const isComplete = stage === "complete";
   const isError = stage === "error";
   const isProcessing = stage === "validating" || stage === "processing" || stage === "saving";
+  const [showDebug, setShowDebug] = useState(false);
+  const { toast } = useToast();
 
   return (
     <Dialog open={open}>
@@ -123,9 +138,65 @@ export function ReportProgressModal({ open, stage, error, onCancel }: ReportProg
           </div>
 
           {isError && (
-            <p className="text-sm text-destructive">
-              Please try again or contact support if the problem persists.
-            </p>
+            <>
+              <p className="text-sm text-destructive">
+                Please try again or contact support if the problem persists.
+              </p>
+              
+              {requestId && (
+                <div className="mt-3 p-3 bg-muted rounded-md">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-mono text-muted-foreground">
+                      Request ID: {requestId}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        navigator.clipboard.writeText(requestId);
+                        toast({ title: "Copied", description: "Request ID copied to clipboard" });
+                      }}
+                    >
+                      <Copy className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {isAdmin && debugPayload && (
+                <div className="mt-3">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowDebug(!showDebug)}
+                    className="w-full"
+                  >
+                    {showDebug ? <ChevronUp className="h-4 w-4 mr-2" /> : <ChevronDown className="h-4 w-4 mr-2" />}
+                    Debug Info
+                  </Button>
+                  
+                  {showDebug && (
+                    <div className="mt-2 p-3 bg-muted rounded-md max-h-60 overflow-auto">
+                      <pre className="text-xs font-mono whitespace-pre-wrap">
+                        {JSON.stringify(debugPayload, null, 2)}
+                      </pre>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          navigator.clipboard.writeText(JSON.stringify({ requestId, payload: debugPayload, error }, null, 2));
+                          toast({ title: "Copied", description: "Debug info copied to clipboard" });
+                        }}
+                        className="mt-2 w-full"
+                      >
+                        <Copy className="h-3 w-3 mr-2" />
+                        Copy All Debug Info
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
 
           {isProcessing && onCancel && (

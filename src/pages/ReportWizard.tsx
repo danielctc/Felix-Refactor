@@ -52,6 +52,8 @@ function ReportWizardContent() {
   const [showTemplates, setShowTemplates] = useState(false);
   const [progressStage, setProgressStage] = useState<"validating" | "processing" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
+  const [requestId, setRequestId] = useState<string>();
+  const [debugPayload, setDebugPayload] = useState<unknown>();
   const { isAdmin } = useDashboardAuth();
 
   console.log("[ReportWizard] Mounted", {
@@ -176,14 +178,58 @@ function ReportWizardContent() {
   useSmartDefaults({ form: technologyForm, reportType: reportType === 'technology' ? reportType : null });
   useSmartDefaults({ form: practiceForm, reportType: reportType === 'practice' ? reportType : null });
 
-  // Enforce max 20 sections limit on form load
+  // Sync progressStage with isBuilding to prevent stuck modal
   useEffect(() => {
+    if (!isBuilding && progressStage !== null && progressStage !== 'complete') {
+      console.log('[ReportWizard] isBuilding=false but modal is open, resetting progressStage');
+      setProgressStage(null);
+      setProgressError(undefined);
+    }
+  }, [isBuilding, progressStage]);
+
+  // Clear bad form cache and enforce max 20 sections limit on mount
+  useEffect(() => {
+    const clearBadCache = () => {
+      const keys = Object.keys(localStorage);
+      let cleared = false;
+      
+      for (const key of keys) {
+        if (key.includes('report-wizard-')) {
+          try {
+            const data = JSON.parse(localStorage.getItem(key) || '{}');
+            const sections = data?.values?.includedSections;
+            
+            // Clear if sections exceed limit or data is corrupted
+            if (Array.isArray(sections) && sections.length > 20) {
+              console.log(`[ReportWizard] Clearing bad cache for ${key}: ${sections.length} sections (max 20)`);
+              localStorage.removeItem(key);
+              cleared = true;
+            }
+          } catch (e) {
+            console.error('[ReportWizard] Error checking cache:', e);
+            localStorage.removeItem(key);
+            cleared = true;
+          }
+        }
+      }
+      
+      if (cleared) {
+        toast({
+          title: "Form cache cleared",
+          description: "Previous form data exceeded limits and was reset.",
+        });
+      }
+    };
+    
+    clearBadCache();
+    
+    // Also trim current form if needed
     const sections = comparisonForm.getValues("includedSections");
     if (Array.isArray(sections) && sections.length > 20) {
       console.log(`[ReportWizard] Trimming sections from ${sections.length} to 20`);
       comparisonForm.setValue("includedSections", sections.slice(0, 20));
     }
-  }, [comparisonForm]);
+  }, [comparisonForm, toast]);
 
   // Auto-detect report type from URL - only run once on mount
   useEffect(() => {
@@ -337,6 +383,15 @@ function ReportWizardContent() {
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
       includedSections: data.includedSections,
+      onProgressUpdate: (stage: 'validating' | 'processing' | 'saving') => {
+        console.log(`[ReportWizard] Progress: ${stage}`);
+        setProgressStage(stage);
+      },
+      onError: (error: Error, details?: { requestId?: string; payload?: unknown; response?: unknown }) => {
+        console.error('[ReportWizard] Build error:', error, details);
+        setProgressStage("error");
+        setProgressError(error.message);
+      },
     };
 
     console.log("📊 [ReportWizard] Calling buildReport with:", reportOptions);
@@ -392,6 +447,15 @@ ${data.additionalContext || ""}
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
       includedSections: data.includedSections,
+      onProgressUpdate: (stage) => {
+        console.log(`[ReportWizard] Progress: ${stage}`);
+        setProgressStage(stage);
+      },
+      onError: (error, details) => {
+        console.error('[ReportWizard] Build error:', error, details);
+        setProgressStage("error");
+        setProgressError(error.message);
+      },
     });
 
     return report;
@@ -509,7 +573,10 @@ ${data.additionalContext || ""}
   };
 
   const onSubmit = async (data: any) => {
-    console.log("📋 [ReportWizard] onSubmit called", { reportType, data });
+    const reqId = `wiz_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    setRequestId(reqId);
+    
+    console.log(`📋 [ReportWizard:${reqId}] onSubmit called`, { reportType, data });
     
     try {
       // Validation check
@@ -517,7 +584,7 @@ ${data.additionalContext || ""}
       setProgressError(undefined);
       
       if (!reportType) {
-        console.error("❌ [ReportWizard] No report type selected");
+        console.error(`❌ [ReportWizard:${reqId}] No report type selected`);
         setProgressStage("error");
         setProgressError("Please select a report type before submitting");
         
@@ -525,32 +592,33 @@ ${data.additionalContext || ""}
         return;
       }
 
-      console.log("✅ [ReportWizard] Validation passed, starting report generation...");
+      console.log(`✅ [ReportWizard:${reqId}] Validation passed, starting report generation...`);
       
       // Processing stage
       setProgressStage("processing");
+      setDebugPayload(data);
 
       let report;
       if (reportType === "comparison") {
-        console.log("🔄 [ReportWizard] Processing comparison report...");
+        console.log(`🔄 [ReportWizard:${reqId}] Processing comparison report...`);
         report = await onSubmitComparison(data);
         comparisonPersistence.clearSaved();
       } else if (reportType === "vendor") {
-        console.log("🔄 [ReportWizard] Processing vendor report...");
+        console.log(`🔄 [ReportWizard:${reqId}] Processing vendor report...`);
         report = await onSubmitVendor(data);
         vendorPersistence.clearSaved();
       } else if (reportType === "technology") {
-        console.log("🔄 [ReportWizard] Processing technology report...");
+        console.log(`🔄 [ReportWizard:${reqId}] Processing technology report...`);
         report = await onSubmitTechnology(data);
         technologyPersistence.clearSaved();
       } else if (reportType === "practice") {
-        console.log("🔄 [ReportWizard] Processing practice report...");
+        console.log(`🔄 [ReportWizard:${reqId}] Processing practice report...`);
         report = await onSubmitPractice(data);
         practicePersistence.clearSaved();
       }
 
       if (report) {
-        console.log("✅ [ReportWizard] Report generated successfully:", report);
+        console.log(`✅ [ReportWizard:${reqId}] Report generated successfully:`, report);
         
         // Saving stage
         setProgressStage("saving");
@@ -571,15 +639,15 @@ ${data.additionalContext || ""}
           navigate(`/d/${report.slug}`);
         }, 1000);
       } else {
-        console.error("❌ [ReportWizard] No report returned from submission");
+        console.error(`❌ [ReportWizard:${reqId}] No report returned from submission`);
         setProgressStage("error");
         setProgressError("Report generation did not return a result");
         
         setTimeout(() => setProgressStage(null), 3000);
       }
     } catch (error) {
-      console.error("💥 [ReportWizard] Error generating report:", error);
-      console.error("💥 [ReportWizard] Error details:", {
+      console.error(`💥 [ReportWizard:${reqId}] Error generating report:`, error);
+      console.error(`💥 [ReportWizard:${reqId}] Error details:`, {
         name: error instanceof Error ? error.name : "Unknown",
         message: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
@@ -610,9 +678,23 @@ ${data.additionalContext || ""}
   const handleCancelGeneration = () => {
     setProgressStage(null);
     setProgressError(undefined);
+    setRequestId(undefined);
+    setDebugPayload(undefined);
     toast({
       title: "Report generation cancelled",
       description: "You can restart the process at any time.",
+    });
+  };
+
+  const handleClearCache = () => {
+    if (reportType === 'comparison') comparisonPersistence.clearSaved();
+    if (reportType === 'vendor') vendorPersistence.clearSaved();
+    if (reportType === 'technology') technologyPersistence.clearSaved();
+    if (reportType === 'practice') practicePersistence.clearSaved();
+    
+    toast({
+      title: "Form data cleared",
+      description: "All saved form data has been removed.",
     });
   };
 
@@ -622,6 +704,9 @@ ${data.additionalContext || ""}
         open={progressStage !== null} 
         stage={progressStage || "validating"}
         error={progressError}
+        requestId={requestId}
+        debugPayload={debugPayload}
+        isAdmin={isAdmin}
         onCancel={handleCancelGeneration}
       />
       
@@ -635,10 +720,15 @@ ${data.additionalContext || ""}
         actions={
           <div className="flex gap-2">
             {reportType && step > 0 && (
-              <Button variant="ghost" size="sm" onClick={handleReset}>
-                <RotateCcw className="h-4 w-4 mr-2" />
-                Reset
-              </Button>
+              <>
+                <Button variant="ghost" size="sm" onClick={handleClearCache}>
+                  Clear Saved Data
+                </Button>
+                <Button variant="ghost" size="sm" onClick={handleReset}>
+                  <RotateCcw className="h-4 w-4 mr-2" />
+                  Reset
+                </Button>
+              </>
             )}
             <Button 
               variant="outline" 

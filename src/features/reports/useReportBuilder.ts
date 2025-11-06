@@ -41,6 +41,8 @@ export interface BuildReportOptions {
   theme?: 'default' | 'professional' | 'vibrant';
   themeMode?: 'light' | 'dark';
   includedSections?: string[];
+  onProgressUpdate?: (stage: 'validating' | 'processing' | 'saving') => void;
+  onError?: (error: Error, details?: { requestId?: string; payload?: unknown; response?: unknown }) => void;
 }
 
 const extractSummary = (response: unknown): string | null => {
@@ -116,29 +118,33 @@ export function useReportBuilder() {
   };
 
   const buildReport = async (options: BuildReportOptions) => {
-    console.log("🏗️ [useReportBuilder] buildReport called with options:", options);
+    const requestId = `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    console.log(`🏗️ [useReportBuilder] buildReport called with requestId: ${requestId}`, options);
     setIsBuilding(true);
     setReportData(null);
 
     try {
       const slug = options.slug.trim();
       if (!slug) {
-        console.error("❌ [useReportBuilder] Slug is empty");
-        throw new Error("A slug is required before building a report.");
+        console.error(`❌ [useReportBuilder:${requestId}] Slug is empty`);
+        const error = new Error("A slug is required before building a report.");
+        options.onError?.(error, { requestId });
+        throw error;
       }
 
-      console.log("📤 [useReportBuilder] Calling publishDesign...");
+      options.onProgressUpdate?.('validating');
+      console.log(`📤 [useReportBuilder:${requestId}] Calling publishDesign...`);
       
       // Add timeout warning after 2 minutes
       const warningTimeout = setTimeout(() => {
-        console.warn("⚠️ [useReportBuilder] Report generation taking longer than expected...");
+        console.warn(`⚠️ [useReportBuilder:${requestId}] Report generation taking longer than expected...`);
         toast({
           title: "Still processing...",
           description: "This is taking longer than usual. Please be patient.",
         });
       }, 2 * 60 * 1000);
 
-      const result = await publishDesign({
+      const publishPayload = {
         slug,
         subject: options.subject,
         reportType: options.reportType,
@@ -155,16 +161,21 @@ export function useReportBuilder() {
         theme: options.theme,
         themeMode: options.themeMode,
         includedSections: options.includedSections,
-      });
+      };
+
+      console.log(`📋 [useReportBuilder:${requestId}] Payload:`, publishPayload);
+
+      const result = await publishDesign(publishPayload);
 
       clearTimeout(warningTimeout);
-      console.log("📥 [useReportBuilder] publishDesign result:", result);
+      console.log(`📥 [useReportBuilder:${requestId}] publishDesign result:`, result);
       
       // Check if we got a processing status response (new async pattern)
+      options.onProgressUpdate?.('processing');
       let finalResult = result;
       const resultStatus = (result as any).status;
       if (resultStatus === 'processing') {
-        console.log("⏳ [useReportBuilder] Report is processing, starting to poll...");
+        console.log(`⏳ [useReportBuilder:${requestId}] Report is processing, starting to poll...`);
         toast({
           title: "Report generation started",
           description: "This may take a few minutes. We'll notify you when it's ready.",
@@ -174,12 +185,15 @@ export function useReportBuilder() {
           const c1_response = await pollForCompletion(slug);
           // Replace result with polled data
           finalResult = { ...result, c1_response };
-          console.log("✅ [useReportBuilder] Polling complete, report ready!");
+          console.log(`✅ [useReportBuilder:${requestId}] Polling complete, report ready!`);
         } catch (pollError) {
-          console.error("❌ [useReportBuilder] Polling failed:", pollError);
+          console.error(`❌ [useReportBuilder:${requestId}] Polling failed:`, pollError);
+          options.onError?.(pollError as Error, { requestId, payload: publishPayload, response: result });
           throw pollError;
         }
       }
+
+      options.onProgressUpdate?.('saving');
 
       const {
         data: { user },
@@ -210,7 +224,7 @@ export function useReportBuilder() {
         control_frame_version: controlFrameVersion,
       };
 
-      console.log("💾 [useReportBuilder] Upserting report to database...", payload);
+      console.log(`💾 [useReportBuilder:${requestId}] Upserting report to database...`, payload);
       const { data: report, error } = await supabase
         .from("report")
         .upsert(payload, { onConflict: "slug" })
@@ -218,11 +232,12 @@ export function useReportBuilder() {
         .single();
 
       if (error) {
-        console.error("❌ [useReportBuilder] Database upsert error:", error);
+        console.error(`❌ [useReportBuilder:${requestId}] Database upsert error:`, error);
+        options.onError?.(error as Error, { requestId, payload: publishPayload, response: finalResult });
         throw error;
       }
 
-      console.log("✅ [useReportBuilder] Report saved to database:", report);
+      console.log(`✅ [useReportBuilder:${requestId}] Report saved to database:`, report);
       setReportData(report);
       toast({
         title: finalResult.cached ? "Report cache reused" : "Report generated",
@@ -233,15 +248,27 @@ export function useReportBuilder() {
 
       return report;
     } catch (error) {
-      console.error("💥 [useReportBuilder] Error building report:", error);
+      console.error(`💥 [useReportBuilder:${requestId}] Error building report:`, error);
+      
+      // Extract detailed error message
+      let errorMessage = "Failed to generate report";
+      if (error instanceof Error) {
+        errorMessage = error.message;
+        // Check if it's a backend validation error
+        if (errorMessage.includes("included_sections")) {
+          errorMessage = "Too many sections selected (max 20). Please reduce your selection.";
+        }
+      }
+      
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to generate report",
+        description: errorMessage,
         variant: "destructive",
       });
+      
       throw error;
     } finally {
-      console.log("🏁 [useReportBuilder] buildReport finished, isBuilding=false");
+      console.log(`🏁 [useReportBuilder:${requestId}] buildReport finished, isBuilding=false`);
       setIsBuilding(false);
     }
   };
