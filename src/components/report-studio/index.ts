@@ -7,3 +7,4 @@ export { SocialSentimentCard } from "./SocialSentimentCard";
 export { CommunityActivityCard } from "./CommunityActivityCard";
 export { AnalystOpinionBlock } from "./AnalystOpinionBlock";
 export { ComparisonGrid } from "./ComparisonGrid";
+export { GanttChart } from "./GanttChart";

@@ -29,6 +29,7 @@ import { CommunityActivityCard } from "./CommunityActivityCard";
 import { AnalystOpinionBlock } from "./AnalystOpinionBlock";
 import { ComparisonGrid } from "./ComparisonGrid";
 import { RadialProgressChart } from "./RadialProgressChart";
+import { GanttChart } from "./GanttChart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -1088,6 +1089,22 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           levels={levels}
           currentLevel={props.currentLevel}
           targetLevel={props.targetLevel}
+        />
+      );
+
+    case 'GanttChart':
+      // === PROJECT TIMELINE VISUALIZATION ===
+      // Displays phases, sprints, and milestones on a timeline
+      return (
+        <GanttChart
+          key={key}
+          title={props.title}
+          description={props.description}
+          phases={props.phases}
+          milestones={props.milestones}
+          sprints={props.sprints}
+          startDate={props.startDate}
+          endDate={props.endDate}
         />
       );
 
