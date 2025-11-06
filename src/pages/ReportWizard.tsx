@@ -41,6 +41,8 @@ import {
   PRACTICE_AREAS,
   MATURITY_LEVELS,
 } from "@/features/report-wizard";
+import type { PracticeEnhancementConfig } from "@/features/report-wizard/practicePromptEnhancer";
+import { IMPLEMENTATION_TIMELINES } from "@/features/report-wizard/schemas/practice.schema";
 
 function ReportWizardContent() {
   const navigate = useNavigate();
@@ -518,15 +520,34 @@ ${data.additionalContext || ""}
   const onSubmitPractice = async (data: PracticeReportFormValues) => {
     const practiceLabel = PRACTICE_AREAS.find((p) => p.value === data.practiceArea)?.label || data.practiceArea;
     const maturityLabel = MATURITY_LEVELS.find((m) => m.value === data.maturityLevel)?.label || data.maturityLevel;
+    const timelineLabel = IMPLEMENTATION_TIMELINES.find((t) => t.value === data.implementationTimeline)?.label || data.implementationTimeline;
 
     const subject = `${practiceLabel} Implementation Guide`;
     const slug = `practice-${data.practiceArea.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
+
+    // Build practice enhancement config for detailed prompt generation
+    const practiceEnhancement: PracticeEnhancementConfig = {
+      practiceArea: practiceLabel,
+      maturityLevel: maturityLabel,
+      organizationSize: data.organizationSize,
+      challenges: data.primaryChallenges,
+      timeline: timelineLabel,
+      additionalContext: [
+        data.keyQuestions ? `Key Questions: ${data.keyQuestions}` : '',
+        data.successMetrics?.length ? `Success Metrics: ${data.successMetrics.join(", ")}` : '',
+        data.customMetrics ? `Custom Metrics: ${data.customMetrics}` : '',
+        data.industry ? `Industry: ${data.industry}` : '',
+        data.teamSize ? `Team Size: ${data.teamSize}` : '',
+        data.additionalContext || ''
+      ].filter(Boolean).join('\n')
+    };
 
     const report = await buildReport({
       title: data.reportName,
       slug,
       subject,
       reportType: "practice",
+      practiceEnhancement,
       brief: {
         entity: practiceLabel,
         objective: `Guide for implementing ${practiceLabel} practices`,
@@ -540,7 +561,7 @@ ${data.additionalContext || ""}
 Current Maturity: ${maturityLabel}
 Organization Size: ${data.organizationSize}
 Primary Challenges: ${data.primaryChallenges.join(", ")}
-Implementation Timeline: ${data.implementationTimeline}
+Implementation Timeline: ${timelineLabel}
 ${data.successMetrics?.length ? `Success Metrics: ${data.successMetrics.join(", ")}` : ""}
 ${data.customMetrics ? `Custom Metrics: ${data.customMetrics}` : ""}
 ${data.industry ? `Industry: ${data.industry}` : ""}
