@@ -29,6 +29,7 @@ import {
   type DashboardExportRecord,
 } from "@/lib/reports";
 import { useReportCosts } from "@/features/admin/report-costs/hooks";
+import { useReportNotifications } from "@/hooks/useReportNotifications";
 
 const DASHBOARD_QUERY_KEY = "dashboard";
 
@@ -79,6 +80,13 @@ export default function Dashboard() {
   });
 
   const { data: reportCosts } = useReportCosts();
+
+  // Enable browser notifications for report completion
+  useReportNotifications({
+    reportSlug: slug,
+    processingStatus: dashboard?.processing_status,
+    reportTitle: dashboard?.slug,
+  });
 
   const rebuildMutation = useMutation({
     mutationFn: async (detailLevel?: 'brief' | 'balanced' | 'comprehensive') => {
