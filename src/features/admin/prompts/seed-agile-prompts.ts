@@ -15,21 +15,16 @@ export async function seedAgileRolloutPrompts() {
     objective: "{{PRIMARY_OBJECTIVE}}",
     scopeIn: ["{{SCOPE_DESCRIPTION}}"],
     scopeOut: ["Out of scope items"],
-    targetUsers: ["{{TARGET_USERS}}"],
-    estimatedTimelineWeeks: 12,
     startDate: "{{START_DATE}}",
     endDate: "{{END_DATE}}",
     teamRoles: ["PM", "DevOps", "Security"],
-    budgetRange: "{{BUDGET_CONSTRAINTS}}",
-    riskTolerance: "medium" as const,
-    complianceRequirements: ["{{COMPLIANCE_REQUIREMENTS}}"],
-    keyStakeholders: ["{{KEY_STAKEHOLDERS}}"],
-    successCriteria: ["{{SUCCESS_CRITERIA}}"],
     priorityFeatures: ["{{PRIORITY_FEATURES}}"],
     nonfunctionalRequirements: ["{{NFR}}"],
     deploymentModel: "cloud",
-    integrationPoints: ["{{INTEGRATIONS}}"],
-    supportModel: "24x7",
+    budgetGbp: 100000,
+    riskTolerance: "medium",
+    seedUrls: [],
+    depthLevel: "balanced"
   };
 
   // SYSTEM PROMPT - Brief
@@ -37,7 +32,6 @@ export async function seedAgileRolloutPrompts() {
   const { data: briefSystem, error: briefSystemError } = await supabase
     .from("prompt")
     .insert({
-      prompt_key: "agile_rollout_system_brief",
       short_title: "🚀 Agile Rollout - System Prompt (Brief)",
       practice_area: "agile",
       is_template: true,
@@ -59,7 +53,6 @@ export async function seedAgileRolloutPrompts() {
   const { data: balancedSystem, error: balancedSystemError } = await supabase
     .from("prompt")
     .insert({
-      prompt_key: "agile_rollout_system_balanced",
       short_title: "🚀 Agile Rollout - System Prompt (Balanced)",
       practice_area: "agile",
       is_template: true,
@@ -81,7 +74,6 @@ export async function seedAgileRolloutPrompts() {
   const { data: comprehensiveSystem, error: comprehensiveSystemError } = await supabase
     .from("prompt")
     .insert({
-      prompt_key: "agile_rollout_system_comprehensive",
       short_title: "🚀 Agile Rollout - System Prompt (Comprehensive)",
       practice_area: "agile",
       is_template: true,
@@ -103,7 +95,6 @@ export async function seedAgileRolloutPrompts() {
   const { data: userPrompt, error: userPromptError } = await supabase
     .from("prompt")
     .insert({
-      prompt_key: "agile_rollout_user_template",
       short_title: "🚀 Agile Rollout - User Prompt Template",
       practice_area: "agile",
       is_template: true,
