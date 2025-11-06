@@ -1494,10 +1494,24 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 // ============================================================================
 
 export function ThesysRenderer({ data }: ThesysRendererProps) {
+  // Add debugging
+  console.log('[ThesysRenderer] Received data:', {
+    hasData: !!data,
+    hasComponent: !!(data?.component),
+    componentType: data?.component?.component,
+    dataStructure: JSON.stringify(data).substring(0, 200)
+  });
+
   // Filter out empty sections to avoid showing blank content
   const filteredData = filterEmptySections(data);
   
+  console.log('[ThesysRenderer] After filtering:', {
+    hasFilteredData: !!filteredData,
+    hasContent: filteredData ? hasComponentContent(filteredData.component) : false
+  });
+  
   if (!filteredData || !hasComponentContent(filteredData.component)) {
+    console.warn('[ThesysRenderer] No content to display');
     return (
       <div className="flex items-center justify-center p-12 text-center">
         <div className="space-y-4">
@@ -1511,6 +1525,8 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
       </div>
     );
   }
+  
+  console.log('[ThesysRenderer] Rendering component:', filteredData.component.component);
   
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
