@@ -27,7 +27,6 @@ import AdminReportTypes from "./pages/AdminReportTypes";
 import AdminReportCosts from "./pages/AdminReportCosts";
 import AdminSettings from "./pages/AdminSettings";
 import PendingApproval from "./pages/PendingApproval";
-import TestRubeMcp from "./pages/TestRubeMcp";
 
 const queryClient = new QueryClient();
 
@@ -61,7 +60,6 @@ const App = () => (
           <Route path="/admin/reference-sources" element={<AdminReferenceSources />} />
           <Route path="/admin/report-costs" element={<AdminReportCosts />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
-          <Route path="/admin/test-rube-mcp" element={<TestRubeMcp />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
