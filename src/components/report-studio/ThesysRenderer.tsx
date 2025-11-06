@@ -491,54 +491,88 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
       );
 
     case 'RadialChartV2':
-      // Transform V2 data format for radial chart
-      const radialData = chartData.map((item: any, i: number) => ({
-        name: item.category || item.name,
-        value: item.value,
-        fill: CHART_COLORS[i % CHART_COLORS.length]
-      }));
+      // Beautiful gradient radial chart - teal to purple gradient like reference design
+      const RADIAL_GRADIENT_COLORS = [
+        '#2DD4BF', // Teal (inner)
+        '#06B6D4', // Cyan
+        '#3B82F6', // Blue
+        '#6366F1', // Indigo  
+        '#8B5CF6', // Purple (outer)
+        '#A855F7', // Purple-light
+      ];
+      
+      const radialDataStyled = chartData.map((item: any, i: number) => {
+        const colorIndex = Math.floor((i / chartData.length) * RADIAL_GRADIENT_COLORS.length);
+        return {
+          name: item.category || item.name,
+          value: item.value,
+          fill: RADIAL_GRADIENT_COLORS[Math.min(colorIndex, RADIAL_GRADIENT_COLORS.length - 1)]
+        };
+      });
+      
+      const barSize = radialDataStyled.length > 0 
+        ? Math.max(18, Math.min(32, Math.floor(250 / radialDataStyled.length)))
+        : 24;
       
       return (
-        <Card key={key} className="mb-8">
+        <Card key={key} className="mb-8 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
           {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
           <CardContent className="p-10 pt-8">
-            <ResponsiveContainer width="100%" height={500}>
+            <ResponsiveContainer width="100%" height={550}>
               <RadialBarChart
-                innerRadius="20%"
-                outerRadius="90%"
-                data={radialData}
-                startAngle={90}
-                endAngle={-270}
-                barSize={radialData.length > 0 ? Math.max(10, Math.floor(280 / radialData.length)) : 20}
+                innerRadius="15%"
+                outerRadius="85%"
+                data={radialDataStyled}
+                startAngle={135}
+                endAngle={-135}
+                barSize={barSize}
               >
-                <PolarGrid 
-                  stroke="hsl(var(--muted-foreground))" 
-                  strokeOpacity={0.3}
-                />
                 <RadialBar
                   dataKey="value"
-                  cornerRadius={8}
-                  background={{ fill: 'hsl(var(--muted))' }}
+                  cornerRadius={12}
+                  background={{ 
+                    fill: 'rgba(15, 23, 42, 0.4)',
+                    opacity: 0.3
+                  }}
+                  style={{
+                    filter: 'drop-shadow(0 0 8px rgba(139, 92, 246, 0.3))',
+                  }}
                 >
-                  {radialData.map((_: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={radialData[index].fill} />
+                  {radialDataStyled.map((entry: any, index: number) => (
+                    <Cell 
+                      key={`cell-${index}`} 
+                      fill={entry.fill}
+                      style={{
+                        filter: `drop-shadow(0 0 6px ${entry.fill}40)`,
+                      }}
+                    />
                   ))}
                 </RadialBar>
                 <Legend 
-                  iconSize={10}
+                  iconSize={12}
                   layout="horizontal"
                   verticalAlign="bottom"
                   align="center"
-                  wrapperStyle={{ paddingTop: '20px', color: 'hsl(var(--foreground))' }}
+                  wrapperStyle={{ 
+                    paddingTop: '30px', 
+                    color: '#E2E8F0',
+                    fontWeight: 500
+                  }}
                 />
                 <Tooltip 
                   contentStyle={{
-                    backgroundColor: 'hsl(var(--popover))',
-                    border: '1px solid hsl(var(--border))',
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    border: '1px solid rgba(139, 92, 246, 0.3)',
                     borderRadius: '0.5rem',
-                    color: 'hsl(var(--popover-foreground))'
+                    color: '#F1F5F9',
+                    backdropFilter: 'blur(8px)',
+                    boxShadow: '0 8px 32px rgba(139, 92, 246, 0.2)'
                   }}
-                  formatter={(value: number) => (typeof value === "number" ? value.toFixed(0) : value)}
+                  formatter={(value: number) => (
+                    typeof value === "number" 
+                      ? [`${value.toFixed(0)}%`, ''] 
+                      : value
+                  )}
                 />
               </RadialBarChart>
             </ResponsiveContainer>
