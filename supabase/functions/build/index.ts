@@ -1658,8 +1658,8 @@ serve(async (req) => {
         let content = apiResponse.choices[0].message.content;
         console.log("Message content (first 500 chars):", content.substring(0, 500));
         
-        // Strip <content> tags if present (with any whitespace)
-        content = content.replace(/^\s*<content>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
+        // Strip <content> tags if present (with any attributes and whitespace)
+        content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
         
         // Decode HTML entities
         content = content
