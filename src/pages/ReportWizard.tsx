@@ -793,8 +793,8 @@ ${data.additionalContext || ""}
             <form 
               onSubmit={form.handleSubmit(onSubmit)} 
               onKeyDown={(e) => {
-                // Prevent Enter key from submitting unless on Generate button
-                if (e.key === 'Enter' && e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('submit-button')) {
+                // Prevent Enter key from submitting the form from input fields
+                if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') {
                   e.preventDefault();
                 }
               }}
@@ -880,15 +880,6 @@ ${data.additionalContext || ""}
                       type="submit" 
                       disabled={isBuilding}
                       className="submit-button"
-                      onClick={(e) => {
-                        console.log("🔘 [ReportWizard] Generate button clicked", {
-                          reportType,
-                          step,
-                          formValues: form.getValues(),
-                          formState: form.formState,
-                          errors: form.formState.errors,
-                        });
-                      }}
                     >
                       {isBuilding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       {isBuilding ? "Generating..." : "Generate Report"}

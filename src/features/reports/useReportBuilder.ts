@@ -123,6 +123,8 @@ export function useReportBuilder() {
     setIsBuilding(true);
     setReportData(null);
 
+    let publishPayload: any = null;
+
     try {
       const slug = options.slug.trim();
       if (!slug) {
@@ -144,7 +146,7 @@ export function useReportBuilder() {
         });
       }, 2 * 60 * 1000);
 
-      const publishPayload = {
+      publishPayload = {
         slug,
         subject: options.subject,
         reportType: options.reportType,
