@@ -188,16 +188,16 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           <img src={ctcLogo} alt="Compare the Cloud" className="h-16 w-auto animate-pulse" />
         </div>
         <div className="flex flex-col items-center gap-3">
-          <div className="h-1 w-48 overflow-hidden rounded-full bg-primary/20">
-            <div className="h-full w-full origin-left animate-pulse bg-primary" />
+          <div className="h-1 w-48 overflow-hidden rounded-full bg-white/20">
+            <div className="h-full w-full origin-left animate-pulse bg-white" />
           </div>
-          <p className="text-sm text-primary/80 font-mono">Loading your workspace...</p>
+          <p className="text-sm text-white font-mono">Loading your workspace...</p>
           <button
             onClick={() => {
               // @ts-ignore - DOM types
               window.location.href = '/auth';
             }}
-            className="mt-4 text-xs text-primary/60 underline hover:text-primary transition-colors font-mono"
+            className="mt-4 text-xs text-white/70 underline hover:text-white transition-colors font-mono"
           >
             Taking too long? Click here to restart
           </button>
