@@ -3,11 +3,7 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
 import { cn } from "@/lib/utils";
 
-const TooltipProvider = ({
-  children,
-}: React.PropsWithChildren<
-  Partial<TooltipPrimitive.TooltipProviderProps>
->) => <>{children}</>;
+const TooltipProvider = TooltipPrimitive.Provider;
 
 const Tooltip = ({
   delayDuration = 0,
