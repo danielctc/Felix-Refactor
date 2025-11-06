@@ -1741,12 +1741,9 @@ serve(async (req) => {
       }
     }
 
-    // Calculate credits used (base + enrichment insights)
+    // Calculate credits used
     const baseCredits = 1;
-    const rubeInsightCredits = rubeEnrichmentState.success 
-      ? rubeEnrichmentState.insightCount * 0.1 
-      : 0;
-    const totalCreditsUsed = Math.ceil(baseCredits + rubeInsightCredits);
+    const totalCreditsUsed = Math.ceil(baseCredits);
 
     // Prepare report metadata for tracking
     const reportMetadata = {

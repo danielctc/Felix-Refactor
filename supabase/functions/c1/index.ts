@@ -6,67 +6,6 @@ import { buildThesysPayload } from "./payload.ts";
 const THESYS_API_URL = "https://api.thesys.dev/v1/chat/completions";
 const DEFAULT_SYSTEM_PROMPT = "You generate UI.";
 
-const ENRICHMENT_TOOLS_PATH = "/tools";
-
-interface EnrichmentToolsEnvelope {
-  tools?: unknown[];
-}
-
-async function fetchEnrichmentTools(): Promise<unknown[]> {
-  const baseUrl = Deno.env.get("ENRICHMENT_SERVICE_API_URL")?.trim();
-  const token = Deno.env.get("ENRICHMENT_SERVICE_TOKEN")?.trim();
-
-  console.log("🔧 [C1] Attempting to fetch enrichment tools...");
-  console.log(`🔧 [C1] ENRICHMENT_SERVICE_API_URL configured: ${!!baseUrl}`);
-  console.log(`🔧 [C1] ENRICHMENT_SERVICE_TOKEN configured: ${!!token}`);
-
-  if (!baseUrl || !token) {
-    console.warn("⚠️ [C1] Enrichment service configuration is missing. Skipping tool fetch.");
-    return [];
-  }
-
-  const url = `${baseUrl.replace(/\/$/, "")}${ENRICHMENT_TOOLS_PATH}`;
-  console.log(`🔧 [C1] Fetching tools from: ${url}`);
-
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
-
-    console.log(`🔧 [C1] enrichment tools fetch response status: ${response.status}`);
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(
-        `❌ [C1] Failed to fetch enrichment tools (${response.status}): ${errorText}`,
-      );
-      return [];
-    }
-
-    const data = (await response.json()) as EnrichmentToolsEnvelope | unknown[];
-
-    if (Array.isArray(data)) {
-      console.log(`✅ [C1] Fetched ${data.length} enrichment tools (array format)`);
-      return data;
-    }
-
-    if (Array.isArray(data?.tools)) {
-      console.log(`✅ [C1] Fetched ${data.tools.length} enrichment tools (envelope format)`);
-      return data.tools;
-    }
-
-    console.warn("⚠️ [C1] Enrichment tools response was not in expected format");
-    return [];
-  } catch (error) {
-    console.error("❌ [C1] Error fetching enrichment tools", error);
-    return [];
-  }
-}
-
 interface C1RequestBody {
   prompt?: string;
   systemPrompt?: string;
@@ -141,13 +80,6 @@ serve(async (req) => {
     return createErrorResponse("Server configuration error", 500);
   }
 
-  const tools = await fetchEnrichmentTools();
-  
-  console.log(`📦 [C1] Building Thesys payload with ${tools.length} tools`);
-  if (tools.length > 0) {
-    console.log(`📦 [C1] Tool names: ${tools.map((t: any) => t?.function?.name || 'unknown').join(', ')}`);
-  }
-
   const payload = buildThesysPayload({
     model: "c1/anthropic/claude-sonnet-4/v-20250930",
     prompt,
@@ -155,7 +87,6 @@ serve(async (req) => {
       ? systemPromptOverride
       : DEFAULT_SYSTEM_PROMPT,
     controlFrame,
-    tools,
   });
 
   try {

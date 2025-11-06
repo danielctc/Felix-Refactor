@@ -213,7 +213,6 @@ export function useReportBuilder() {
             : null;
 
       // Extract metadata from result
-      const rubeInsightsCount = finalResult.rube_enrichment?.insightCount || 0;
       const creditsUsed = finalResult.credits_used || 1;
       const controlFrameVersion = finalResult.control_frame_version || null;
 
@@ -224,7 +223,6 @@ export function useReportBuilder() {
         user_id: user?.id ?? null,
         is_confidential: options.isConfidential ?? false,
         detail_level: options.detailLevel ? String(options.detailLevel) : null,
-        rube_insights_count: rubeInsightsCount,
         credits_used: creditsUsed,
         control_frame_version: controlFrameVersion,
       };
@@ -263,8 +261,6 @@ export function useReportBuilder() {
           errorMessage = "Too many sections selected (max 20). Please reduce your selection.";
         } else if (errorMessage.includes("timeout") || errorMessage.includes("timed out")) {
           errorMessage = "Report generation timed out. The server may be busy. Please try again.";
-        } else if (errorMessage.includes("rubeEnrichmentState")) {
-          errorMessage = "Report processing encountered an issue. Please try again.";
         }
       }
       
