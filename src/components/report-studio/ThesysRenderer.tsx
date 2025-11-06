@@ -28,6 +28,7 @@ import { SocialSentimentCard } from "./SocialSentimentCard";
 import { CommunityActivityCard } from "./CommunityActivityCard";
 import { AnalystOpinionBlock } from "./AnalystOpinionBlock";
 import { ComparisonGrid } from "./ComparisonGrid";
+import { RadialProgressChart } from "./RadialProgressChart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -1075,6 +1076,20 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'AreaChartV2':
       return renderV2AreaChart(comp, key);
+
+    case 'RadialProgressChart':
+      // Maturity/progress visualization with concentric arcs
+      const levels = props.levels || [];
+      return (
+        <RadialProgressChart
+          key={key}
+          title={props.title}
+          description={props.description}
+          levels={levels}
+          currentLevel={props.currentLevel}
+          targetLevel={props.targetLevel}
+        />
+      );
 
     // ========================================================================
     // Mini Chart (compact inline charts)

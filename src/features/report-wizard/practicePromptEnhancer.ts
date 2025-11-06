@@ -43,6 +43,10 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
    - Gap analysis framework
    - Readiness assessment criteria
    - Resource requirements evaluation
+   - **MUST INCLUDE: RadialProgressChart showing maturity progression**
+     Example structure with 5 maturity levels showing journey from current to target state.
+     Use realistic completion percentages based on current maturity level.
+     Colors should progress from green (Level 1) through blue, purple, pink to orange (Level 5).
 
 3. **Adoption Roadmap & Timeline** (800+ words) **CRITICAL SECTION**
    Based on ${timeline} timeline, provide a comprehensive adoption plan:
@@ -143,11 +147,12 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
 
 **CRITICAL: Every section must include visual elements**
 
-- **Minimum 15 charts** across all sections:
+- **Minimum 16 charts** across all sections:
   - 4 BarChartV2 (comparison data, grouped or stacked, cost breakdowns)
   - 3 LineChartV2 (trends, maturity progression, adoption over time)
   - 3 AreaChartV2 (cumulative metrics, adoption curves, growth projections)
   - 1 RadarChartV2 (maturity assessment, capability comparison)
+  - **1 RadialProgressChart (maturity progression from current to target state)**
   - 2 PieChartV2 (distribution, composition, budget allocation)
   - 2 additional charts of appropriate type
 
@@ -217,7 +222,8 @@ Before considering the report complete, verify:
 - [ ] Every section has 300+ words of unique content
 - [ ] Adoption Roadmap section has 800+ words with detailed phase breakdown
 - [ ] All ${challenges.length} challenges have detailed solutions (150+ words each)
-- [ ] 15+ charts are included with real data and proper context
+- [ ] 16+ charts are included with real data and proper context
+- [ ] **RadialProgressChart is included in Current State Assessment section**
 - [ ] 5-6 Steps components show processes and timelines
 - [ ] 8-10 MiniCard components display key metrics
 - [ ] No orphaned InlineHeaders (every header followed by content)
