@@ -6,26 +6,26 @@ import { buildThesysPayload } from "./payload.ts";
 const THESYS_API_URL = "https://api.thesys.dev/v1/chat/completions";
 const DEFAULT_SYSTEM_PROMPT = "You generate UI.";
 
-const RUBE_TOOLS_PATH = "/tools";
+const ENRICHMENT_TOOLS_PATH = "/tools";
 
-interface RubeToolsEnvelope {
+interface EnrichmentToolsEnvelope {
   tools?: unknown[];
 }
 
-async function fetchRubeTools(): Promise<unknown[]> {
-  const baseUrl = Deno.env.get("RUBE_MCP_API_URL")?.trim();
-  const token = Deno.env.get("RUBE_MCP_TOKEN")?.trim();
+async function fetchEnrichmentTools(): Promise<unknown[]> {
+  const baseUrl = Deno.env.get("ENRICHMENT_SERVICE_API_URL")?.trim();
+  const token = Deno.env.get("ENRICHMENT_SERVICE_TOKEN")?.trim();
 
-  console.log("🔧 [C1] Attempting to fetch Rube MCP tools...");
-  console.log(`🔧 [C1] RUBE_MCP_API_URL configured: ${!!baseUrl}`);
-  console.log(`🔧 [C1] RUBE_MCP_TOKEN configured: ${!!token}`);
+  console.log("🔧 [C1] Attempting to fetch enrichment tools...");
+  console.log(`🔧 [C1] ENRICHMENT_SERVICE_API_URL configured: ${!!baseUrl}`);
+  console.log(`🔧 [C1] ENRICHMENT_SERVICE_TOKEN configured: ${!!token}`);
 
   if (!baseUrl || !token) {
-    console.warn("⚠️ [C1] Rube MCP configuration is missing. Skipping tool fetch.");
+    console.warn("⚠️ [C1] Enrichment service configuration is missing. Skipping tool fetch.");
     return [];
   }
 
-  const url = `${baseUrl.replace(/\/$/, "")}${RUBE_TOOLS_PATH}`;
+  const url = `${baseUrl.replace(/\/$/, "")}${ENRICHMENT_TOOLS_PATH}`;
   console.log(`🔧 [C1] Fetching tools from: ${url}`);
 
   try {
@@ -37,32 +37,32 @@ async function fetchRubeTools(): Promise<unknown[]> {
       },
     });
 
-    console.log(`🔧 [C1] Rube tools fetch response status: ${response.status}`);
+    console.log(`🔧 [C1] enrichment tools fetch response status: ${response.status}`);
 
     if (!response.ok) {
       const errorText = await response.text();
       console.error(
-        `❌ [C1] Failed to fetch Rube tools (${response.status}): ${errorText}`,
+        `❌ [C1] Failed to fetch enrichment tools (${response.status}): ${errorText}`,
       );
       return [];
     }
 
-    const data = (await response.json()) as RubeToolsEnvelope | unknown[];
+    const data = (await response.json()) as EnrichmentToolsEnvelope | unknown[];
 
     if (Array.isArray(data)) {
-      console.log(`✅ [C1] Fetched ${data.length} Rube tools (array format)`);
+      console.log(`✅ [C1] Fetched ${data.length} enrichment tools (array format)`);
       return data;
     }
 
     if (Array.isArray(data?.tools)) {
-      console.log(`✅ [C1] Fetched ${data.tools.length} Rube tools (envelope format)`);
+      console.log(`✅ [C1] Fetched ${data.tools.length} enrichment tools (envelope format)`);
       return data.tools;
     }
 
-    console.warn("⚠️ [C1] Rube tools response was not in expected format");
+    console.warn("⚠️ [C1] Enrichment tools response was not in expected format");
     return [];
   } catch (error) {
-    console.error("❌ [C1] Error fetching Rube tools", error);
+    console.error("❌ [C1] Error fetching enrichment tools", error);
     return [];
   }
 }
@@ -141,7 +141,7 @@ serve(async (req) => {
     return createErrorResponse("Server configuration error", 500);
   }
 
-  const tools = await fetchRubeTools();
+  const tools = await fetchEnrichmentTools();
   
   console.log(`📦 [C1] Building Thesys payload with ${tools.length} tools`);
   if (tools.length > 0) {

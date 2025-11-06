@@ -3,20 +3,20 @@ import { expect, test } from "@playwright/test";
 const DEFAULT_SUPABASE_URL = "https://awltjnhkkqamuvhommxk.supabase.co";
 const DEFAULT_SUPABASE_PROJECT = "awltjnhkkqamuvhommxk";
 
-const sampleSlug = "rube-observability-drill";
+const sampleSlug = "observability-control-drill";
 
 const sampleC1Response = {
-  title: "Rube Observability Drill",
+  title: "Observability Control Drill",
   type: "comparison",
   as_of: "2025-02-01T00:00:00.000Z",
   hero: {
-    heading: "Rube observability stack readiness",
+    heading: "Observability stack readiness",
     summary: "Balanced, UK-hosted controls ready for executive demo with guardrails in place.",
     metric: { label: "Confidence", value: "High" },
     image_url: "https://cdn.example.com/hero.png",
   },
   cta: {
-    heading: "Rehearse the Rube pilot walk-through",
+    heading: "Rehearse the observability playbook walk-through",
     subheading: "Use the Canvas login to practice the scripted executive readout with telemetry overlays.",
     button_label: "Open Canvas",
     button_url: "https://canvas.example.com/login",
@@ -29,14 +29,14 @@ const sampleC1Response = {
     ],
   },
   learn: {
-    summary: "Rube excels at correlated tracing with minimal tuning and aligns with UK residency demands.",
+    summary: "The curated control frame excels at correlated tracing with minimal tuning and aligns with UK residency demands.",
     highlights: ["Federated tracing shipped", "Teams like the post-mortem workflow"],
   },
   adoption_and_demand: {
     summary: "Internal teams requesting broader rollout to customer-facing workloads by Q3.",
   },
   risk_and_remedy: {
-    summary: "Ensure managed Grafana tenancy keeps pace with Rube collector growth to avoid throttling.",
+    summary: "Ensure managed Grafana tenancy keeps pace with collector growth to avoid throttling.",
   },
   deployments: {
     summary: "Pilot on 12 services with blue/green control plane and 48 hour rollback window.",
@@ -69,14 +69,14 @@ const sampleC1Response = {
     reddit: {
       positive: [
         {
-          quote: "Rube's control frame let us trace an outage in minutes compared to hours before.",
+          quote: "This control frame let us trace an outage in minutes compared to hours before.",
           permalink: "https://reddit.com/r/observability/comments/abc123",
           author: "ops_data_guy",
           votes: 128,
           source: "reddit",
         },
         {
-          quote: "Love the UK data residency story—keeps the compliance team calm.",
+          quote: "Love the UK data residency story—it keeps the compliance team calm.",
           permalink: "https://reddit.com/r/devops/comments/def456",
           author: "uk_cloud_pro",
           votes: 96,
@@ -85,7 +85,7 @@ const sampleC1Response = {
       ],
       negative: [
         {
-          quote: "Default dashboards were noisy until we curated the Rube tools feed.",
+          quote: "Default dashboards were noisy until we curated the tool feed.",
           permalink: "https://reddit.com/r/sre/comments/ghi789",
           author: "logjam_sre",
           votes: 44,
@@ -102,7 +102,7 @@ const sampleC1Response = {
     },
   },
   tools_and_alternatives: {
-    summary: "Rube outperforms BaselineTrace on correlated storytelling while Datadog remains broader but pricier.",
+    summary: "The curated runbook outperforms baseline tracing playbooks on storytelling while Datadog remains broader but pricier.",
   },
   partners: {
     summary: "Shortlist Canvas Observability Guild, Skyhook Analytics, and Beacon Ops Studio for delivery.",
@@ -113,23 +113,23 @@ const sampleC1Response = {
     ],
   },
   pilot_or_eval_plan: {
-    summary: "Stage a two-week chaos rehearsal with Rube's guided control frame to demo incident response.",
+    summary: "Stage a two-week chaos rehearsal with the guided control frame to demo incident response.",
   },
   actions_next_30d: {
     items: [
-      "Finalise Rube tool whitelists with governance team",
+      "Finalise tool whitelists with governance team",
       "Schedule executive dry-run with demo stack",
       "Publish updated alert taxonomy to engineering leads",
     ],
   },
   links: [
-    { label: "Canvas dashboard", url: "https://canvas.example.com/rube" },
-    { label: "Pilot checklist", url: "https://wiki.example.com/rube-pilot" },
+    { label: "Canvas dashboard", url: "https://canvas.example.com/observability" },
+    { label: "Pilot checklist", url: "https://wiki.example.com/observability-pilot" },
   ],
   charts: {
     primary: {
       component: "BarChartV2",
-      title: "Rube vs baseline observability readiness",
+      title: "Control frame vs baseline observability readiness",
       theme: {
         palette: ["var(--primary)", "var(--chart-2)", "var(--chart-3)"],
       },
@@ -137,7 +137,7 @@ const sampleC1Response = {
         data: {
           labels: ["Tracing", "Logging", "Metrics"],
           series: [
-            { category: "Rube", values: [82, 74, 68] },
+            { category: "Control frame", values: [82, 74, 68] },
             { category: "Baseline", values: [64, 58, 61] },
           ],
         },
@@ -154,7 +154,7 @@ const sampleC1Response = {
     {
       id: "canvas-lab-notes",
       title: "Canvas Observability Guild lab notes",
-      url: "https://canvas.example.com/labs/rube",
+      url: "https://canvas.example.com/labs/observability",
       type: "internal",
     },
   ],
@@ -169,16 +169,16 @@ const sampleC1Response = {
       },
       {
         role: "control_frame",
-        content: "Rube control frame coordinating canvas.dashboard + canvas.sentiment tools.",
+        content: "Enrichment control frame coordinating canvas.dashboard + canvas.sentiment tools.",
       },
       {
         role: "tool",
-        name: "rube:list_tools",
+        name: "insights:list_tools",
         output: ["canvas.dashboard", "canvas.sentiment", "canvas.partners"],
       },
     ],
   },
-};
+};;
 
 test.describe("report studio test harness", () => {
   const supabaseUrl = process.env.PLAYWRIGHT_SUPABASE_URL ?? DEFAULT_SUPABASE_URL;
@@ -241,7 +241,7 @@ test.describe("report studio test harness", () => {
     );
   });
 
-  test("admin can trigger Rube regression test run", async ({ page }) => {
+  test("admin can trigger enrichment regression test run", async ({ page }) => {
     const jsonHeaders = {
       "content-type": "application/json",
       ...{
@@ -393,7 +393,7 @@ test.describe("report studio test harness", () => {
     await expect(page.getByRole("heading", { name: /Report Studio/i })).toBeVisible();
 
     const titleField = page.getByLabel("Report title");
-    await titleField.fill("Rube Observability Drill");
+    await titleField.fill("Observability Control Drill");
 
     const slugField = page.getByLabel("Report slug");
     await expect(slugField).not.toHaveValue("");
@@ -457,7 +457,7 @@ test.describe("report studio test harness", () => {
     const logs = parsed.meta?.logs ?? [];
     expect(logs.some((entry: any) => entry.role === "system")).toBe(true);
     expect(logs.some((entry: any) => entry.role === "control_frame")).toBe(true);
-    const toolLog = logs.find((entry: any) => entry.role === "tool" && entry.name === "rube:list_tools");
+    const toolLog = logs.find((entry: any) => entry.role === "tool" && entry.name === "insights:list_tools");
     expect(toolLog?.output).toEqual(["canvas.dashboard", "canvas.sentiment", "canvas.partners"]);
   });
 });

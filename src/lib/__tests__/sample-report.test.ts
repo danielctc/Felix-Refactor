@@ -5,11 +5,11 @@ import { redactObject } from "../../../supabase/functions/_shared/redaction";
 
 describe("generateSampleReport", () => {
   beforeEach(() => {
-    process.env.RUBE_MCP_TOKEN = "test-secret-token-123456789";
+    process.env.ENRICHMENT_SERVICE_TOKEN = "test-secret-token-123456789";
   });
 
   afterEach(() => {
-    delete process.env.RUBE_MCP_TOKEN;
+    delete process.env.ENRICHMENT_SERVICE_TOKEN;
   });
 
   it("produces a structured sample run and redacts sensitive values", () => {

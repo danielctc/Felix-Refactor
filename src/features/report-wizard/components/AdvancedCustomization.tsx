@@ -555,7 +555,7 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
                   </SelectContent>
                 </Select>
                 <FormDescription>
-                  Exhaustive mode uses maximum Rube insights and web searches
+                  Exhaustive mode uses maximum enrichment insights and web searches
                 </FormDescription>
               </FormItem>
             )}

@@ -187,8 +187,8 @@ const ICON_FALLBACK_MAP = {
 
 ## 5. Data Collection Sources (Future Implementation)
 
-### Rube MCP Integration
-**Location:** `supabase/functions/build/rube.ts`
+### Insight Enrichment Connectors
+**Location:** `supabase/functions/build/index.ts`
 
 To be enhanced with:
 - **Social Sentiment**: Reddit comments, upvotes, sentiment classification
@@ -236,7 +236,7 @@ All currency automatically converts to UK format:
 6. ✅ Data requirements configuration
 
 ### Short-term
-1. Enhance Rube to collect Reddit sentiment
+1. Expand the enrichment service to collect Reddit sentiment
 2. Add GitHub/Stack Overflow stats collection
 3. Implement analyst opinion extraction with term replacement
 4. Create CommunityActivityCard component
@@ -255,5 +255,5 @@ To test the new components, generate a report and check:
 - ✅ Charts have 500px height with proper spacing
 - ✅ Supporting evidence formatted cleanly (not raw JSON)
 - ✅ No banned terms appear (Gartner → "industry analyst reports")
-- ⏳ Social sentiment displays when available (needs Rube enhancement)
+- ⏳ Social sentiment displays when available (needs enrichment service enhancement)
 - ⏳ All currency in £ (GBP)

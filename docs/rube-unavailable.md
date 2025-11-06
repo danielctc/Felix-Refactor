@@ -1,25 +1,32 @@
-# Rube MCP Server Access Notes
+# Insight Service Access Notes
 
-The Thesys tooling in this environment exposes Rube as a Model Context Protocol (MCP) server rather than a direct CLI binary. Calling `rube --help` or `python -m rube` therefore returns `command not found`, even though the service itself is available through the MCP runtime.
+The Canvas Lens tooling now communicates with the enrichment service through a managed
+HTTPS endpoint rather than a locally installed CLI or MCP server. Attempting to call
+legacy binaries such as the retired CLI shim (for example, `observability-cli --help`) will fail because the new architecture no longer
+ships a workstation executable.
 
 ## How to connect
 
-1. Use an MCP-compatible client (for example, the Rube connector inside the Thesys dashboard or any MCP CLI shim).
-2. Point the client at the running MCP server declared for this workspace. When using the standard CLI shim, the connection command looks like:
+1. Use the built-in enrichment client in the Canvas Lens admin area or any HTTP client
+   that can issue authenticated requests.
+2. Point the client at the workspace-specific enrichment endpoint published in the
+   deployment runbook. Requests must include the Supabase access token so row-level
+   security continues to apply.
+3. Submit the control frame JSON in the request body. The service orchestrates the
+   allowed tools (search, crawl, sentiment, etc.) and streams the structured report payload
+   back to the caller.
 
-   ```bash
-   mcp-client connect rube
-   ```
+## Why the old CLI calls fail
 
-3. Once connected, issue the Control Frame JSON via the MCP session. The server will orchestrate the allowed tools (search, crawl, sentiment, etc.) and stream the structured report payload back to the client.
-
-## Why the CLI calls fail
-
-- The previous investigation only attempted to locate a standalone executable or Python entry point.
-- In the MCP model, those binaries are optional—clients talk to a persistent server instead.
-- As a result, `command not found` reflects the absence of the optional shim, not the absence of Rube itself.
+- The previous investigation only attempted to locate a standalone executable or Python
+  entry point.
+- In the managed model, those binaries are deprecated—clients communicate with the hosted
+  service instead.
+- As a result, `command not found` reflects the absence of the retired shim, not an outage
+  of the enrichment capability.
 
 ## Next steps
 
-- Use the MCP connector for all future Thesys report runs.
-- If a local CLI is still desired, install the lightweight shim that proxies to the MCP server, or export the MCP socket via environment variables so existing scripts can connect automatically.
+- Use the hosted enrichment endpoint for all future report runs.
+- If a local CLI is still desired, wrap the HTTPS API with a lightweight script that
+  exchanges credentials and forwards payloads to the managed service.

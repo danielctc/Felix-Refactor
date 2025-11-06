@@ -27,8 +27,8 @@
 9. **AnalystOpinionBlock** - NEW component for expert quotes and analyst opinions
 
 ### ✅ Phase 3: Intelligence Layer (4/4)
-10. **Rube extraction functions** - `extractSocialSentiment()` and `extractCommunityStats()` implemented
-11. **Metadata enrichment** - Enhanced `normaliseRubeInsights()` to capture sentiment and stats
+10. **Enrichment extraction functions** - `extractSocialSentiment()` and `extractCommunityStats()` implemented
+11. **Metadata enrichment** - Enhanced `normaliseEnrichmentInsights()` to capture sentiment and stats
 12. **SmartChart auto-selection** - ML-based chart type recommendation system
 13. **Documentation** - Complete implementation guide and usage examples
 
@@ -73,7 +73,7 @@
 
 ---
 
-## Rube Integration Notes
+## Insight Enrichment Notes
 
 ### ✅ Infrastructure Complete
 - Extraction functions ready
@@ -81,12 +81,12 @@
 - Components ready to display data
 
 ### ⏳ Pending: External API Calls
-The Rube MCP service (external system) needs to implement:
+The managed enrichment service (external system) needs to implement:
 - Reddit API integration for comment collection
 - GitHub API integration for repository stats
 - Stack Overflow API for question counts
 
-**Current State**: All frontend infrastructure ready. When Rube MCP returns properly structured data, components will automatically populate.
+**Current State**: All frontend infrastructure ready. When the enrichment service returns properly structured data, components will automatically populate.
 
 ---
 
@@ -119,7 +119,7 @@ The Rube MCP service (external system) needs to implement:
 3. `src/pages/AdminSettings.tsx` - Integrated VideoUpload
 4. `src/features/report-wizard/schemas/*.schema.ts` - Added videoUrl field (4 schemas)
 5. `src/features/report-wizard/forms/*.tsx` - Integrated VideoUpload (4 forms)
-6. `supabase/functions/build/rube.ts` - Enhanced extraction functions
+6. `supabase/functions/build/index.ts` - Enhanced enrichment connectors
 7. Database prompt table - Updated master prompt
 
 ---

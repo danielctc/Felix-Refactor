@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
-// Rube dependencies removed - simplified report generation
+// Legacy enrichment dependencies removed - simplified report generation
 
 import {
   validateAndSanitizeC1Response,
@@ -1741,7 +1741,7 @@ serve(async (req) => {
       }
     }
 
-    // Calculate credits used (base + Rube insights)
+    // Calculate credits used (base + enrichment insights)
     const baseCredits = 1;
     const rubeInsightCredits = rubeEnrichmentState.success 
       ? rubeEnrichmentState.insightCount * 0.1 

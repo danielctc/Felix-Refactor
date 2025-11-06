@@ -78,7 +78,7 @@ export function ReportCostsTable() {
         <AlertTitle>Credit Configuration</AlertTitle>
         <AlertDescription>
           Configure the credit costs for each report type and detail level. 
-          Base credits are charged upfront, and additional credits may be charged for Rube insights.
+          Base credits are charged upfront, and additional credits may be charged for enrichment insights.
         </AlertDescription>
       </Alert>
 
