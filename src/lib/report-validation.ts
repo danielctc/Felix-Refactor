@@ -26,6 +26,11 @@ export function hasComponentContent(component: any): boolean {
     case 'TextContent':
       return Boolean(props.textMarkdown?.trim() && props.textMarkdown.length > 10);
     
+    case 'InlineHeader':
+      // InlineHeader alone is not content - it's just a heading
+      // Should be accompanied by actual content
+      return false;
+    
     case 'Card':
     case 'SectionBlock':
     case 'Accordion':
@@ -43,6 +48,8 @@ export function hasComponentContent(component: any): boolean {
     case 'BarChartV2':
     case 'LineChart':
     case 'LineChartV2':
+    case 'AreaChart':
+    case 'AreaChartV2':
     case 'PieChart':
     case 'PieChartV2':
     case 'RadarChart':

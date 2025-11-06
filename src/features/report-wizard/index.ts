@@ -21,3 +21,4 @@ export {
 } from "./hooks/useUrlPrefill";
 export { useFormPersistence } from "./hooks/useFormPersistence";
 export { useSmartDefaults } from "./hooks/useSmartDefaults";
+export { enhancePracticePrompt, buildPracticeContext } from "./practicePromptEnhancer";
