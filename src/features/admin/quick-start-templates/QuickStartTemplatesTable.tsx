@@ -98,6 +98,7 @@ export function QuickStartTemplatesTable() {
               <TableHead>Featured</TableHead>
               <TableHead>Order</TableHead>
               <TableHead>Active</TableHead>
+              <TableHead>Coming Soon</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -141,16 +142,19 @@ export function QuickStartTemplatesTable() {
                   />
                 </TableCell>
                 <TableCell>
-                  <div className="flex gap-2">
-                    {template.coming_soon && (
-                      <Badge variant="outline">Coming Soon</Badge>
-                    )}
-                    {template.is_active ? (
-                      <Badge>Active</Badge>
-                    ) : (
-                      <Badge variant="destructive">Inactive</Badge>
-                    )}
-                  </div>
+                  <Switch
+                    checked={template.coming_soon}
+                    onCheckedChange={(checked) =>
+                      handleQuickUpdate(template.id, { coming_soon: checked })
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  {template.is_active ? (
+                    <Badge>Active</Badge>
+                  ) : (
+                    <Badge variant="destructive">Inactive</Badge>
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
