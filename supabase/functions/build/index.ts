@@ -1260,7 +1260,7 @@ serve(async (req) => {
     console.log(`[${requestId}] Starting background report generation...`);
     
     // Wrap the rest of the processing in a promise that continues after response
-    (async () => {
+    const backgroundWork = (async () => {
       try {
 
     // Check user credits before generating new report
@@ -1896,6 +1896,9 @@ serve(async (req) => {
       .eq('slug', slug);
   }
 })(); // End of background processing
+
+    // Use EdgeRuntime.waitUntil to allow background work to continue beyond response
+    EdgeRuntime.waitUntil(backgroundWork);
 
     return responsePromise;
     
