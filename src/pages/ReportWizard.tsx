@@ -856,7 +856,7 @@ ${data.additionalContext || ""}
                 />
               )}
 
-              {/* Steps 1-2: Type-specific forms */}
+              {/* Steps 1-2: Type-specific forms (except practice-agile) */}
               {reportType === "comparison" && step > 0 && step < 3 && !showTemplates && (
                 <ComparisonReportForm form={comparisonForm as any} currentStep={step} />
               )}
@@ -867,42 +867,6 @@ ${data.additionalContext || ""}
 
               {reportType === "technology" && step > 0 && step < 3 && !showTemplates && (
                 <TechnologyReportForm form={technologyForm as any} currentStep={step} />
-              )}
-
-              {reportType === "practice-agile" && step > 0 && step < 3 && !showTemplates && (
-                <AgileWizardForm 
-                  onSubmit={(values) => {
-                    console.log('[ReportWizard] AgileWizardForm onSubmit called with values:', values);
-                    
-                    try {
-                      // Merge agile wizard values into practice form
-                      practiceForm.setValue("practiceArea", "agile");
-                      practiceForm.setValue("reportName", values.reportName);
-                      practiceForm.setValue("organizationSize", values.organizationSize);
-                      practiceForm.setValue("maturityLevel", values.maturityLevel);
-                      practiceForm.setValue("implementationTimeline", values.implementationTimeline);
-                      practiceForm.setValue("primaryChallenges", values.primaryChallenges);
-                      practiceForm.setValue("additionalContext", values.additionalContext || "");
-                      practiceForm.setValue("chartDensity", values.chartDensity);
-                      practiceForm.setValue("theme", values.theme as any);
-                      practiceForm.setValue("audience", values.audience);
-                      
-                      console.log('[ReportWizard] Practice form values after merge:', practiceForm.getValues());
-                      
-                      // Skip to review step
-                      setStep(3);
-                      console.log('[ReportWizard] Moved to review step (step 3)');
-                    } catch (error) {
-                      console.error('[ReportWizard] Error in AgileWizardForm onSubmit handler:', error);
-                      toast({
-                        title: "Error",
-                        description: "Failed to process form data. Please try again.",
-                        variant: "destructive"
-                      });
-                    }
-                  }}
-                  defaultValues={practiceForm.getValues() as any}
-                />
               )}
 
               {reportType === "practice" && step > 0 && step < 3 && !showTemplates && (
@@ -970,6 +934,43 @@ ${data.additionalContext || ""}
               )}
             </form>
           </Form>
+
+          {/* Agile Wizard Form - rendered outside main form to avoid nesting */}
+          {reportType === "practice-agile" && step > 0 && step < 3 && !showTemplates && (
+            <AgileWizardForm 
+              onSubmit={(values) => {
+                console.log('[ReportWizard] AgileWizardForm onSubmit called with values:', values);
+                
+                try {
+                  // Merge agile wizard values into practice form
+                  practiceForm.setValue("practiceArea", "agile");
+                  practiceForm.setValue("reportName", values.reportName);
+                  practiceForm.setValue("organizationSize", values.organizationSize);
+                  practiceForm.setValue("maturityLevel", values.maturityLevel);
+                  practiceForm.setValue("implementationTimeline", values.implementationTimeline);
+                  practiceForm.setValue("primaryChallenges", values.primaryChallenges);
+                  practiceForm.setValue("additionalContext", values.additionalContext || "");
+                  practiceForm.setValue("chartDensity", values.chartDensity);
+                  practiceForm.setValue("theme", values.theme as any);
+                  practiceForm.setValue("audience", values.audience);
+                  
+                  console.log('[ReportWizard] Practice form values after merge:', practiceForm.getValues());
+                  
+                  // Trigger the main form submission
+                  console.log('[ReportWizard] Triggering report generation...');
+                  onSubmit(practiceForm.getValues());
+                } catch (error) {
+                  console.error('[ReportWizard] Error in AgileWizardForm onSubmit handler:', error);
+                  toast({
+                    title: "Error",
+                    description: "Failed to process form data. Please try again.",
+                    variant: "destructive"
+                  });
+                }
+              }}
+              defaultValues={practiceForm.getValues() as any}
+            />
+          )}
         </div>
       </DashboardPage>
     </>
