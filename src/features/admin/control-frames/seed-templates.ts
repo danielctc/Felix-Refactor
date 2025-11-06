@@ -13,9 +13,6 @@ export async function seedDetailLevelTemplates() {
         content: template.content,
         version: template.version,
         detail_level: template.detail_level,
-        rube_required: template.rube_required,
-        enable_rube_fallback: template.enable_rube_fallback,
-        max_rube_insights: template.max_rube_insights,
         is_active: true,
       })
       .select()

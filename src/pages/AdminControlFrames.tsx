@@ -50,9 +50,6 @@ interface ControlFrameTemplate {
   version: string;
   is_active: boolean;
   detail_level?: string | null;
-  rube_required?: boolean;
-  enable_rube_fallback?: boolean;
-  max_rube_insights?: number;
   created_at: string;
   updated_at: string;
 }
