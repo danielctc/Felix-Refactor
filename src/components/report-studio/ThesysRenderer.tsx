@@ -933,6 +933,78 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         />
       );
 
+    case 'LearningResourceBlock':
+      // Parse children to extract InlineHeader, TextContent, and Button components
+      const resourceCards = [];
+      let currentCard: any = { heading: '', description: '', button: null };
+      
+      props.children?.forEach((child: ThesysComponent, idx: number) => {
+        if (child.component === 'InlineHeader') {
+          // If we have accumulated data, push it
+          if (currentCard.heading || currentCard.description) {
+            resourceCards.push({ ...currentCard });
+          }
+          // Start new card
+          currentCard = { 
+            heading: child.props?.heading || '', 
+            description: child.props?.description || '',
+            button: null 
+          };
+        } else if (child.component === 'TextContent') {
+          currentCard.description = child.props?.textMarkdown || '';
+        } else if (child.component === 'Button') {
+          currentCard.button = child;
+        }
+      });
+      
+      // Push the last card
+      if (currentCard.heading || currentCard.description) {
+        resourceCards.push(currentCard);
+      }
+      
+      return (
+        <div key={key} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {resourceCards.map((card: any, i: number) => {
+            // Get appropriate icon based on content
+            const getResourceIcon = () => {
+              const content = `${card.heading} ${card.description}`.toLowerCase();
+              if (content.includes('workshop') || content.includes('training')) {
+                return Icons.GraduationCap;
+              }
+              if (content.includes('sandbox') || content.includes('practice')) {
+                return Icons.Lightbulb;
+              }
+              if (content.includes('certification') || content.includes('certificate')) {
+                return Icons.Award;
+              }
+              return Icons.BookOpen;
+            };
+            
+            const ResourceIcon = getResourceIcon();
+            
+            return (
+              <Card key={i} className="group hover:shadow-xl transition-all duration-300 border-2 hover:border-primary/30 bg-gradient-to-br from-card via-card to-primary/5">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="p-2.5 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10 group-hover:from-primary/30 group-hover:to-primary/20 transition-colors">
+                      <ResourceIcon className="h-6 w-6 text-primary" />
+                    </div>
+                    <CardTitle className="text-lg">{card.heading}</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-sm text-muted-foreground leading-relaxed min-h-[3rem]">
+                    {card.description}
+                  </p>
+                  {card.button && renderComponent(card.button, `${key}-btn-${i}`)}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      );
+
+
     // ========================================================================
     // Chart Components - V2 (labels + series format)
     // ========================================================================
