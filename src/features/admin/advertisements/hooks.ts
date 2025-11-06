@@ -45,3 +45,41 @@ export const useUpdateAdvertisementStatus = () => {
     },
   });
 };
+
+type CreateAdvertisementInput = {
+  title: string;
+  name: string;
+  placement: string;
+  status: AdvertisementStatus;
+  starts_at: string | null;
+  ends_at: string | null;
+};
+
+export const useCreateAdvertisement = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, PostgrestError, CreateAdvertisementInput>({
+    mutationFn: async (input) => {
+      const { error } = await supabase
+        .from("advertisements")
+        .insert({
+          title: input.title,
+          name: input.name,
+          placement: input.placement,
+          status: input.status,
+          starts_at: input.starts_at,
+          ends_at: input.ends_at,
+          impressions: 0,
+          clicks: 0,
+          spend: 0,
+        });
+
+      if (error) {
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["advertisements"] });
+    },
+  });
+};

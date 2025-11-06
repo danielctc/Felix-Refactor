@@ -26,6 +26,7 @@ import {
   useUpdateAdvertisementStatus,
   type AdvertisementStatus,
 } from "./hooks";
+import { AdvertisementCreateDialog } from "./AdvertisementCreateDialog";
 import { toast } from "sonner";
 import type { PostgrestError } from "@supabase/supabase-js";
 
@@ -102,10 +103,13 @@ export const AdvertisementsTable = () => {
             Review live and scheduled advertisements, then adjust their delivery state.
           </p>
         </div>
-        <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+          <AdvertisementCreateDialog />
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 md:grid-cols-3">
