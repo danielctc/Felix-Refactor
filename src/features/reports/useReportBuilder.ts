@@ -3,6 +3,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { publishDesign } from "@/lib/thesys";
+import type { PublishDesignOptions } from "@/lib/thesys";
 import { useToast } from "@/hooks/use-toast";
 
 export interface ReportContextItem {
@@ -44,6 +45,8 @@ export interface BuildReportOptions {
   onProgressUpdate?: (stage: 'validating' | 'processing' | 'saving') => void;
   onError?: (error: Error, details?: { requestId?: string; payload?: unknown; response?: unknown }) => void;
 }
+
+type PublishPayloadType = PublishDesignOptions;
 
 const extractSummary = (response: unknown): string | null => {
   if (!response || typeof response !== "object") {
@@ -123,7 +126,7 @@ export function useReportBuilder() {
     setIsBuilding(true);
     setReportData(null);
 
-    let publishPayload: any = null;
+    let publishPayload: PublishPayloadType | null = null;
 
     try {
       const slug = options.slug.trim();
