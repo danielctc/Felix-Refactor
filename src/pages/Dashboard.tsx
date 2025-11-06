@@ -129,6 +129,13 @@ export default function Dashboard() {
   const handleExport = useCallback(async () => {
     if (!slug) return;
     
+    // If already exported successfully, open the PDF
+    if (exportStatus === "success" && exportRecord?.signedUrl) {
+      // @ts-ignore - DOM types
+      window.open(exportRecord.signedUrl, '_blank');
+      return;
+    }
+    
     try {
       await exportDashboardPdf({ 
         slug, 
@@ -137,7 +144,7 @@ export default function Dashboard() {
     } catch (error) {
       console.error("Export failed:", error);
     }
-  }, [slug, dashboard?.updated_at]);
+  }, [slug, dashboard?.updated_at, exportStatus, exportRecord?.signedUrl]);
 
   return (
     <DashboardLayout>
