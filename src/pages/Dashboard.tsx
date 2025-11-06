@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileDown, Loader2, RefreshCw, ChevronLeft, ChevronDown } from "lucide-react";
 
@@ -33,6 +33,7 @@ const DASHBOARD_QUERY_KEY = "dashboard";
 
 export default function Dashboard() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const exportRecord = useSyncExternalStore<DashboardExportRecord | undefined>(
@@ -154,16 +155,7 @@ export default function Dashboard() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => {
-                // @ts-ignore - DOM types
-                if (window.history.length > 1) {
-                  // @ts-ignore - DOM types
-                  window.history.back();
-                } else {
-                  // @ts-ignore - DOM types
-                  window.location.href = '/reports';
-                }
-              }}
+              onClick={() => navigate(-1)}
               title="Go back"
             >
               <ChevronLeft className="h-5 w-5" />
