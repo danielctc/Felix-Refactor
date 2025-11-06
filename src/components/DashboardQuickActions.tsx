@@ -20,7 +20,7 @@ const buildHref = (params: Record<string, any>): string => {
       return acc;
     }, {} as Record<string, string>)
   ).toString();
-  return `/report/wizard?${queryString}`;
+  return `/reports/build?${queryString}`;
 };
 
 export function DashboardQuickActions() {
@@ -77,7 +77,7 @@ export function DashboardQuickActions() {
               </div>
             </CardHeader>
             <CardContent>
-              <Link to="/report/wizard">
+              <Link to="/reports/build">
                 <Button className="w-full sm:w-auto" size="lg">
                   <Icons.FileText className="mr-2 h-5 w-5" />
                   Launch Advanced Builder
