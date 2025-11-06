@@ -1689,23 +1689,60 @@ This is a UK-based publication. Every word, date, and number format must reflect
         // Strip <content> tags if present (with any attributes and whitespace)
         content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
         
-        // Decode HTML entities
-        content = content
-          .replace(/&quot;/g, '"')
-          .replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/&#39;/g, "'");
+        // Decode HTML entities (multiple passes to handle nested encoding)
+        let previousContent = '';
+        let iterations = 0;
+        while (content !== previousContent && iterations < 3) {
+          previousContent = content;
+          content = content
+            .replace(/&quot;/g, '"')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&#39;/g, "'")
+            .replace(/&#x27;/g, "'")
+            .replace(/&apos;/g, "'");
+          iterations++;
+        }
         
         console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
+        console.log("Content length after cleanup:", content.length);
         
         try {
           c1Data = JSON.parse(content);
           console.log("Successfully parsed C1 data");
         } catch (jsonError) {
-          console.error("Failed to parse content as JSON:", jsonError);
+          const error = jsonError as Error;
+          console.error("Failed to parse content as JSON:", error.message);
           console.error("Content length:", content.length);
-          throw new Error("Failed to parse analysis response as JSON");
+          
+          // Try to identify where the parsing failed
+          const match = error.message.match(/position (\d+)/);
+          if (match) {
+            const errorPos = parseInt(match[1]);
+            const contextStart = Math.max(0, errorPos - 100);
+            const contextEnd = Math.min(content.length, errorPos + 100);
+            console.error("Content around error position:", content.substring(contextStart, contextEnd));
+          }
+          
+          // Log last 500 chars to see if content was truncated
+          console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
+          
+          // Save failed response to dashboard for debugging
+          await adminSupabase
+            .from("dashboard")
+            .update({
+              processing_status: "failed",
+              processing_error: `JSON parse error: ${error.message}. Content length: ${content.length}`,
+              report_data: { 
+                error: error.message,
+                contentPreview: content.substring(0, 1000),
+                contentEnd: content.substring(Math.max(0, content.length - 500))
+              }
+            })
+            .eq("slug", slug);
+          
+          throw new Error(`Failed to parse analysis response as JSON: ${error.message}`);
         }
       } else {
         console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
