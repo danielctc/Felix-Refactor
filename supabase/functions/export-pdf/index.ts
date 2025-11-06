@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,6 +9,7 @@ const corsHeaders = {
 
 interface ExportPdfRequest {
   slug: string;
+  email?: string;
 }
 
 function parseExportPdfRequest(raw: unknown): ExportPdfRequest | null {
@@ -57,19 +59,47 @@ serve(async (req) => {
       );
     }
 
-    const { slug } = body;
+  const { slug, email: recipientEmail } = body;
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const resendApiKey = Deno.env.get("RESEND_API_KEY");
 
-    if (!supabaseUrl || !serviceRoleKey) {
-      return new Response(JSON.stringify({ error: "Server configuration error" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+  if (!supabaseUrl || !serviceRoleKey) {
+    return new Response(JSON.stringify({ error: "Server configuration error" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  if (!resendApiKey) {
+    return new Response(JSON.stringify({ error: "Email service not configured" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
+  const resend = new Resend(resendApiKey);
+
+  // Get user email from auth if not provided
+  const authHeader = req.headers.get("Authorization");
+  let userEmail = recipientEmail;
+  
+  if (!userEmail && authHeader) {
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: userError } = await adminSupabase.auth.getUser(token);
+    if (!userError && user?.email) {
+      userEmail = user.email;
     }
+  }
 
-    const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
+  if (!userEmail) {
+    return new Response(
+      JSON.stringify({ error: "Email address required" }),
+      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
 
     // Fetch the dashboard data
     const { data: dashboard, error: dashboardError } = await adminSupabase
@@ -143,18 +173,82 @@ serve(async (req) => {
     await adminSupabase.from("analytics_event").insert({
       event: "report_exported",
       report_slug: slug,
-      meta: { format: "pdf", timestamp },
+      meta: { format: "pdf", timestamp, email_sent: true },
     });
 
-    return new Response(
-      JSON.stringify({
-        signed_url: signedUrlData.signedUrl,
-        expires_at: expiresAt,
-        storage_path: storagePath,
-        bucket: "partner-logos",
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    // Send email with PDF link via Resend
+    try {
+      const emailResponse = await resend.emails.send({
+        from: "Reports <onboarding@resend.dev>",
+        to: [userEmail],
+        subject: `Your Report: ${dashboard.slug}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h1 style="color: #111827;">Your Report is Ready!</h1>
+            <p style="color: #374151; line-height: 1.6;">
+              Thank you for generating a report. Your PDF export is now ready for download.
+            </p>
+            
+            <div style="background: #f9fafb; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h2 style="color: #374151; margin-top: 0;">Report Details</h2>
+              <p style="margin: 5px 0;"><strong>Report ID:</strong> ${dashboard.slug}</p>
+              <p style="margin: 5px 0;"><strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
+              <p style="margin: 5px 0;"><strong>Expires:</strong> ${new Date(expiresAt).toLocaleDateString()} at ${new Date(expiresAt).toLocaleTimeString()}</p>
+            </div>
+
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${signedUrlData.signedUrl}" 
+                 style="display: inline-block; background: #3b82f6; color: white; padding: 12px 32px; 
+                        text-decoration: none; border-radius: 6px; font-weight: 600;">
+                Download Your Report
+              </a>
+            </div>
+
+            <p style="color: #6b7280; font-size: 0.875rem;">
+              <strong>Note:</strong> This download link will expire in 1 hour for security reasons.
+            </p>
+
+            <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; 
+                        color: #6b7280; font-size: 0.875rem;">
+              <p>Need help? Contact our support team.</p>
+            </div>
+          </div>
+        `,
+      });
+
+      console.log("Email sent successfully:", emailResponse);
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          email_sent: true,
+          email_id: emailResponse.id,
+          signed_url: signedUrlData.signedUrl,
+          expires_at: expiresAt,
+          storage_path: storagePath,
+          bucket: "partner-logos",
+          recipient: userEmail,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    } catch (emailError) {
+      console.error("Email send failed:", emailError);
+      
+      // Still return success with download link even if email fails
+      return new Response(
+        JSON.stringify({
+          success: true,
+          email_sent: false,
+          email_error: emailError instanceof Error ? emailError.message : "Unknown error",
+          signed_url: signedUrlData.signedUrl,
+          expires_at: expiresAt,
+          storage_path: storagePath,
+          bucket: "partner-logos",
+          message: "Export successful but email delivery failed. Use the download link below.",
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
   } catch (error) {
     console.error("Export error:", error);
     return new Response(
