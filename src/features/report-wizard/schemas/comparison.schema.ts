@@ -34,7 +34,19 @@ export const comparisonReportSchema = z.object({
   
   // Display preferences
   themeMode: z.enum(["light", "dark"]).default("dark"),
-  includedSections: z.array(z.string()).optional(),
+  includedSections: z.array(z.string()).max(20, "Maximum 20 sections allowed").default([
+    // Core essentials (10 sections)
+    "identity",
+    "scope_adoption",
+    "pricing_costs",
+    "security",
+    "compliance_data_protection",
+    "integration_apis",
+    "support",
+    "vendor_health",
+    "sentiment_adoption_signals",
+    "demo_availability",
+  ]),
 });
 
 export type ComparisonReportFormValues = z.infer<typeof comparisonReportSchema>;
