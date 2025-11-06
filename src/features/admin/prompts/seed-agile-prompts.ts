@@ -1,6 +1,15 @@
 import { supabase } from "@/integrations/supabase/client";
 import { buildAgileRolloutSystemPrompt, buildAgileUserPrompt, type AgileRolloutConfig } from "@/features/report-wizard/agileRolloutPromptEnhancer";
 
+// Helper to generate SHA-256 hash
+async function generateSHA256(content: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(content);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 /**
  * SEED AGILE ROLLOUT PROMPTS
  * Seeds the agile delivery planning prompts into the database
@@ -28,19 +37,21 @@ export async function seedAgileRolloutPrompts() {
   };
 
   // SYSTEM PROMPT - Brief
+  const briefContent = buildAgileRolloutSystemPrompt({ depthLevel: "brief", locale: "en-GB" });
+  const briefSha = await generateSHA256(briefContent);
+  
   // @ts-ignore - New columns not yet in generated types
   const { data: briefSystem, error: briefSystemError } = await supabase
     .from("prompt")
     .insert({
-      short_title: "🚀 Agile Rollout - System Prompt (Brief)",
+      prompt_key: "agile_rollout_system_brief",
       practice_area: "agile",
       is_template: true,
-      role: "system",
       type: "practice_agile_rollout",
       scope: "global",
       version: "1.0",
-      version_note: "Brief depth - quick delivery plan with 2 sprints",
-      content: buildAgileRolloutSystemPrompt({ depthLevel: "brief", locale: "en-GB" }),
+      sha256: briefSha,
+      content: briefContent,
       is_active: false,
     })
     .select()
@@ -49,19 +60,21 @@ export async function seedAgileRolloutPrompts() {
   results.push({ name: "Agile System (Brief)", success: !briefSystemError, error: briefSystemError });
 
   // SYSTEM PROMPT - Balanced
+  const balancedContent = buildAgileRolloutSystemPrompt({ depthLevel: "balanced", locale: "en-GB" });
+  const balancedSha = await generateSHA256(balancedContent);
+  
   // @ts-ignore - New columns not yet in generated types
   const { data: balancedSystem, error: balancedSystemError } = await supabase
     .from("prompt")
     .insert({
-      short_title: "🚀 Agile Rollout - System Prompt (Balanced)",
+      prompt_key: "agile_rollout_system_balanced",
       practice_area: "agile",
       is_template: true,
-      role: "system",
       type: "practice_agile_rollout",
       scope: "global",
       version: "1.0",
-      version_note: "Balanced depth - comprehensive plan with 6 sprints",
-      content: buildAgileRolloutSystemPrompt({ depthLevel: "balanced", locale: "en-GB" }),
+      sha256: balancedSha,
+      content: balancedContent,
       is_active: false,
     })
     .select()
@@ -70,19 +83,21 @@ export async function seedAgileRolloutPrompts() {
   results.push({ name: "Agile System (Balanced)", success: !balancedSystemError, error: balancedSystemError });
 
   // SYSTEM PROMPT - Comprehensive
+  const comprehensiveContent = buildAgileRolloutSystemPrompt({ depthLevel: "comprehensive", locale: "en-GB" });
+  const comprehensiveSha = await generateSHA256(comprehensiveContent);
+  
   // @ts-ignore - New columns not yet in generated types
   const { data: comprehensiveSystem, error: comprehensiveSystemError } = await supabase
     .from("prompt")
     .insert({
-      short_title: "🚀 Agile Rollout - System Prompt (Comprehensive)",
+      prompt_key: "agile_rollout_system_comprehensive",
       practice_area: "agile",
       is_template: true,
-      role: "system",
       type: "practice_agile_rollout",
       scope: "global",
       version: "1.0",
-      version_note: "Comprehensive depth - detailed plan with 12 sprints",
-      content: buildAgileRolloutSystemPrompt({ depthLevel: "comprehensive", locale: "en-GB" }),
+      sha256: comprehensiveSha,
+      content: comprehensiveContent,
       is_active: false,
     })
     .select()
@@ -91,19 +106,21 @@ export async function seedAgileRolloutPrompts() {
   results.push({ name: "Agile System (Comprehensive)", success: !comprehensiveSystemError, error: comprehensiveSystemError });
 
   // USER PROMPT TEMPLATE
+  const userContent = buildAgileUserPrompt(sampleConfig);
+  const userSha = await generateSHA256(userContent);
+  
   // @ts-ignore - New columns not yet in generated types
   const { data: userPrompt, error: userPromptError } = await supabase
     .from("prompt")
     .insert({
-      short_title: "🚀 Agile Rollout - User Prompt Template",
+      prompt_key: "agile_rollout_user_template",
       practice_area: "agile",
       is_template: true,
-      role: "user",
       type: "practice_agile_rollout",
       scope: "global",
       version: "1.0",
-      version_note: "User-facing prompt template with variable placeholders",
-      content: buildAgileUserPrompt(sampleConfig),
+      sha256: userSha,
+      content: userContent,
       is_active: false,
     })
     .select()
