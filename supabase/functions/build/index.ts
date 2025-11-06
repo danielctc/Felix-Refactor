@@ -612,6 +612,28 @@ function respond(status: number, body: Record<string, unknown>) {
   });
 }
 
+async function markDashboardFailed(
+  client: ReturnType<typeof createClient>,
+  slug: string,
+  message: string,
+  requestId?: string,
+) {
+  const logPrefix = requestId ? `[${requestId}] ` : "";
+  const { error } = await client
+    .from("dashboard")
+    .update({
+      processing_status: 'failed',
+      processing_error: message,
+    })
+    .eq("slug", slug);
+
+  if (error) {
+    console.error(`${logPrefix}Failed to mark dashboard ${slug} as failed:`, error);
+  } else {
+    console.log(`${logPrefix}Marked dashboard ${slug} as failed: ${message}`);
+  }
+}
+
 type AuthResult =
   | { success: true; token: string; user: { id: string; email?: string } }
   | { success: false; status: number; message: string };
@@ -1250,7 +1272,9 @@ serve(async (req) => {
 
     if (tokensError) {
       console.error("Error checking user tokens:", tokensError);
-      return respond(500, { error: "Failed to check user credits" });
+      const errorMessage = "Failed to check user credits";
+      await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+      throw new Error(errorMessage);
     }
 
     // If no tokens record exists, create one with default values
@@ -1266,13 +1290,14 @@ serve(async (req) => {
 
       if (insertError) {
         console.error("Failed to create tokens record:", insertError);
-        return respond(500, { error: "Failed to initialize user credits" });
+        const errorMessage = "Failed to initialize user credits";
+        await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+        throw new Error(errorMessage);
       }
     } else if (userTokens.tokens_remaining <= 0) {
-      return respond(402, {
-        error: "Insufficient credits",
-        message: "You have no remaining credits to generate new reports. Please contact your administrator."
-      });
+      const errorMessage = "You have no remaining credits to generate new reports. Please contact your administrator.";
+      await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+      throw new Error(errorMessage);
     }
 
     let controlFrameTemplate: Record<string, unknown> | null = null;
@@ -1287,11 +1312,15 @@ serve(async (req) => {
 
       if (controlFrameError) {
         console.error("Error fetching control frame template:", controlFrameError);
-        return respond(500, { error: "Failed to load control frame template" });
+        const errorMessage = "Failed to load control frame template";
+        await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+        throw new Error(errorMessage);
       }
 
       if (!controlFrameRow) {
-        return respond(400, { error: "Invalid control frame template selection" });
+        const errorMessage = "Invalid control frame template selection";
+        await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+        throw new Error(errorMessage);
       }
 
       try {
@@ -1309,10 +1338,9 @@ serve(async (req) => {
 
     if (creditDeducted.error || !creditDeducted.data) {
       console.error("Failed to deduct credit:", creditDeducted.error);
-      return respond(402, {
-        error: "Failed to deduct credit",
-        message: "Unable to process credit deduction. Please try again."
-      });
+      const errorMessage = "Unable to process credit deduction. Please try again.";
+      await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+      throw new Error(errorMessage);
     }
 
     const remainingCredits = userTokens ? userTokens.tokens_remaining - 1 : 9;
@@ -1690,10 +1718,8 @@ serve(async (req) => {
       } catch (validationError) {
         if (validationError instanceof ValidationError) {
           console.error("Analysis response failed validation", validationError.violations);
-          return respond(422, {
-            error: validationError.message,
-            violations: validationError.violations,
-          });
+          await markDashboardFailed(adminSupabase, slug, validationError.message, requestId);
+          throw validationError;
         }
 
         throw validationError;
