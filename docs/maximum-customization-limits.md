@@ -33,7 +33,7 @@ This document outlines the absolute limits of the report customization system an
   detailLevel: 'comprehensive',
   maxDetailLevel: {
     wordCount: 'maximum',        // 10,000+ words
-    contextDepth: 'exhaustive',  // Maximum Rube insights + web searches
+    contextDepth: 'exhaustive',  // Maximum enrichment insights + web searches
     chartCount: 'maximum'         // 15-20+ charts
   }
 }
@@ -194,7 +194,7 @@ Accordions & Lists:          1,000 tokens
    - Credit check
    - Context preparation
 
-2. **Rube Enrichment** (30-60s) - Only in exhaustive mode
+2. **Insight Enrichment** (30-60s) - Only in exhaustive mode
    - Fetches 20+ additional context items
    - Runs sentiment analysis
    - Gathers GitHub stats, Reddit comments
@@ -219,7 +219,7 @@ Accordions & Lists:          1,000 tokens
 - **Credits**: 2-3 (vs 1 standard)
 - **API Calls**: 
   - 1 Thesys API call
-  - 0-1 Rube API call (exhaustive only)
+  - 0-1 enrichment API call (exhaustive only)
   - 2-3 database queries
 - **Output Size**: ~50KB JSON (vs ~15KB standard)
 - **Render Time**: 500-1000ms (vs 200-300ms standard)

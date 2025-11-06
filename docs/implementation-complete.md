@@ -17,7 +17,7 @@
 - [x] **ComparisonGrid component** (NEW)
 
 ### Phase 3: Intelligence Layer ✅
-- [x] Rube extraction functions (sentiment & community)
+- [x] Enrichment extraction functions (sentiment & community)
 - [x] **SmartChart auto-selection logic** (NEW)
 - [x] **SmartChartWrapper component** (NEW)
 - [x] Documentation complete
@@ -127,16 +127,16 @@ const recommendation = recommendChartType(data, {
 
 ---
 
-## Rube Data Collection Status
+## Insight Enrichment Status
 
 ### ✅ Infrastructure Ready
-The following functions are **implemented and tested**:
+The following functions are **implemented and tested** within the enrichment pipeline:
 - `extractSocialSentiment()` - Parses Reddit comments with sentiment
 - `extractCommunityStats()` - Extracts GitHub/SO statistics
-- Metadata structure in `normaliseRubeInsights()`
+- Metadata structure in `normaliseEnrichmentInsights()`
 
 ### ⚠️ API Integration Required (External)
-The actual API calls to Reddit/GitHub need to be implemented in the **Rube MCP service** (external system). The edge function is ready to process data in this format:
+The actual API calls to Reddit/GitHub need to be implemented in the managed enrichment service (external system). The edge function is ready to process data in this format:
 
 **Expected metadata structure:**
 ```json
@@ -155,7 +155,7 @@ The actual API calls to Reddit/GitHub need to be implemented in the **Rube MCP s
 }
 ```
 
-When Rube MCP returns insights with this metadata, the components will automatically populate.
+When the enrichment service returns insights with this metadata, the components will automatically populate.
 
 ---
 
@@ -242,7 +242,7 @@ When Rube MCP returns insights with this metadata, the components will automatic
 
 ## Next Steps (Optional Enhancements)
 
-1. **Rube API Integration**: Implement actual Reddit/GitHub API calls in Rube MCP
+1. **Enrichment API Integration**: Implement the Reddit/GitHub connectors inside the managed enrichment service
 2. **Chart Animations**: Add smooth transitions to SmartChart
 3. **Export to PDF**: Add PDF generation for comparison grids
 4. **A/B Testing**: Test chart type recommendations with users
