@@ -33,7 +33,6 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useDashboardAuth } from "./DashboardLayout";
-import { ThemeToggle } from "./ThemeToggle";
 
 type MainNavItem = {
   title: string;
@@ -162,11 +161,6 @@ export function AppSidebar() {
                 <span>Settings</span>
               </NavLink>
             </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <div className="flex items-center justify-center p-2">
-              <ThemeToggle />
-            </div>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild>
