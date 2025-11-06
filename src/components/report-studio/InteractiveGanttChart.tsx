@@ -83,6 +83,15 @@ export function InteractiveGanttChart({
   startDate,
   endDate,
 }: GanttChartProps) {
+  console.log('[InteractiveGanttChart] Component mounting with data:', {
+    title,
+    phasesCount: phases.length,
+    sprintsCount: sprints.length,
+    milestonesCount: milestones.length,
+    startDate,
+    endDate
+  });
+
   const [zoomLevel, setZoomLevel] = useState(1);
   const [selectedElement, setSelectedElement] = useState<SelectedElement>(null);
   const [visibleElements, setVisibleElements] = useState({
@@ -98,6 +107,8 @@ export function InteractiveGanttChart({
     ...sprints.flatMap(s => [s.startDate, s.endDate]),
     ...milestones.map(m => m.date),
   ].filter(Boolean);
+
+  console.log('[InteractiveGanttChart] All dates:', allDates);
 
   if (allDates.length === 0 && !startDate && !endDate) {
     return (

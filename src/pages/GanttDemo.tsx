@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar, Layers, Flag } from "lucide-react";
 
 export default function GanttDemo() {
+  console.log('[GanttDemo] Page component mounting');
+  
   // 6-month project: 01/12/2025 - 31/05/2026
   const projectStart = "01/12/2025";
   const projectEnd = "31/05/2026";
