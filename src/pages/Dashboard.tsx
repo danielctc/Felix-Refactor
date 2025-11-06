@@ -30,6 +30,7 @@ import {
 } from "@/lib/reports";
 import { useReportCosts } from "@/features/admin/report-costs/hooks";
 import { useReportNotifications } from "@/hooks/useReportNotifications";
+import { AdSlot } from "@/features/advertisements";
 
 const DASHBOARD_QUERY_KEY = "dashboard";
 
@@ -172,6 +173,7 @@ export default function Dashboard() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
+        <AdSlot placement="banner-top" className="flex justify-center" />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Button

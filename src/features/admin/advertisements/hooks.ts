@@ -50,6 +50,9 @@ type CreateAdvertisementInput = {
   title: string;
   name: string;
   placement: string;
+  image_url: string;
+  link_url: string;
+  description: string | null;
   status: AdvertisementStatus;
   starts_at: string | null;
   ends_at: string | null;
@@ -66,6 +69,9 @@ export const useCreateAdvertisement = () => {
           title: input.title,
           name: input.name,
           placement: input.placement,
+          image_url: input.image_url,
+          link_url: input.link_url,
+          description: input.description,
           status: input.status,
           starts_at: input.starts_at,
           ends_at: input.ends_at,

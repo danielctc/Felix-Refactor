@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReports } from "@/features/reports/hooks";
 import { FeaturedReports } from "@/features/reports/FeaturedReports";
+import { AdSlot } from "@/features/advertisements";
 
 function DashboardSkeleton() {
   return (
@@ -88,6 +89,9 @@ const Index = () => {
     <DashboardLayout>
       <div className="space-y-12">
         <DashboardHero />
+        
+        <AdSlot placement="dashboard-hero" className="flex justify-center" />
+        
         <DashboardQuickActions />
 
         <FeaturedReports
