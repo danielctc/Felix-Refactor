@@ -36,7 +36,7 @@ const REPORT_TYPES: ReportType[] = [
   },
   {
     id: "practice-agile",
-    name: "Agile & Scrum",
+    name: "Agile Transformation",
     description: "Agile transformation, sprint planning, and team practices",
     icon: <Users className="h-8 w-8" />,
     examples: ["Agile adoption roadmap", "Scrum implementation", "Sprint optimization"],
