@@ -148,7 +148,7 @@ function ReportWizardContent() {
   const form = 
     reportType === "vendor" ? vendorForm :
     reportType === "technology" ? technologyForm :
-    reportType === "practice" ? practiceForm :
+    reportType === "practice" || reportType === "practice-agile" ? practiceForm :
     comparisonForm;
 
   // Pre-fill from URL
