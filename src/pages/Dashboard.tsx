@@ -58,13 +58,22 @@ export default function Dashboard() {
     queryKey: [DASHBOARD_QUERY_KEY, slug],
     queryFn: async () => {
       if (!slug) throw new Error("Missing dashboard slug");
-      return fetchDashboardBySlug(slug);
+      const result = await fetchDashboardBySlug(slug);
+      
+      // If dashboard doesn't exist, the report might still be processing
+      // fetchDashboardBySlug will return null, which is fine - we'll show appropriate message
+      return result;
     },
     enabled: Boolean(slug),
     refetchOnWindowFocus: false,
+    retry: 2,
     refetchInterval: (query) => {
-      // Auto-refresh every 10 seconds if report is processing
-      return query.state.data?.processing_status === 'processing' ? 10000 : false;
+      const data = query.state.data;
+      // Auto-refresh every 10 seconds if report is processing or if no data yet
+      if (!data || data?.processing_status === 'processing') {
+        return 10000;
+      }
+      return false;
     },
   });
 
