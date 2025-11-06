@@ -312,6 +312,67 @@ function renderContent(content: any[]): string {
 
     // Skip charts and complex components for PDF
     if (item.component && item.component.includes('Chart')) {
+      const chartData = item.props?.chartData;
+      if (chartData && chartData.data) {
+        const header = chartData.header?.props;
+        let tableHtml = '<div class="chart-section">';
+        
+        if (header) {
+          tableHtml += `<h3 class="chart-title">${header.heading || 'Chart'}</h3>`;
+          if (header.description) {
+            tableHtml += `<p class="chart-description">${header.description}</p>`;
+          }
+        }
+
+        // Handle different chart data formats
+        if (Array.isArray(chartData.data)) {
+          // PieChart/RadialChart format: array of {category, value}
+          tableHtml += `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${chartData.data.map((row: any) => `
+                  <tr>
+                    <td>${row.category || row.name || ''}</td>
+                    <td>${row.value !== undefined ? row.value : ''}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        } else if (chartData.data.labels && chartData.data.series) {
+          // Bar/Line/Area chart format: {labels: [], series: [{category, values}]}
+          const labels = chartData.data.labels;
+          const series = chartData.data.series;
+          
+          tableHtml += `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>${item.props?.xAxisLabel || 'Category'}</th>
+                  ${series.map((s: any) => `<th>${s.category || 'Series'}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${labels.map((label: string, idx: number) => `
+                  <tr>
+                    <td>${label}</td>
+                    ${series.map((s: any) => `<td>${s.values[idx] !== undefined ? s.values[idx] : '-'}</td>`).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+        
+        tableHtml += '</div>';
+        return tableHtml;
+      }
       return `<div class="chart-placeholder">[Chart: ${item.component}]</div>`;
     }
 
@@ -512,6 +573,56 @@ function generatePdfHtml(dashboard: any, sponsors: any[], appSettings: any): str
       border-radius: 8px;
       margin: 20px 0;
       font-style: italic;
+    }
+    .chart-section {
+      margin: 30px 0;
+      page-break-inside: avoid;
+    }
+    .chart-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+    .chart-description {
+      color: #6b7280;
+      font-size: 0.875rem;
+      margin-bottom: 15px;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px 0;
+      background: white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .data-table thead {
+      background: #f9fafb;
+      border-bottom: 2px solid #e5e7eb;
+    }
+    .data-table th {
+      padding: 12px 15px;
+      text-align: left;
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .data-table td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #e5e7eb;
+      color: #111827;
+    }
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .data-table tbody tr:hover {
+      background: #f9fafb;
+    }
+    .data-table th:first-child,
+    .data-table td:first-child {
+      font-weight: 500;
     }
     .partners-section {
       margin-top: 40px;
