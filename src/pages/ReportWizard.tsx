@@ -918,8 +918,8 @@ ${data.additionalContext || ""}
                 />
               )}
 
-              {/* Navigation buttons */}
-              {reportType && step > 0 && !showTemplates && (
+              {/* Navigation buttons - hide for practice-agile since it has its own submit button */}
+              {reportType && step > 0 && !showTemplates && reportType !== "practice-agile" && (
                 <div className="flex justify-between">
                   <Button
                     type="button"
