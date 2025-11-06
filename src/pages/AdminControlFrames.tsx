@@ -40,7 +40,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { seedDetailLevelTemplates } from "@/features/admin/control-frames/seed-templates";
+import { seedDetailLevelTemplates, seedAgileRolloutTemplate } from "@/features/admin/control-frames/seed-templates";
 
 interface ControlFrameTemplate {
   id: string;
@@ -310,6 +310,31 @@ function AdminControlFramesContent() {
     }
   };
 
+  const handleSeedAgileTemplate = async () => {
+    setIsSeedingTemplates(true);
+    try {
+      const result = await seedAgileRolloutTemplate();
+      
+      queryClient.invalidateQueries({ queryKey: ["control-frame-templates"] });
+      
+      toast({
+        title: result.success ? "Agile template seeded" : "Error",
+        description: result.success 
+          ? "Agile rollout template created successfully" 
+          : `Failed to seed template: ${result.error?.message}`,
+        variant: result.success ? "default" : "destructive",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: `Failed to seed agile template: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSeedingTemplates(false);
+    }
+  };
+
   return (
     <DashboardPage
       title="Control Frame Templates"
@@ -325,7 +350,14 @@ function AdminControlFramesContent() {
           onClick={handleSeedTemplates}
           disabled={isSeedingTemplates}
         >
-          {isSeedingTemplates ? "Creating..." : "Seed Detail Level Templates"}
+          {isSeedingTemplates ? "Creating..." : "Seed Detail Templates"}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={handleSeedAgileTemplate}
+          disabled={isSeedingTemplates}
+        >
+          {isSeedingTemplates ? "Creating..." : "Seed Agile Template"}
         </Button>
         <Button
           onClick={() => {
