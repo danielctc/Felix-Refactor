@@ -92,13 +92,13 @@ export function useReportBuilder() {
   const [reportData, setReportData] = useState<Tables<"report"> | null>(null);
   const { toast } = useToast();
 
-  const pollForCompletion = async (slug: string, maxAttempts = 60): Promise<any> => {
-    console.log(`🔄 [useReportBuilder] Polling for report completion: ${slug}`);
+  const pollForCompletion = async (slug: string, maxAttempts = 180): Promise<any> => {
+    console.log(`🔄 [useReportBuilder] Polling for report completion: ${slug} (max ${maxAttempts * 5 / 60} minutes)`);
     
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds between polls
       
-      console.log(`🔄 [useReportBuilder] Poll attempt ${attempt}/${maxAttempts}`);
+      console.log(`🔄 [useReportBuilder] Poll attempt ${attempt}/${maxAttempts} (${Math.round(attempt / maxAttempts * 100)}%)`);
       
       const { data: dashboard, error } = await supabase
         .from("dashboard")
@@ -121,10 +121,19 @@ export function useReportBuilder() {
         throw new Error(dashboard.processing_error || 'Report generation failed');
       }
       
+      // Show progress toasts at intervals
+      if (attempt % 12 === 0) { // Every minute
+        const minutesElapsed = attempt * 5 / 60;
+        toast({
+          title: "Still generating...",
+          description: `Report is taking longer than usual (${Math.round(minutesElapsed)} min elapsed). Large comprehensive reports can take up to 15 minutes.`,
+        });
+      }
+      
       console.log(`⏳ [useReportBuilder] Still processing... (${dashboard.processing_status})`);
     }
     
-    throw new Error('Report generation timed out after 5 minutes');
+    throw new Error('Report generation timed out after 15 minutes. Please try again or use a lower detail level.');
   };
 
   const buildReport = async (options: BuildReportOptions) => {
@@ -176,14 +185,15 @@ export function useReportBuilder() {
         console.log(`✨ [useReportBuilder:${requestId}] Enhanced practice report prompt with adoption roadmap`);
       }
       
-      // Add timeout warning after 2 minutes
+      // Add timeout warning after 3 minutes for comprehensive reports
       const warningTimeout = setTimeout(() => {
         console.warn(`⚠️ [useReportBuilder:${requestId}] Report generation taking longer than expected...`);
         toast({
           title: "Still processing...",
-          description: "This is taking longer than usual. Please be patient.",
+          description: "Comprehensive reports with many sections can take 5-15 minutes. Please be patient.",
+          duration: 10000,
         });
-      }, 2 * 60 * 1000);
+      }, 3 * 60 * 1000);
 
       publishPayload = {
         slug,
@@ -217,9 +227,15 @@ export function useReportBuilder() {
       const resultStatus = (result as any).status;
       if (resultStatus === 'processing') {
         console.log(`⏳ [useReportBuilder:${requestId}] Report is processing, starting to poll...`);
+        const estimatedTime = options.detailLevel === 'comprehensive' 
+          ? '5-15 minutes for comprehensive reports' 
+          : options.detailLevel === 'balanced'
+          ? '3-8 minutes for balanced reports'
+          : '2-5 minutes for brief reports';
         toast({
           title: "Report generation started",
-          description: "This may take a few minutes. We'll notify you when it's ready.",
+          description: `Please wait ${estimatedTime}. You can leave this page and come back later.`,
+          duration: 8000,
         });
         
         try {
