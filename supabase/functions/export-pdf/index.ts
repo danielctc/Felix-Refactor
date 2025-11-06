@@ -179,7 +179,7 @@ serve(async (req) => {
     // Send email with PDF link via Resend
     try {
       const emailResponse = await resend.emails.send({
-        from: "Reports <development@comparethecloud.net>",
+        from: "Reports <mailing@comparethecloud.net>",
         to: [userEmail],
         subject: `Your Report: ${dashboard.slug}`,
         html: `
