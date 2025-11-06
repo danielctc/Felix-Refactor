@@ -52,6 +52,13 @@ import {
 import { formatCurrency, convertToUKCurrency } from "@/lib/i18n/formatting";
 import { SmartGrid } from "@/components/report-studio/SmartGrid";
 import { hasComponentContent, filterEmptySections } from "@/lib/report-validation";
+import { 
+  Carousel, 
+  CarouselContent, 
+  CarouselItem, 
+  CarouselNext, 
+  CarouselPrevious 
+} from "@/components/ui/carousel";
 
 // ============================================================================
 // Types
@@ -1125,6 +1132,21 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             renderComponent(item, `${key}-carousel-${i}`)
           )}
         </div>
+      );
+
+    case 'CarouselV2':
+      return (
+        <Carousel key={key} className="w-full">
+          <CarouselContent>
+            {props.children?.map((child: ThesysComponent, i: number) => (
+              <CarouselItem key={i}>
+                {renderComponent(child, `${key}-carousel-v2-${i}`)}
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <CarouselPrevious />
+          <CarouselNext />
+        </Carousel>
       );
 
     case 'CodeBlock':
