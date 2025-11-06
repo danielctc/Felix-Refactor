@@ -124,6 +124,10 @@ Lovable Cloud stores these secrets securely for production, but Vite only reads 
 
 If you do not configure a `THESYS_MODEL`, the Supabase `build` function and the Report Studio will fall back to the legacy `c1/anthropic/claude-sonnet-4/v-20250930` identifier so previously generated reports remain compatible.
 
+#### C1 function payload configuration
+
+The `supabase/functions/c1` Edge Function now supports an opt-in control frame payload. Set `C1_ENABLE_CONTROL_FRAME=true` to include the additional `control_frame` system message when invoking the Thesys API. Leave the variable unset (the default) to keep the legacy two-message payload, which also skips any control frame lookups.
+
 ### Running Supabase locally
 
 If you want to exercise the SQL schema under `supabase/migrations/20251030144752_fc48f646-7f9f-4a33-84c4-b1f3d0882144.sql` or test the Edge Functions in `supabase/functions/`, install the [Supabase CLI](https://supabase.com/docs/guides/cli) and start the services locally:

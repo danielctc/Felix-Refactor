@@ -5,6 +5,7 @@ import { buildThesysPayload } from "./payload.ts";
 
 const THESYS_API_URL = "https://api.thesys.dev/v1/chat/completions";
 const DEFAULT_SYSTEM_PROMPT = "You generate UI.";
+const ENABLE_CONTROL_FRAME = Deno.env.get("C1_ENABLE_CONTROL_FRAME") === "true";
 
 interface C1RequestBody {
   prompt?: string;
@@ -86,7 +87,8 @@ serve(async (req) => {
     systemPrompt: systemPromptOverride && systemPromptOverride.length > 0
       ? systemPromptOverride
       : DEFAULT_SYSTEM_PROMPT,
-    controlFrame,
+    controlFrame: ENABLE_CONTROL_FRAME ? controlFrame : undefined,
+    includeControlFrame: ENABLE_CONTROL_FRAME,
   });
 
   try {

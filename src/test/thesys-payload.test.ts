@@ -51,4 +51,18 @@ describe("Thesys payload builder", () => {
 
     expect(payload.messages[1].content).toBe("{}");
   });
+
+  it("omits the control frame message when disabled", () => {
+    const payload = buildThesysPayload({
+      model: "model-id",
+      prompt: "Generate a dashboard",
+      systemPrompt: "You are a UI agent",
+      includeControlFrame: false,
+    });
+
+    expect(payload.messages).toEqual([
+      { role: "system", content: "You are a UI agent" },
+      { role: "user", content: "Generate a dashboard" },
+    ]);
+  });
 });
