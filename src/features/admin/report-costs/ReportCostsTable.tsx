@@ -77,8 +77,7 @@ export function ReportCostsTable() {
         <Info className="h-4 w-4" />
         <AlertTitle>Credit Configuration</AlertTitle>
         <AlertDescription>
-          Configure the credit costs for each report type and detail level. 
-          Base credits are charged upfront, and additional credits may be charged for Rube insights.
+          Configure the credit costs for each report type and detail level. Base credits are charged upfront for each report build.
         </AlertDescription>
       </Alert>
 
@@ -96,7 +95,6 @@ export function ReportCostsTable() {
                 <TableRow>
                   <TableHead>Detail Level</TableHead>
                   <TableHead>Base Credits</TableHead>
-                  <TableHead>Per Insight</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -128,9 +126,6 @@ export function ReportCostsTable() {
                           onChange={(e) => handleCreditChange(cost.id, e.target.value)}
                           className="w-24"
                         />
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {cost.rube_per_insight_credits || 0.1}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">

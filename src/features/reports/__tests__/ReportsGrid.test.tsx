@@ -59,7 +59,6 @@ const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   updated_at: new Date().toISOString(),
   user_id: "user-123",
   detail_level: null,
-  rube_insights_count: 0,
   credits_used: null,
   control_frame_version: null,
   title: "Alpha Report",

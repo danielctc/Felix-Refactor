@@ -29,12 +29,6 @@ export interface PublishDesignResult {
   readonly prompt_version?: unknown;
   readonly prompt_sha256?: unknown;
   readonly c1_response?: unknown;
-  readonly rube_enrichment?: {
-    attempted: boolean;
-    success: boolean;
-    insightCount: number;
-    outcome: string;
-  };
   readonly credits_used?: number;
   readonly control_frame_version?: string | null;
 }

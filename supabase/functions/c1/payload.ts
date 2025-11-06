@@ -2,7 +2,6 @@ export interface BuildThesysPayloadOptions {
   readonly prompt: string;
   readonly systemPrompt: string;
   readonly controlFrame?: unknown;
-  readonly tools: unknown[];
   readonly model: string;
 }
 
@@ -52,7 +51,6 @@ export function buildThesysPayload(
 ): {
   readonly model: string;
   readonly messages: ThesysMessage[];
-  readonly tools: unknown[];
   readonly stream: false;
 } {
   return {
@@ -62,7 +60,6 @@ export function buildThesysPayload(
       systemPrompt: options.systemPrompt,
       controlFrame: options.controlFrame,
     }),
-    tools: options.tools,
     stream: false,
   } as const;
 }
