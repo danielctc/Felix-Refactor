@@ -9,6 +9,7 @@ import {
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useDashboardAuth } from "./DashboardLayout";
@@ -19,6 +20,7 @@ type QuickAction = {
   typeLabel: string;
   icon: LucideIcon;
   params: Record<string, string>;
+  tooltip: string;
 };
 
 const QUICK_ACTIONS: QuickAction[] = [
@@ -28,6 +30,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Evaluate CI/CD pipeline maturity, automation gaps, and transformation roadmap with measurable outcomes",
     typeLabel: "Practice • Featured",
     icon: Workflow,
+    tooltip: "Perfect for teams looking to speed up deployments and reduce errors",
     params: {
       type: "practice",
       reportName: "DevOps Maturity & Transformation Strategy",
@@ -49,6 +52,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Document sprint velocity, team enablement, and adoption barriers with actionable change management steps",
     typeLabel: "Practice • Featured",
     icon: Workflow,
+    tooltip: "Great for organisations transitioning to Agile ways of working",
     params: {
       type: "practice",
       reportName: "Agile & Scrum Adoption Strategy",
@@ -72,6 +76,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Compare identity & access management solutions across SSO, MFA, compliance, and user experience",
     typeLabel: "Comparison",
     icon: Shield,
+    tooltip: "Compare security solutions to keep your business and users safe",
     params: {
       type: "comparison",
       reportName: "Identity & Access Management Platform Comparison",
@@ -92,6 +97,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Analyze AWS/Azure/GCP spend patterns, identify waste, and prioritize cost-saving opportunities",
     typeLabel: "Vendor",
     icon: DollarSign,
+    tooltip: "Find ways to reduce your cloud bills and avoid unnecessary spending",
     params: {
       type: "vendor",
       reportName: "Multi-Cloud Cost Optimization Strategy",
@@ -112,6 +118,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Evaluate API gateway solutions for rate limiting, analytics, developer experience, and monetization",
     typeLabel: "Technology",
     icon: Zap,
+    tooltip: "Choose the right tools to manage and protect your APIs",
     params: {
       type: "technology",
       reportName: "API Management & Gateway Evaluation",
@@ -132,6 +139,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Build runbooks, on-call rotations, and post-mortem culture to reduce MTTR and improve reliability",
     typeLabel: "Practice",
     icon: Workflow,
+    tooltip: "Respond faster when things go wrong and learn from incidents",
     params: {
       type: "practice",
       reportName: "SRE & Incident Management Framework",
@@ -155,6 +163,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Plan hybrid cloud strategy, data residency requirements, and migration path from cloud to on-prem infrastructure",
     typeLabel: "Practice • Priority 1",
     icon: CloudCog,
+    tooltip: "Move workloads back to your own servers when needed",
     params: {
       type: "practice",
       reportName: "Cloud to On-Premise & Hybrid Strategy",
@@ -176,6 +185,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Transform monolithic applications with microservices, containers, and cloud-native patterns",
     typeLabel: "Practice • Priority 1",
     icon: RefreshCw,
+    tooltip: "Update old systems to work better with modern tools and practices",
     params: {
       type: "practice",
       reportName: "Legacy Application Modernization Strategy",
@@ -197,6 +207,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Compare LLMs, vision models, and specialized AI for your use case with cost and performance tradeoffs",
     typeLabel: "Technology • Priority 1",
     icon: Brain,
+    tooltip: "Choose the right AI model for your project and budget",
     params: {
       type: "technology",
       reportName: "AI & LLM Model Selection Strategy",
@@ -217,6 +228,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Implement privacy-by-design, data mapping, consent management, and regulatory compliance",
     typeLabel: "Practice • Priority 1",
     icon: Lock,
+    tooltip: "Handle customer data properly and stay compliant with regulations",
     params: {
       type: "practice",
       reportName: "Data Privacy & GDPR Compliance Strategy",
@@ -238,6 +250,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Containerise workloads, design K8s architecture, and plan orchestration migration with minimal downtime",
     typeLabel: "Technology • Priority 1",
     icon: Package,
+    tooltip: "Move your applications to containers for easier management",
     params: {
       type: "technology",
       reportName: "Kubernetes Migration & Orchestration Strategy",
@@ -260,6 +273,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Evaluate when to decompose monoliths, service boundaries, and distributed system tradeoffs",
     typeLabel: "Practice • Priority 2",
     icon: GitBranch,
+    tooltip: "Decide if breaking up your application makes sense for your team",
     params: {
       type: "practice",
       reportName: "Microservices Architecture Decision Framework",
@@ -281,6 +295,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Accelerate deployments with advanced pipeline patterns, testing strategies, and deployment automation",
     typeLabel: "Practice • Priority 2",
     icon: Workflow,
+    tooltip: "Deploy code faster and more reliably with better automation",
     params: {
       type: "practice",
       reportName: "CI/CD Pipeline Maturity & Optimisation",
@@ -302,6 +317,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Plan zero-downtime migrations, data validation, rollback procedures, and performance testing",
     typeLabel: "Technology • Priority 2",
     icon: Database,
+    tooltip: "Move your database safely without interrupting your business",
     params: {
       type: "technology",
       reportName: "Database Migration & Modernization Plan",
@@ -322,6 +338,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Design backup strategies, RTO/RPO objectives, failover procedures, and DR testing protocols",
     typeLabel: "Practice • Priority 2",
     icon: Server,
+    tooltip: "Prepare for when things go wrong so your business keeps running",
     params: {
       type: "practice",
       reportName: "Business Continuity & Disaster Recovery Strategy",
@@ -343,6 +360,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Implement identity-based access, micro-segmentation, and continuous verification architecture",
     typeLabel: "Practice • Priority 2",
     icon: ShieldCheck,
+    tooltip: "Modern security approach that verifies everyone and everything",
     params: {
       type: "practice",
       reportName: "Zero Trust Architecture Implementation",
@@ -364,6 +382,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Establish cost allocation, rightsizing automation, reserved capacity planning, and showback/chargeback",
     typeLabel: "Practice • Priority 2",
     icon: DollarSign,
+    tooltip: "Track and control cloud spending across your organisation",
     params: {
       type: "practice",
       reportName: "FinOps & Cloud Cost Optimisation Framework",
@@ -385,6 +404,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Build unified monitoring with logs, metrics, traces, and alerting for distributed systems",
     typeLabel: "Technology • Priority 2",
     icon: Activity,
+    tooltip: "See what's happening inside your systems and spot problems early",
     params: {
       type: "technology",
       reportName: "Observability & Monitoring Platform Strategy",
@@ -407,6 +427,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Choose storage architecture for analytics workloads, schema design, and query performance optimisation",
     typeLabel: "Comparison • Priority 3",
     icon: Database,
+    tooltip: "Pick the best way to store and analyse your business data",
     params: {
       type: "comparison",
       reportName: "Data Lake vs Data Warehouse Architecture",
@@ -427,6 +448,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Evaluate model training, deployment, monitoring, and lifecycle management platforms",
     typeLabel: "Technology • Priority 3",
     icon: Brain,
+    tooltip: "Manage your AI models from training to production",
     params: {
       type: "technology",
       reportName: "MLOps & Model Lifecycle Platform Evaluation",
@@ -447,6 +469,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Evaluate Kubernetes alternatives, managed services, and orchestration platforms for different scales",
     typeLabel: "Comparison • Priority 3",
     icon: Layers,
+    tooltip: "Compare tools for running containerised applications at scale",
     params: {
       type: "comparison",
       reportName: "Container Orchestration Platform Comparison",
@@ -467,6 +490,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Implement traffic management, observability, and security for microservices communication",
     typeLabel: "Technology • Priority 3",
     icon: Network,
+    tooltip: "Connect and secure communication between your services",
     params: {
       type: "technology",
       reportName: "Service Mesh Architecture & Platform Selection",
@@ -487,6 +511,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Design event-driven systems with functions, managed services, and serverless databases",
     typeLabel: "Practice • Priority 3",
     icon: Zap,
+    tooltip: "Run code without managing servers, paying only for what you use",
     params: {
       type: "practice",
       reportName: "Serverless & Event-Driven Architecture",
@@ -508,6 +533,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Deploy low-latency compute at the edge with CDN, edge functions, and regional data processing",
     typeLabel: "Technology • Priority 3",
     icon: Radar,
+    tooltip: "Process data closer to your users for faster performance",
     params: {
       type: "technology",
       reportName: "Edge Computing & CDN Platform Strategy",
@@ -528,6 +554,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Plan workload distribution, avoid vendor lock-in, and optimise costs across cloud providers",
     typeLabel: "Practice • Priority 3",
     icon: Cloud,
+    tooltip: "Use multiple cloud providers to avoid being locked into one",
     params: {
       type: "practice",
       reportName: "Multi-Cloud Architecture & Governance",
@@ -549,6 +576,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Implement authentication, rate limiting, threat protection, and API key management",
     typeLabel: "Practice • Priority 3",
     icon: Shield,
+    tooltip: "Protect your APIs from unauthorised access and attacks",
     params: {
       type: "practice",
       reportName: "API Security & Protection Framework",
@@ -572,6 +600,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Compare any two vendors across 5+ dimensions with balanced analysis",
     typeLabel: "Comparison",
     icon: GitCompare,
+    tooltip: "Side-by-side comparison of any cloud vendors you're considering",
     params: {
       type: "comparison",
       reportName: "Cloud Platform Comparison",
@@ -591,6 +620,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Capture positioning, proof points, blockers, and pilot guidance for any supplier",
     typeLabel: "Vendor",
     icon: Building2,
+    tooltip: "Detailed assessment of any vendor you're thinking of working with",
     params: {
       type: "vendor",
       reportName: "Vendor Evaluation Report",
@@ -610,6 +640,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Map adoption signals, recommended next moves, and demand drivers for any technology",
     typeLabel: "Technology",
     icon: Cpu,
+    tooltip: "Research any technology to understand if it's right for you",
     params: {
       type: "technology",
       reportName: "Technology Analysis Report",
@@ -629,6 +660,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: "Document motions, enablement, and automation opportunities for any service practice",
     typeLabel: "Practice",
     icon: Workflow,
+    tooltip: "Guide for implementing any new process or practice in your team",
     params: {
       type: "practice",
       reportName: "Practice Implementation Guide",
@@ -710,38 +742,46 @@ export const DashboardQuickActions = () => {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {QUICK_ACTIONS.map((action) => {
-          const href = buildHref(action.params);
-          return (
-            <Card
-              key={action.title}
-              className={`flex h-full flex-col justify-between border-border/60 bg-card/60 transition hover:border-primary/60 hover:shadow-md ${
-                action.typeLabel.includes("Featured") ? "border-2 border-primary/40" : ""
-              }`}
-            >
-              <CardHeader className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <Badge variant="secondary" className={action.typeLabel.includes("Featured") ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}>
-                    {action.typeLabel}
-                  </Badge>
-                  <action.icon className="h-5 w-5 text-primary" />
-                </div>
-                <CardTitle className="text-lg">{action.title}</CardTitle>
-                <CardDescription className="line-clamp-3">{action.description}</CardDescription>
-              </CardHeader>
-              <CardFooter className="mt-auto">
-                <Button asChild variant="secondary" className="group w-full justify-between">
-                  <Link to={href}>
-                    <span>Prefill builder</span>
-                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                  </Link>
-                </Button>
-              </CardFooter>
-            </Card>
-          );
-        })}
-      </div>
+      <TooltipProvider>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+          {QUICK_ACTIONS.map((action) => {
+            const href = buildHref(action.params);
+            return (
+              <Tooltip key={action.title}>
+                <TooltipTrigger asChild>
+                  <Card
+                    className={`flex h-full flex-col justify-between border-border/60 bg-card/60 transition hover:border-primary/60 hover:shadow-md ${
+                      action.typeLabel.includes("Featured") ? "border-2 border-primary/40" : ""
+                    }`}
+                  >
+                    <CardHeader className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="secondary" className={action.typeLabel.includes("Featured") ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}>
+                          {action.typeLabel}
+                        </Badge>
+                        <action.icon className="h-5 w-5 text-primary" />
+                      </div>
+                      <CardTitle className="text-lg">{action.title}</CardTitle>
+                      <CardDescription className="line-clamp-3">{action.description}</CardDescription>
+                    </CardHeader>
+                    <CardFooter className="mt-auto">
+                      <Button asChild variant="secondary" className="group w-full justify-between">
+                        <Link to={href}>
+                          <span>Prefill builder</span>
+                          <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                        </Link>
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-xs">
+                  <p>{action.tooltip}</p>
+                </TooltipContent>
+              </Tooltip>
+            );
+          })}
+        </div>
+      </TooltipProvider>
     </div>
   </section>
   );
