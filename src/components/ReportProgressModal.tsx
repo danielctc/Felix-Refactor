@@ -199,10 +199,13 @@ export function ReportProgressModal({
             </>
           )}
 
-          {isProcessing && onCancel && (
+          {(isProcessing || isError || isComplete) && onCancel && (
             <div className="flex justify-end pt-2">
-              <Button variant="outline" onClick={onCancel}>
-                Cancel
+              <Button 
+                variant={isError ? "default" : "outline"} 
+                onClick={onCancel}
+              >
+                {isError ? "Close" : isComplete ? "Done" : "Cancel"}
               </Button>
             </div>
           )}

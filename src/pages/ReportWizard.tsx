@@ -180,7 +180,7 @@ function ReportWizardContent() {
 
   // Sync progressStage with isBuilding to prevent stuck modal
   useEffect(() => {
-    if (!isBuilding && progressStage !== null && progressStage !== 'complete') {
+    if (!isBuilding && progressStage !== null && progressStage !== 'complete' && progressStage !== 'error') {
       console.log('[ReportWizard] isBuilding=false but modal is open, resetting progressStage');
       setProgressStage(null);
       setProgressError(undefined);
@@ -453,6 +453,8 @@ ${data.additionalContext || ""}
       },
       onError: (error, details) => {
         console.error('[ReportWizard] Build error:', error, details);
+        setRequestId(details?.requestId);
+        setDebugPayload(details);
         setProgressStage("error");
         setProgressError(error.message);
       },
@@ -515,6 +517,17 @@ ${data.additionalContext || ""}
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
       includedSections: data.includedSections,
+      onProgressUpdate: (stage) => {
+        console.log(`[ReportWizard] Progress: ${stage}`);
+        setProgressStage(stage);
+      },
+      onError: (error, details) => {
+        console.error('[ReportWizard] Build error:', error, details);
+        setRequestId(details?.requestId);
+        setDebugPayload(details);
+        setProgressStage("error");
+        setProgressError(error.message);
+      },
     });
 
     return report;
@@ -567,6 +580,17 @@ ${data.additionalContext || ""}
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
       includedSections: data.includedSections,
+      onProgressUpdate: (stage) => {
+        console.log(`[ReportWizard] Progress: ${stage}`);
+        setProgressStage(stage);
+      },
+      onError: (error, details) => {
+        console.error('[ReportWizard] Build error:', error, details);
+        setRequestId(details?.requestId);
+        setDebugPayload(details);
+        setProgressStage("error");
+        setProgressError(error.message);
+      },
     });
 
     return report;
@@ -587,8 +611,6 @@ ${data.additionalContext || ""}
         console.error(`❌ [ReportWizard:${reqId}] No report type selected`);
         setProgressStage("error");
         setProgressError("Please select a report type before submitting");
-        
-        setTimeout(() => setProgressStage(null), 3000);
         return;
       }
 
@@ -642,8 +664,6 @@ ${data.additionalContext || ""}
         console.error(`❌ [ReportWizard:${reqId}] No report returned from submission`);
         setProgressStage("error");
         setProgressError("Report generation did not return a result");
-        
-        setTimeout(() => setProgressStage(null), 3000);
       }
     } catch (error) {
       console.error(`💥 [ReportWizard:${reqId}] Error generating report:`, error);
@@ -655,8 +675,6 @@ ${data.additionalContext || ""}
       
       setProgressStage("error");
       setProgressError(error instanceof Error ? error.message : "Failed to generate report. Please try again.");
-      
-      setTimeout(() => setProgressStage(null), 3000);
     }
   };
 
@@ -888,7 +906,7 @@ ${data.additionalContext || ""}
                       <div>
                         <p className="font-medium">Generating your report...</p>
                         <p className="text-sm text-muted-foreground">
-                          This may take up to 60 seconds. Please don't close this page.
+                          This may take up to 5 minutes. Please don't close this page.
                         </p>
                       </div>
                     </div>

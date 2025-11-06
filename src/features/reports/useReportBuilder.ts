@@ -250,15 +250,24 @@ export function useReportBuilder() {
     } catch (error) {
       console.error(`💥 [useReportBuilder:${requestId}] Error building report:`, error);
       
-      // Extract detailed error message
       let errorMessage = "Failed to generate report";
       if (error instanceof Error) {
         errorMessage = error.message;
         // Check if it's a backend validation error
         if (errorMessage.includes("included_sections")) {
           errorMessage = "Too many sections selected (max 20). Please reduce your selection.";
+        } else if (errorMessage.includes("timeout") || errorMessage.includes("timed out")) {
+          errorMessage = "Report generation timed out. The server may be busy. Please try again.";
+        } else if (errorMessage.includes("rubeEnrichmentState")) {
+          errorMessage = "Report processing encountered an issue. Please try again.";
         }
       }
+      
+      options.onError?.(new Error(errorMessage), { 
+        requestId, 
+        payload: publishPayload, 
+        response: error 
+      });
       
       toast({
         title: "Error",
