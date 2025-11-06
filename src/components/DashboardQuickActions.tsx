@@ -189,7 +189,7 @@ const QUICK_ACTIONS: QuickAction[] = [
       theme: "vibrant",
       audience: "technical",
       themeMode: "dark",
-      additionalContext: "Include strangler pattern, refactoring vs rebuild analysis, API-first design, containerization roadmap, and risk mitigation strategies"
+      additionalContext: "Include strangler pattern, refactoring vs rebuild analysis, API-first design, containerisation roadmap, and risk mitigation strategies"
     },
   },
   {
@@ -235,7 +235,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   },
   {
     title: "Kubernetes Migration Plan",
-    description: "Containerize workloads, design K8s architecture, and plan orchestration migration with minimal downtime",
+    description: "Containerise workloads, design K8s architecture, and plan orchestration migration with minimal downtime",
     typeLabel: "Technology • Priority 1",
     icon: Package,
     params: {
@@ -250,7 +250,7 @@ const QUICK_ACTIONS: QuickAction[] = [
       theme: "vibrant",
       audience: "technical",
       themeMode: "dark",
-      additionalContext: "Cover containerization best practices, helm charts, service mesh integration, autoscaling, StatefulSets, and migration patterns from VMs"
+      additionalContext: "Cover containerisation best practices, helm charts, service mesh integration, autoscaling, StatefulSets, and migration patterns from VMs"
     },
   },
 
@@ -273,17 +273,17 @@ const QUICK_ACTIONS: QuickAction[] = [
       theme: "default",
       audience: "technical",
       themeMode: "dark",
-      additionalContext: "Include domain-driven design, service discovery, API contracts, data consistency patterns, and organizational readiness assessment"
+      additionalContext: "Include domain-driven design, service discovery, API contracts, data consistency patterns, and organisational readiness assessment"
     },
   },
   {
-    title: "CI/CD Pipeline Optimization",
+    title: "CI/CD Pipeline Optimisation",
     description: "Accelerate deployments with advanced pipeline patterns, testing strategies, and deployment automation",
     typeLabel: "Practice • Priority 2",
     icon: Workflow,
     params: {
       type: "practice",
-      reportName: "CI/CD Pipeline Maturity & Optimization",
+      reportName: "CI/CD Pipeline Maturity & Optimisation",
       practiceArea: "devops",
       maturityLevel: "developing",
       organizationSize: "mid_market",
@@ -366,7 +366,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     icon: DollarSign,
     params: {
       type: "practice",
-      reportName: "FinOps & Cloud Cost Optimization Framework",
+      reportName: "FinOps & Cloud Cost Optimisation Framework",
       practiceArea: "finops",
       maturityLevel: "developing",
       organizationSize: "mid_market",
@@ -404,7 +404,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   // Priority 3: Advanced & Emerging Technologies
   {
     title: "Data Lake vs Data Warehouse",
-    description: "Choose storage architecture for analytics workloads, schema design, and query performance optimization",
+    description: "Choose storage architecture for analytics workloads, schema design, and query performance optimisation",
     typeLabel: "Comparison • Priority 3",
     icon: Database,
     params: {
@@ -500,7 +500,7 @@ const QUICK_ACTIONS: QuickAction[] = [
       theme: "vibrant",
       audience: "technical",
       themeMode: "dark",
-      additionalContext: "Include cold start optimization, function composition, state management, event sourcing patterns, and cost modeling"
+      additionalContext: "Include cold start optimisation, function composition, state management, event sourcing patterns, and cost modelling"
     },
   },
   {
@@ -520,12 +520,12 @@ const QUICK_ACTIONS: QuickAction[] = [
       theme: "vibrant",
       audience: "technical",
       themeMode: "dark",
-      additionalContext: "Compare Cloudflare Workers, AWS Lambda@Edge, Fastly Compute for latency optimization, regional compliance, and edge caching strategies"
+      additionalContext: "Compare Cloudflare Workers, AWS Lambda@Edge, Fastly Compute for latency optimisation, regional compliance, and edge caching strategies"
     },
   },
   {
     title: "Multi-Cloud Strategy",
-    description: "Plan workload distribution, avoid vendor lock-in, and optimize costs across cloud providers",
+    description: "Plan workload distribution, avoid vendor lock-in, and optimise costs across cloud providers",
     typeLabel: "Practice • Priority 3",
     icon: Cloud,
     params: {
