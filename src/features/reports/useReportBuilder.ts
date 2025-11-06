@@ -5,6 +5,8 @@ import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { publishDesign } from "@/lib/thesys";
 import type { PublishDesignOptions } from "@/lib/thesys";
 import { useToast } from "@/hooks/use-toast";
+import { enhancePracticePrompt, buildPracticeContext } from "@/features/report-wizard/practicePromptEnhancer";
+import type { PracticeEnhancementConfig } from "@/features/report-wizard/practicePromptEnhancer";
 
 export interface ReportContextItem {
   id?: string;
@@ -42,6 +44,8 @@ export interface BuildReportOptions {
   theme?: 'default' | 'professional' | 'vibrant';
   themeMode?: 'light' | 'dark';
   includedSections?: string[];
+  // Practice report specific fields
+  practiceEnhancement?: PracticeEnhancementConfig;
   onProgressUpdate?: (stage: 'validating' | 'processing' | 'saving') => void;
   onError?: (error: Error, details?: { requestId?: string; payload?: unknown; response?: unknown }) => void;
 }
@@ -140,6 +144,15 @@ export function useReportBuilder() {
       options.onProgressUpdate?.('validating');
       console.log(`📤 [useReportBuilder:${requestId}] Calling publishDesign...`);
       
+      // Enhance system prompt for practice reports
+      let enhancedSystemPrompt = options.systemPrompt;
+      if (options.reportType === 'practice' && options.practiceEnhancement) {
+        const contextBlock = buildPracticeContext(options.practiceEnhancement);
+        const enhancementBlock = enhancePracticePrompt(options.practiceEnhancement);
+        enhancedSystemPrompt = `${contextBlock}\n\n${enhancementBlock}\n\n${options.systemPrompt || ''}`;
+        console.log(`✨ [useReportBuilder:${requestId}] Enhanced practice report prompt with adoption roadmap`);
+      }
+      
       // Add timeout warning after 2 minutes
       const warningTimeout = setTimeout(() => {
         console.warn(`⚠️ [useReportBuilder:${requestId}] Report generation taking longer than expected...`);
@@ -154,7 +167,7 @@ export function useReportBuilder() {
         subject: options.subject,
         reportType: options.reportType,
         context: normalizeContext(options.context),
-        systemPromptOverride: options.systemPrompt,
+        systemPromptOverride: enhancedSystemPrompt,
         comparisonWeights: options.comparisonWeights,
         sheetOverride: options.sheetOverride,
         sentimentOptions: options.sentimentOptions,

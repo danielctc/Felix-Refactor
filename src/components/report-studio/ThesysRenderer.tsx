@@ -261,7 +261,7 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
       {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
       <CardContent className="p-10 pt-8">
         <ResponsiveContainer width="100%" height={500}>
-          <LineChart data={transformedData} margin={{ top: 20, right: 30, left: 80, bottom: 20 }}>
+          <LineChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
             <XAxis 
               dataKey="name" 
@@ -316,7 +316,7 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
       {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
       <CardContent className="p-10 pt-8">
         <ResponsiveContainer width="100%" height={500}>
-          <AreaChart data={transformedData} margin={{ top: 20, right: 30, left: 80, bottom: 20 }}>
+          <AreaChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
             <XAxis 
               dataKey="name" 
@@ -371,7 +371,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
           )}
           <CardContent className="p-10 pt-8">
             <ResponsiveContainer width="100%" height={500}>
-              <BarChart data={transformV2Data(chartData)} margin={{ top: 20, right: 30, left: 80, bottom: 20 }}>
+              <BarChart data={transformV2Data(chartData)} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis 
                   dataKey="name" 

@@ -44,13 +44,50 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
    - Readiness assessment criteria
    - Resource requirements evaluation
 
-3. **Implementation Strategy** (600+ words)
-   - **Phase 1: Foundation** (detailed activities, timeline, deliverables)
-   - **Phase 2: Pilot & Learning** (team selection, success metrics, feedback loops)
-   - **Phase 3: Scale & Optimize** (rollout plan, change management, governance)
-   - Critical path activities with dependencies
-   - Resource allocation by phase
+3. **Adoption Roadmap & Timeline** (800+ words) **CRITICAL SECTION**
+   Based on ${timeline} timeline, provide a comprehensive adoption plan:
+   
+   **Phase 1: Foundation (Months 1-${timeline === '3-6 months' ? '2' : timeline === '6-12 months' ? '3' : '1'})**
+   - Week-by-week breakdown of activities
+   - Quick wins to demonstrate value (first 30 days)
+   - Initial team composition and responsibilities
+   - Infrastructure and tooling setup
+   - Stakeholder communication plan
+   - Success criteria for phase completion
+   - Include a Gantt chart (TimelineChart or BarChartV2) showing activities
+   
+   **Phase 2: Pilot & Expand (Months ${timeline === '3-6 months' ? '3-4' : timeline === '6-12 months' ? '4-8' : '2'})**
+   - Pilot team selection criteria
+   - Learning objectives and measurement
+   - Feedback loops and iteration cycles
+   - Scaling criteria and triggers
+   - Change management activities
+   - Training and enablement schedule
+   - Include an AreaChartV2 showing adoption curve
+   
+   **Phase 3: Scale & Optimize (Months ${timeline === '3-6 months' ? '5-6' : timeline === '6-12 months' ? '9-12' : '3'}+)**
+   - Organization-wide rollout plan
+   - Advanced capability development
+   - Governance and standards enforcement
+   - Continuous improvement process
+   - Maturity progression targets
+   - Include a LineChartV2 showing maturity progression
+   
+   **Critical Milestones:**
+   - List 8-12 specific milestones with dates
+   - Dependencies between milestones
+   - Go/no-go decision points
+   - 30/60/90-day review checkpoints
+   - Include a Steps component for milestone sequence
+
+4. **Implementation Strategy** (600+ words)
+   - Detailed change management approach
+   - Communication strategy and cadence
+   - Training curriculum with learning paths
+   - Resource allocation by phase and role
+   - Budget breakdown and cost justification
    - Risk mitigation for each phase
+   - Include cost breakdown chart (PieChartV2 or BarChartV2)
 
 4. **Challenge Resolution** (Addressing: ${challenges.join(', ')})
    For EACH challenge (minimum 150 words per challenge):
@@ -106,19 +143,20 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
 
 **CRITICAL: Every section must include visual elements**
 
-- **Minimum 12 charts** across all sections:
-  - 3 BarChartV2 (comparison data, grouped or stacked)
-  - 2 LineChartV2 (trends, progression over time)
-  - 2 AreaChartV2 (cumulative metrics, adoption curves)
+- **Minimum 15 charts** across all sections:
+  - 4 BarChartV2 (comparison data, grouped or stacked, cost breakdowns)
+  - 3 LineChartV2 (trends, maturity progression, adoption over time)
+  - 3 AreaChartV2 (cumulative metrics, adoption curves, growth projections)
   - 1 RadarChartV2 (maturity assessment, capability comparison)
-  - 2 PieChartV2 (distribution, composition)
+  - 2 PieChartV2 (distribution, composition, budget allocation)
   - 2 additional charts of appropriate type
 
 - **Rich content blocks:**
-  - 5-8 List components with icons
-  - 3-4 Steps components for processes
-  - 4-6 Callout/Alert components for key insights
+  - 8-10 List components with icons (use for activities, deliverables, requirements)
+  - 5-6 Steps components (use for processes, timelines, adoption phases)
+  - 6-8 Callout/Alert components for key insights and warnings
   - Multiple TextContent blocks with markdown formatting
+  - 8-10 MiniCard components for KPIs (velocity, quality, efficiency, cost metrics)
 
 ### Chart Content Requirements
 
@@ -129,14 +167,27 @@ Every chart MUST include:
 - Meaningful axis labels
 - Context explanation in surrounding text
 
-### Timeline Alignment
+### Adoption Plan Requirements
 
-Based on ${timeline} timeline:
-- Provide month-by-month milestones
-- Identify quick wins (first 30 days)
-- Define 90-day review checkpoints
-- Map resource needs to timeline
-- Include buffer time for learning
+**CRITICAL: Provide actionable adoption guidance**
+
+Based on ${timeline} timeline, include:
+- **Week-by-week activities** for first 90 days
+- **Month-by-month milestones** for entire timeline
+- **Quick wins** (first 30 days) with specific deliverables
+- **90-day review checkpoints** with success criteria
+- **Resource allocation** mapped to timeline phases
+- **Buffer time** (10-15%) for learning and adjustment
+- **Rollback points** where you can pause/adjust
+- **Adoption metrics** tracked weekly, monthly, quarterly
+
+Create detailed adoption plans that include:
+- Specific activities with owners and dates
+- Concrete deliverables for each phase
+- Success criteria and KPIs for each milestone
+- Risk mitigation and contingency plans
+- Communication and training schedules
+- Visual timelines using charts and Steps components
 
 ### Quality Standards
 
@@ -164,15 +215,22 @@ Based on ${timeline} timeline:
 
 Before considering the report complete, verify:
 - [ ] Every section has 300+ words of unique content
-- [ ] All ${challenges.length} challenges have detailed solutions
-- [ ] 12+ charts are included with real data
+- [ ] Adoption Roadmap section has 800+ words with detailed phase breakdown
+- [ ] All ${challenges.length} challenges have detailed solutions (150+ words each)
+- [ ] 15+ charts are included with real data and proper context
+- [ ] 5-6 Steps components show processes and timelines
+- [ ] 8-10 MiniCard components display key metrics
 - [ ] No orphaned InlineHeaders (every header followed by content)
-- [ ] All recommendations are specific to ${practiceArea}
-- [ ] Timeline is actionable with clear milestones
+- [ ] All recommendations are specific to ${practiceArea} + ${maturityLevel} + ${organizationSize}
+- [ ] Timeline is actionable with week-by-week and month-by-month milestones
+- [ ] Quick wins are identified for first 30 days
+- [ ] 90-day review checkpoints are defined
 - [ ] Metrics are quantifiable and measurable
 - [ ] Resources section has 10+ specific references
+- [ ] Every chart has detailed InlineHeader with description
+- [ ] Adoption plan includes specific dates, owners, and deliverables
 
-Remember: This report will guide a real implementation. Be comprehensive, specific, and actionable.
+Remember: This report will guide a real implementation. Be comprehensive, specific, and actionable. The customer's success depends on the quality and detail of this adoption plan.
 `;
 }
 
