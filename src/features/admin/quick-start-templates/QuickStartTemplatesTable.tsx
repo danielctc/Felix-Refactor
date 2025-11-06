@@ -32,10 +32,6 @@ export function QuickStartTemplatesTable() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [templateToDelete, setTemplateToDelete] = useState<string | null>(null);
 
-  console.log("[QuickStartTemplatesTable] isLoading:", isLoading);
-  console.log("[QuickStartTemplatesTable] templates:", templates);
-  console.log("[QuickStartTemplatesTable] templates count:", templates?.length);
-
   const handleEdit = (template: QuickStartTemplate) => {
     setSelectedTemplate(template);
     setDialogOpen(true);
