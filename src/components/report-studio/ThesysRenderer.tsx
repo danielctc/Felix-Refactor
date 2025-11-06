@@ -490,6 +490,62 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
         </Card>
       );
 
+    case 'RadialChartV2':
+      // Transform V2 data format for radial chart
+      const radialData = chartData.map((item: any, i: number) => ({
+        name: item.category || item.name,
+        value: item.value,
+        fill: CHART_COLORS[i % CHART_COLORS.length]
+      }));
+      
+      return (
+        <Card key={key} className="mb-8">
+          {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
+          <CardContent className="p-10 pt-8">
+            <ResponsiveContainer width="100%" height={500}>
+              <RadialBarChart
+                innerRadius="20%"
+                outerRadius="90%"
+                data={radialData}
+                startAngle={90}
+                endAngle={-270}
+                barSize={radialData.length > 0 ? Math.max(10, Math.floor(280 / radialData.length)) : 20}
+              >
+                <PolarGrid 
+                  stroke="hsl(var(--muted-foreground))" 
+                  strokeOpacity={0.3}
+                />
+                <RadialBar
+                  dataKey="value"
+                  cornerRadius={8}
+                  background={{ fill: 'hsl(var(--muted))' }}
+                >
+                  {radialData.map((_: any, index: number) => (
+                    <Cell key={`cell-${index}`} fill={radialData[index].fill} />
+                  ))}
+                </RadialBar>
+                <Legend 
+                  iconSize={10}
+                  layout="horizontal"
+                  verticalAlign="bottom"
+                  align="center"
+                  wrapperStyle={{ paddingTop: '20px', color: 'hsl(var(--foreground))' }}
+                />
+                <Tooltip 
+                  contentStyle={{
+                    backgroundColor: 'hsl(var(--popover))',
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '0.5rem',
+                    color: 'hsl(var(--popover-foreground))'
+                  }}
+                  formatter={(value: number) => (typeof value === "number" ? value.toFixed(0) : value)}
+                />
+              </RadialBarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      );
+
     default:
       return null;
   }
@@ -1070,6 +1126,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'BarChartV2':
     case 'RadarChartV2':
     case 'PieChartV2':
+    case 'RadialChartV2':
       return renderV2Chart(comp, key);
 
     case 'LineChartV2':

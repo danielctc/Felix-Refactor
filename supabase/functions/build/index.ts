@@ -39,10 +39,14 @@ function generateChartRequirementsFromSections(
       { type: 'BarChartV2', title: 'Community Activity', priority: 'recommended', dataPoints: 3 }
     ],
     scalability: [
-      { type: 'LineChartV2', title: 'Scaling Limits', priority: 'recommended', dataPoints: 4 }
+      { type: 'LineChartV2', title: 'Scaling Limits', priority: 'recommended', dataPoints: 4 },
+      { type: 'RadialChartV2', title: 'Capacity Utilization', priority: 'recommended', dataPoints: 4 }
     ],
     compliance_data_protection: [
       { type: 'RadarChartV2', title: 'Compliance Coverage', priority: 'recommended', dataPoints: 6 }
+    ],
+    maturity_assessment: [
+      { type: 'RadialChartV2', title: 'Maturity Levels', priority: 'recommended', dataPoints: 4 }
     ]
   };
 
@@ -80,7 +84,7 @@ TARGET: ${targetChartCount} charts minimum (${requiredCharts.length} required + 
 MAX CHARTS PER SECTION: ${maxChartsPerSection}
 
 CHART STYLING REQUIREMENTS:
-- Chart Version: ${chartType.toUpperCase()} (use ${chartType === 'v2' ? 'BarChartV2, LineChartV2, etc.' : 'BarChart, LineChart, etc.'})
+- Chart Version: ${chartType.toUpperCase()} (use ${chartType === 'v2' ? 'BarChartV2, LineChartV2, AreaChartV2, PieChartV2, RadarChartV2, RadialChartV2' : 'BarChart, LineChart, etc.'})
 - Color Palette: ${colorPalette.toUpperCase()}
 - Show Grid Lines: ${showGrid ? 'YES' : 'NO'}
 - Show Legend: ${showLegend ? 'YES' : 'NO'}
@@ -108,7 +112,12 @@ CHART GENERATION RULES:
    - Proper labels and series structure
    - Source attribution in metadata
 5. Prefer multiple small focused charts over one complex chart
-6. Use appropriate chart types for data (trends=line, comparisons=bar, distributions=pie, multi-axis=radar)
+6. Use appropriate chart types for data:
+   - Trends over time: LineChartV2, AreaChartV2
+   - Comparisons: BarChartV2
+   - Distributions/proportions: PieChartV2
+   - Multi-dimensional: RadarChartV2
+   - Progress/capacity/maturity: RadialChartV2
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `;

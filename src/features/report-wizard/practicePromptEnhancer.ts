@@ -152,7 +152,7 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
   - 2 LineChartV2 (trends, maturity progression, adoption over time)
   - 2 AreaChartV2 (cumulative metrics, adoption curves, growth projections)
   - 1 RadarChartV2 (maturity assessment, capability comparison)
-  - **1 RadialProgressChart (maturity progression from current to target state)**
+  - **1 RadialChartV2 (maturity levels, capacity utilization, progress indicators)**
   - 1 PieChartV2 (distribution, composition, budget allocation)
 
 - **Rich content blocks:**
