@@ -124,11 +124,8 @@ export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>)
       }
       
       // New prefill parameters
-      if (detailLevel) {
-        const level = parseInt(detailLevel);
-        if (level >= 500 && level <= 5000) {
-          form.setValue("detailLevel", level);
-        }
+      if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
+        form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
       }
       
       if (chartDensity) {
@@ -195,11 +192,8 @@ export function useUrlPrefillTechnology(form: UseFormReturn<TechnologyReportForm
       }
       
       // New prefill parameters
-      if (detailLevel) {
-        const level = parseInt(detailLevel);
-        if (level >= 500 && level <= 5000) {
-          form.setValue("detailLevel", level);
-        }
+      if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
+        form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
       }
       
       if (chartDensity) {
@@ -284,11 +278,8 @@ export function useUrlPrefillPractice(form: UseFormReturn<PracticeReportFormValu
       }
       
       // New prefill parameters
-      if (detailLevel) {
-        const level = parseInt(detailLevel);
-        if (level >= 500 && level <= 5000) {
-          form.setValue("detailLevel", level);
-        }
+      if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
+        form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
       }
       
       if (chartDensity) {

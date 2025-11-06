@@ -37,7 +37,7 @@ export interface BuildReportOptions {
   isConfidential?: boolean;
   model?: string;
   controlFrameId?: string;
-  detailLevel?: number;
+  detailLevel?: "brief" | "balanced" | "comprehensive";
   chartDensity?: number;
   theme?: 'default' | 'professional' | 'vibrant';
   themeMode?: 'light' | 'dark';
@@ -161,7 +161,7 @@ export function useReportBuilder() {
         isConfidential: options.isConfidential,
         model: options.model,
         controlFrameId: options.controlFrameId,
-        detailLevel: options.detailLevel ? String(options.detailLevel) : undefined,
+        detailLevel: options.detailLevel,
         chartDensity: options.chartDensity,
         theme: options.theme,
         themeMode: options.themeMode,
@@ -222,7 +222,7 @@ export function useReportBuilder() {
         content: (result.c1_response as any) ?? null,
         user_id: user?.id ?? null,
         is_confidential: options.isConfidential ?? false,
-        detail_level: options.detailLevel ? String(options.detailLevel) : null,
+        detail_level: options.detailLevel || null,
         credits_used: creditsUsed,
         control_frame_version: controlFrameVersion,
       };

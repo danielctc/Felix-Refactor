@@ -93,7 +93,7 @@ function ReportWizardContent() {
       audience: "technical",
       tone: "professional",
       language: "English",
-      detailLevel: 2000,
+      detailLevel: "balanced",
       timeframe: "90",
       isConfidential: false,
     },
@@ -113,7 +113,7 @@ function ReportWizardContent() {
       audience: "business",
       tone: "professional",
       language: "English",
-      detailLevel: 2000,
+      detailLevel: "balanced",
       chartDensity: 10,
       theme: "default",
       timeframe: "90",
@@ -134,7 +134,7 @@ function ReportWizardContent() {
       audience: "business",
       tone: "professional",
       language: "English",
-      detailLevel: 2000,
+      detailLevel: "balanced",
       chartDensity: 10,
       theme: "default",
       timeframe: "90",
@@ -255,13 +255,13 @@ function ReportWizardContent() {
       comparisonForm.setValue("chartDensity", template.chartDensity);
       comparisonForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     } else if (reportType === "vendor") {
-      vendorForm.setValue("detailLevel", detailLevelToNumber(template.detailLevel));
+      vendorForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
     } else if (reportType === "technology") {
-      technologyForm.setValue("detailLevel", detailLevelToNumber(template.detailLevel));
+      technologyForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
       technologyForm.setValue("chartDensity", template.chartDensity);
       technologyForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     } else if (reportType === "practice") {
-      practiceForm.setValue("detailLevel", detailLevelToNumber(template.detailLevel));
+      practiceForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
       practiceForm.setValue("chartDensity", template.chartDensity);
       practiceForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     }
@@ -353,12 +353,6 @@ function ReportWizardContent() {
 
   const onSubmitComparison = async (data: ComparisonReportFormValues) => {
     console.log("📊 [ReportWizard] onSubmitComparison started", data);
-    
-    const detailLevelMap: Record<string, number> = {
-      brief: 1000,
-      balanced: 2500,
-      comprehensive: 5000,
-    };
 
     const subject = `Comparison: ${data.entities.join(" vs ")}`;
     const slug = `comparison-${data.entities.join("-").toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
@@ -382,7 +376,7 @@ function ReportWizardContent() {
         additionalContext: data.additionalContext || "",
         technicalityLevel: 50,
       },
-      detailLevel: detailLevelMap[data.detailLevel] || 2500,
+      detailLevel: data.detailLevel,
       chartDensity: data.chartDensity,
       audience: data.audience,
       theme: data.theme,
