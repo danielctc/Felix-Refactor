@@ -296,8 +296,8 @@ export const ReportsGrid = () => {
 
                     <div className="absolute bottom-3 left-4 flex items-center gap-3">
                       <div className="space-y-1">
-                        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Slug</div>
-                        
+                        <div className="text-[10px] uppercase tracking-wide text-muted-foreground/70">Slug</div>
+                        <div className="text-sm font-medium text-foreground">{report.slug}</div>
                       </div>
                     </div>
                     {featuredType && <span className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg">
