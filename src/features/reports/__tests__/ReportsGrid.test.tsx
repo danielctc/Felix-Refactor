@@ -61,6 +61,7 @@ const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   detail_level: null,
   credits_used: null,
   control_frame_version: null,
+  rube_insights_count: 0,
   title: "Alpha Report",
   subject: "Alpha subject",
   status: "published",

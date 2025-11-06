@@ -650,10 +650,14 @@ ${data.additionalContext || ""}
         console.log(`🔄 [ReportWizard:${reqId}] Processing technology report...`);
         report = await onSubmitTechnology(data);
         technologyPersistence.clearSaved();
-      } else if (reportType === "practice") {
-        console.log(`🔄 [ReportWizard:${reqId}] Processing practice report...`);
+      } else if (reportType === "practice" || reportType.startsWith("practice-")) {
+        console.log(`🔄 [ReportWizard:${reqId}] Processing practice report (type: ${reportType})...`);
+        console.log(`📊 [ReportWizard:${reqId}] Practice form data:`, data);
         report = await onSubmitPractice(data);
         practicePersistence.clearSaved();
+      } else {
+        console.error(`❌ [ReportWizard:${reqId}] Unknown report type: ${reportType}`);
+        throw new Error(`Unknown report type: ${reportType}`);
       }
 
       if (report) {
@@ -868,20 +872,34 @@ ${data.additionalContext || ""}
               {reportType === "practice-agile" && step > 0 && step < 3 && !showTemplates && (
                 <AgileWizardForm 
                   onSubmit={(values) => {
-                    // Merge agile wizard values into practice form
-                    practiceForm.setValue("practiceArea", "agile");
-                    practiceForm.setValue("reportName", values.reportName);
-                    practiceForm.setValue("organizationSize", values.organizationSize);
-                    practiceForm.setValue("maturityLevel", values.maturityLevel);
-                    practiceForm.setValue("implementationTimeline", values.implementationTimeline);
-                    practiceForm.setValue("primaryChallenges", values.primaryChallenges);
-                    practiceForm.setValue("additionalContext", values.additionalContext || "");
-                    practiceForm.setValue("chartDensity", values.chartDensity);
-                    practiceForm.setValue("theme", values.theme as any);
-                    practiceForm.setValue("audience", values.audience);
+                    console.log('[ReportWizard] AgileWizardForm onSubmit called with values:', values);
                     
-                    // Skip to review step
-                    setStep(3);
+                    try {
+                      // Merge agile wizard values into practice form
+                      practiceForm.setValue("practiceArea", "agile");
+                      practiceForm.setValue("reportName", values.reportName);
+                      practiceForm.setValue("organizationSize", values.organizationSize);
+                      practiceForm.setValue("maturityLevel", values.maturityLevel);
+                      practiceForm.setValue("implementationTimeline", values.implementationTimeline);
+                      practiceForm.setValue("primaryChallenges", values.primaryChallenges);
+                      practiceForm.setValue("additionalContext", values.additionalContext || "");
+                      practiceForm.setValue("chartDensity", values.chartDensity);
+                      practiceForm.setValue("theme", values.theme as any);
+                      practiceForm.setValue("audience", values.audience);
+                      
+                      console.log('[ReportWizard] Practice form values after merge:', practiceForm.getValues());
+                      
+                      // Skip to review step
+                      setStep(3);
+                      console.log('[ReportWizard] Moved to review step (step 3)');
+                    } catch (error) {
+                      console.error('[ReportWizard] Error in AgileWizardForm onSubmit handler:', error);
+                      toast({
+                        title: "Error",
+                        description: "Failed to process form data. Please try again.",
+                        variant: "destructive"
+                      });
+                    }
                   }}
                   defaultValues={practiceForm.getValues() as any}
                 />

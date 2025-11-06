@@ -109,9 +109,25 @@ export function AgileWizardForm({ onSubmit, defaultValues }: AgileWizardFormProp
     { id: "value", label: "Business value delivered" },
   ];
 
+  const handleSubmit = (values: AgileWizardValues) => {
+    console.log('[AgileWizardForm] Form submitted', {
+      values,
+      errors: form.formState.errors,
+      isValid: form.formState.isValid,
+    });
+    
+    try {
+      onSubmit(values);
+      console.log('[AgileWizardForm] onSubmit callback completed successfully');
+    } catch (error) {
+      console.error('[AgileWizardForm] Error in onSubmit callback:', error);
+      throw error;
+    }
+  };
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
         {/* Report Basics */}
         <Card>
           <CardHeader>
