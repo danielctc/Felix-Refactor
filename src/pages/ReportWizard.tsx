@@ -243,12 +243,6 @@ function ReportWizardContent() {
   }, []); // Run once on mount, URL params are already loaded
 
   const handleTemplateSelect = (template: ReportTemplate) => {
-    // Convert template detail level to appropriate type for each form
-    const detailLevelToNumber = (level: "brief" | "balanced" | "comprehensive"): number => {
-      const map = { brief: 1000, balanced: 2500, comprehensive: 5000 };
-      return map[level];
-    };
-
     // Apply template settings to the form
     if (reportType === "comparison") {
       comparisonForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
