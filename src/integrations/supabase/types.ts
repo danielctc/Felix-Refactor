@@ -196,12 +196,9 @@ export type Database = {
           created_at: string | null
           description: string | null
           detail_level: string | null
-          enable_rube_fallback: boolean | null
           id: string
           is_active: boolean
-          max_rube_insights: number | null
           name: string
-          rube_required: boolean | null
           updated_at: string | null
           version: string
         }
@@ -210,12 +207,9 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           detail_level?: string | null
-          enable_rube_fallback?: boolean | null
           id?: string
           is_active?: boolean
-          max_rube_insights?: number | null
           name: string
-          rube_required?: boolean | null
           updated_at?: string | null
           version: string
         }
@@ -224,12 +218,9 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           detail_level?: string | null
-          enable_rube_fallback?: boolean | null
           id?: string
           is_active?: boolean
-          max_rube_insights?: number | null
           name?: string
-          rube_required?: boolean | null
           updated_at?: string | null
           version?: string
         }

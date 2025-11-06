@@ -5,9 +5,6 @@ export const DETAIL_LEVEL_TEMPLATES = [
     description: "Quick overview with key insights - optimized for speed and conciseness",
     version: "1.0",
     detail_level: "brief",
-    rube_required: false,
-    enable_rube_fallback: true,
-    max_rube_insights: 5,
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate a JSON component tree using Thesys components. Start with a Card wrapper containing Header and child components.",
@@ -144,9 +141,6 @@ export const DETAIL_LEVEL_TEMPLATES = [
     description: "Comprehensive analysis with moderate depth - suitable for most use cases",
     version: "1.0",
     detail_level: "balanced",
-    rube_required: false,
-    enable_rube_fallback: true,
-    max_rube_insights: 10,
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate a comprehensive JSON component tree with multiple sections, charts, and data visualizations using Thesys components.",
@@ -320,9 +314,6 @@ export const DETAIL_LEVEL_TEMPLATES = [
     description: "Extensive deep-dive with maximum detail - for thorough analysis",
     version: "1.0",
     detail_level: "comprehensive",
-    rube_required: true,
-    enable_rube_fallback: false,
-    max_rube_insights: 20,
     content: JSON.stringify({
       format: "thesys_component_tree",
       output_instructions: "Generate an extensive JSON component tree with comprehensive sections, multiple charts, detailed data visualizations, and rich content using all available Thesys components.",
