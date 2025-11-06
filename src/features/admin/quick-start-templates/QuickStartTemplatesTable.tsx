@@ -9,6 +9,8 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import {
   AlertDialog,
@@ -20,13 +22,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useQuickStartTemplates, useDeleteTemplate, type QuickStartTemplate } from "./hooks";
+import { useQuickStartTemplates, useDeleteTemplate, useUpdateTemplate, type QuickStartTemplate } from "./hooks";
 import { QuickStartTemplateDialog } from "./QuickStartTemplateDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function QuickStartTemplatesTable() {
   const { data: templates, isLoading } = useQuickStartTemplates();
   const deleteTemplate = useDeleteTemplate();
+  const updateTemplate = useUpdateTemplate();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<QuickStartTemplate | undefined>();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -52,6 +55,17 @@ export function QuickStartTemplatesTable() {
       await deleteTemplate.mutateAsync(templateToDelete);
       setDeleteDialogOpen(false);
       setTemplateToDelete(null);
+    }
+  };
+
+  const handleQuickUpdate = async (id: string, updates: Partial<QuickStartTemplate>) => {
+    await updateTemplate.mutateAsync({ id, ...updates });
+  };
+
+  const handleOrderChange = (template: QuickStartTemplate, value: string) => {
+    const order = value === "" ? null : parseInt(value);
+    if (order === null || !isNaN(order)) {
+      handleQuickUpdate(template.id, { featured_order: order });
     }
   };
 
@@ -83,6 +97,7 @@ export function QuickStartTemplatesTable() {
               <TableHead>Type Label</TableHead>
               <TableHead>Featured</TableHead>
               <TableHead>Order</TableHead>
+              <TableHead>Active</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -90,15 +105,40 @@ export function QuickStartTemplatesTable() {
           <TableBody>
             {templates?.map((template) => (
               <TableRow key={template.id}>
-                <TableCell className="font-medium">{template.title}</TableCell>
+                <TableCell className="font-medium">
+                  <div className="flex flex-col gap-1">
+                    <span>{template.title}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {template.description}
+                    </span>
+                  </div>
+                </TableCell>
                 <TableCell>{template.type_label}</TableCell>
                 <TableCell>
-                  {template.is_featured && (
-                    <Badge variant="secondary">Featured</Badge>
-                  )}
+                  <Switch
+                    checked={template.is_featured}
+                    onCheckedChange={(checked) =>
+                      handleQuickUpdate(template.id, { is_featured: checked })
+                    }
+                  />
                 </TableCell>
                 <TableCell>
-                  {template.is_featured && template.featured_order}
+                  <Input
+                    type="number"
+                    className="w-20"
+                    value={template.featured_order ?? ""}
+                    onChangeCapture={(e: any) => handleOrderChange(template, e.target.value)}
+                    disabled={!template.is_featured}
+                    placeholder="-"
+                  />
+                </TableCell>
+                <TableCell>
+                  <Switch
+                    checked={template.is_active}
+                    onCheckedChange={(checked) =>
+                      handleQuickUpdate(template.id, { is_active: checked })
+                    }
+                  />
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-2">
@@ -118,6 +158,7 @@ export function QuickStartTemplatesTable() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleEdit(template)}
+                      title="Edit all details"
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -125,6 +166,7 @@ export function QuickStartTemplatesTable() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleDeleteClick(template.id)}
+                      title="Delete template"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
