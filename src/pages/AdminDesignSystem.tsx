@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 import {
   Button,
 } from "@/components/ui/button";
@@ -444,14 +443,9 @@ const DesignPreview = () => {
 };
 
 export default function AdminDesignSystem() {
-  const { loading: adminLoading } = useRequireAdmin();
   const { loading, saving, error, hasChanges, resetToDefaults, saveTokens, refreshTokens } =
     useDesignSystem();
   const [activeThemeTab, setActiveThemeTab] = useState<ThemeMode>("light");
-
-  if (adminLoading) {
-    return null;
-  }
 
   const handleSave = async () => {
     try {
