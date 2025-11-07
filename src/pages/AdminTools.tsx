@@ -1,5 +1,4 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +7,6 @@ import { Loader2, CheckCircle, XCircle, Play } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AdminTools() {
-  useRequireAdmin();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
