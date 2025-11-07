@@ -27,7 +27,7 @@ const handler = async (req: Request): Promise<Response> => {
     const displayName = name || email;
     
     const emailResponse = await resend.emails.send({
-      from: "Compare the Cloud <onboarding@resend.dev>",
+      from: "Compare the Cloud <mailing@mailing.comparethecloud.net>",
       to: [email],
       subject: "Your Account Has Been Approved!",
       html: `
