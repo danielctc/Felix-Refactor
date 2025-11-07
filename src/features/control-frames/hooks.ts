@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 
 export interface ControlFrameTemplate {
   id: string;
@@ -17,6 +17,11 @@ export function useControlFrames() {
   return useQuery({
     queryKey: ["control-frames"],
     queryFn: async () => {
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        return [] as ControlFrameTemplate[];
+      }
+
       const { data, error } = await supabase
         .from("control_frame_templates")
         .select("id, name, description, content, version, is_active, created_at, updated_at")

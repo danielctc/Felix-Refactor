@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import type { TablesInsert, Tables } from "@/integrations/supabase/types";
 import { defaultDesignTokens } from "./defaultTokens";
 import type {
@@ -75,6 +75,14 @@ type DesignTokensRow = Tables<"design_tokens">;
 const getDesignTokensRecord = async (): Promise<
   Pick<DesignTokensRow, "id" | "tokens"> | null
 > => {
+  console.log("DesignSystemProvider: Fetching design tokens from database");
+  
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    console.log('DesignSystemProvider: Supabase unavailable, using defaults');
+    return null;
+  }
+
   const { data, error } = await supabase
     .from("design_tokens")
     .select("id, tokens")
@@ -84,9 +92,11 @@ const getDesignTokensRecord = async (): Promise<
     .maybeSingle();
 
   if (error) {
+    console.error("DesignSystemProvider: Error fetching design tokens", error);
     throw error;
   }
 
+  console.log("DesignSystemProvider: Fetched design tokens", data);
   return data;
 };
 
@@ -244,6 +254,14 @@ export const DesignSystemProvider = ({
   }, []);
 
   const saveTokens = useCallback(async () => {
+    console.log("DesignSystemProvider: Saving design tokens");
+    
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setError("Cannot save: Backend connection unavailable");
+      throw new Error("Supabase not available");
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -265,6 +283,7 @@ export const DesignSystemProvider = ({
         initialTokensRef.current = persisted;
         setTokens(persisted);
         setHasChanges(false);
+        console.log("DesignSystemProvider: Successfully saved design tokens");
       }
     } catch (err) {
       console.error("Failed to save design tokens", err);

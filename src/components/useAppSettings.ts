@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 
 export type AppSettings = {
   loginUrl: string;
@@ -28,6 +28,12 @@ type AppSettingsRow = {
 
 const fetchAppSettings = async (): Promise<AppSettings> => {
   try {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      console.log('App settings: Supabase unavailable, using defaults');
+      return DEFAULT_APP_SETTINGS;
+    }
+
     const client = supabase as unknown as SupabaseClient<any>;
     const { data, error } = await client
       .from("app_settings")
