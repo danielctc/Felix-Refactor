@@ -18,6 +18,7 @@ import {
   DollarSign,
   Zap,
   PieChart,
+  Wrench,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -72,6 +73,7 @@ const adminItems = [
   { title: "Quick Start Templates", url: "/admin/quick-start-templates", icon: Zap },
   { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
   { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
+  { title: "Tools", url: "/admin/tools", icon: Wrench },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
   { title: "Partners", url: "/admin/partners", icon: Building2 },
