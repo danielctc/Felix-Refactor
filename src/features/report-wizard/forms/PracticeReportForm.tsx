@@ -37,6 +37,7 @@ import {
 import { VideoUpload } from "@/components/VideoUpload";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { AgileRolloutFields } from "../components/AgileRolloutFields";
+import { SimpleCustomization } from "../components/SimpleCustomization";
 
 const challengeIcons: Record<string, any> = {
   TrendingUp, Shield, FileCheck, Users, DollarSign,
@@ -419,6 +420,10 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
       </Card>
       </>
     );
+  }
+
+  if (currentStep === 3) {
+    return <SimpleCustomization form={form} />;
   }
 
   return null;

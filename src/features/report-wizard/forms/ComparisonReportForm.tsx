@@ -29,6 +29,7 @@ import {
 import { usePartners } from "@/features/partners/hooks";
 import { VideoUpload } from "@/components/VideoUpload";
 import { useDashboardAuth } from "@/components/DashboardLayout";
+import { SimpleCustomization } from "../components/SimpleCustomization";
 
 interface ComparisonReportFormProps {
   form: UseFormReturn<ComparisonReportFormValues>;
@@ -278,6 +279,10 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
         </CardContent>
       </Card>
     );
+  }
+
+  if (currentStep === 3) {
+    return <SimpleCustomization form={form} />;
   }
 
   return null;

@@ -47,6 +47,7 @@ import { Label } from "@/components/ui/label";
 import { VideoUpload } from "@/components/VideoUpload";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { useState } from "react";
+import { SimpleCustomization } from "../components/SimpleCustomization";
 
 interface VendorReportFormProps {
   form: UseFormReturn<VendorReportFormValues>;
@@ -380,6 +381,10 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
         </CardContent>
       </Card>
     );
+  }
+
+  if (currentStep === 3) {
+    return <SimpleCustomization form={form} />;
   }
 
   return null;
