@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import type { Tables } from "@/integrations/supabase/types";
 import { AdDisplay } from "./AdDisplay";
 
@@ -16,6 +16,12 @@ export const AdSlot = ({ placement, className }: AdSlotProps) => {
 
   useEffect(() => {
     const fetchAd = async () => {
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+
       try {
         const now = new Date().toISOString();
         
@@ -48,6 +54,9 @@ export const AdSlot = ({ placement, className }: AdSlotProps) => {
   }, [placement]);
 
   const handleImpression = async (adId: string) => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
     try {
       const { error } = await supabase
         .from("advertisements")

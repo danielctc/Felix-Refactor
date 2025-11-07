@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Clock, LogOut, RefreshCw } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import ctcLogo from "@/assets/ctc-logo.png";
@@ -14,6 +14,9 @@ export default function PendingApproval() {
 
   useEffect(() => {
     const getUser = async () => {
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+      
       const { data: { user } } = await supabase.auth.getUser();
       if (user?.email) {
         setEmail(user.email);
@@ -23,6 +26,12 @@ export default function PendingApproval() {
   }, []);
 
   const handleCheckStatus = async () => {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      toast.error("Backend not available");
+      return;
+    }
+    
     setChecking(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -54,7 +63,10 @@ export default function PendingApproval() {
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
     navigate("/auth");
   };
 

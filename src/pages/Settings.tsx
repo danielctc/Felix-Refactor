@@ -6,8 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import type { Tables } from "@/integrations/supabase/types";
+import type { User } from "@supabase/supabase-js";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,7 +56,7 @@ interface SettingsFormValues {
 type UserProfileRow = Tables<"user_profiles"> | null;
 
 type ProfileQueryResult = {
-  user: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"];
+  user: User | null;
   profile: UserProfileRow;
 };
 
@@ -217,6 +218,9 @@ const Settings = () => {
   const { data, isPending, isError, error } = useQuery<ProfileQueryResult>({
     queryKey: ["settings", "profile"],
     queryFn: async () => {
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error("Backend not available");
+
       const {
         data: { user },
         error: userError,
@@ -249,7 +253,9 @@ const Settings = () => {
   const { data: userTokens } = useQuery({
     queryKey: ["user-tokens", data?.user?.id],
     queryFn: async () => {
-      if (!data?.user?.id) return null;
+      const supabase = getSupabaseClient();
+      if (!supabase || !data?.user?.id) return null;
+      
       const { data: tokens } = await supabase
         .from("user_tokens")
         .select("*")
@@ -264,7 +270,9 @@ const Settings = () => {
   const { data: userRoles } = useQuery({
     queryKey: ["user-roles", data?.user?.id],
     queryFn: async () => {
-      if (!data?.user?.id) return [];
+      const supabase = getSupabaseClient();
+      if (!supabase || !data?.user?.id) return [];
+      
       const { data: roles } = await supabase
         .from("user_roles")
         .select("role")
@@ -307,6 +315,9 @@ const Settings = () => {
 
   const updateSettings = useMutation({
     mutationFn: async (values: SettingsFormValues) => {
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error("Backend not available");
+      
       if (!data?.user) {
         throw new Error("No authenticated session found");
       }
@@ -412,6 +423,9 @@ const Settings = () => {
 
   const testEmail = useMutation({
     mutationFn: async (slug: string) => {
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error("Backend not available");
+      
       if (!data?.user?.email || !data.user.id) {
         throw new Error("Unable to resolve your email address");
       }

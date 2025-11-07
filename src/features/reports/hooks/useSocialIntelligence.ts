@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 
 export function useSocialIntelligence(subject: string) {
   return useQuery({
     queryKey: ["social-intelligence", subject],
     queryFn: async () => {
+      const supabase = getSupabaseClient();
+      if (!supabase) return { sentimentData: { positive: 0, neutral: 0, negative: 0, totalPosts: 0, topDiscussions: [] }, communityData: null };
+
       // Fetch sentiment data
       const { data: sentimentData, error: sentimentError } = await supabase
         .from("social_sentiment")

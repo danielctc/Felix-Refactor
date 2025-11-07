@@ -35,7 +35,7 @@ import {
   SidebarMenuItem,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import { toast } from "sonner";
 import { useDashboardAuth } from "./DashboardLayout";
 
@@ -95,6 +95,12 @@ export function AppSidebar() {
   const hasAdminAccess = Boolean(isAdmin);
 
   const handleSignOut = async () => {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      navigate("/auth");
+      return;
+    }
+    
     const { error } = await supabase.auth.signOut();
     if (error) {
       toast.error("Error signing out");

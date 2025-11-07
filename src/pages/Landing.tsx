@@ -13,7 +13,7 @@ import {
   Sparkles,
   Timer,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -127,6 +127,12 @@ const Landing = () => {
 
   useEffect(() => {
     let isMounted = true;
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
+    
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!isMounted) return;
       // Only redirect if we're actually on the landing page root path

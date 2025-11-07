@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { PartnersGrid } from "@/features/partners";
@@ -15,6 +15,9 @@ const Partners = () => {
   const { data: isAdmin, isLoading } = useQuery({
     queryKey: ["admin-check-partners"],
     queryFn: async () => {
+      const supabase = getSupabaseClient();
+      if (!supabase) return false;
+      
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return false;
 

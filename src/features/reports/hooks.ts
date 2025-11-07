@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import type { Tables } from "@/integrations/supabase/types";
 import { extractTenantIds } from "./tenant-utils";
 
@@ -19,6 +19,9 @@ export type ReportRow = BaseReportRow & {
 };
 
 const fetchReports = async () => {
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+
   const {
     data: { session },
   } = await supabase.auth.getSession();

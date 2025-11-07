@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,9 @@ const Auth = () => {
   const { loading, signIn, signUp } = useEmailPasswordAuth();
 
   useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
     const redirect = searchParams.get("redirect") || "/home";
 
     supabase.auth.getSession().then(({ data: { session } }) => {

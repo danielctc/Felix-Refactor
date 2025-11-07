@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import { toast } from "@/hooks/use-toast";
 import type { ReportRow } from "./hooks";
 
@@ -12,6 +12,9 @@ export const useStickyActions = () => {
       isSticky: boolean;
       stickyOrder: number | null;
     }) => {
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error("Backend not available");
+
       const { error } = await supabase
         .from("report")
         .update({ 
@@ -40,6 +43,9 @@ export const useStickyActions = () => {
 
   const updateStickyOrder = useMutation({
     mutationFn: async ({ reportId, order }: { reportId: string; order: number }) => {
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error("Backend not available");
+
       const { error } = await supabase
         .from("report")
         .update({ sticky_order: order })

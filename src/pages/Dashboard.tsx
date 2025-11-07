@@ -20,7 +20,7 @@ import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { ReportThemeProvider } from "@/components/report-studio/ReportThemeProvider";
 import { ReportProgressIndicator } from "@/components/ReportProgressIndicator";
 import { C1_THEMES } from "@/features/dashboards/c1/themes";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import {
   exportDashboardPdf,
   fetchDashboardBySlug,
@@ -91,7 +91,10 @@ export default function Dashboard() {
 
   const rebuildMutation = useMutation({
     mutationFn: async (detailLevel?: 'brief' | 'balanced' | 'comprehensive') => {
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error("Backend not available");
       if (!slug) throw new Error("Missing dashboard slug");
+      
       const { data, error } = await supabase.functions.invoke("build", {
         body: {
           slug,
