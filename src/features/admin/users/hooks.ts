@@ -383,36 +383,33 @@ export const useUpdateProfileStatus = () => {
         .select("first_name, last_name")
         .eq("id", userId)
         .single();
-      const { data, error } = await supabase
+      // Always use upsert to handle both new and existing profiles
+      const { data: upsertedProfile, error: upsertError } = await supabase
         .from("user_profiles")
-        .update({ status })
-        .eq("user_id", userId)
-        .select("id");
+        .upsert(
+          { 
+            user_id: userId, 
+            status,
+            updated_at: new Date().toISOString()
+          }, 
+          { onConflict: "user_id" }
+        )
+        .select("user_id, status")
+        .single();
 
-      if (error) {
-        throw error;
+      if (upsertError) {
+        throw upsertError;
       }
 
-      if (!data || data.length === 0) {
-        const { data: upsertedProfile, error: upsertError } = await supabase
-          .from("user_profiles")
-          .upsert({ user_id: userId, status }, { onConflict: "user_id" })
-          .select("id");
+      if (!upsertedProfile) {
+        const missingProfileError = Object.assign(new Error("Profile not found"), {
+          message: "Profile not found",
+          details: `Failed to create or update user profile for user ${userId}`,
+          hint: "Create a user profile before updating status.",
+          code: "PGRST116",
+        });
 
-        if (upsertError) {
-          throw upsertError;
-        }
-
-        if (!upsertedProfile || upsertedProfile.length === 0) {
-          const missingProfileError = Object.assign(new Error("Profile not found"), {
-            message: "Profile not found",
-            details: `Failed to create or update user profile for user ${userId}`,
-            hint: "Create a user profile before updating status.",
-            code: "PGRST116",
-          });
-
-          throw missingProfileError as PostgrestError;
-        }
+        throw missingProfileError as PostgrestError;
       }
 
       // Send approval email if status is being set to 'active'
