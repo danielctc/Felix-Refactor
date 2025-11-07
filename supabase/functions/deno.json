@@ -1,7 +1,13 @@
 {
   "compilerOptions": {
     "allowJs": true,
-    "lib": ["deno.window"],
-    "strict": false
+    "lib": ["deno.window", "deno.ns", "esnext"],
+    "strict": false,
+    "noImplicitAny": false,
+    "types": ["./types/deno-env.d.ts", "./types/deno-remote-modules.d.ts", "./types/supabase-js.d.ts"]
+  },
+  "imports": {
+    "https://deno.land/std@0.168.0/http/server.ts": "./types/deno-remote-modules.d.ts",
+    "https://deno.land/x/zod@v3.22.4/mod.ts": "./types/deno-remote-modules.d.ts"
   }
 }

@@ -163,6 +163,113 @@ export type Database = {
           },
         ]
       }
+      c1_tool_executions: {
+        Row: {
+          duration_ms: number | null
+          error_message: string | null
+          executed_at: string | null
+          id: string
+          input_params: Json | null
+          output_result: Json | null
+          report_slug: string | null
+          success: boolean | null
+          tool_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          duration_ms?: number | null
+          error_message?: string | null
+          executed_at?: string | null
+          id?: string
+          input_params?: Json | null
+          output_result?: Json | null
+          report_slug?: string | null
+          success?: boolean | null
+          tool_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          duration_ms?: number | null
+          error_message?: string | null
+          executed_at?: string | null
+          id?: string
+          input_params?: Json | null
+          output_result?: Json | null
+          report_slug?: string | null
+          success?: boolean | null
+          tool_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "c1_tool_executions_tool_id_fkey"
+            columns: ["tool_id"]
+            isOneToOne: false
+            referencedRelation: "c1_tools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      c1_tools: {
+        Row: {
+          api_key_env_var: string | null
+          c1_enabled: boolean | null
+          c1_system_prompt_hint: string | null
+          category: string
+          created_at: string | null
+          description: string
+          endpoint_url: string | null
+          id: string
+          is_active: boolean | null
+          last_test_at: string | null
+          name: string
+          output_schema: Json | null
+          parameters: Json
+          provider: string
+          requires_api_key: boolean | null
+          test_passed: boolean | null
+          updated_at: string | null
+        }
+        Insert: {
+          api_key_env_var?: string | null
+          c1_enabled?: boolean | null
+          c1_system_prompt_hint?: string | null
+          category: string
+          created_at?: string | null
+          description: string
+          endpoint_url?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_test_at?: string | null
+          name: string
+          output_schema?: Json | null
+          parameters: Json
+          provider: string
+          requires_api_key?: boolean | null
+          test_passed?: boolean | null
+          updated_at?: string | null
+        }
+        Update: {
+          api_key_env_var?: string | null
+          c1_enabled?: boolean | null
+          c1_system_prompt_hint?: string | null
+          category?: string
+          created_at?: string | null
+          description?: string
+          endpoint_url?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_test_at?: string | null
+          name?: string
+          output_schema?: Json | null
+          parameters?: Json
+          provider?: string
+          requires_api_key?: boolean | null
+          test_passed?: boolean | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       chart_requirements: {
         Row: {
           created_at: string | null
