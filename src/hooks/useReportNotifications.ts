@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ReportProgressTracker } from "@/components/ReportProgressTracker";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface UseReportNotificationsProps {
   reportSlug?: string;
@@ -13,6 +15,16 @@ export function useReportNotifications({
 }: UseReportNotificationsProps) {
   const previousStatusRef = useRef<string | null>(null);
   const notificationShownRef = useRef(false);
+  const [showProgressModal, setShowProgressModal] = useState(false);
+
+  // Show progress modal when report is processing
+  useEffect(() => {
+    if (processingStatus === "processing" && reportSlug) {
+      setShowProgressModal(true);
+    } else if (processingStatus === "completed" || processingStatus === null) {
+      setShowProgressModal(false);
+    }
+  }, [processingStatus, reportSlug]);
 
   useEffect(() => {
     // Request notification permission on mount
@@ -69,4 +81,23 @@ export function useReportNotifications({
     notificationShownRef.current = false;
     previousStatusRef.current = null;
   }, [reportSlug]);
+
+  const ProgressModal = reportSlug && showProgressModal ? (
+    <Dialog open={showProgressModal} onOpenChange={setShowProgressModal}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Generating {reportTitle || "Report"}</DialogTitle>
+        </DialogHeader>
+        <ReportProgressTracker 
+          reportSlug={reportSlug}
+          onComplete={() => {
+            setShowProgressModal(false);
+            notificationShownRef.current = true;
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  ) : null;
+
+  return { ProgressModal };
 }

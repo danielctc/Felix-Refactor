@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
-// Legacy enrichment dependencies removed - simplified report generation
+import { enrichReportWithTools, updateReportProgress } from "./tool-integration.ts";
 
 // Control frame toggle (defaults to true for backward compatibility)
 const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !== "false";
@@ -836,6 +836,77 @@ serve(async (req) => {
       ? normalizedReportType
       : null;
 
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // PHASE 1: REAL-TIME TOOL INTEGRATION & PROGRESS TRACKING
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    // Initialize progress tracking
+    await updateReportProgress(slug, {
+      stage: 'initializing',
+      progress: 5,
+      sectionsTotal: includedSections?.length || 10,
+      sectionsComplete: 0,
+      chartsGenerated: 0,
+      chartsTarget: 40,
+      toolCallsCompleted: 0,
+      toolCallsTotal: 3,
+      estimatedTimeRemaining: 180 // 3 minutes estimate
+    }, supabaseUrl, serviceRoleKey);
+
+    console.log(`[${requestId}] 🔧 Starting tool-based intelligence gathering...`);
+    
+    // Update progress: research phase
+    await updateReportProgress(slug, {
+      stage: 'research',
+      progress: 15,
+      currentSection: 'Gathering real-time intelligence',
+      toolCallsCompleted: 0,
+      toolCallsTotal: 3
+    }, supabaseUrl, serviceRoleKey);
+
+    // Enrich report with real-time tool calling
+    let toolEnrichmentData = {
+      toolResults: [],
+      enrichedPrompt: '',
+      toolCallCount: 0
+    };
+    
+    try {
+      toolEnrichmentData = await enrichReportWithTools(
+        subject,
+        resolvedReportType || 'general',
+        enrichedContext,
+        supabaseUrl,
+        serviceRoleKey
+      );
+      
+      console.log(`[${requestId}] ✅ Tool enrichment complete: ${toolEnrichmentData.toolCallCount} tools called`);
+      
+      // Update progress: research complete
+      await updateReportProgress(slug, {
+        stage: 'research',
+        progress: 30,
+        currentSection: 'Processing intelligence data',
+        toolCallsCompleted: toolEnrichmentData.toolCallCount,
+        toolCallsTotal: toolEnrichmentData.toolCallCount
+      }, supabaseUrl, serviceRoleKey);
+    } catch (toolError) {
+      console.error(`[${requestId}] ⚠️ Tool enrichment failed:`, toolError);
+      // Continue without tool enrichment - non-fatal
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // PHASE 2: REPORT GENERATION WITH PROGRESS TRACKING
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    // Update progress: generation starting
+    await updateReportProgress(slug, {
+      stage: 'generation',
+      progress: 40,
+      currentSection: 'Building report structure',
+      estimatedTimeRemaining: 120
+    }, supabaseUrl, serviceRoleKey);
+
     const promptKey = "universal_report";
 
     let configuredPromptVersion: number | null = null;
@@ -1600,6 +1671,19 @@ This is a UK-based publication. Every word, date, and number format must reflect
         ? `${userMessage}\n\n${metadataSections.join("\n\n")}`
         : userMessage;
 
+    // Append tool enrichment data if available
+    const extendedUserMessageWithTools = toolEnrichmentData.enrichedPrompt
+      ? `${extendedUserMessage}\n\n${toolEnrichmentData.enrichedPrompt}`
+      : extendedUserMessage;
+
+    // Update progress: calling AI model
+    await updateReportProgress(slug, {
+      stage: 'generation',
+      progress: 60,
+      currentSection: 'Generating report content',
+      estimatedTimeRemaining: 90
+    }, supabaseUrl, serviceRoleKey);
+
     const requestedModel =
       typeof model === "string" && model.trim().length > 0 ? model.trim() : undefined;
     const envModel = Deno.env.get("THESYS_MODEL")?.trim();
@@ -1611,7 +1695,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
     // Apply banned terms filter to all text before sending to Thesys
     const sanitizedSubject = replaceBannedTerms(subject);
     const sanitizedSystemPrompt = replaceBannedTerms(systemPrompt);
-    const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessage);
+    const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessageWithTools);
 
     const messages = buildThesysMessages(
       sanitizedSystemPrompt, 
