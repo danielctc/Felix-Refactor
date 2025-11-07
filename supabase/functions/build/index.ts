@@ -1774,178 +1774,212 @@ This is a UK-based publication. Every word, date, and number format must reflect
     const sanitizedSystemPrompt = replaceBannedTerms(systemPrompt);
     const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessageWithTools);
 
-    const messages = buildThesysMessages(
-      sanitizedSystemPrompt, 
-      ENABLE_CONTROL_FRAME ? controlFrameContent : null, 
-      sanitizedExtendedUserMessage
-    );
+    // Extract prompt components for potential chunked generation
+    const detailPromptInstructions = systemPrompt; // Full system prompt contains detail instructions
+    const themePrompt = `THEME MODE: ${theme_mode || 'dark'}`;
+    const chartRequirements = chartRequirementsPrompt;
 
-    console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, ENABLE_CONTROL_FRAME ? (control_frame_id || 'none') : 'disabled');
-    
-    const c1Payload = {
-      model: modelToUse,
-      messages,
-      response_format: { type: "json_object" }
-    };
+    // Declare processedC1Data for both generation paths
+    let processedC1Data: any;
 
-    const analysisEndpoints = [
-      Deno.env.get("THESYS_ANALYSIS_URL")?.trim(),
-      "https://api.thesys.dev/v1/embed/chat/completions"
-    ]
-      .filter((endpoint): endpoint is string => Boolean(endpoint && endpoint.length > 0))
-      // Ensure we only attempt each endpoint once while preserving order.
-      .filter((endpoint, index, array) => array.indexOf(endpoint) === index);
-
-    if (analysisEndpoints.length === 0) {
-      throw new Error("No analysis endpoints configured");
-    }
-
-    let c1Data: unknown;
-    let lastErrorMessage = "";
-
-    for (const endpoint of analysisEndpoints) {
-      console.log(`[${requestId}] 🚀 Calling Thesys endpoint: ${endpoint}`);
-      console.log(`[${requestId}] 🚀 Using model: ${modelToUse}`);
+    // Choose generation strategy
+    if (isMaximumDetail) {
+      console.log(`[${requestId}] 📝 Using chunked generation for Maximum Detail report (${sections.length} sections)`);
       
-      let response: Response;
+      processedC1Data = await generateReportInChunks({
+        requestId,
+        slug,
+        sections,
+        fullPrompt: sanitizedExtendedUserMessage,
+        subject: sanitizedSubject,
+        customization,
+        adminSupabase,
+        report_type: resolvedReportType || 'vendor',
+        enrichedContext,
+        detailPromptInstructions,
+        chartRequirements,
+        themePrompt,
+        comparisonWeightsPrompt: '', // Not currently used in chunked generation
+        sentimentOptionsPrompt: '', // Not currently used in chunked generation
+        experimentPromptModification: '', // Not currently used in chunked generation
+        sheetOverridePrompt: '', // Not currently used in chunked generation
+        controlFrameTemplate: controlFrameContent
+      });
+    } else {
+      // Standard single-call generation
 
-      try {
-        response = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${THESYS_API_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(c1Payload)
-        });
-        
-        console.log(`[${requestId}] 📥 Thesys response status: ${response.status}`);
-      } catch (err) {
-        lastErrorMessage = err instanceof Error ? err.message : String(err);
-        console.error(`Analysis service call failed for ${endpoint}:`, lastErrorMessage);
-        continue;
+      const messages = buildThesysMessages(
+        sanitizedSystemPrompt, 
+        ENABLE_CONTROL_FRAME ? controlFrameContent : null, 
+        sanitizedExtendedUserMessage
+      );
+
+      console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, ENABLE_CONTROL_FRAME ? (control_frame_id || 'none') : 'disabled');
+      
+      const c1Payload = {
+        model: modelToUse,
+        messages,
+        response_format: { type: "json_object" }
+      };
+
+      const analysisEndpoints = [
+        Deno.env.get("THESYS_ANALYSIS_URL")?.trim(),
+        "https://api.thesys.dev/v1/embed/chat/completions"
+      ]
+        .filter((endpoint): endpoint is string => Boolean(endpoint && endpoint.length > 0))
+        // Ensure we only attempt each endpoint once while preserving order.
+        .filter((endpoint, index, array) => array.indexOf(endpoint) === index);
+
+      if (analysisEndpoints.length === 0) {
+        throw new Error("No analysis endpoints configured");
       }
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        const errorMessage = `Analysis service request failed: ${response.status} ${errorText}`;
-        console.error(`Analysis service error from ${endpoint}:`, errorMessage);
+      let c1Data: unknown;
+      let lastErrorMessage = "";
 
-        if (response.status === 404) {
-          lastErrorMessage = errorMessage;
+      for (const endpoint of analysisEndpoints) {
+        console.log(`[${requestId}] 🚀 Calling Thesys endpoint: ${endpoint}`);
+        console.log(`[${requestId}] 🚀 Using model: ${modelToUse}`);
+        
+        let response: Response;
+
+        try {
+          response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${THESYS_API_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(c1Payload)
+          });
+          
+          console.log(`[${requestId}] 📥 Thesys response status: ${response.status}`);
+        } catch (err) {
+          lastErrorMessage = err instanceof Error ? err.message : String(err);
+          console.error(`Analysis service call failed for ${endpoint}:`, lastErrorMessage);
           continue;
         }
 
-        throw new Error(errorMessage);
-      }
+        if (!response.ok) {
+          const errorText = await response.text();
+          const errorMessage = `Analysis service request failed: ${response.status} ${errorText}`;
+          console.error(`Analysis service error from ${endpoint}:`, errorMessage);
 
-      let apiResponse: any;
-      const responseText = await response.text();
-      
-      console.log("Raw API response (first 500 chars):", responseText.substring(0, 500));
-      
-      try {
-        apiResponse = JSON.parse(responseText);
-      } catch (parseError) {
-        console.error("Failed to parse API response as JSON:", parseError);
-        throw new Error(`Invalid JSON response from analysis service: ${responseText.substring(0, 200)}`);
-      }
-      
-      // Parse OpenAI-compatible response
-      if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
-        let content = apiResponse.choices[0].message.content;
-        console.log("Message content (first 500 chars):", content.substring(0, 500));
-        
-        // Strip <content> tags if present (with any attributes and whitespace)
-        content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
-        
-        // Decode HTML entities (multiple passes to handle nested encoding)
-        let previousContent = '';
-        let iterations = 0;
-        while (content !== previousContent && iterations < 3) {
-          previousContent = content;
-          content = content
-            .replace(/&quot;/g, '"')
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&#39;/g, "'")
-            .replace(/&#x27;/g, "'")
-            .replace(/&apos;/g, "'");
-          iterations++;
+          if (response.status === 404) {
+            lastErrorMessage = errorMessage;
+            continue;
+          }
+
+          throw new Error(errorMessage);
         }
+
+        let apiResponse: any;
+        const responseText = await response.text();
         
-        console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
-        console.log("Content length after cleanup:", content.length);
+        console.log("Raw API response (first 500 chars):", responseText.substring(0, 500));
         
         try {
-          c1Data = JSON.parse(content);
-          console.log("Successfully parsed C1 data");
-        } catch (jsonError) {
-          const error = jsonError as Error;
-          console.error("Failed to parse content as JSON:", error.message);
-          console.error("Content length:", content.length);
-          
-          // Try to identify where the parsing failed
-          const match = error.message.match(/position (\d+)/);
-          if (match) {
-            const errorPos = parseInt(match[1]);
-            const contextStart = Math.max(0, errorPos - 100);
-            const contextEnd = Math.min(content.length, errorPos + 100);
-            console.error("Content around error position:", content.substring(contextStart, contextEnd));
-          }
-          
-          // Log last 500 chars to see if content was truncated
-          console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
-          
-          // Check if the response appears to be truncated (unterminated string typically indicates this)
-          const isTruncated = error.message.includes("Unterminated string") || 
-                             error.message.includes("Unexpected end of JSON");
-          
-          let userFriendlyError = `Failed to parse AI response: ${error.message}`;
-          if (isTruncated) {
-            userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
-          }
-          
-          // Save failed response to dashboard for debugging
-          await adminSupabase
-            .from("dashboard")
-            .update({
-              processing_status: "failed",
-              processing_error: userFriendlyError,
-              report_data: { 
-                error: error.message,
-                contentLength: content.length,
-                isTruncated,
-                contentPreview: content.substring(0, 1000),
-                contentEnd: content.substring(Math.max(0, content.length - 500))
-              }
-            })
-            .eq("slug", slug);
-          
-          throw new Error(userFriendlyError);
+          apiResponse = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error("Failed to parse API response as JSON:", parseError);
+          throw new Error(`Invalid JSON response from analysis service: ${responseText.substring(0, 200)}`);
         }
-      } else {
-        console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
-        throw new Error("Invalid response format from analysis service");
+        
+        // Parse OpenAI-compatible response
+        if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
+          let content = apiResponse.choices[0].message.content;
+          console.log("Message content (first 500 chars):", content.substring(0, 500));
+          
+          // Strip <content> tags if present (with any attributes and whitespace)
+          content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
+          
+          // Decode HTML entities (multiple passes to handle nested encoding)
+          let previousContent = '';
+          let iterations = 0;
+          while (content !== previousContent && iterations < 3) {
+            previousContent = content;
+            content = content
+              .replace(/&quot;/g, '"')
+              .replace(/&amp;/g, '&')
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>')
+              .replace(/&#39;/g, "'")
+              .replace(/&#x27;/g, "'")
+              .replace(/&apos;/g, "'");
+            iterations++;
+          }
+          
+          console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
+          console.log("Content length after cleanup:", content.length);
+          
+          try {
+            c1Data = JSON.parse(content);
+            console.log("Successfully parsed C1 data");
+          } catch (jsonError) {
+            const error = jsonError as Error;
+            console.error("Failed to parse content as JSON:", error.message);
+            console.error("Content length:", content.length);
+            
+            // Try to identify where the parsing failed
+            const match = error.message.match(/position (\d+)/);
+            if (match) {
+              const errorPos = parseInt(match[1]);
+              const contextStart = Math.max(0, errorPos - 100);
+              const contextEnd = Math.min(content.length, errorPos + 100);
+              console.error("Content around error position:", content.substring(contextStart, contextEnd));
+            }
+            
+            // Log last 500 chars to see if content was truncated
+            console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
+            
+            // Check if the response appears to be truncated (unterminated string typically indicates this)
+            const isTruncated = error.message.includes("Unterminated string") || 
+                               error.message.includes("Unexpected end of JSON");
+            
+            let userFriendlyError = `Failed to parse AI response: ${error.message}`;
+            if (isTruncated) {
+              userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
+            }
+            
+            // Save failed response to dashboard for debugging
+            await adminSupabase
+              .from("dashboard")
+              .update({
+                processing_status: "failed",
+                processing_error: userFriendlyError,
+                report_data: { 
+                  error: error.message,
+                  contentLength: content.length,
+                  isTruncated,
+                  contentPreview: content.substring(0, 1000),
+                  contentEnd: content.substring(Math.max(0, content.length - 500))
+                }
+              })
+              .eq("slug", slug);
+            
+            throw new Error(userFriendlyError);
+          }
+        } else {
+          console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
+          throw new Error("Invalid response format from analysis service");
+        }
+        
+        break;
       }
-      
-      break;
-    }
 
-    if (c1Data === undefined) {
-      throw new Error(lastErrorMessage || "Analysis service request failed");
-    }
+      if (c1Data === undefined) {
+        throw new Error(lastErrorMessage || "Analysis service request failed");
+      }
 
-    console.log("Analysis response received");
+      console.log("Analysis response received");
 
-    // Post-process the response to replace any remaining placeholders
-    let c1ResponseString = JSON.stringify(c1Data);
-    for (const [placeholder, value] of Object.entries(substitutions)) {
-      c1ResponseString = c1ResponseString.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), "g"), value);
-    }
-    processedC1Data = JSON.parse(c1ResponseString);
-    } // End of standard generation else block
+      // Post-process the response to replace any remaining placeholders
+      let c1ResponseString = JSON.stringify(c1Data);
+      for (const [placeholder, value] of Object.entries(substitutions)) {
+        c1ResponseString = c1ResponseString.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), "g"), value);
+      }
+      processedC1Data = JSON.parse(c1ResponseString);
+    } // End of if/else for generation strategy
 
     // Detect if response is in Thesys format (component tree structure)
     const isThesysFormat = processedC1Data && 
