@@ -29,6 +29,8 @@ import AdminReportCosts from "./pages/AdminReportCosts";
 import AdminSettings from "./pages/AdminSettings";
 import AdminQuickStartTemplates from "./pages/AdminQuickStartTemplates";
 import AdminTools from "./pages/AdminTools";
+import AdminQualityScores from "./pages/AdminQualityScores";
+import AdminPromptExperiments from "./pages/AdminPromptExperiments";
 import PendingApproval from "./pages/PendingApproval";
 import GanttDemo from "./pages/GanttDemo";
 
@@ -79,6 +81,8 @@ const App = () => {
             <Route path="/admin/settings" element={<AdminSettings />} />
             <Route path="/admin/quick-start-templates" element={<AdminQuickStartTemplates />} />
             <Route path="/admin/tools" element={<AdminTools />} />
+            <Route path="/admin/quality-scores" element={<AdminQualityScores />} />
+            <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

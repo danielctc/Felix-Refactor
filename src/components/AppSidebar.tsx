@@ -19,6 +19,8 @@ import {
   Zap,
   PieChart,
   Wrench,
+  Award,
+  FlaskConical,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -74,6 +76,8 @@ const adminItems = [
   { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
   { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
   { title: "Tools", url: "/admin/tools", icon: Wrench },
+  { title: "Quality Scores", url: "/admin/quality-scores", icon: Award },
+  { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
   { title: "Partners", url: "/admin/partners", icon: Building2 },
