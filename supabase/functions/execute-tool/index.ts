@@ -18,17 +18,22 @@ serve(async (req: Request) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const { toolName, params = {} } = await req.json();
+    const { toolName, params = {}, skipActiveCheck = false } = await req.json();
 
     console.log(`Executing tool: ${toolName}`, params);
 
     // Fetch tool definition
-    const { data: tool, error: toolError } = await supabase
+    let query = supabase
       .from('c1_tools')
       .select('*')
-      .eq('name', toolName)
-      .eq('is_active', true)
-      .single();
+      .eq('name', toolName);
+    
+    // Only check is_active if not testing
+    if (!skipActiveCheck) {
+      query = query.eq('is_active', true);
+    }
+    
+    const { data: tool, error: toolError } = await query.single();
 
     if (toolError || !tool) {
       throw new Error(`Tool "${toolName}" not found or inactive`);
