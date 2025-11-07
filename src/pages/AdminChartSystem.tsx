@@ -64,12 +64,15 @@ const AREA_DATA = [
 interface ChartColorEditorProps {
   index: number;
   onColorChange: (index: number, color: string) => void;
+  gradientAngle: number;
+  onGradientAngleChange: (angle: number) => void;
 }
 
-const ChartColorEditor = ({ index, onColorChange }: ChartColorEditorProps) => {
+const ChartColorEditor = ({ index, onColorChange, gradientAngle, onGradientAngleChange }: ChartColorEditorProps) => {
   const [hslValue, setHslValue] = useState(
     getComputedStyle(document.documentElement).getPropertyValue(`--chart-${index + 1}`).trim()
   );
+  const [useGradient, setUseGradient] = useState(false);
 
   const handleBlur = () => {
     const formatted = ensureHslFormat(hslValue);
@@ -90,19 +93,41 @@ const ChartColorEditor = ({ index, onColorChange }: ChartColorEditorProps) => {
     }
   };
 
+  const getGradientPreview = () => {
+    const match = hslValue.match(/(\d+)\s+(\d+)%\s+(\d+)%/);
+    const lighterColor = match 
+      ? `hsl(${match[1]} ${match[2]}% ${Math.min(parseInt(match[3]) + 20, 95)}%)`
+      : `hsl(${hslValue})`;
+    return `linear-gradient(${gradientAngle}deg, hsl(${hslValue}), ${lighterColor})`;
+  };
+
   return (
     <Card>
       <CardHeader className="pb-4">
-        <CardTitle className="text-sm font-semibold">Chart Color {index + 1}</CardTitle>
-        <CardDescription className="font-mono text-xs">
-          --chart-{index + 1}
-        </CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="text-sm font-semibold">Chart Color {index + 1}</CardTitle>
+            <CardDescription className="font-mono text-xs">
+              --chart-{index + 1}
+            </CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch
+              id={`gradient-${index}`}
+              checked={useGradient}
+              onCheckedChange={setUseGradient}
+            />
+            <Label htmlFor={`gradient-${index}`} className="text-xs cursor-pointer">
+              Gradient
+            </Label>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center gap-4">
           <div
             className="h-12 w-12 rounded-md border"
-            style={{ backgroundColor: `hsl(${hslValue})` }}
+            style={{ background: useGradient ? getGradientPreview() : `hsl(${hslValue})` }}
             aria-hidden
           />
           <input
@@ -123,6 +148,23 @@ const ChartColorEditor = ({ index, onColorChange }: ChartColorEditorProps) => {
             onBlur={handleBlur}
           />
         </div>
+        {useGradient && (
+          <div className="space-y-1">
+            <Label htmlFor={`gradient-angle-${index}`} className="text-xs">
+              Angle: {gradientAngle}°
+            </Label>
+            <Input
+              id={`gradient-angle-${index}`}
+              type="range"
+              min="0"
+              max="360"
+              step="15"
+              value={gradientAngle}
+              onChange={(e) => onGradientAngleChange(parseInt(e.target.value))}
+              className="w-full"
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -619,11 +661,48 @@ export default function AdminChartSystem() {
           </TabsContent>
 
           <TabsContent value="colors" className="space-y-6 mt-6">
+            {/* Gradient Presets */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="h-5 w-5" />
+                  Gradient Theme Presets
+                </CardTitle>
+                <CardDescription>
+                  Apply professional gradient themes with one click
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {Object.entries(GRADIENT_PRESETS).map(([name, gradients]) => (
+                    <Card key={name} className="overflow-hidden cursor-pointer hover:ring-2 ring-primary transition-all"
+                      onClick={() => {
+                        const colors = gradients.map(g => g.colors[0].replace('hsl(', '').replace(')', ''));
+                        setChartColors(colors);
+                        colors.forEach((color, i) => {
+                          document.documentElement.style.setProperty(`--chart-${i + 1}`, color);
+                        });
+                        setUseGradients(true);
+                        toast.success(`Applied ${name} theme!`);
+                      }}
+                    >
+                      <div className="h-20" style={{
+                        background: `linear-gradient(135deg, ${gradients.map(g => g.colors[0]).join(', ')})`
+                      }} />
+                      <CardContent className="pt-4">
+                        <p className="text-sm font-medium capitalize text-center">{name}</p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>Customize Chart Colors</CardTitle>
                 <CardDescription>
-                  Define HSL values for each chart color. Changes apply immediately to all previews.
+                  Define HSL values for each chart color. Toggle gradients per color. Changes apply immediately to all previews.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -633,6 +712,8 @@ export default function AdminChartSystem() {
                       key={index}
                       index={index}
                       onColorChange={handleColorChange}
+                      gradientAngle={gradientAngle}
+                      onGradientAngleChange={setGradientAngle}
                     />
                   ))}
                 </div>
