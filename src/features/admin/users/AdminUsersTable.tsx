@@ -68,6 +68,7 @@ import {
 } from "./hooks";
 
 import { CreditsManager } from "./CreditsManager";
+import { UserActivityDialog } from "./UserActivityDialog";
 
 const STATUS_OPTIONS: ProfileStatus[] = ["pending", "active", "disabled"];
 const STATUS_BADGE_VARIANT: Record<ProfileStatus, "default" | "secondary" | "outline" | "destructive"> = {
@@ -308,58 +309,6 @@ const TenantManager = ({ tenants, onChange, isUpdating, knownTenants }: TenantMa
   );
 };
 
-interface ActivityLogDialogProps {
-  logs: AdminUserActivityLog[];
-  userName: string;
-}
-
-const ActivityLogDialog = ({ logs, userName }: ActivityLogDialogProps) => {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          View log
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Activity log</DialogTitle>
-          <DialogDescription>
-            Recent analytics events associated with <span className="font-medium">{userName}</span>.
-          </DialogDescription>
-        </DialogHeader>
-        <ScrollArea className="max-h-72 pr-4">
-          {logs.length > 0 ? (
-            <ul className="space-y-3">
-              {logs.map((entry) => (
-                <li key={entry.id} className="space-y-1 rounded-lg border p-3">
-                  <div className="flex items-center justify-between gap-4 text-sm font-medium">
-                    <span>{entry.event}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDateTime(entry.createdAt)}
-                    </span>
-                  </div>
-                  {entry.route ? (
-                    <div className="text-xs text-muted-foreground">Route: {entry.route}</div>
-                  ) : null}
-                  {entry.meta && Object.keys(entry.meta).length > 0 ? (
-                    <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">
-                      {JSON.stringify(entry.meta, null, 2)}
-                    </pre>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="py-6 text-sm text-muted-foreground">No analytics events recorded yet.</div>
-          )}
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
-  );
-};
 
 interface InviteFormValues {
   email: string;
@@ -1066,7 +1015,11 @@ export const AdminUsersTable = () => {
                         />
                       </TableCell>
                       <TableCell>
-                        <ActivityLogDialog logs={record.activity} userName={displayName} />
+                        <UserActivityDialog
+                          logs={record.activity}
+                          userName={displayName}
+                          userEmail={record.profile.email ?? record.authUser?.email}
+                        />
                       </TableCell>
                       <TableCell>{formatDate(record.profile.created_at)}</TableCell>
                     </TableRow>
