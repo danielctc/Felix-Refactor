@@ -844,7 +844,7 @@ serve(async (req) => {
     await updateReportProgress(slug, {
       stage: 'initializing',
       progress: 5,
-      sectionsTotal: includedSections?.length || 10,
+      sectionsTotal: included_sections?.length || 10,
       sectionsComplete: 0,
       chartsGenerated: 0,
       chartsTarget: 40,

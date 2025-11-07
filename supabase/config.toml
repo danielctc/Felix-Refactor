@@ -26,3 +26,9 @@ verify_jwt = false
 
 [functions."test-tool"]
 verify_jwt = false
+
+[functions."enrich-context"]
+verify_jwt = false
+
+[functions."ai-router"]
+verify_jwt = false
