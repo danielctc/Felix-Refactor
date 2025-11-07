@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 import { enrichReportWithTools, updateReportProgress } from "./tool-integration.ts";
+import { calculateQualityScore, selectExperiment, updateExperimentStats } from "./quality-scoring.ts";
 
 // Control frame toggle (defaults to true for backward compatibility)
 const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !== "false";
@@ -754,6 +755,17 @@ serve(async (req) => {
       included_sections,
       customization
     } = parsedRequest;
+    
+    const startTime = Date.now();
+
+    // Check for active A/B experiments
+    const experiment = await selectExperiment(report_type, adminSupabase);
+    let promptModification = "";
+    
+    if (experiment) {
+      console.log(`[${requestId}] Using experiment: ${experiment.id} (${experiment.variant})`);
+      promptModification = experiment.prompt;
+    }
 
     const { context: contextWithSecurity, summary: securitySummary } = enrichSecurityContext(incomingContext);
     const context = contextWithSecurity;

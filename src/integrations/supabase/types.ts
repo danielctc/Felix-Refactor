@@ -681,6 +681,66 @@ export type Database = {
         }
         Relationships: []
       }
+      prompt_experiments: {
+        Row: {
+          completed_at: string | null
+          control_avg_score: number | null
+          control_prompt: string
+          control_reports: number | null
+          created_at: string | null
+          description: string | null
+          experiment_name: string
+          id: string
+          report_type: string | null
+          started_at: string | null
+          status: string | null
+          traffic_split: number | null
+          updated_at: string | null
+          variant_avg_score: number | null
+          variant_prompt: string
+          variant_reports: number | null
+          winner: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          control_avg_score?: number | null
+          control_prompt: string
+          control_reports?: number | null
+          created_at?: string | null
+          description?: string | null
+          experiment_name: string
+          id?: string
+          report_type?: string | null
+          started_at?: string | null
+          status?: string | null
+          traffic_split?: number | null
+          updated_at?: string | null
+          variant_avg_score?: number | null
+          variant_prompt: string
+          variant_reports?: number | null
+          winner?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          control_avg_score?: number | null
+          control_prompt?: string
+          control_reports?: number | null
+          created_at?: string | null
+          description?: string | null
+          experiment_name?: string
+          id?: string
+          report_type?: string | null
+          started_at?: string | null
+          status?: string | null
+          traffic_split?: number | null
+          updated_at?: string | null
+          variant_avg_score?: number | null
+          variant_prompt?: string
+          variant_reports?: number | null
+          winner?: string | null
+        }
+        Relationships: []
+      }
       quick_start_templates: {
         Row: {
           coming_soon: boolean
