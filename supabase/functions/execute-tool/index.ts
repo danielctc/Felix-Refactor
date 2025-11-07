@@ -155,12 +155,21 @@ async function executePerplexity(params: any, apiKey: string) {
     body: JSON.stringify({
       model: params.model || 'llama-3.1-sonar-small-128k-online',
       messages: [
-        { role: 'user', content: params.query }
+        {
+          role: 'system',
+          content: 'You are a helpful research assistant. Provide concise and accurate answers.'
+        },
+        {
+          role: 'user',
+          content: params.query
+        }
       ],
     }),
   });
 
   if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Perplexity API error response:', errorText);
     throw new Error(`Perplexity API error: ${response.statusText}`);
   }
 
