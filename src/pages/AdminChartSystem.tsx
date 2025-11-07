@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,15 +7,19 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, RadarChart, Radar, AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell
 } from "recharts";
-import { Palette, Save } from "lucide-react";
+import { Palette, Save, Download, Sparkles, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { useDesignSystem } from "@/features/design-system/DesignSystemProvider";
 import { ensureHslFormat, hslToHex, hexToHsl } from "@/features/design-system/utils";
+import { useAllReportTypes, useUpdateReportTypeChartConfig, useReportTypeChartConfig } from "@/features/report-types/hooks";
+import { generateGradientsFromColors, type ChartConfig, GRADIENT_PRESETS } from "@/lib/chartGradients";
 
 // Sample data for chart previews
 const BAR_DATA = [
@@ -126,11 +130,25 @@ const ChartColorEditor = ({ index, onColorChange }: ChartColorEditorProps) => {
 
 export default function AdminChartSystem() {
   const { tokens } = useDesignSystem();
+  const { data: reportTypes } = useAllReportTypes();
+  const [selectedReportType, setSelectedReportType] = useState<string | null>(null);
+  const { data: reportTypeChartConfig } = useReportTypeChartConfig(selectedReportType);
+  const updateReportTypeChartConfig = useUpdateReportTypeChartConfig();
+  
   const [chartColors, setChartColors] = useState<string[]>(
     Array.from({ length: 10 }, (_, i) => 
       getComputedStyle(document.documentElement).getPropertyValue(`--chart-${i + 1}`).trim()
     )
   );
+  const [useGradients, setUseGradients] = useState(false);
+  const [gradientAngle, setGradientAngle] = useState(135);
+
+  useEffect(() => {
+    if (reportTypeChartConfig) {
+      setChartColors(reportTypeChartConfig.colors.map(c => c.replace('hsl(', '').replace(')', '')));
+      setUseGradients(reportTypeChartConfig.useGradients);
+    }
+  }, [reportTypeChartConfig]);
 
   const handleColorChange = (index: number, color: string) => {
     const newColors = [...chartColors];
@@ -138,13 +156,39 @@ export default function AdminChartSystem() {
     setChartColors(newColors);
   };
 
-  const handleSaveColors = () => {
-    // In a real implementation, this would save to the design system
-    toast.success("Chart colors updated successfully!");
+  const handleSaveToGlobal = () => {
+    // Apply to CSS variables globally
+    chartColors.forEach((color, i) => {
+      document.documentElement.style.setProperty(`--chart-${i + 1}`, color);
+    });
+    toast.success("Chart colors applied globally!");
+  };
+
+  const handleApplyToReportType = async () => {
+    if (!selectedReportType) {
+      toast.error("Please select a report type first");
+      return;
+    }
+
+    const chartConfig: ChartConfig = {
+      colors: chartColors.map(c => `hsl(${c})`),
+      useGradients,
+      gradients: useGradients ? generateGradientsFromColors(chartColors.map(c => `hsl(${c})`)) : [],
+    };
+
+    try {
+      await updateReportTypeChartConfig.mutateAsync({
+        id: selectedReportType,
+        chartConfig,
+      });
+      toast.success(`Chart system applied to ${reportTypes?.find(rt => rt.id === selectedReportType)?.name}!`);
+    } catch (error) {
+      toast.error("Failed to save chart configuration");
+      console.error(error);
+    }
   };
 
   const handleResetColors = () => {
-    // Reset to default chart colors
     const defaultColors = [
       "221 83% 53%", // chart-1 (blue)
       "142 76% 36%", // chart-2 (green)
@@ -169,6 +213,44 @@ export default function AdminChartSystem() {
     return chartColors.map((color, i) => `hsl(${color})`);
   };
 
+  const getGradientUrl = (index: number) => {
+    if (!useGradients) return getChartColors()[index];
+    const color = getChartColors()[index];
+    return `url(#gradient-${index})`;
+  };
+
+  const renderGradientDefs = () => {
+    if (!useGradients) return null;
+    
+    return (
+      <defs>
+        {chartColors.map((color, index) => {
+          const hslColor = `hsl(${color})`;
+          // Create a lighter version by increasing lightness
+          const match = color.match(/(\d+)\s+(\d+)%\s+(\d+)%/);
+          const lighterColor = match 
+            ? `hsl(${match[1]} ${match[2]}% ${Math.min(parseInt(match[3]) + 20, 95)}%)`
+            : hslColor;
+          
+          return (
+            <linearGradient
+              key={`gradient-${index}`}
+              id={`gradient-${index}`}
+              x1="0%"
+              y1="0%"
+              x2="100%"
+              y2="100%"
+              gradientTransform={`rotate(${gradientAngle})`}
+            >
+              <stop offset="0%" stopColor={hslColor} />
+              <stop offset="100%" stopColor={lighterColor} />
+            </linearGradient>
+          );
+        })}
+      </defs>
+    );
+  };
+
   return (
     <DashboardLayout>
       <DashboardPage
@@ -178,29 +260,74 @@ export default function AdminChartSystem() {
           { label: "Chart System" },
         ]}
         description={
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Customize chart colors and preview how they look across all chart types. Changes apply immediately to all reports.
-          </p>
+          <div className="space-y-4 max-w-3xl">
+            <p className="text-sm text-muted-foreground">
+              Customize chart colors and preview how they look across all chart types. Apply to specific report types or globally.
+            </p>
+            
+            <div className="flex items-center gap-4">
+              <div className="flex-1">
+                <Label htmlFor="report-type-select" className="text-sm font-medium">
+                  Target Report Type
+                </Label>
+                <Select value={selectedReportType || ""} onValueChange={setSelectedReportType}>
+                  <SelectTrigger id="report-type-select" className="mt-2">
+                    <SelectValue placeholder="Select a report type..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {reportTypes?.map((type) => (
+                      <SelectItem key={type.id} value={type.id}>
+                        {type.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-2 pt-6">
+                <Switch
+                  id="gradient-mode"
+                  checked={useGradients}
+                  onCheckedChange={setUseGradients}
+                />
+                <Label htmlFor="gradient-mode" className="text-sm cursor-pointer">
+                  <Sparkles className="inline h-4 w-4 mr-1" />
+                  Use Gradients
+                </Label>
+              </div>
+            </div>
+          </div>
         }
         actions={
           <>
             <Button variant="outline" onClick={handleResetColors}>
               Reset to Defaults
             </Button>
-            <Button onClick={handleSaveColors}>
-              <Save className="mr-2 h-4 w-4" /> Save Chart System
+            <Button variant="outline" onClick={handleSaveToGlobal}>
+              <Save className="mr-2 h-4 w-4" /> Apply Globally
+            </Button>
+            <Button 
+              onClick={handleApplyToReportType}
+              disabled={!selectedReportType || updateReportTypeChartConfig.isPending}
+            >
+              <Download className="mr-2 h-4 w-4" /> 
+              Apply to Report Type
             </Button>
           </>
         }
       >
         <Tabs defaultValue="preview" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 max-w-2xl">
+          <TabsList className="grid w-full grid-cols-4 max-w-3xl">
             <TabsTrigger value="preview">
               <Palette className="mr-2 h-4 w-4" />
-              Preview Charts
+              Preview
             </TabsTrigger>
-            <TabsTrigger value="colors">Customize Colors</TabsTrigger>
-            <TabsTrigger value="structure">Report Structure</TabsTrigger>
+            <TabsTrigger value="colors">Colors</TabsTrigger>
+            <TabsTrigger value="text-blocks">
+              <FileText className="mr-2 h-4 w-4" />
+              Text Blocks
+            </TabsTrigger>
+            <TabsTrigger value="structure">Structure</TabsTrigger>
           </TabsList>
 
           <TabsContent value="preview" className="space-y-6 mt-6">
@@ -208,12 +335,13 @@ export default function AdminChartSystem() {
               {/* Bar Chart */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Bar Chart</CardTitle>
+                  <CardTitle>Bar Chart {useGradients && <Badge className="ml-2">Gradients</Badge>}</CardTitle>
                   <CardDescription>Ideal for comparing categories</CardDescription>
                 </CardHeader>
                 <CardContent className="h-[400px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={BAR_DATA}>
+                      {renderGradientDefs()}
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                       <XAxis dataKey="name" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                       <YAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -221,12 +349,14 @@ export default function AdminChartSystem() {
                         contentStyle={{ 
                           backgroundColor: 'hsl(var(--popover))', 
                           border: '1px solid hsl(var(--border))',
-                          color: 'hsl(var(--popover-foreground))'
+                          borderRadius: '0.5rem',
+                          color: 'hsl(var(--popover-foreground))',
+                          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
                         }} 
                       />
                       <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
-                      <Bar dataKey="value" fill={getChartColors()[0]} />
-                      <Bar dataKey="value2" fill={getChartColors()[1]} />
+                      <Bar dataKey="value" fill={useGradients ? getGradientUrl(0) : getChartColors()[0]} />
+                      <Bar dataKey="value2" fill={useGradients ? getGradientUrl(1) : getChartColors()[1]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -235,12 +365,13 @@ export default function AdminChartSystem() {
               {/* Line Chart */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Line Chart</CardTitle>
+                  <CardTitle>Line Chart {useGradients && <Badge className="ml-2">Gradients</Badge>}</CardTitle>
                   <CardDescription>Perfect for showing trends over time</CardDescription>
                 </CardHeader>
                 <CardContent className="h-[400px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={LINE_DATA}>
+                      {renderGradientDefs()}
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                       <XAxis dataKey="name" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                       <YAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -248,7 +379,9 @@ export default function AdminChartSystem() {
                         contentStyle={{ 
                           backgroundColor: 'hsl(var(--popover))', 
                           border: '1px solid hsl(var(--border))',
-                          color: 'hsl(var(--popover-foreground))'
+                          borderRadius: '0.5rem',
+                          color: 'hsl(var(--popover-foreground))',
+                          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
                         }} 
                       />
                       <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
@@ -264,12 +397,13 @@ export default function AdminChartSystem() {
                 {/* Pie Chart */}
                 <Card>
                   <CardHeader>
-                    <CardTitle>Pie Chart</CardTitle>
+                    <CardTitle>Pie Chart {useGradients && <Badge className="ml-2">Gradients</Badge>}</CardTitle>
                     <CardDescription>Shows proportions and percentages</CardDescription>
                   </CardHeader>
                   <CardContent className="h-[400px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
+                        {renderGradientDefs()}
                         <Pie
                           data={PIE_DATA}
                           dataKey="value"
@@ -280,14 +414,16 @@ export default function AdminChartSystem() {
                           label={{ fill: 'hsl(var(--foreground))', fontSize: 12 }}
                         >
                           {PIE_DATA.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={getChartColors()[index]} />
+                            <Cell key={`cell-${index}`} fill={useGradients ? getGradientUrl(index) : getChartColors()[index]} />
                           ))}
                         </Pie>
                         <Tooltip 
                           contentStyle={{ 
                             backgroundColor: 'hsl(var(--popover))', 
                             border: '1px solid hsl(var(--border))',
-                            color: 'hsl(var(--popover-foreground))'
+                            borderRadius: '0.5rem',
+                            color: 'hsl(var(--popover-foreground))',
+                            boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
                           }} 
                         />
                         <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
@@ -299,12 +435,13 @@ export default function AdminChartSystem() {
                 {/* Radar Chart */}
                 <Card>
                   <CardHeader>
-                    <CardTitle>Radar Chart</CardTitle>
+                    <CardTitle>Radar Chart {useGradients && <Badge className="ml-2">Gradients</Badge>}</CardTitle>
                     <CardDescription>Multi-dimensional comparisons</CardDescription>
                   </CardHeader>
                   <CardContent className="h-[400px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <RadarChart data={RADAR_DATA}>
+                        {renderGradientDefs()}
                         <PolarGrid stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                         <PolarAngleAxis dataKey="subject" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                         <PolarRadiusAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -312,12 +449,26 @@ export default function AdminChartSystem() {
                           contentStyle={{ 
                             backgroundColor: 'hsl(var(--popover))', 
                             border: '1px solid hsl(var(--border))',
-                            color: 'hsl(var(--popover-foreground))'
+                            borderRadius: '0.5rem',
+                            color: 'hsl(var(--popover-foreground))',
+                            boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
                           }} 
                         />
                         <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
-                        <Radar name="Series A" dataKey="A" stroke={getChartColors()[4]} fill={getChartColors()[4]} fillOpacity={0.6} />
-                        <Radar name="Series B" dataKey="B" stroke={getChartColors()[5]} fill={getChartColors()[5]} fillOpacity={0.6} />
+                        <Radar 
+                          name="Series A" 
+                          dataKey="A" 
+                          stroke={getChartColors()[4]} 
+                          fill={useGradients ? getGradientUrl(4) : getChartColors()[4]} 
+                          fillOpacity={0.6} 
+                        />
+                        <Radar 
+                          name="Series B" 
+                          dataKey="B" 
+                          stroke={getChartColors()[5]} 
+                          fill={useGradients ? getGradientUrl(5) : getChartColors()[5]} 
+                          fillOpacity={0.6} 
+                        />
                       </RadarChart>
                     </ResponsiveContainer>
                   </CardContent>
@@ -327,12 +478,13 @@ export default function AdminChartSystem() {
               {/* Area Chart */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Area Chart</CardTitle>
+                  <CardTitle>Area Chart {useGradients && <Badge className="ml-2">Gradients</Badge>}</CardTitle>
                   <CardDescription>Visualize cumulative totals over time</CardDescription>
                 </CardHeader>
                 <CardContent className="h-[400px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={AREA_DATA}>
+                      {renderGradientDefs()}
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                       <XAxis dataKey="name" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                       <YAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -340,13 +492,33 @@ export default function AdminChartSystem() {
                         contentStyle={{ 
                           backgroundColor: 'hsl(var(--popover))', 
                           border: '1px solid hsl(var(--border))',
-                          color: 'hsl(var(--popover-foreground))'
+                          borderRadius: '0.5rem',
+                          color: 'hsl(var(--popover-foreground))',
+                          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
                         }} 
                       />
                       <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
-                      <Area type="monotone" dataKey="uv" stroke={getChartColors()[6]} fill={getChartColors()[6]} fillOpacity={0.6} />
-                      <Area type="monotone" dataKey="pv" stroke={getChartColors()[7]} fill={getChartColors()[7]} fillOpacity={0.6} />
-                      <Area type="monotone" dataKey="amt" stroke={getChartColors()[8]} fill={getChartColors()[8]} fillOpacity={0.6} />
+                      <Area 
+                        type="monotone" 
+                        dataKey="uv" 
+                        stroke={getChartColors()[6]} 
+                        fill={useGradients ? getGradientUrl(6) : getChartColors()[6]} 
+                        fillOpacity={0.6} 
+                      />
+                      <Area 
+                        type="monotone" 
+                        dataKey="pv" 
+                        stroke={getChartColors()[7]} 
+                        fill={useGradients ? getGradientUrl(7) : getChartColors()[7]} 
+                        fillOpacity={0.6} 
+                      />
+                      <Area 
+                        type="monotone" 
+                        dataKey="amt" 
+                        stroke={getChartColors()[8]} 
+                        fill={useGradients ? getGradientUrl(8) : getChartColors()[8]} 
+                        fillOpacity={0.6} 
+                      />
                     </AreaChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -364,7 +536,11 @@ export default function AdminChartSystem() {
                       <div key={i} className="space-y-2 text-center">
                         <div
                           className="h-20 rounded-lg border shadow-sm"
-                          style={{ backgroundColor: color }}
+                          style={{ 
+                            background: useGradients 
+                              ? `linear-gradient(${gradientAngle}deg, ${color}, ${color.replace(/(\d+)%\)$/, (_, p1) => `${Math.min(parseInt(p1) + 20, 95)}%)`)})` 
+                              : color 
+                          }}
                         />
                         <Badge variant="outline" className="text-xs">
                           Chart {i + 1}
@@ -372,6 +548,21 @@ export default function AdminChartSystem() {
                       </div>
                     ))}
                   </div>
+                  
+                  {useGradients && (
+                    <div className="mt-6 pt-6 border-t">
+                      <Label htmlFor="gradient-angle">Gradient Angle: {gradientAngle}°</Label>
+                      <input
+                        id="gradient-angle"
+                        type="range"
+                        min="0"
+                        max="360"
+                        value={gradientAngle}
+                        onChange={(e) => setGradientAngle(parseInt(e.target.value))}
+                        className="w-full mt-2"
+                      />
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -394,6 +585,105 @@ export default function AdminChartSystem() {
                       onColorChange={handleColorChange}
                     />
                   ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="text-blocks" className="space-y-6 mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Thesys Text Components</CardTitle>
+                <CardDescription>
+                  These are the text block styles supported by the Thesys API for structured reports
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* TextContent Example */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold">TextContent</h3>
+                    <Badge variant="outline">markdown</Badge>
+                  </div>
+                  <div className="p-4 rounded-lg border bg-card">
+                    <p className="text-sm leading-relaxed">
+                      Standard paragraph text with <strong>markdown support</strong>. Use this for body content,
+                      explanations, and <em>detailed analysis</em>. Supports **bold**, *italic*, and `code`.
+                    </p>
+                  </div>
+                  <code className="text-xs block p-2 bg-muted rounded">
+                    {`{ "type": "TextContent", "content": "Your markdown text here..." }`}
+                  </code>
+                </div>
+
+                {/* Callout Examples */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold">Callout</h3>
+                    <Badge variant="outline">4 variants</Badge>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="p-4 rounded-lg border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-950/20">
+                      <p className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-1">Info</p>
+                      <p className="text-sm text-blue-600 dark:text-blue-400">Helpful information or tips</p>
+                    </div>
+                    <div className="p-4 rounded-lg border-l-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20">
+                      <p className="text-sm font-semibold text-yellow-700 dark:text-yellow-300 mb-1">Warning</p>
+                      <p className="text-sm text-yellow-600 dark:text-yellow-400">Important considerations</p>
+                    </div>
+                    <div className="p-4 rounded-lg border-l-4 border-green-500 bg-green-50 dark:bg-green-950/20">
+                      <p className="text-sm font-semibold text-green-700 dark:text-green-300 mb-1">Success</p>
+                      <p className="text-sm text-green-600 dark:text-green-400">Positive outcomes or wins</p>
+                    </div>
+                    <div className="p-4 rounded-lg border-l-4 border-red-500 bg-red-50 dark:bg-red-950/20">
+                      <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-1">Error</p>
+                      <p className="text-sm text-red-600 dark:text-red-400">Critical issues or problems</p>
+                    </div>
+                  </div>
+                  <code className="text-xs block p-2 bg-muted rounded">
+                    {`{ "type": "Callout", "variant": "info|warning|success|error", "title": "Title", "content": "Message" }`}
+                  </code>
+                </div>
+
+                {/* Header Example */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold">Header</h3>
+                    <Badge variant="outline">section divider</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="p-4 rounded-lg border bg-gradient-to-r from-primary/10 to-transparent">
+                      <h2 className="text-xl font-bold">Section Header</h2>
+                      <p className="text-sm text-muted-foreground mt-1">Optional subtitle or description</p>
+                    </div>
+                  </div>
+                  <code className="text-xs block p-2 bg-muted rounded">
+                    {`{ "type": "Header", "title": "Section Title", "subtitle": "Optional subtitle" }`}
+                  </code>
+                </div>
+
+                {/* Card Example */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold">Card</h3>
+                    <Badge variant="outline">highlighted content</Badge>
+                  </div>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base">Card Title</CardTitle>
+                      <CardDescription>
+                        Use cards to highlight key points, metrics, or grouped information
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-muted-foreground">
+                        Card content goes here with proper spacing and typography
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <code className="text-xs block p-2 bg-muted rounded">
+                    {`{ "type": "Card", "title": "Title", "description": "Description", "content": "Body" }`}
+                  </code>
                 </div>
               </CardContent>
             </Card>

@@ -1,6 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
+export interface ChartConfig {
+  colors: string[];
+  useGradients: boolean;
+  gradients: Array<{
+    id: string;
+    type: 'linear' | 'radial';
+    colors: string[];
+    angle?: number;
+  }>;
+}
+
 export interface ReportType {
   id: string;
   name: string;
@@ -8,6 +19,7 @@ export interface ReportType {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  chart_config?: ChartConfig;
 }
 
 export function useReportTypes() {
@@ -21,7 +33,7 @@ export function useReportTypes() {
         .order("name");
 
       if (error) throw error;
-      return data as ReportType[];
+      return data as unknown as ReportType[];
     },
   });
 }
@@ -36,7 +48,7 @@ export function useAllReportTypes() {
         .order("name");
 
       if (error) throw error;
-      return data as ReportType[];
+      return data as unknown as ReportType[];
     },
   });
 }
@@ -71,7 +83,7 @@ export function useUpdateReportType() {
     }: Partial<ReportType> & { id: string }) => {
       const { data, error } = await supabase
         .from("report_types")
-        .update(updates)
+        .update(updates as any)
         .eq("id", id)
         .select()
         .single();
@@ -100,5 +112,45 @@ export function useDeleteReportType() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["report-types"] });
     },
+  });
+}
+
+export function useUpdateReportTypeChartConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, chartConfig }: { id: string; chartConfig: ChartConfig }) => {
+      const { data, error } = await supabase
+        .from("report_types")
+        .update({ chart_config: chartConfig as any })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["report-types"] });
+    },
+  });
+}
+
+export function useReportTypeChartConfig(reportTypeId: string | null) {
+  return useQuery({
+    queryKey: ["report-type-chart-config", reportTypeId],
+    queryFn: async () => {
+      if (!reportTypeId) return null;
+      
+      const { data, error } = await supabase
+        .from("report_types")
+        .select("chart_config")
+        .eq("id", reportTypeId)
+        .single();
+
+      if (error) throw error;
+      return data.chart_config as unknown as ChartConfig | null;
+    },
+    enabled: !!reportTypeId,
   });
 }

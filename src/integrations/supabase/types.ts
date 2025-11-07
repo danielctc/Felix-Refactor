@@ -750,6 +750,7 @@ export type Database = {
       }
       report_types: {
         Row: {
+          chart_config: Json | null
           created_at: string
           description: string | null
           id: string
@@ -758,6 +759,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          chart_config?: Json | null
           created_at?: string
           description?: string | null
           id?: string
@@ -766,6 +768,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          chart_config?: Json | null
           created_at?: string
           description?: string | null
           id?: string
