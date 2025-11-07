@@ -35,6 +35,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { VideoUpload } from "@/components/VideoUpload";
 import { useDashboardAuth } from "@/components/DashboardLayout";
+import { SimpleCustomization } from "../components/SimpleCustomization";
 
 interface TechnologyReportFormProps {
   form: UseFormReturn<TechnologyReportFormValues>;
@@ -412,6 +413,10 @@ export function TechnologyReportForm({ form, currentStep }: TechnologyReportForm
         </CardContent>
       </Card>
     );
+  }
+
+  if (currentStep === 3) {
+    return <SimpleCustomization form={form} />;
   }
 
   return null;

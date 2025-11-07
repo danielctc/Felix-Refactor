@@ -736,7 +736,8 @@ ${data.additionalContext || ""}
     { number: 0, title: "Type", description: "Select report type" },
     { number: 1, title: "Details", description: "Basic information" },
     { number: 2, title: "Context", description: "Additional details" },
-    { number: 3, title: "Review", description: "Confirm & generate" },
+    { number: 3, title: "Customize", description: "Adjust settings" },
+    { number: 4, title: "Review", description: "Confirm & generate" },
   ];
 
   // Check if there's saved data for the current report type
@@ -889,25 +890,25 @@ ${data.additionalContext || ""}
                 />
               )}
 
-              {/* Steps 1-2: Type-specific forms (except practice-agile) */}
-              {reportType === "comparison" && step > 0 && step < 3 && !showTemplates && (
+              {/* Steps 1-3: Type-specific forms (except practice-agile) */}
+              {reportType === "comparison" && step > 0 && step < 4 && !showTemplates && (
                 <ComparisonReportForm form={comparisonForm as any} currentStep={step} />
               )}
 
-              {reportType === "vendor" && step > 0 && step < 3 && !showTemplates && (
+              {reportType === "vendor" && step > 0 && step < 4 && !showTemplates && (
                 <VendorReportForm form={vendorForm as any} currentStep={step} />
               )}
 
-              {reportType === "technology" && step > 0 && step < 3 && !showTemplates && (
+              {reportType === "technology" && step > 0 && step < 4 && !showTemplates && (
                 <TechnologyReportForm form={technologyForm as any} currentStep={step} />
               )}
 
-              {reportType === "practice" && step > 0 && step < 3 && !showTemplates && (
+              {reportType === "practice" && step > 0 && step < 4 && !showTemplates && (
                 <PracticeReportForm form={practiceForm as any} currentStep={step} />
               )}
 
               {/* Review Step */}
-              {reportType && step === 3 && !showTemplates && (
+              {reportType && step === 4 && !showTemplates && (
                 <ReviewStep
                   reportType={reportType}
                   formValues={form.getValues()}
@@ -928,7 +929,7 @@ ${data.additionalContext || ""}
                   </Button>
 
                   {/* Show Next or Generate button based on step */}
-                  {step < 3 ? (
+                  {step < 4 ? (
                     <Button
                       type="button"
                       onClick={handleNext}
