@@ -32,11 +32,23 @@ import GanttDemo from "./pages/GanttDemo";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} forcedTheme="dark">
-        <Toaster />
-        <Sonner />
+const App = () => {
+  // Force dark mode globally
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.add('dark');
+  }
+  
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider 
+        attribute="class" 
+        defaultTheme="dark" 
+        enableSystem={false} 
+        forcedTheme="dark"
+        storageKey="canvas-lens-theme"
+      >
+          <Toaster />
+          <Sonner />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Landing />} />
@@ -68,8 +80,9 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
-    </ThemeProvider>
-  </QueryClientProvider>
-);
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;
