@@ -83,6 +83,7 @@ function ReportWizardContent() {
       keyQuestions: "",
       additionalContext: "",
       isConfidential: false,
+      maximumDetail: false,
     },
   });
 
@@ -100,6 +101,7 @@ function ReportWizardContent() {
       detailLevel: "comprehensive",
       timeframe: "90",
       isConfidential: false,
+      maximumDetail: false,
     },
   });
 
@@ -122,6 +124,7 @@ function ReportWizardContent() {
       theme: "default",
       timeframe: "90",
       isConfidential: false,
+      maximumDetail: false,
     },
   });
 
@@ -143,6 +146,7 @@ function ReportWizardContent() {
       theme: "default",
       timeframe: "90",
       isConfidential: false,
+      maximumDetail: false,
     },
   });
 
@@ -408,6 +412,7 @@ function ReportWizardContent() {
       themeMode: data.themeMode,
       includedSections: data.includedSections,
       controlFrameId: controlFrameId,
+      maximumDetail: data.maximumDetail,
       onProgressUpdate: (stage: 'validating' | 'processing' | 'part1' | 'part2' | 'part3' | 'combining' | 'saving') => {
         console.log(`[ReportWizard] Progress: ${stage}`);
         setProgressStage(stage);

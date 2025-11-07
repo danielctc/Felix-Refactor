@@ -24,6 +24,7 @@ export const vendorReportSchema = z.object({
   keyQuestions: z.string().optional(),
   additionalContext: z.string().optional(),
   isConfidential: z.boolean().default(false),
+  maximumDetail: z.boolean().default(false),
   
   // Media
   videoUrl: z.string().optional(),

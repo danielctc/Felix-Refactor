@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FormControl, FormDescription, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 
 interface SimpleCustomizationProps<T extends FieldValues> {
   form: UseFormReturn<T>;
@@ -27,6 +28,8 @@ const AUDIENCES = [
 ];
 
 export function SimpleCustomization<T extends FieldValues>({ form }: SimpleCustomizationProps<T>) {
+  const maximumDetailEnabled = form.watch("maximumDetail" as Path<T>);
+  
   return (
     <Card>
       <CardHeader>
@@ -36,11 +39,39 @@ export function SimpleCustomization<T extends FieldValues>({ form }: SimpleCusto
       <CardContent className="space-y-6">
         <FormField
           control={form.control}
+          name={"maximumDetail" as Path<T>}
+          render={({ field }) => (
+            <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-4 bg-primary/5">
+              <div className="space-y-1">
+                <FormLabel className="text-base font-semibold">Maximum Detail Mode</FormLabel>
+                <FormDescription className="text-sm">
+                  Generate extremely detailed reports (15,000+ words, 40-60 charts).
+                  <br />
+                  <span className="text-xs text-muted-foreground">⚠️ Takes 5-10 minutes. Uses all available AI tools and data sources.</span>
+                </FormDescription>
+              </div>
+              <FormControl>
+                <Switch
+                  checked={!!field.value}
+                  onCheckedChange={field.onChange}
+                  className="data-[state=checked]:bg-primary"
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
           name={"detailLevel" as Path<T>}
           render={({ field }) => (
             <FormItem>
               <FormLabel>Detail Level</FormLabel>
-              <Select onValueChange={field.onChange} value={(field.value as string) || "balanced"}>
+              <Select 
+                onValueChange={field.onChange} 
+                value={(field.value as string) || "balanced"}
+                disabled={!!maximumDetailEnabled}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select detail level" />
@@ -57,7 +88,11 @@ export function SimpleCustomization<T extends FieldValues>({ form }: SimpleCusto
                   ))}
                 </SelectContent>
               </Select>
-              <FormDescription>Controls the depth of analysis and explanation</FormDescription>
+              <FormDescription>
+                {maximumDetailEnabled 
+                  ? "Disabled when Maximum Detail is enabled" 
+                  : "Controls the depth of analysis and explanation"}
+              </FormDescription>
             </FormItem>
           )}
         />
