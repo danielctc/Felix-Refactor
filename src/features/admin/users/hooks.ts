@@ -358,7 +358,8 @@ export const useAdminUsers = () =>
   useQuery<AdminUserRecord[], AdminUsersError>({
     queryKey: ADMIN_USERS_QUERY_KEY,
     queryFn: fetchAdminUsers,
-    staleTime: 1000 * 30,
+    staleTime: 0, // Always fetch fresh data for admin users
+    refetchOnWindowFocus: true,
   });
 
 export const useUpdateProfileStatus = () => {
@@ -455,6 +456,10 @@ export const useUpdateProfileStatus = () => {
       if (context?.previous) {
         queryClient.setQueryData(ADMIN_USERS_QUERY_KEY, context.previous);
       }
+    },
+    onSuccess: () => {
+      // Force refetch instead of just invalidating to ensure fresh data
+      queryClient.refetchQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
