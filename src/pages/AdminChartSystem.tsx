@@ -265,36 +265,86 @@ export default function AdminChartSystem() {
               Customize chart colors and preview how they look across all chart types. Apply to specific report types or globally.
             </p>
             
-            <div className="flex items-center gap-4">
-              <div className="flex-1">
-                <Label htmlFor="report-type-select" className="text-sm font-medium">
-                  Target Report Type
-                </Label>
-                <Select value={selectedReportType || ""} onValueChange={setSelectedReportType}>
-                  <SelectTrigger id="report-type-select" className="mt-2">
-                    <SelectValue placeholder="Select a report type..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {reportTypes?.map((type) => (
-                      <SelectItem key={type.id} value={type.id}>
-                        {type.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <Label htmlFor="report-type-select" className="text-sm font-medium">
+                    Target Report Type
+                  </Label>
+                  <Select value={selectedReportType || ""} onValueChange={setSelectedReportType}>
+                    <SelectTrigger id="report-type-select" className="mt-2">
+                      <SelectValue placeholder="Select a report type..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {reportTypes?.map((type) => (
+                        <SelectItem key={type.id} value={type.id}>
+                          {type.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-              <div className="flex items-center gap-2 pt-6">
-                <Switch
-                  id="gradient-mode"
-                  checked={useGradients}
-                  onCheckedChange={setUseGradients}
-                />
-                <Label htmlFor="gradient-mode" className="text-sm cursor-pointer">
-                  <Sparkles className="inline h-4 w-4 mr-1" />
-                  Use Gradients
-                </Label>
+                <div className="flex items-center gap-2 pt-6">
+                  <Switch
+                    id="gradient-mode"
+                    checked={useGradients}
+                    onCheckedChange={setUseGradients}
+                  />
+                  <Label htmlFor="gradient-mode" className="text-sm cursor-pointer">
+                    <Sparkles className="inline h-4 w-4 mr-1" />
+                    Use Gradients
+                  </Label>
+                </div>
               </div>
+              
+              {useGradients && (
+                <Card className="bg-muted/30">
+                  <CardContent className="pt-6 space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="gradient-angle" className="text-sm font-medium">
+                          Gradient Angle: {gradientAngle}°
+                        </Label>
+                      </div>
+                      <Input
+                        id="gradient-angle"
+                        type="range"
+                        min="0"
+                        max="360"
+                        step="15"
+                        value={gradientAngle}
+                        onChange={(e) => setGradientAngle(parseInt(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium">Gradient Preview</Label>
+                      <div className="grid grid-cols-5 gap-2">
+                        {getChartColors().slice(0, 5).map((color, i) => {
+                          const match = chartColors[i].match(/(\d+)\s+(\d+)%\s+(\d+)%/);
+                          const lighterColor = match 
+                            ? `hsl(${match[1]} ${match[2]}% ${Math.min(parseInt(match[3]) + 20, 95)}%)`
+                            : color;
+                          
+                          return (
+                            <div key={i} className="space-y-1">
+                              <div
+                                className="h-16 rounded-md border shadow-sm"
+                                style={{ 
+                                  background: `linear-gradient(${gradientAngle}deg, ${color}, ${lighterColor})` 
+                                }}
+                              />
+                              <p className="text-xs text-center text-muted-foreground">Color {i + 1}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </div>
         }
