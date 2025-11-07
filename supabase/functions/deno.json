@@ -3,6 +3,10 @@
     "allowJs": true,
     "lib": ["deno.window", "deno.ns", "esnext"],
     "strict": false,
-    "noImplicitAny": false
+    "noImplicitAny": false,
+    "types": [
+      "./types/deno-env.d.ts",
+      "./types/deno-remote-modules.d.ts"
+    ]
   }
 }

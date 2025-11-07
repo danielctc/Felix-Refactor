@@ -10,7 +10,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import type { Session, User } from "@supabase/supabase-js";
 
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseClient } from "@/lib/supabase-safe";
 import type { Database } from "@/integrations/supabase/types";
 import { extractTenantIds } from "@/features/reports/tenant-utils";
 import { MatrixRain } from "@/components/MatrixRain";
@@ -31,6 +31,12 @@ const DashboardAuthContext = createContext<DashboardAuthContextValue | null>(nul
 
 async function fetchUserRoles(userId: string): Promise<AppRole[]> {
   console.log("[Auth] Fetching roles for user:", userId);
+  
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    console.error("[Auth] Supabase client not available");
+    return [];
+  }
   
   try {
     const { data, error } = await supabase
@@ -89,6 +95,13 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       console.log("[Auth] Starting session resolution...");
       setLoading(true);
 
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        console.error("[Auth] Supabase client not available");
+        setLoading(false);
+        return;
+      }
+
       try {
         const {
           data: { session: currentSession },
@@ -144,6 +157,14 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
     };
 
     void resolveSession();
+
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      console.error("[Auth] Supabase client not available for auth state listener");
+      return () => {
+        isActive = false;
+      };
+    }
 
     const {
       data: { subscription },

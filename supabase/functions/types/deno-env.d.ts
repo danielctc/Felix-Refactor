@@ -1,10 +1,10 @@
 // Deno global type declarations for edge functions
 declare global {
-  const Deno: {
-    env: {
+  namespace Deno {
+    export const env: {
       get(key: string): string | undefined;
     };
-    serve(
+    export function serve(
       handler: (request: Request) => Response | Promise<Response>,
       options?: {
         port?: number;
@@ -13,7 +13,7 @@ declare global {
         onListen?: (params: { hostname: string; port: number }) => void;
       }
     ): void;
-  };
+  }
 }
 
 export {};

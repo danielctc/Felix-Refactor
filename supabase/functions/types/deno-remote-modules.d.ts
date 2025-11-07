@@ -14,6 +14,14 @@ declare module "https://deno.land/std@0.168.0/http/server.ts" {
   ): void;
 }
 
+declare module "https://esm.sh/@supabase/supabase-js@2" {
+  export * from "@supabase/supabase-js";
+}
+
+declare module "https://deno.land/x/zod@v3.22.4/mod.ts" {
+  export * from "zod";
+}
+
 declare module "npm:resend@2.0.0" {
   export class Resend {
     constructor(apiKey: string);
