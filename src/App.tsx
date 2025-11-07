@@ -18,6 +18,7 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminAdvertisements from "./pages/AdminAdvertisements";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import AdminDesignSystem from "./pages/AdminDesignSystem";
+import AdminChartSystem from "./pages/AdminChartSystem";
 import AdminPartners from "./pages/AdminPartners";
 import ReportStudio from "./pages/ReportStudio";
 import AdminPrompts from "./pages/AdminPrompts";
@@ -64,6 +65,7 @@ const App = () => {
             <Route path="/settings" element={<Settings />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/design-system" element={<AdminDesignSystem />} />
+            <Route path="/admin/chart-system" element={<AdminChartSystem />} />
             <Route path="/admin/studio" element={<ReportStudio />} />
             <Route path="/admin/report-types" element={<AdminReportTypes />} />
             <Route path="/admin/advertisements" element={<AdminAdvertisements />} />
