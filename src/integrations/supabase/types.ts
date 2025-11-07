@@ -297,6 +297,54 @@ export type Database = {
         }
         Relationships: []
       }
+      community_activity: {
+        Row: {
+          avg_answer_time: number | null
+          contributors: number | null
+          created_at: string | null
+          downloads: number | null
+          forks: number | null
+          id: string
+          last_commit_at: string | null
+          open_issues: number | null
+          platform: string
+          questions: number | null
+          stars: number | null
+          subject: string
+          updated_at: string | null
+        }
+        Insert: {
+          avg_answer_time?: number | null
+          contributors?: number | null
+          created_at?: string | null
+          downloads?: number | null
+          forks?: number | null
+          id?: string
+          last_commit_at?: string | null
+          open_issues?: number | null
+          platform: string
+          questions?: number | null
+          stars?: number | null
+          subject: string
+          updated_at?: string | null
+        }
+        Update: {
+          avg_answer_time?: number | null
+          contributors?: number | null
+          created_at?: string | null
+          downloads?: number | null
+          forks?: number | null
+          id?: string
+          last_commit_at?: string | null
+          open_issues?: number | null
+          platform?: string
+          questions?: number | null
+          stars?: number | null
+          subject?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       control_frame_templates: {
         Row: {
           content: string
@@ -736,6 +784,8 @@ export type Database = {
           stored_path: string | null
           tenant_id: string | null
           title: string | null
+          tool_execution_count: number | null
+          tool_results_summary: Json | null
           updated_at: string | null
           user_id: string | null
         }
@@ -757,6 +807,8 @@ export type Database = {
           stored_path?: string | null
           tenant_id?: string | null
           title?: string | null
+          tool_execution_count?: number | null
+          tool_results_summary?: Json | null
           updated_at?: string | null
           user_id?: string | null
         }
@@ -778,6 +830,8 @@ export type Database = {
           stored_path?: string | null
           tenant_id?: string | null
           title?: string | null
+          tool_execution_count?: number | null
+          tool_results_summary?: Json | null
           updated_at?: string | null
           user_id?: string | null
         }
@@ -855,6 +909,102 @@ export type Database = {
         }
         Relationships: []
       }
+      report_progress: {
+        Row: {
+          charts_generated: number | null
+          charts_target: number | null
+          created_at: string | null
+          current_section: string | null
+          estimated_time_remaining: number | null
+          progress: number
+          sections_complete: number | null
+          sections_total: number | null
+          slug: string
+          stage: string
+          tool_calls_completed: number | null
+          tool_calls_total: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          charts_generated?: number | null
+          charts_target?: number | null
+          created_at?: string | null
+          current_section?: string | null
+          estimated_time_remaining?: number | null
+          progress: number
+          sections_complete?: number | null
+          sections_total?: number | null
+          slug: string
+          stage: string
+          tool_calls_completed?: number | null
+          tool_calls_total?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          charts_generated?: number | null
+          charts_target?: number | null
+          created_at?: string | null
+          current_section?: string | null
+          estimated_time_remaining?: number | null
+          progress?: number
+          sections_complete?: number | null
+          sections_total?: number | null
+          slug?: string
+          stage?: string
+          tool_calls_completed?: number | null
+          tool_calls_total?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      report_quality_scores: {
+        Row: {
+          bounce_rate: number | null
+          chart_count: number | null
+          citation_count: number | null
+          created_at: string | null
+          data_freshness_hours: number | null
+          id: string
+          overall_score: number | null
+          report_slug: string
+          section_completeness: number | null
+          time_on_page: number | null
+          tool_calls_used: number | null
+          user_rating: number | null
+          word_count: number | null
+        }
+        Insert: {
+          bounce_rate?: number | null
+          chart_count?: number | null
+          citation_count?: number | null
+          created_at?: string | null
+          data_freshness_hours?: number | null
+          id?: string
+          overall_score?: number | null
+          report_slug: string
+          section_completeness?: number | null
+          time_on_page?: number | null
+          tool_calls_used?: number | null
+          user_rating?: number | null
+          word_count?: number | null
+        }
+        Update: {
+          bounce_rate?: number | null
+          chart_count?: number | null
+          citation_count?: number | null
+          created_at?: string | null
+          data_freshness_hours?: number | null
+          id?: string
+          overall_score?: number | null
+          report_slug?: string
+          section_completeness?: number | null
+          time_on_page?: number | null
+          tool_calls_used?: number | null
+          user_rating?: number | null
+          word_count?: number | null
+        }
+        Relationships: []
+      }
       report_types: {
         Row: {
           chart_config: Json | null
@@ -882,6 +1032,48 @@ export type Database = {
           is_active?: boolean
           name?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      social_sentiment: {
+        Row: {
+          author: string | null
+          comment_count: number | null
+          created_at: string | null
+          excerpt: string | null
+          id: string
+          post_url: string | null
+          posted_at: string | null
+          sentiment: string
+          source: string
+          subject: string
+          upvotes: number | null
+        }
+        Insert: {
+          author?: string | null
+          comment_count?: number | null
+          created_at?: string | null
+          excerpt?: string | null
+          id?: string
+          post_url?: string | null
+          posted_at?: string | null
+          sentiment: string
+          source: string
+          subject: string
+          upvotes?: number | null
+        }
+        Update: {
+          author?: string | null
+          comment_count?: number | null
+          created_at?: string | null
+          excerpt?: string | null
+          id?: string
+          post_url?: string | null
+          posted_at?: string | null
+          sentiment?: string
+          source?: string
+          subject?: string
+          upvotes?: number | null
         }
         Relationships: []
       }

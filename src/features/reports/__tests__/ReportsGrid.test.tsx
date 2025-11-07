@@ -58,6 +58,8 @@ const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   created_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   updated_at: new Date().toISOString(),
   user_id: "user-123",
+  tool_execution_count: 0,
+  tool_results_summary: {},
   detail_level: null,
   credits_used: null,
   control_frame_version: null,
