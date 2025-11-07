@@ -17,6 +17,7 @@ import {
   Link as LinkIcon,
   DollarSign,
   Zap,
+  PieChart,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -72,6 +73,7 @@ const adminItems = [
   { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
   { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
+  { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
   { title: "Partners", url: "/admin/partners", icon: Building2 },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
