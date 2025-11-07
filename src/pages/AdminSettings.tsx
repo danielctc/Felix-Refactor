@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -31,6 +31,7 @@ const AdminSettings = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [heroImagePreview, setHeroImagePreview] = useState<string | null>(null);
+  const [settingsId, setSettingsId] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const form = useForm<AppSettingsFormValues>({
@@ -111,22 +112,45 @@ const AdminSettings = () => {
     }
   };
 
+  // Load existing settings ID
+  useEffect(() => {
+    const loadSettingsId = async () => {
+      const { data } = await supabase
+        .from("app_settings")
+        .select("id")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      
+      if (data?.id) {
+        setSettingsId(data.id);
+        console.log('📋 [AdminSettings] Loaded existing settings ID:', data.id);
+      }
+    };
+    loadSettingsId();
+  }, []);
+
   const onSubmit = async (values: AppSettingsFormValues) => {
     console.log('💾 [AdminSettings] Starting save...', values);
     setIsSaving(true);
     try {
       console.log('📤 [AdminSettings] Upserting to database...');
+      
+      const payload = {
+        ...(settingsId && { id: settingsId }), // Include ID if updating existing
+        login_url: values.loginUrl,
+        hero_image_url: values.heroImageUrl || null,
+        hero_image_alt: values.heroImageAlt || null,
+        hero_video_url: values.heroVideoUrl || null,
+        video_guide_url: values.videoGuideUrl || null,
+        updated_at: new Date().toISOString(),
+      };
+
       const { error, data } = await supabase
         .from("app_settings")
-        .upsert({
-          login_url: values.loginUrl,
-          hero_image_url: values.heroImageUrl || null,
-          hero_image_alt: values.heroImageAlt || null,
-          hero_video_url: values.heroVideoUrl || null,
-          video_guide_url: values.videoGuideUrl || null,
-          updated_at: new Date().toISOString(),
-        })
-        .select();
+        .upsert(payload)
+        .select()
+        .single();
 
       console.log('📥 [AdminSettings] Upsert response:', { data, error });
 
@@ -135,11 +159,16 @@ const AdminSettings = () => {
         throw error;
       }
 
+      // Store the ID for future updates
+      if (data?.id && !settingsId) {
+        setSettingsId(data.id);
+      }
+
       console.log('🔄 [AdminSettings] Invalidating query cache...');
       await queryClient.invalidateQueries({ queryKey: ["appSettings"] });
       
       console.log('✅ [AdminSettings] Settings saved successfully');
-      toast.success("Settings saved successfully");
+      toast.success("Settings saved and persisted to database");
     } catch (error) {
       console.error("💥 [AdminSettings] Error saving settings:", error);
       toast.error(`Failed to save settings: ${error instanceof Error ? error.message : 'Unknown error'}`);
