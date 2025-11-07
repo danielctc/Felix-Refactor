@@ -194,12 +194,13 @@ export default function AdminChartSystem() {
         }
       >
         <Tabs defaultValue="preview" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsList className="grid w-full grid-cols-3 max-w-2xl">
             <TabsTrigger value="preview">
               <Palette className="mr-2 h-4 w-4" />
               Preview Charts
             </TabsTrigger>
             <TabsTrigger value="colors">Customize Colors</TabsTrigger>
+            <TabsTrigger value="structure">Report Structure</TabsTrigger>
           </TabsList>
 
           <TabsContent value="preview" className="space-y-6 mt-6">
@@ -393,6 +394,132 @@ export default function AdminChartSystem() {
                       onColorChange={handleColorChange}
                     />
                   ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="structure" className="space-y-6 mt-6">
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Before: With Accordions (Bad UX) */}
+              <Card className="border-destructive/50">
+                <CardHeader>
+                  <Badge variant="destructive" className="w-fit mb-2">❌ Bad UX - Removed</Badge>
+                  <CardTitle>Old: Hidden Content (Accordions)</CardTitle>
+                  <CardDescription>
+                    Charts hidden behind accordions require extra clicks and hide valuable insights
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="border rounded-lg overflow-hidden opacity-60">
+                    <div className="bg-muted px-4 py-3 flex items-center justify-between cursor-not-allowed">
+                      <span className="font-semibold text-sm">▶ Market Analysis</span>
+                      <span className="text-xs text-muted-foreground">Click to expand</span>
+                    </div>
+                    <div className="px-4 py-2 text-xs text-muted-foreground italic">
+                      Chart content hidden...
+                    </div>
+                  </div>
+                  <div className="border rounded-lg overflow-hidden opacity-60">
+                    <div className="bg-muted px-4 py-3 flex items-center justify-between cursor-not-allowed">
+                      <span className="font-semibold text-sm">▶ Performance Metrics</span>
+                      <span className="text-xs text-muted-foreground">Click to expand</span>
+                    </div>
+                    <div className="px-4 py-2 text-xs text-muted-foreground italic">
+                      Chart content hidden...
+                    </div>
+                  </div>
+                  <div className="mt-4 p-4 bg-destructive/10 rounded-lg border border-destructive/20">
+                    <p className="text-sm font-semibold text-destructive mb-2">Why this is bad:</p>
+                    <ul className="text-xs space-y-1 text-muted-foreground list-disc list-inside">
+                      <li>Users must click each section to see charts</li>
+                      <li>Can't compare multiple charts at once</li>
+                      <li>Hidden content is often missed entirely</li>
+                      <li>Slows down report reading experience</li>
+                    </ul>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* After: Always Visible (Good UX) */}
+              <Card className="border-success/50">
+                <CardHeader>
+                  <Badge variant="outline" className="w-fit mb-2 border-success text-success">✓ Good UX - Current</Badge>
+                  <CardTitle>New: Always Visible Content</CardTitle>
+                  <CardDescription>
+                    All charts and insights visible immediately for better comprehension
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="border rounded-lg bg-card overflow-hidden">
+                    <div className="bg-muted/50 px-4 py-3 border-b">
+                      <span className="font-semibold text-sm">Market Analysis</span>
+                    </div>
+                    <div className="p-4">
+                      <div className="h-32 bg-gradient-to-br from-chart-1/20 to-chart-2/20 rounded-lg flex items-center justify-center text-xs text-muted-foreground">
+                        Chart always visible
+                      </div>
+                    </div>
+                  </div>
+                  <div className="border rounded-lg bg-card overflow-hidden">
+                    <div className="bg-muted/50 px-4 py-3 border-b">
+                      <span className="font-semibold text-sm">Performance Metrics</span>
+                    </div>
+                    <div className="p-4">
+                      <div className="h-32 bg-gradient-to-br from-chart-3/20 to-chart-4/20 rounded-lg flex items-center justify-center text-xs text-muted-foreground">
+                        Chart always visible
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-4 p-4 bg-success/10 rounded-lg border border-success/20">
+                    <p className="text-sm font-semibold text-success mb-2">Benefits:</p>
+                    <ul className="text-xs space-y-1 text-muted-foreground list-disc list-inside">
+                      <li>All insights immediately accessible</li>
+                      <li>Easy to compare multiple charts</li>
+                      <li>Better flow when reading reports</li>
+                      <li>Professional, executive-ready format</li>
+                    </ul>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Design Principles */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Report Design Principles</CardTitle>
+                <CardDescription>
+                  Guidelines for creating effective, professional reports
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                      <Badge variant="outline" className="border-success text-success">✓</Badge>
+                      Do
+                    </h4>
+                    <ul className="text-sm space-y-1 text-muted-foreground list-disc list-inside">
+                      <li>Show all charts immediately</li>
+                      <li>Use clear section headers</li>
+                      <li>Maintain consistent spacing</li>
+                      <li>Apply semantic chart colors</li>
+                      <li>Group related visualizations</li>
+                    </ul>
+                  </div>
+                  <div className="space-y-2">
+                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                      <Badge variant="destructive">✗</Badge>
+                      Don't
+                    </h4>
+                    <ul className="text-sm space-y-1 text-muted-foreground list-disc list-inside">
+                      <li>Hide content behind accordions</li>
+                      <li>Use unclear section titles</li>
+                      <li>Overcrowd single sections</li>
+                      <li>Mix unrelated chart types</li>
+                      <li>Use random color schemes</li>
+                    </ul>
+                  </div>
                 </div>
               </CardContent>
             </Card>

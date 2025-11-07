@@ -675,20 +675,20 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'SectionBlock':
       return (
-        <Accordion key={key} type="single" collapsible className="w-full">
+        <div key={key} className="w-full space-y-6">
           {props.sections?.map((section: any, i: number) => (
-            <AccordionItem key={section.value || i} value={section.value || `section-${i}`}>
-              <AccordionTrigger className="text-lg font-semibold hover:no-underline">
+            <div key={section.value || i} className="border rounded-lg p-6 bg-card">
+              <h3 className="text-lg font-semibold mb-4 text-foreground">
                 {section.trigger}
-              </AccordionTrigger>
-              <AccordionContent className="space-y-4 pt-4">
+              </h3>
+              <div className="space-y-4">
                 {section.content?.map((contentItem: ThesysComponent, j: number) =>
                   renderComponent(contentItem, `${key}-section-${i}-content-${j}`)
                 )}
-              </AccordionContent>
-            </AccordionItem>
+              </div>
+            </div>
           ))}
-        </Accordion>
+        </div>
       );
 
     // ========================================================================
@@ -822,28 +822,28 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'Accordion':
       return (
-        <Accordion key={key} type="single" collapsible className="w-full mb-6">
+        <div key={key} className="w-full space-y-4 mb-6">
           {props.children?.map((item: any, i: number) => (
-            <AccordionItem key={item.value || i} value={item.value || `item-${i}`} className="border-border">
-              <AccordionTrigger className="hover:no-underline hover:bg-muted/50 px-4 py-4 rounded-lg transition-colors text-foreground">
+            <div key={item.value || i} className="border rounded-lg bg-card overflow-hidden">
+              <div className="bg-muted/50 px-6 py-4 border-b">
                 <div className="flex items-center gap-3">
                   {item.trigger?.icon?.props?.name && (() => {
                     const IconComponent = getIconComponent(item.trigger.icon.props.name);
                     return IconComponent ? <IconComponent className="h-5 w-5 text-primary flex-shrink-0" /> : null;
                   })()}
-                  <span className="font-semibold text-left">{item.trigger?.text}</span>
+                  <span className="font-semibold text-foreground">{item.trigger?.text}</span>
                 </div>
-              </AccordionTrigger>
-              <AccordionContent className="px-4 pt-4 pb-6 text-foreground">
+              </div>
+              <div className="px-6 py-6">
                 <div className="space-y-4">
                   {item.content?.map((content: ThesysComponent, j: number) => 
                     renderComponent(content, `${key}-accordion-${i}-${j}`)
                   )}
                 </div>
-              </AccordionContent>
-            </AccordionItem>
+              </div>
+            </div>
           ))}
-        </Accordion>
+        </div>
       );
 
     // ========================================================================
