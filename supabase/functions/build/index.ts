@@ -4,6 +4,7 @@ import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 import { enrichReportWithTools, updateReportProgress } from "./tool-integration.ts";
 import { calculateQualityScore, selectExperiment, updateExperimentStats } from "./quality-scoring.ts";
+import { generateReportInChunks } from "./chunked-generation.ts";
 
 // Control frame toggle (defaults to true for backward compatibility)
 const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !== "false";
@@ -13,6 +14,38 @@ import {
   ValidationError,
   type ValidationViolation,
 } from "./validators.ts";
+
+// Section templates for chunked generation
+const SECTION_TEMPLATES = {
+  vendor: [
+    { id: 'overview', name: 'Overview & Market Position', focus: 'Company overview, market presence, key differentiators' },
+    { id: 'technical', name: 'Technical Analysis', focus: 'Architecture, performance, scalability, integrations' },
+    { id: 'security', name: 'Security & Compliance', focus: 'Security posture, certifications, data protection' },
+    { id: 'costs', name: 'Pricing & TCO', focus: 'Pricing models, cost analysis, ROI considerations' },
+    { id: 'recommendations', name: 'Recommendations', focus: 'Strategic recommendations, adoption guidance, next steps' }
+  ],
+  technology: [
+    { id: 'overview', name: 'Technology Overview', focus: 'Core capabilities, architecture, ecosystem' },
+    { id: 'implementation', name: 'Implementation & Integration', focus: 'Setup, configuration, integration patterns' },
+    { id: 'performance', name: 'Performance & Scalability', focus: 'Performance metrics, scaling strategies, benchmarks' },
+    { id: 'security', name: 'Security Analysis', focus: 'Security features, vulnerabilities, best practices' },
+    { id: 'recommendations', name: 'Recommendations', focus: 'Use case fit, migration strategies, decision factors' }
+  ],
+  practice: [
+    { id: 'overview', name: 'Practice Overview', focus: 'Methodology overview, key principles, industry adoption' },
+    { id: 'implementation', name: 'Implementation Guide', focus: 'Step-by-step implementation, tools, resources' },
+    { id: 'maturity', name: 'Maturity Assessment', focus: 'Maturity models, assessment frameworks, benchmarks' },
+    { id: 'challenges', name: 'Challenges & Solutions', focus: 'Common pitfalls, solutions, lessons learned' },
+    { id: 'recommendations', name: 'Recommendations', focus: 'Adoption roadmap, success factors, metrics' }
+  ],
+  comparison: [
+    { id: 'overview', name: 'Comparison Overview', focus: 'Market landscape, key players, evaluation criteria' },
+    { id: 'features', name: 'Feature Comparison', focus: 'Capabilities, technical features, differentiators' },
+    { id: 'performance', name: 'Performance & Costs', focus: 'Performance analysis, pricing comparison, TCO' },
+    { id: 'security', name: 'Security & Compliance', focus: 'Security comparison, compliance coverage, risk factors' },
+    { id: 'recommendations', name: 'Recommendations', focus: 'Selection criteria, use case fit, decision matrix' }
+  ]
+};
 
 // Chart requirements generator
 function generateChartRequirementsFromSections(
@@ -1363,12 +1396,44 @@ This is a UK-based publication. Every word, date, and number format must reflect
       console.error(`[${requestId}] Failed to create placeholder:`, placeholderError);
     }
 
+    // Check if Maximum Detail mode is enabled
+    const isMaximumDetail = customization?.maxDetailLevel && 
+                           (customization.maxDetailLevel.wordCount === 'maximum' || 
+                            customization.maxDetailLevel.chartCount === 'maximum' ||
+                            customization.maxDetailLevel.contextDepth === 'maximum');
+    
+    const sections = isMaximumDetail ? (SECTION_TEMPLATES[report_type] || SECTION_TEMPLATES.vendor) : [];
+    
+    if (isMaximumDetail) {
+      console.log(`[${requestId}] Maximum Detail mode enabled - using chunked generation with ${sections.length} sections`);
+      await adminSupabase
+        .from('report_progress')
+        .upsert({
+          slug,
+          stage: 'initializing',
+          progress: 0,
+          sections_complete: 0,
+          sections_total: sections.length,
+          charts_generated: 0,
+          charts_target: (customization?.maxDetailLevel?.chartCount === 'maximum' ? 20 : 15),
+          estimated_time_remaining: sections.length * 180, // 3 minutes per section
+          tool_calls_completed: 0,
+          tool_calls_total: 10,
+          current_section: 'Initializing report structure',
+          updated_at: new Date().toISOString()
+        });
+    }
+
     // Return immediately with 202 Accepted - processing continues in background
     const responsePromise = new Response(
       JSON.stringify({
         slug,
         status: 'processing',
-        message: 'Report generation started. Poll for completion.',
+        message: isMaximumDetail 
+          ? `Chunked generation started with ${sections.length} sections. Estimated time: ${Math.ceil(sections.length * 3)} minutes.`
+          : 'Report generation started. Poll for completion.',
+        chunked: isMaximumDetail,
+        sections: isMaximumDetail ? sections.length : undefined
       }),
       {
         status: 202,
@@ -1879,7 +1944,8 @@ This is a UK-based publication. Every word, date, and number format must reflect
     for (const [placeholder, value] of Object.entries(substitutions)) {
       c1ResponseString = c1ResponseString.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), "g"), value);
     }
-    let processedC1Data = JSON.parse(c1ResponseString);
+    processedC1Data = JSON.parse(c1ResponseString);
+    } // End of standard generation else block
 
     // Detect if response is in Thesys format (component tree structure)
     const isThesysFormat = processedC1Data && 
@@ -1913,6 +1979,21 @@ This is a UK-based publication. Every word, date, and number format must reflect
       console.log("Thesys format detected, skipping C1 validation");
     }
 
+    // Update final progress
+    await adminSupabase
+      .from('report_progress')
+      .upsert({
+        slug,
+        stage: 'complete',
+        progress: 100,
+        current_section: 'Report complete',
+        sections_complete: isMaximumDetail ? sections.length : 1,
+        sections_total: isMaximumDetail ? sections.length : 1,
+        charts_generated: processedC1Data?.charts?.length || 0,
+        estimated_time_remaining: 0,
+        updated_at: new Date().toISOString()
+      });
+    
     // Inject partners data into the response
     if (selectedPartners.length > 0) {
       const partnersData = selectedPartners.map(p => ({
