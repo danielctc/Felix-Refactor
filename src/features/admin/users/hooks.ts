@@ -140,7 +140,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
     supabase
       .from("user_profiles")
       .select(
-        "user_id, status, interest_tags, updated_at, email_preferences, search_credits, search_credits_refresh_at, advanced_builder_enabled",
+        "user_id, status, interest_tags, updated_at, email_preferences, search_credits, search_credits_refresh_at, advanced_builder_enabled, email, company_name, job_title",
       ),
     supabase.from("user_roles").select("user_id, role"),
     supabase
@@ -288,12 +288,12 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       profile: {
         ...normalizedProfile,
         id: userId,
-        status: DEFAULT_STATUS,
-        email: null,
+        status: (userProfile.status ?? DEFAULT_STATUS) as ProfileStatus,
+        email: userProfile.email ?? null,
         first_name: null,
         last_name: null,
-        company_name: null,
-        job_title: null,
+        company_name: userProfile.company_name ?? null,
+        job_title: userProfile.job_title ?? null,
         created_at: null,
       },
       isAdmin: adminSet.has(userId),
