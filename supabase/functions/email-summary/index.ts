@@ -722,7 +722,7 @@ serve(async (req) => {
 
     const { data: dashboard, error: dashboardError } = await supabaseAdmin
       .from("dashboard")
-      .select("slug, subject, c1_response, tenant_id")
+      .select("slug, c1_response, tenant_id")
       .eq("slug", slug)
       .maybeSingle();
 
@@ -776,7 +776,7 @@ serve(async (req) => {
           emailPreferences.subjectTemplate,
           slug,
           metadata,
-          typeof dashboard.subject === "string" ? dashboard.subject : null,
+          subject ?? metadata.title ?? null,
           emailPreferences.timezone,
         );
     const emailHeading = metadata.title ?? emailSubject;
