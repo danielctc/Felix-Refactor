@@ -1,0 +1,23 @@
+[
+  {
+    "slug": "react-vs-vue-comparison",
+    "detail_level": "comprehensive",
+    "theme_mode": "dark",
+    "included_sections": [
+      "pricing_costs",
+      "performance",
+      "security",
+      "sentiment_adoption_signals",
+      "scalability"
+    ],
+    "customization": {
+      "maxDetailLevel": {
+        "enabled": true,
+        "wordCount": "maximum",
+        "chartCount": "maximum",
+        "toolEnrichment": true,
+        "socialIntelligence": true
+      }
+    }
+  }
+]

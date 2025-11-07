@@ -40,10 +40,18 @@ const resolveConfig = () => {
   try {
     const raw = fs.readFileSync(configPath, "utf8");
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      throw new Error("Config must be an array of slug strings.");
+    
+    // Support both array of strings and array of objects
+    if (Array.isArray(parsed)) {
+      return parsed.map(item => {
+        if (typeof item === 'string') {
+          return { slug: item };
+        }
+        return item;
+      });
     }
-    return parsed;
+    
+    throw new Error("Config must be an array of slug strings or config objects.");
   } catch (err) {
     error("Unable to parse config file", err);
     return [];
@@ -128,7 +136,7 @@ const insertAnalyticsEvent = async ({ slug, cached, durationMs }) => {
   });
 };
 
-const invokeBuild = async (slug) => {
+const invokeBuild = async (slug, config = {}) => {
   const report = await fetchReportBySlug(slug);
   if (!report) {
     warn(`No report found for slug ${slug}. Skipping.`);
@@ -181,6 +189,25 @@ const invokeBuild = async (slug) => {
     body.sentiment_options = sentimentOptions;
   }
 
+  // PHASE 4: Enhanced prebuild with tool enrichment and maximum detail
+  if (config.detail_level) {
+    body.detail_level = config.detail_level;
+  }
+
+  if (config.customization) {
+    body.customization = config.customization;
+  }
+
+  if (config.theme_mode) {
+    body.theme_mode = config.theme_mode;
+  }
+
+  if (config.included_sections) {
+    body.included_sections = config.included_sections;
+  }
+
+  log(`Building ${slug} with detail_level: ${body.detail_level || 'balanced'}, tool enrichment enabled`);
+
   const startedAt = performance.now();
   const { data, error: invokeError } = await supabase.functions.invoke("build", { body });
   const durationMs = Math.round(performance.now() - startedAt);
@@ -196,30 +223,31 @@ const invokeBuild = async (slug) => {
 };
 
 const main = async () => {
-  const slugs = resolveConfig();
-  if (slugs.length === 0) {
+  const configs = resolveConfig();
+  if (configs.length === 0) {
     log("No slugs configured. Exiting.");
     return;
   }
 
-  log(`Prebuilding ${slugs.length} report${slugs.length === 1 ? "" : "s"}...`);
+  log(`Prebuilding ${configs.length} report${configs.length === 1 ? "" : "s"}...`);
 
-  for (const slug of slugs) {
+  for (const config of configs) {
+    const slug = config.slug;
     try {
-      const result = await invokeBuild(slug);
+      const result = await invokeBuild(slug, config);
       if (result.skipped) {
         warn(`Skipped ${slug}`);
       } else {
         log(
-          `${slug} → ${result.cached ? "cache hit" : "refreshed"} in ${result.durationMs}ms`,
+          `✅ ${slug} → ${result.cached ? "cache hit" : "refreshed"} in ${result.durationMs}ms`,
         );
       }
     } catch (err) {
-      error(`Failed to prebuild ${slug}`, err);
+      error(`❌ Failed to prebuild ${slug}`, err);
     }
   }
 
-  log("Prebuild complete.");
+  log("🎉 Prebuild complete.");
 };
 
 main().catch((err) => {
