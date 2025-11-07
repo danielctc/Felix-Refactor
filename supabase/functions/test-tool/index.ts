@@ -104,7 +104,7 @@ function getDefaultTestParams(provider: string) {
     case 'perplexity':
       return {
         query: 'What is TypeScript?',
-        model: 'llama-3.1-sonar-small-128k-online',
+        model: 'sonar',
       };
     
     case 'openai':
