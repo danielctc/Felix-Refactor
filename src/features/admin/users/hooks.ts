@@ -371,6 +371,18 @@ export const useUpdateProfileStatus = () => {
     { previous?: AdminUserRecord[] }
   >({
     mutationFn: async ({ userId, status }) => {
+      // Get user's email and name before updating for approval email
+      const { data: profileData } = await supabase
+        .from("user_profiles")
+        .select("email, company_name")
+        .eq("user_id", userId)
+        .single();
+      
+      const { data: authProfileData } = await supabase
+        .from("profiles")
+        .select("first_name, last_name")
+        .eq("id", userId)
+        .single();
       const { data, error } = await supabase
         .from("user_profiles")
         .update({ status })
@@ -400,6 +412,27 @@ export const useUpdateProfileStatus = () => {
           });
 
           throw missingProfileError as PostgrestError;
+        }
+      }
+
+      // Send approval email if status is being set to 'active'
+      if (status === 'active' && profileData?.email) {
+        const firstName = authProfileData?.first_name || '';
+        const lastName = authProfileData?.last_name || '';
+        const name = `${firstName} ${lastName}`.trim() || profileData.company_name || profileData.email;
+
+        try {
+          const { error: emailError } = await supabase.functions.invoke('send-approval-email', {
+            body: { email: profileData.email, name }
+          });
+
+          if (emailError) {
+            console.error('Failed to send approval email:', emailError);
+            // Don't throw - we don't want email failure to block the status update
+          }
+        } catch (emailError) {
+          console.error('Failed to send approval email:', emailError);
+          // Don't throw - we don't want email failure to block the status update
         }
       }
     },
