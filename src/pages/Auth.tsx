@@ -55,7 +55,12 @@ const Auth = () => {
             <div className="w-[72px]" /> {/* Spacer for centering */}
           </div>
           <CardTitle>Universal Technology Report</CardTitle>
-          <CardDescription>Sign in or create an account to continue</CardDescription>
+          <CardDescription>
+            Sign in or create an account to continue
+            <span className="block text-xs mt-2 text-muted-foreground">
+              Business and professional users only
+            </span>
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="signin" className="w-full">

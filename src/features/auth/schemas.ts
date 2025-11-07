@@ -1,6 +1,23 @@
 import { z } from "zod";
 import type { infer as ZodInfer } from "zod";
 
+// Personal email domains that are not allowed
+const BLOCKED_EMAIL_DOMAINS = [
+  'gmail.com', 'googlemail.com',
+  'outlook.com', 'hotmail.com', 'live.com',
+  'yahoo.com', 'ymail.com',
+  'aol.com',
+  'icloud.com', 'me.com',
+  'protonmail.com', 'proton.me',
+  'mail.com',
+  'zoho.com',
+];
+
+const isCompanyEmail = (email: string): boolean => {
+  const domain = email.toLowerCase().split('@')[1];
+  return !BLOCKED_EMAIL_DOMAINS.includes(domain);
+};
+
 export const signInSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
@@ -8,6 +25,11 @@ export const signInSchema = z.object({
 
 export const signUpSchema = signInSchema
   .extend({
+    email: z.string()
+      .email("Invalid email address")
+      .refine(isCompanyEmail, {
+        message: "Please use your company email address. Personal email providers (Gmail, Outlook, Yahoo, etc.) are not permitted.",
+      }),
     firstName: z.string().min(1, "First name is required"),
     lastName: z.string().min(1, "Last name is required"),
     companyName: z.string().min(1, "Company name is required"),

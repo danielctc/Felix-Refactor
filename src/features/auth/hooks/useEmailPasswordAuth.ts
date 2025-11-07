@@ -72,7 +72,7 @@ export function useEmailPasswordAuth() {
         return { success: false, error: message };
       }
 
-      toast.success("Account created successfully!");
+      toast.success("Account created! Please check your email to confirm your address before signing in.");
       return { success: true };
     } catch (error) {
       console.error(error);

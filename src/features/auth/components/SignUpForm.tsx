@@ -103,6 +103,9 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
                   {...field}
                 />
               </FormControl>
+              <p className="text-xs text-muted-foreground mt-1">
+                Please use your corporate email address. Personal email providers are not accepted.
+              </p>
               <FormMessage />
             </FormItem>
           )}
