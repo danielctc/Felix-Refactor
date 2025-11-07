@@ -736,7 +736,7 @@ ${data.additionalContext || ""}
     { number: 0, title: "Type", description: "Select report type" },
     { number: 1, title: "Details", description: "Basic information" },
     { number: 2, title: "Context", description: "Additional details" },
-    { number: 3, title: "Customize", description: "Adjust settings" },
+    { number: 3, title: "Customise", description: "Adjust settings" },
     { number: 4, title: "Review", description: "Confirm & generate" },
   ];
 

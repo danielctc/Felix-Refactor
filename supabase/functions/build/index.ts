@@ -1833,21 +1833,32 @@ This is a UK-based publication. Every word, date, and number format must reflect
           // Log last 500 chars to see if content was truncated
           console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
           
+          // Check if the response appears to be truncated (unterminated string typically indicates this)
+          const isTruncated = error.message.includes("Unterminated string") || 
+                             error.message.includes("Unexpected end of JSON");
+          
+          let userFriendlyError = `Failed to parse AI response: ${error.message}`;
+          if (isTruncated) {
+            userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
+          }
+          
           // Save failed response to dashboard for debugging
           await adminSupabase
             .from("dashboard")
             .update({
               processing_status: "failed",
-              processing_error: `JSON parse error: ${error.message}. Content length: ${content.length}`,
+              processing_error: userFriendlyError,
               report_data: { 
                 error: error.message,
+                contentLength: content.length,
+                isTruncated,
                 contentPreview: content.substring(0, 1000),
                 contentEnd: content.substring(Math.max(0, content.length - 500))
               }
             })
             .eq("slug", slug);
           
-          throw new Error(`Failed to parse analysis response as JSON: ${error.message}`);
+          throw new Error(userFriendlyError);
         }
       } else {
         console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
