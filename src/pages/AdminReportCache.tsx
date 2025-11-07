@@ -13,6 +13,9 @@ import {
   RefreshCw
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminReportCache() {
   const { data: cacheStats, isLoading } = useQuery({
@@ -63,27 +66,35 @@ export default function AdminReportCache() {
 
   if (isLoading) {
     return (
-      <div className="p-8">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-muted rounded w-1/4"></div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="h-32 bg-muted rounded"></div>
+      <DashboardLayout>
+        <DashboardPage
+          title="Report Cache Analytics"
+          description="Phase 4: Monitor prebuild performance, cache effectiveness, and cost optimization"
+          breadcrumbs={[
+            { label: "Admin", href: "/home" },
+            { label: "Report Cache" },
+          ]}
+        >
+          <div className="grid gap-4 md:grid-cols-4">
+            {[1, 2, 3, 4].map(i => (
+              <Skeleton key={i} className="h-32" />
             ))}
           </div>
-        </div>
-      </div>
+        </DashboardPage>
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="p-8 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Report Cache Analytics</h1>
-        <p className="text-muted-foreground">
-          Phase 4: Monitor prebuild performance, cache effectiveness, and cost optimization
-        </p>
-      </div>
+    <DashboardLayout>
+      <DashboardPage
+        title="Report Cache Analytics"
+        description="Phase 4: Monitor prebuild performance, cache effectiveness, and cost optimization"
+        breadcrumbs={[
+          { label: "Admin", href: "/home" },
+          { label: "Report Cache" },
+        ]}
+      >
 
       {/* Key Metrics */}
       <div className="grid gap-4 md:grid-cols-4">
@@ -263,6 +274,7 @@ export default function AdminReportCache() {
           </div>
         </CardContent>
       </Card>
-    </div>
+      </DashboardPage>
+    </DashboardLayout>
   );
 }
