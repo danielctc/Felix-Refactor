@@ -690,6 +690,284 @@ export default function AdminChartSystem() {
           </TabsContent>
 
           <TabsContent value="structure" className="space-y-6 mt-6">
+            {/* Mock Report Preview */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Live Report Preview</CardTitle>
+                <CardDescription>
+                  See how your chart system looks in a real report layout
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-8 max-w-5xl mx-auto">
+                {/* Report Header */}
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <Badge variant="outline" className="mb-3">Q4 2024 Analysis</Badge>
+                      <h1 className="text-4xl font-bold tracking-tight">Technology Vendor Assessment</h1>
+                      <p className="text-lg text-muted-foreground mt-2">
+                        Comprehensive market analysis and strategic recommendations
+                      </p>
+                    </div>
+                    <Badge className="text-xs">Draft</Badge>
+                  </div>
+                  <div className="flex items-center gap-6 text-sm text-muted-foreground">
+                    <span>Generated: {new Date().toLocaleDateString()}</span>
+                    <span>•</span>
+                    <span>Report ID: RPT-2024-001</span>
+                  </div>
+                </div>
+
+                {/* Executive Summary Callout */}
+                <div className="p-6 rounded-lg border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-950/20">
+                  <h3 className="text-lg font-semibold text-blue-700 dark:text-blue-300 mb-2">
+                    Executive Summary
+                  </h3>
+                  <p className="text-sm text-blue-600 dark:text-blue-400 leading-relaxed">
+                    This report analyzes market trends across Q4 2024, highlighting key performance indicators
+                    and strategic opportunities. Our findings indicate strong growth potential in emerging
+                    technologies with a 34% increase in market adoption.
+                  </p>
+                </div>
+
+                {/* Section: Market Overview */}
+                <div className="space-y-4">
+                  <div className="bg-gradient-to-r from-primary/10 to-transparent p-4 rounded-lg border-b-2 border-primary/20">
+                    <h2 className="text-2xl font-bold">Market Overview</h2>
+                    <p className="text-sm text-muted-foreground mt-1">Analysis of current market conditions</p>
+                  </div>
+                  
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    The technology sector has experienced significant transformation throughout Q4 2024. 
+                    Our analysis reveals three critical trends: accelerated cloud adoption, increased focus 
+                    on AI capabilities, and growing emphasis on security infrastructure. These trends are 
+                    reflected in the performance metrics below.
+                  </p>
+
+                  {/* Embedded Bar Chart */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg">Quarterly Performance Metrics</CardTitle>
+                      <CardDescription>Revenue and growth trends across product lines</CardDescription>
+                    </CardHeader>
+                    <CardContent className="h-[300px]">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={BAR_DATA}>
+                          {renderGradientDefs()}
+                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+                          <XAxis dataKey="name" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                          <YAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: 'hsl(var(--popover))', 
+                              border: '1px solid hsl(var(--border))',
+                              borderRadius: '0.5rem',
+                              color: 'hsl(var(--popover-foreground))',
+                              boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                            }} 
+                          />
+                          <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
+                          <Bar dataKey="value" fill={useGradients ? getGradientUrl(0) : getChartColors()[0]} />
+                          <Bar dataKey="value2" fill={useGradients ? getGradientUrl(1) : getChartColors()[1]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Section: Trend Analysis */}
+                <div className="space-y-4">
+                  <div className="bg-gradient-to-r from-primary/10 to-transparent p-4 rounded-lg border-b-2 border-primary/20">
+                    <h2 className="text-2xl font-bold">Trend Analysis</h2>
+                    <p className="text-sm text-muted-foreground mt-1">6-month performance trajectory</p>
+                  </div>
+
+                  {/* Two Column: Text + Chart */}
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="space-y-3">
+                      <h3 className="text-lg font-semibold">Key Findings</h3>
+                      <ul className="space-y-2 text-sm text-muted-foreground">
+                        <li className="flex items-start gap-2">
+                          <Badge variant="outline" className="mt-0.5 shrink-0">1</Badge>
+                          <span>Sustained growth momentum with 15% month-over-month increase</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <Badge variant="outline" className="mt-0.5 shrink-0">2</Badge>
+                          <span>Peak performance achieved in March with $9.8M revenue</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <Badge variant="outline" className="mt-0.5 shrink-0">3</Badge>
+                          <span>Strong recovery in June following seasonal adjustments</span>
+                        </li>
+                      </ul>
+
+                      {/* Warning Callout */}
+                      <div className="mt-4 p-4 rounded-lg border-l-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20">
+                        <p className="text-sm font-semibold text-yellow-700 dark:text-yellow-300 mb-1">
+                          Important Note
+                        </p>
+                        <p className="text-sm text-yellow-600 dark:text-yellow-400">
+                          May figures reflect planned maintenance downtime affecting transaction volumes
+                        </p>
+                      </div>
+                    </div>
+
+                    <Card>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-base">Monthly Trends</CardTitle>
+                      </CardHeader>
+                      <CardContent className="h-[280px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={LINE_DATA}>
+                            {renderGradientDefs()}
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+                            <XAxis dataKey="name" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
+                            <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
+                            <Tooltip 
+                              contentStyle={{ 
+                                backgroundColor: 'hsl(var(--popover))', 
+                                border: '1px solid hsl(var(--border))',
+                                borderRadius: '0.5rem',
+                                color: 'hsl(var(--popover-foreground))',
+                                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                              }} 
+                            />
+                            <Legend wrapperStyle={{ color: 'hsl(var(--foreground))', fontSize: 12 }} />
+                            <Line type="monotone" dataKey="value" stroke={getChartColors()[2]} strokeWidth={2} />
+                            <Line type="monotone" dataKey="value2" stroke={getChartColors()[3]} strokeWidth={2} />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+
+                {/* Section: Competitive Landscape */}
+                <div className="space-y-4">
+                  <div className="bg-gradient-to-r from-primary/10 to-transparent p-4 rounded-lg border-b-2 border-primary/20">
+                    <h2 className="text-2xl font-bold">Competitive Landscape</h2>
+                    <p className="text-sm text-muted-foreground mt-1">Market share and positioning analysis</p>
+                  </div>
+
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    {/* Pie Chart */}
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-base">Market Distribution</CardTitle>
+                        <CardDescription className="text-xs">By category segment</CardDescription>
+                      </CardHeader>
+                      <CardContent className="h-[300px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            {renderGradientDefs()}
+                            <Pie
+                              data={PIE_DATA}
+                              dataKey="value"
+                              nameKey="name"
+                              cx="50%"
+                              cy="50%"
+                              outerRadius={80}
+                              label={{ fill: 'hsl(var(--foreground))', fontSize: 11 }}
+                            >
+                              {PIE_DATA.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={useGradients ? getGradientUrl(index) : getChartColors()[index]} />
+                              ))}
+                            </Pie>
+                            <Tooltip 
+                              contentStyle={{ 
+                                backgroundColor: 'hsl(var(--popover))', 
+                                border: '1px solid hsl(var(--border))',
+                                borderRadius: '0.5rem',
+                                color: 'hsl(var(--popover-foreground))',
+                                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                              }} 
+                            />
+                            <Legend wrapperStyle={{ color: 'hsl(var(--foreground))', fontSize: 11 }} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </CardContent>
+                    </Card>
+
+                    {/* Radar Chart */}
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-base">Performance Dimensions</CardTitle>
+                        <CardDescription className="text-xs">Multi-factor comparison</CardDescription>
+                      </CardHeader>
+                      <CardContent className="h-[300px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <RadarChart data={RADAR_DATA}>
+                            {renderGradientDefs()}
+                            <PolarGrid stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+                            <PolarAngleAxis dataKey="subject" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
+                            <PolarRadiusAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
+                            <Tooltip 
+                              contentStyle={{ 
+                                backgroundColor: 'hsl(var(--popover))', 
+                                border: '1px solid hsl(var(--border))',
+                                borderRadius: '0.5rem',
+                                color: 'hsl(var(--popover-foreground))',
+                                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                              }} 
+                            />
+                            <Legend wrapperStyle={{ color: 'hsl(var(--foreground))', fontSize: 11 }} />
+                            <Radar 
+                              name="Vendor A" 
+                              dataKey="A" 
+                              stroke={getChartColors()[4]} 
+                              fill={useGradients ? getGradientUrl(4) : getChartColors()[4]} 
+                              fillOpacity={0.6} 
+                            />
+                            <Radar 
+                              name="Vendor B" 
+                              dataKey="B" 
+                              stroke={getChartColors()[5]} 
+                              fill={useGradients ? getGradientUrl(5) : getChartColors()[5]} 
+                              fillOpacity={0.6} 
+                            />
+                          </RadarChart>
+                        </ResponsiveContainer>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+
+                {/* Section: Recommendations */}
+                <div className="space-y-4">
+                  <div className="bg-gradient-to-r from-primary/10 to-transparent p-4 rounded-lg border-b-2 border-primary/20">
+                    <h2 className="text-2xl font-bold">Strategic Recommendations</h2>
+                    <p className="text-sm text-muted-foreground mt-1">Actionable insights for next quarter</p>
+                  </div>
+
+                  {/* Success Callout */}
+                  <div className="p-6 rounded-lg border-l-4 border-green-500 bg-green-50 dark:bg-green-950/20">
+                    <h3 className="text-lg font-semibold text-green-700 dark:text-green-300 mb-2">
+                      Top Priority Actions
+                    </h3>
+                    <ul className="space-y-2 text-sm text-green-600 dark:text-green-400">
+                      <li>• Expand into Category A segment with projected 400 unit potential</li>
+                      <li>• Strengthen quality metrics to match Vendor B's 130-point benchmark</li>
+                      <li>• Capitalize on innovation gap with accelerated product development</li>
+                    </ul>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Based on comprehensive analysis across market dynamics, competitive positioning, and 
+                    performance trends, we recommend a three-pronged approach focusing on market expansion, 
+                    operational excellence, and strategic innovation investment for Q1 2025.
+                  </p>
+                </div>
+
+                {/* Report Footer */}
+                <div className="pt-6 mt-6 border-t">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Confidential - Internal Use Only</span>
+                    <span>Page 1 of 1</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Before: With Accordions (Bad UX) */}
               <Card className="border-destructive/50">
