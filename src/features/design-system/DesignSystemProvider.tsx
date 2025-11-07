@@ -95,6 +95,8 @@ export const DesignSystemProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
+  console.log("DesignSystemProvider: Initializing");
+  
   const [tokens, setTokens] = useState<DesignTokens>(() =>
     mergeDesignTokens(defaultDesignTokens)
   );
@@ -103,7 +105,7 @@ export const DesignSystemProvider = ({
   );
   const initialTokensRef = useRef(initialTokens);
   const [recordId, setRecordId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // Start with false to allow render
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
@@ -128,10 +130,12 @@ export const DesignSystemProvider = ({
   );
 
   const refreshTokens = useCallback(async () => {
+    console.log("DesignSystemProvider: Fetching design tokens");
     setLoading(true);
     setError(null);
     try {
       const data = await getDesignTokensRecord();
+      console.log("DesignSystemProvider: Received data", data ? "with tokens" : "null");
       if (data?.tokens) {
         const merged = mergeDesignTokens(
           defaultDesignTokens,
@@ -141,16 +145,19 @@ export const DesignSystemProvider = ({
         setInitialTokens(merged);
         setRecordId(data.id ?? null);
         setHasChanges(false);
+        console.log("DesignSystemProvider: Applied custom tokens");
       } else {
         const fallback = mergeDesignTokens(defaultDesignTokens);
         setTokens(fallback);
         setInitialTokens(fallback);
         setRecordId(null);
         setHasChanges(false);
+        console.log("DesignSystemProvider: Using default tokens");
       }
     } catch (err) {
-      console.error("Failed to load design tokens", err);
+      console.error("DesignSystemProvider: Failed to load design tokens", err);
       setError("Unable to load design system settings. Using defaults.");
+      // Always fall back to defaults - never block rendering
       const fallback = mergeDesignTokens(defaultDesignTokens);
       setTokens(fallback);
       setInitialTokens(fallback);
@@ -158,6 +165,7 @@ export const DesignSystemProvider = ({
       setHasChanges(false);
     } finally {
       setLoading(false);
+      console.log("DesignSystemProvider: Initialization complete");
     }
   }, []);
 

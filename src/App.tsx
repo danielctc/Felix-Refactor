@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -39,6 +40,8 @@ import GanttDemo from "./pages/GanttDemo";
 const queryClient = new QueryClient();
 
 const App = () => {
+  console.log("App.tsx: Rendering App component");
+  
   // Force dark mode globally
   if (typeof document !== 'undefined') {
     document.documentElement.classList.add('dark');
@@ -56,7 +59,12 @@ const App = () => {
           <Toaster />
           <Sonner />
         <BrowserRouter>
-          <Routes>
+          <Suspense fallback={
+            <div className="flex min-h-screen items-center justify-center bg-background">
+              <div className="text-lg text-foreground">Loading application...</div>
+            </div>
+          }>
+            <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/home" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
@@ -90,7 +98,8 @@ const App = () => {
             <Route path="/gantt-demo" element={<GanttDemo />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>
