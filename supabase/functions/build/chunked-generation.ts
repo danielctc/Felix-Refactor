@@ -115,6 +115,12 @@ Format:
   }
 }
 
+CRITICAL OUTPUT LIMITS:
+- Keep section content under 3000 words
+- Limit to 3 charts maximum per section
+- If approaching token limit, prioritize quality over quantity
+- Use concise, information-dense language
+
 ${chartRequirements}`
       },
       {
@@ -172,6 +178,20 @@ ${chartRequirements}`
 
       } catch (error) {
         console.error(`[${requestId}] ❌ Section ${sectionNumber} attempt ${attempts} failed:`, error);
+        
+        // Detect truncation errors
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const isTruncation = errorMessage.includes('Unterminated string') || 
+                             errorMessage.includes('Unexpected end of JSON') ||
+                             errorMessage.includes('Expected');
+        
+        if (isTruncation) {
+          console.error(`[${requestId}] 🚨 TRUNCATION DETECTED in section ${sectionNumber}`);
+          await adminSupabase.from('report_progress').update({
+            stage: 'generation',
+            current_section: `⚠️ Section ${sectionNumber} truncated - retrying with reduced scope`
+          }).eq('slug', slug);
+        }
         
         if (attempts >= maxAttempts) {
           // On final failure, create a minimal section

@@ -119,7 +119,7 @@ export function ReportProgressModal({
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription className="ml-2">
-                <strong>Please do not close this page.</strong> Report generation may take up to 5 minutes as we pull in large amounts of data.
+                <strong>Please do not close this page.</strong> Report generation may take 10-15 minutes for Maximum Detail reports with real-time intelligence gathering (Perplexity, Tavily, Firecrawl). Standard reports complete in 3-5 minutes.
               </AlertDescription>
             </Alert>
           )}

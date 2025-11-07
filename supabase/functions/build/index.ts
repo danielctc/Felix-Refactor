@@ -895,7 +895,9 @@ serve(async (req) => {
       chartsTarget: 40,
       toolCallsCompleted: 0,
       toolCallsTotal: 3,
-      estimatedTimeRemaining: 180 // 3 minutes estimate
+      estimatedTimeRemaining: (customization?.maxDetailLevel?.wordCount === 'maximum' || 
+                               customization?.maxDetailLevel?.chartCount === 'maximum' ||
+                               customization?.maxDetailLevel?.contextDepth === 'maximum') ? 900 : 180
     }, supabaseUrl, serviceRoleKey);
 
     console.log(`[${requestId}] 🔧 Starting tool-based intelligence gathering...`);
@@ -1790,7 +1792,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
         requestId,
         slug,
         sections,
-        fullPrompt: sanitizedExtendedUserMessage,
+        fullPrompt: extendedUserMessageWithTools,
         subject: sanitizedSubject,
         customization,
         adminSupabase,

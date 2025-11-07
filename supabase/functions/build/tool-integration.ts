@@ -90,6 +90,15 @@ export async function enrichReportWithTools(
 
   const successfulResults = toolResults.filter(r => r.success);
   console.log(`✅ Tool enrichment complete: ${successfulResults.length}/${toolResults.length} successful`);
+  
+  // Log which tools succeeded/failed
+  toolResults.forEach(r => {
+    if (r.success) {
+      console.log(`  ✓ ${r.toolName} - succeeded`);
+    } else {
+      console.log(`  ✗ ${r.toolName} - failed: ${r.error}`);
+    }
+  });
 
   // Build enriched prompt section
   const enrichedPrompt = buildEnrichedPromptSection(toolResults, subject);
