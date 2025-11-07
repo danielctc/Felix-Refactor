@@ -76,7 +76,7 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
         current_section: section.name,
         sections_complete: i,
         sections_total: sections.length,
-        estimated_time_remaining: (sections.length - i) * 180,
+        estimated_time_remaining: (sections.length - i) * 120, // 2 minutes per section
         updated_at: new Date().toISOString()
       });
 
@@ -148,7 +148,8 @@ ${chartRequirements}`
           body: JSON.stringify({
             model: modelToUse,
             messages,
-            response_format: { type: "json_object" }
+            response_format: { type: "json_object" },
+            max_tokens: 2000 // Hard limit: ~1500 words max per section
           })
         });
 
@@ -173,7 +174,16 @@ ${chartRequirements}`
           .replace(/&gt;/g, '>');
 
         sectionData = JSON.parse(content);
-        console.log(`[${requestId}] ✅ Section ${sectionNumber} generated successfully`);
+        
+        // Validate section size
+        const sectionJSON = JSON.stringify(sectionData);
+        const estimatedTokens = Math.ceil(sectionJSON.length / 4);
+        
+        if (estimatedTokens > 2500) {
+          console.warn(`[${requestId}] ⚠️ Section ${sectionNumber} is large (${estimatedTokens} tokens) - may cause issues`);
+        }
+        
+        console.log(`[${requestId}] ✅ Section ${sectionNumber} generated (${estimatedTokens} tokens)`);
         break;
 
       } catch (error) {

@@ -15,35 +15,51 @@ import {
   type ValidationViolation,
 } from "./validators.ts";
 
-// Section templates for chunked generation
+// Section templates for chunked generation (8-10 smaller sections = 500-600 words each)
 const SECTION_TEMPLATES = {
   vendor: [
-    { id: 'overview', name: 'Overview & Market Position', focus: 'Company overview, market presence, key differentiators' },
-    { id: 'technical', name: 'Technical Analysis', focus: 'Architecture, performance, scalability, integrations' },
-    { id: 'security', name: 'Security & Compliance', focus: 'Security posture, certifications, data protection' },
-    { id: 'costs', name: 'Pricing & TCO', focus: 'Pricing models, cost analysis, ROI considerations' },
-    { id: 'recommendations', name: 'Recommendations', focus: 'Strategic recommendations, adoption guidance, next steps' }
+    { id: 'overview', name: 'Company Overview', focus: 'Company background, mission, market presence (500 words max)' },
+    { id: 'differentiators', name: 'Key Differentiators', focus: 'Unique value propositions, competitive advantages (500 words max)' },
+    { id: 'architecture', name: 'Architecture & Tech Stack', focus: 'Technical architecture, infrastructure (500 words max)' },
+    { id: 'performance', name: 'Performance & Scalability', focus: 'Performance metrics, scaling capabilities (500 words max)' },
+    { id: 'integrations', name: 'Integrations & Ecosystem', focus: 'API capabilities, third-party integrations (500 words max)' },
+    { id: 'security', name: 'Security & Compliance', focus: 'Security posture, certifications (500 words max)' },
+    { id: 'pricing', name: 'Pricing Models', focus: 'Pricing tiers, cost structure (500 words max)' },
+    { id: 'tco', name: 'Total Cost of Ownership', focus: 'TCO analysis, ROI considerations (500 words max)' },
+    { id: 'recommendations', name: 'Strategic Recommendations', focus: 'Adoption guidance, next steps (500 words max)' }
   ],
   technology: [
-    { id: 'overview', name: 'Technology Overview', focus: 'Core capabilities, architecture, ecosystem' },
-    { id: 'implementation', name: 'Implementation & Integration', focus: 'Setup, configuration, integration patterns' },
-    { id: 'performance', name: 'Performance & Scalability', focus: 'Performance metrics, scaling strategies, benchmarks' },
-    { id: 'security', name: 'Security Analysis', focus: 'Security features, vulnerabilities, best practices' },
-    { id: 'recommendations', name: 'Recommendations', focus: 'Use case fit, migration strategies, decision factors' }
+    { id: 'overview', name: 'Technology Overview', focus: 'Core capabilities, fundamental architecture (500 words max)' },
+    { id: 'features', name: 'Key Features', focus: 'Major features, unique capabilities (500 words max)' },
+    { id: 'implementation', name: 'Implementation Guide', focus: 'Setup, configuration, getting started (500 words max)' },
+    { id: 'integration', name: 'Integration Patterns', focus: 'API usage, integration approaches (500 words max)' },
+    { id: 'performance', name: 'Performance Analysis', focus: 'Benchmarks, optimization strategies (500 words max)' },
+    { id: 'scalability', name: 'Scalability & Limits', focus: 'Scaling strategies, known limitations (500 words max)' },
+    { id: 'security', name: 'Security Features', focus: 'Security controls, best practices (500 words max)' },
+    { id: 'ecosystem', name: 'Ecosystem & Community', focus: 'Community support, plugin ecosystem (500 words max)' },
+    { id: 'recommendations', name: 'Recommendations', focus: 'Use case fit, adoption strategy (500 words max)' }
   ],
   practice: [
-    { id: 'overview', name: 'Practice Overview', focus: 'Methodology overview, key principles, industry adoption' },
-    { id: 'implementation', name: 'Implementation Guide', focus: 'Step-by-step implementation, tools, resources' },
-    { id: 'maturity', name: 'Maturity Assessment', focus: 'Maturity models, assessment frameworks, benchmarks' },
-    { id: 'challenges', name: 'Challenges & Solutions', focus: 'Common pitfalls, solutions, lessons learned' },
-    { id: 'recommendations', name: 'Recommendations', focus: 'Adoption roadmap, success factors, metrics' }
+    { id: 'overview', name: 'Practice Overview', focus: 'Methodology fundamentals, core principles (500 words max)' },
+    { id: 'principles', name: 'Key Principles', focus: 'Guiding principles, philosophy (500 words max)' },
+    { id: 'adoption', name: 'Industry Adoption', focus: 'Adoption trends, case studies (500 words max)' },
+    { id: 'implementation', name: 'Implementation Steps', focus: 'Step-by-step guidance, tooling (500 words max)' },
+    { id: 'maturity', name: 'Maturity Models', focus: 'Assessment frameworks, maturity levels (500 words max)' },
+    { id: 'challenges', name: 'Common Challenges', focus: 'Typical pitfalls, anti-patterns (500 words max)' },
+    { id: 'solutions', name: 'Solutions & Best Practices', focus: 'Proven solutions, lessons learned (500 words max)' },
+    { id: 'metrics', name: 'Success Metrics', focus: 'KPIs, measurement strategies (500 words max)' },
+    { id: 'recommendations', name: 'Adoption Roadmap', focus: 'Strategic guidance, next steps (500 words max)' }
   ],
   comparison: [
-    { id: 'overview', name: 'Comparison Overview', focus: 'Market landscape, key players, evaluation criteria' },
-    { id: 'features', name: 'Feature Comparison', focus: 'Capabilities, technical features, differentiators' },
-    { id: 'performance', name: 'Performance & Costs', focus: 'Performance analysis, pricing comparison, TCO' },
-    { id: 'security', name: 'Security & Compliance', focus: 'Security comparison, compliance coverage, risk factors' },
-    { id: 'recommendations', name: 'Recommendations', focus: 'Selection criteria, use case fit, decision matrix' }
+    { id: 'overview', name: 'Market Landscape', focus: 'Overview of options, market context (500 words max)' },
+    { id: 'criteria', name: 'Evaluation Criteria', focus: 'Key decision factors, priorities (500 words max)' },
+    { id: 'features', name: 'Feature Comparison', focus: 'Core capabilities comparison (500 words max)' },
+    { id: 'technical', name: 'Technical Comparison', focus: 'Architecture, performance comparison (500 words max)' },
+    { id: 'integration', name: 'Integration Capabilities', focus: 'API, ecosystem comparison (500 words max)' },
+    { id: 'security', name: 'Security Comparison', focus: 'Security features, compliance (500 words max)' },
+    { id: 'pricing', name: 'Pricing Comparison', focus: 'Cost models, TCO analysis (500 words max)' },
+    { id: 'usecases', name: 'Use Case Fit', focus: 'Best fit scenarios for each option (500 words max)' },
+    { id: 'recommendations', name: 'Decision Matrix', focus: 'Selection guidance, final recommendations (500 words max)' }
   ]
 };
 
@@ -897,7 +913,7 @@ serve(async (req) => {
       toolCallsTotal: 3,
       estimatedTimeRemaining: (customization?.maxDetailLevel?.wordCount === 'maximum' || 
                                customization?.maxDetailLevel?.chartCount === 'maximum' ||
-                               customization?.maxDetailLevel?.contextDepth === 'maximum') ? 900 : 180
+                               customization?.maxDetailLevel?.contextDepth === 'maximum') ? 1080 : 180 // 18 min vs 3 min
     }, supabaseUrl, serviceRoleKey);
 
     console.log(`[${requestId}] 🔧 Starting tool-based intelligence gathering...`);

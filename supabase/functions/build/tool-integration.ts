@@ -170,21 +170,28 @@ function buildEnrichedPromptSection(toolResults: ToolResult[], subject: string):
   prompt += `🔍 REAL-TIME INTELLIGENCE GATHERED (${successfulResults.length} sources)\n`;
   prompt += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
 
-  // Perplexity research
+  // Perplexity research - EXTRACT KEY POINTS ONLY
   const perplexityResults = successfulResults.filter(r => r.toolName === 'research_perplexity');
   if (perplexityResults.length > 0) {
-    prompt += `**📊 Market Research (Perplexity AI)**:\n`;
+    prompt += `**📊 Market Research**:\n`;
     perplexityResults.forEach(r => {
-      prompt += `${JSON.stringify(r.data, null, 2)}\n\n`;
+      // Extract only the main answer/summary (not full citations)
+      const summary = r.data?.choices?.[0]?.message?.content?.substring(0, 1000) || 
+                      JSON.stringify(r.data).substring(0, 1000);
+      prompt += `${summary}\n\n`;
     });
   }
 
-  // Tavily web search
+  // Tavily web search - TITLES AND SNIPPETS ONLY
   const tavilyResults = successfulResults.filter(r => r.toolName === 'web_search_tavily');
   if (tavilyResults.length > 0) {
-    prompt += `**🌐 Recent News & Updates (Tavily)**:\n`;
+    prompt += `**🌐 Recent News**:\n`;
     tavilyResults.forEach(r => {
-      prompt += `${JSON.stringify(r.data, null, 2)}\n\n`;
+      // Extract just titles and snippets (not full articles)
+      const results = r.data?.results || [];
+      results.slice(0, 5).forEach((item: any) => {
+        prompt += `- ${item.title}: ${item.snippet?.substring(0, 200)}\n`;
+      });
     });
   }
 
