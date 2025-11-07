@@ -34,13 +34,17 @@ serve(async (req: Request) => {
     // Get default test params based on provider
     const params = testParams || getDefaultTestParams(tool.provider);
 
-    // Execute tool via execute-tool function (skip active check for testing)
+    // Execute tool via execute-tool function
     const executeResponse = await supabase.functions.invoke('execute-tool', {
       body: {
         toolName: tool.name,
         params,
-        skipActiveCheck: true,
       },
+    });
+
+    console.log('Execute response:', { 
+      data: executeResponse.data, 
+      error: executeResponse.error 
     });
 
     const testPassed = executeResponse.data?.success === true;

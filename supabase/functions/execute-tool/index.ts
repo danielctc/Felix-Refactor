@@ -18,33 +18,32 @@ serve(async (req: Request) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const { toolName, params = {}, skipActiveCheck = false } = await req.json();
+    const { toolName, params = {} } = await req.json();
 
     console.log(`Executing tool: ${toolName}`, params);
 
-    // Fetch tool definition
-    let query = supabase
+    // Fetch tool definition (don't filter by is_active to allow testing)
+    const { data: tool, error: toolError } = await supabase
       .from('c1_tools')
       .select('*')
-      .eq('name', toolName);
-    
-    // Only check is_active if not testing
-    if (!skipActiveCheck) {
-      query = query.eq('is_active', true);
-    }
-    
-    const { data: tool, error: toolError } = await query.single();
+      .eq('name', toolName)
+      .single();
 
     if (toolError || !tool) {
-      throw new Error(`Tool "${toolName}" not found or inactive`);
+      console.error('Tool fetch error:', toolError);
+      throw new Error(`Tool "${toolName}" not found: ${toolError?.message || 'Unknown error'}`);
     }
+
+    console.log(`Found tool: ${tool.name}, provider: ${tool.provider}, requires_api_key: ${tool.requires_api_key}`);
 
     // Execute tool based on provider
     let result;
     const apiKey = tool.api_key_env_var ? Deno.env.get(tool.api_key_env_var) : null;
 
+    console.log(`API key check: requires=${tool.requires_api_key}, env_var=${tool.api_key_env_var}, has_key=${!!apiKey}`);
+
     if (tool.requires_api_key && !apiKey) {
-      throw new Error(`API key ${tool.api_key_env_var} not configured`);
+      throw new Error(`API key ${tool.api_key_env_var} not configured in environment`);
     }
 
     switch (tool.provider) {
