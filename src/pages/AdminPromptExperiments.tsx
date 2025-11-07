@@ -145,14 +145,14 @@ export default function AdminPromptExperiments() {
                     <TableCell>{exp.variant_reports}</TableCell>
                     <TableCell>
                       {exp.control_avg_score ? (
-                        <span className="font-mono">{(exp.control_avg_score * 100).toFixed(1)}%</span>
+                        <span className="font-mono">{exp.control_avg_score.toFixed(1)}%</span>
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
                     </TableCell>
                     <TableCell>
                       {exp.variant_avg_score ? (
-                        <span className="font-mono">{(exp.variant_avg_score * 100).toFixed(1)}%</span>
+                        <span className="font-mono">{exp.variant_avg_score.toFixed(1)}%</span>
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}

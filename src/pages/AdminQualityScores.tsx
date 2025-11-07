@@ -40,6 +40,7 @@ export default function AdminQualityScores() {
       if (error) throw error;
       if (!data || data.length === 0) return null;
 
+      // Scores are already 0-100
       const avgOverall = data.reduce((sum, s) => sum + (s.overall_score || 0), 0) / data.length;
       const avgCompleteness = data.reduce((sum, s) => sum + (s.completeness_score || 0), 0) / data.length;
       const avgDepth = data.reduce((sum, s) => sum + (s.depth_score || 0), 0) / data.length;
@@ -57,9 +58,9 @@ export default function AdminQualityScores() {
 
   const getScoreBadge = (score: number | null) => {
     if (!score) return <Badge variant="outline">N/A</Badge>;
-    const percentage = Math.round(score * 100);
-    if (score >= 0.8) return <Badge className="bg-green-500">{percentage}%</Badge>;
-    if (score >= 0.6) return <Badge className="bg-yellow-500">{percentage}%</Badge>;
+    const percentage = Math.round(score);
+    if (score >= 80) return <Badge className="bg-green-500">{percentage}%</Badge>;
+    if (score >= 60) return <Badge className="bg-yellow-500">{percentage}%</Badge>;
     return <Badge className="bg-red-500">{percentage}%</Badge>;
   };
 
@@ -80,7 +81,7 @@ export default function AdminQualityScores() {
               <span className="text-sm font-medium">Avg Overall</span>
             </div>
             {stats ? (
-              <div className="text-2xl font-bold">{(stats.avgOverall * 100).toFixed(1)}%</div>
+              <div className="text-2xl font-bold">{stats.avgOverall.toFixed(1)}%</div>
             ) : (
               <Skeleton className="h-8 w-20" />
             )}
@@ -92,7 +93,7 @@ export default function AdminQualityScores() {
               <span className="text-sm font-medium">Completeness</span>
             </div>
             {stats ? (
-              <div className="text-2xl font-bold">{(stats.avgCompleteness * 100).toFixed(1)}%</div>
+              <div className="text-2xl font-bold">{stats.avgCompleteness.toFixed(1)}%</div>
             ) : (
               <Skeleton className="h-8 w-20" />
             )}
@@ -104,7 +105,7 @@ export default function AdminQualityScores() {
               <span className="text-sm font-medium">Depth Score</span>
             </div>
             {stats ? (
-              <div className="text-2xl font-bold">{(stats.avgDepth * 100).toFixed(1)}%</div>
+              <div className="text-2xl font-bold">{stats.avgDepth.toFixed(1)}%</div>
             ) : (
               <Skeleton className="h-8 w-20" />
             )}

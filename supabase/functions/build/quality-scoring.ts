@@ -18,7 +18,7 @@ interface QualityScoreResult {
 
 /**
  * Calculate quality score for a generated report
- * Returns scores from 0.0 to 1.0
+ * Returns scores from 0 to 100
  */
 export function calculateQualityScore(
   metrics: QualityMetrics,
@@ -62,20 +62,20 @@ export function calculateQualityScore(
     );
   }
 
-  // Overall Score: Weighted average
+  // Overall Score: Weighted average (convert to 0-100)
   const overall_score = (
     completeness_score * 0.35 +
     depth_score * 0.30 +
     visualization_score * 0.20 +
     freshness_score * 0.15
-  );
+  ) * 100;
 
   return {
     overall_score: parseFloat(overall_score.toFixed(2)),
-    completeness_score: parseFloat(completeness_score.toFixed(2)),
-    depth_score: parseFloat(depth_score.toFixed(2)),
-    visualization_score: parseFloat(visualization_score.toFixed(2)),
-    freshness_score: parseFloat(freshness_score.toFixed(2)),
+    completeness_score: parseFloat((completeness_score * 100).toFixed(2)),
+    depth_score: parseFloat((depth_score * 100).toFixed(2)),
+    visualization_score: parseFloat((visualization_score * 100).toFixed(2)),
+    freshness_score: parseFloat((freshness_score * 100).toFixed(2)),
   };
 }
 
@@ -131,7 +131,7 @@ export async function updateExperimentStats(
     return;
   }
 
-  // Update counts and averages
+  // Update counts and averages (scores are now 0-100, not 0-1)
   const isControl = variant === 'control';
   const currentCount = isControl ? experiment.control_reports : experiment.variant_reports;
   const currentAvg = isControl ? experiment.control_avg_score : experiment.variant_avg_score;

@@ -1022,48 +1022,69 @@ export type Database = {
       }
       report_quality_scores: {
         Row: {
-          bounce_rate: number | null
           chart_count: number | null
-          citation_count: number | null
+          completeness_score: number | null
+          context_bundle_count: number | null
           created_at: string | null
-          data_freshness_hours: number | null
+          depth_score: number | null
+          experiment_id: string | null
+          experiment_variant: string | null
+          external_sources_count: number | null
+          freshness_score: number | null
+          generation_time_seconds: number | null
           id: string
+          model_used: string | null
           overall_score: number | null
+          prompt_version: string | null
           report_slug: string
-          section_completeness: number | null
-          time_on_page: number | null
-          tool_calls_used: number | null
-          user_rating: number | null
+          section_count: number | null
+          tool_calls_count: number | null
+          updated_at: string | null
+          visualization_score: number | null
           word_count: number | null
         }
         Insert: {
-          bounce_rate?: number | null
           chart_count?: number | null
-          citation_count?: number | null
+          completeness_score?: number | null
+          context_bundle_count?: number | null
           created_at?: string | null
-          data_freshness_hours?: number | null
+          depth_score?: number | null
+          experiment_id?: string | null
+          experiment_variant?: string | null
+          external_sources_count?: number | null
+          freshness_score?: number | null
+          generation_time_seconds?: number | null
           id?: string
+          model_used?: string | null
           overall_score?: number | null
+          prompt_version?: string | null
           report_slug: string
-          section_completeness?: number | null
-          time_on_page?: number | null
-          tool_calls_used?: number | null
-          user_rating?: number | null
+          section_count?: number | null
+          tool_calls_count?: number | null
+          updated_at?: string | null
+          visualization_score?: number | null
           word_count?: number | null
         }
         Update: {
-          bounce_rate?: number | null
           chart_count?: number | null
-          citation_count?: number | null
+          completeness_score?: number | null
+          context_bundle_count?: number | null
           created_at?: string | null
-          data_freshness_hours?: number | null
+          depth_score?: number | null
+          experiment_id?: string | null
+          experiment_variant?: string | null
+          external_sources_count?: number | null
+          freshness_score?: number | null
+          generation_time_seconds?: number | null
           id?: string
+          model_used?: string | null
           overall_score?: number | null
+          prompt_version?: string | null
           report_slug?: string
-          section_completeness?: number | null
-          time_on_page?: number | null
-          tool_calls_used?: number | null
-          user_rating?: number | null
+          section_count?: number | null
+          tool_calls_count?: number | null
+          updated_at?: string | null
+          visualization_score?: number | null
           word_count?: number | null
         }
         Relationships: []
