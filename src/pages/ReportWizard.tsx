@@ -54,7 +54,7 @@ function ReportWizardContent() {
   const [step, setStep] = useState(0);
   const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | "practice-agile" | "practice-devops" | "practice-security" | "practice-cloud" | "practice-data" | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
-  const [progressStage, setProgressStage] = useState<"validating" | "processing" | "part1" | "part2" | "part3" | "combining" | "saving" | "complete" | "error" | null>(null);
+  const [progressStage, setProgressStage] = useState<"validating" | "working" | "combining" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
   const [requestId, setRequestId] = useState<string>();
   const [debugPayload, setDebugPayload] = useState<unknown>();
@@ -406,7 +406,7 @@ function ReportWizardContent() {
       includedSections: data.includedSections,
       controlFrameId: controlFrameId,
       maximumDetail: data.maximumDetail,
-      onProgressUpdate: (stage: 'validating' | 'processing' | 'part1' | 'part2' | 'part3' | 'combining' | 'saving') => {
+      onProgressUpdate: (stage: 'validating' | 'working' | 'combining' | 'saving') => {
         console.log(`[ReportWizard] Progress: ${stage}`);
         setProgressStage(stage);
       },
@@ -656,8 +656,8 @@ ${data.additionalContext || ""}
 
       console.log(`✅ [ReportWizard:${reqId}] Validation passed, starting report generation...`);
       
-      // Processing stage
-      setProgressStage("processing");
+      // Working stage
+      setProgressStage("working");
       setDebugPayload(data);
 
       let report;

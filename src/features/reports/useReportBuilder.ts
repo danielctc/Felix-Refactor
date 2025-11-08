@@ -49,7 +49,7 @@ export interface BuildReportOptions {
   practiceEnhancement?: PracticeEnhancementConfig;
   // Agile rollout specific fields
   agileRolloutConfig?: AgileRolloutConfig;
-  onProgressUpdate?: (stage: 'validating' | 'processing' | 'part1' | 'part2' | 'part3' | 'combining' | 'saving') => void;
+  onProgressUpdate?: (stage: 'validating' | 'working' | 'combining' | 'saving') => void;
   onError?: (error: Error, details?: { requestId?: string; payload?: unknown; response?: unknown }) => void;
 }
 
@@ -229,7 +229,7 @@ export function useReportBuilder() {
       console.log(`📥 [useReportBuilder:${requestId}] publishDesign result:`, result);
       
       // Check if we got a processing status response (new async pattern)
-      options.onProgressUpdate?.('processing');
+      options.onProgressUpdate?.('working');
       let finalResult = result;
       const resultStatus = (result as any).status;
       if (resultStatus === 'processing') {

@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
-export type ProgressStage = "validating" | "processing" | "part1" | "part2" | "part3" | "combining" | "saving" | "complete" | "error";
+export type ProgressStage = "validating" | "working" | "combining" | "saving" | "complete" | "error";
 
 interface ReportProgressModalProps {
   open: boolean;
@@ -30,30 +30,15 @@ const STAGE_CONFIG = {
     description: "Checking your report configuration...",
     progress: 10,
   },
-  processing: {
-    label: "Processing",
-    description: "Generating your report...",
-    progress: 20,
-  },
-  part1: {
-    label: "Part 1 of 3",
-    description: "Generating core analysis and overview...",
-    progress: 35,
-  },
-  part2: {
-    label: "Part 2 of 3",
-    description: "Building implementation strategy...",
-    progress: 55,
-  },
-  part3: {
-    label: "Part 3 of 3",
-    description: "Creating supporting sections...",
-    progress: 75,
+  working: {
+    label: "Working",
+    description: "Generating comprehensive report content and visualizations...",
+    progress: 50,
   },
   combining: {
     label: "Combining",
-    description: "Merging all sections into final report...",
-    progress: 85,
+    description: "Merging content and charts into final report...",
+    progress: 80,
   },
   saving: {
     label: "Saving",
@@ -84,7 +69,7 @@ export function ReportProgressModal({
   const config = STAGE_CONFIG[stage];
   const isComplete = stage === "complete";
   const isError = stage === "error";
-  const isProcessing = stage === "validating" || stage === "processing" || stage === "part1" || stage === "part2" || stage === "part3" || stage === "combining" || stage === "saving";
+  const isProcessing = stage === "validating" || stage === "working" || stage === "combining" || stage === "saving";
   const [showDebug, setShowDebug] = useState(false);
   const { toast } = useToast();
 
