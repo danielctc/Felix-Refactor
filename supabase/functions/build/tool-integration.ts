@@ -146,6 +146,24 @@ export async function updateReportProgress(
   serviceRoleKey: string
 ) {
   try {
+    // Convert camelCase to snake_case for database
+    const dbProgress: Record<string, any> = {
+      slug,
+      stage: progress.stage,
+      progress: progress.progress,
+      updated_at: new Date().toISOString()
+    };
+
+    // Map camelCase to snake_case
+    if (progress.currentSection !== undefined) dbProgress.current_section = progress.currentSection;
+    if (progress.sectionsComplete !== undefined) dbProgress.sections_complete = progress.sectionsComplete;
+    if (progress.sectionsTotal !== undefined) dbProgress.sections_total = progress.sectionsTotal;
+    if (progress.chartsGenerated !== undefined) dbProgress.charts_generated = progress.chartsGenerated;
+    if (progress.chartsTarget !== undefined) dbProgress.charts_target = progress.chartsTarget;
+    if (progress.estimatedTimeRemaining !== undefined) dbProgress.estimated_time_remaining = progress.estimatedTimeRemaining;
+    if (progress.toolCallsCompleted !== undefined) dbProgress.tool_calls_completed = progress.toolCallsCompleted;
+    if (progress.toolCallsTotal !== undefined) dbProgress.tool_calls_total = progress.toolCallsTotal;
+
     const response = await fetch(`${supabaseUrl}/rest/v1/report_progress`, {
       method: 'POST',
       headers: {
@@ -154,11 +172,7 @@ export async function updateReportProgress(
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
       },
-      body: JSON.stringify({
-        slug,
-        ...progress,
-        updated_at: new Date().toISOString()
-      })
+      body: JSON.stringify(dbProgress)
     });
 
     if (!response.ok) {
