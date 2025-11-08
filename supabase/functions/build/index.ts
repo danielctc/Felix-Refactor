@@ -16,6 +16,37 @@ import {
 } from "./validators.ts";
 
 // Section templates for chunked generation (8-10 smaller sections = 500-600 words each)
+// Calculate smart chart count based on report type and content
+function calculateSmartChartCount(
+  reportType: string | null,
+  maxDetailLevel: any,
+  sectionCount: number
+): number {
+  // Base chart count per section based on report type
+  const baseChartsPerSection: Record<string, number> = {
+    'vendor': 3.5,        // More architecture diagrams
+    'technology': 3.8,    // Technical charts, benchmarks
+    'practice': 3.2,      // Process flows, maturity models
+    'comparison': 4.0,    // Side-by-side comparisons
+    'default': 3.3
+  };
+
+  const chartsPerSection = baseChartsPerSection[reportType || 'default'] || baseChartsPerSection.default;
+  
+  // Calculate base count
+  let totalCharts = Math.ceil(sectionCount * chartsPerSection);
+  
+  // Adjust for detail level
+  if (maxDetailLevel?.chartCount === 'maximum') {
+    totalCharts = Math.ceil(totalCharts * 1.3); // 30% more charts
+  } else if (maxDetailLevel?.chartCount === 'minimum') {
+    totalCharts = Math.ceil(totalCharts * 0.7); // 30% fewer charts
+  }
+  
+  // Reasonable bounds
+  return Math.max(10, Math.min(50, totalCharts));
+}
+
 const SECTION_TEMPLATES = {
   vendor: [
     { id: 'overview', name: 'Company Overview', focus: 'Company background, mission, market presence (500 words max)' },
@@ -901,6 +932,13 @@ serve(async (req) => {
     // PHASE 1: REAL-TIME TOOL INTEGRATION & PROGRESS TRACKING
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     
+    // Calculate smart chart count based on report type and content
+    const smartChartCount = calculateSmartChartCount(
+      resolvedReportType,
+      customization?.maxDetailLevel,
+      included_sections?.length || 10
+    );
+    
     // Initialize progress tracking
     await updateReportProgress(slug, {
       stage: 'initializing',
@@ -908,12 +946,12 @@ serve(async (req) => {
       sectionsTotal: included_sections?.length || 10,
       sectionsComplete: 0,
       chartsGenerated: 0,
-      chartsTarget: 40,
+      chartsTarget: smartChartCount,
       toolCallsCompleted: 0,
       toolCallsTotal: 3,
       estimatedTimeRemaining: (customization?.maxDetailLevel?.wordCount === 'maximum' || 
                                customization?.maxDetailLevel?.chartCount === 'maximum' ||
-                               customization?.maxDetailLevel?.contextDepth === 'maximum') ? 1080 : 180 // 18 min vs 3 min
+                               customization?.maxDetailLevel?.contextDepth === 'maximum') ? 1200 : 180 // 20 min vs 3 min
     }, supabaseUrl, serviceRoleKey);
 
     console.log(`[${requestId}] 🔧 Starting tool-based intelligence gathering...`);

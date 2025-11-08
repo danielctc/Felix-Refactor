@@ -92,48 +92,55 @@ export function useReportBuilder() {
   const [reportData, setReportData] = useState<Tables<"report"> | null>(null);
   const { toast } = useToast();
 
-  const pollForCompletion = async (slug: string, maxAttempts = 180): Promise<any> => {
-    console.log(`🔄 [useReportBuilder] Polling for report completion: ${slug} (max ${maxAttempts * 5 / 60} minutes)`);
-    
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds between polls
-      
-      console.log(`🔄 [useReportBuilder] Poll attempt ${attempt}/${maxAttempts} (${Math.round(attempt / maxAttempts * 100)}%)`);
-      
-      const { data: dashboard, error } = await supabase
-        .from("dashboard")
-        .select("*")
-        .eq("slug", slug)
-        .single();
-      
-      if (error) {
-        console.error("❌ [useReportBuilder] Error polling dashboard:", error);
-        throw error;
+  const pollForCompletion = async (slug: string, maxAttempts = 240): Promise<any> => {
+    // Extended to 20 minutes (240 attempts * 5 seconds) for Maximum Detail reports
+    let attempts = 0;
+    const pollInterval = 5000; // 5 seconds
+
+    while (attempts < maxAttempts) {
+      try {
+        const { data, error } = await supabase
+          .from("report")
+          .select("content")
+          .eq("slug", slug)
+          .single();
+
+        if (error) {
+          console.warn(`Polling attempt ${attempts + 1} failed:`, error);
+          attempts++;
+          await new Promise((resolve) => setTimeout(resolve, pollInterval));
+          continue;
+        }
+
+        // Return partial or complete results if available (progressive display)
+        if (data && data.content) {
+          const reportContent = data.content as any;
+          const hasHero = reportContent?.hero;
+          const hasSections = reportContent?.sections?.length > 0;
+          const isComplete = hasHero && hasSections && reportContent?.meta?.generatedAt;
+          
+          if (isComplete) {
+            console.log(`✅ Report generation complete: ${reportContent.sections.length} sections, ${reportContent.charts?.length || 0} charts`);
+            return data.content;
+          } else if (hasSections) {
+            console.log(`⏳ Partial report available: ${reportContent.sections.length} sections (still generating...)`);
+          }
+        }
+
+        console.log(`⏳ Poll attempt ${attempts + 1}/${maxAttempts}`);
+        attempts++;
+        await new Promise((resolve) => setTimeout(resolve, pollInterval));
+      } catch (error) {
+        console.error(`❌ Error during polling attempt ${attempts + 1}:`, error);
+        attempts++;
+        if (attempts >= maxAttempts) {
+          throw new Error("Report generation timed out - please check the report page to see if partial results are available");
+        }
+        await new Promise((resolve) => setTimeout(resolve, pollInterval));
       }
-      
-      if (dashboard.processing_status === 'completed') {
-        console.log("✅ [useReportBuilder] Report completed!");
-        return dashboard.c1_response;
-      }
-      
-      if (dashboard.processing_status === 'failed') {
-        console.error("❌ [useReportBuilder] Report generation failed:", dashboard.processing_error);
-        throw new Error(dashboard.processing_error || 'Report generation failed');
-      }
-      
-      // Show progress toasts at intervals
-      if (attempt % 12 === 0) { // Every minute
-        const minutesElapsed = attempt * 5 / 60;
-        toast({
-          title: "Still generating...",
-          description: `Report is taking longer than usual (${Math.round(minutesElapsed)} min elapsed). Large comprehensive reports can take up to 15 minutes.`,
-        });
-      }
-      
-      console.log(`⏳ [useReportBuilder] Still processing... (${dashboard.processing_status})`);
     }
-    
-    throw new Error('Report generation timed out after 15 minutes. Please try again or use a lower detail level.');
+
+    throw new Error("Maximum polling attempts reached - the report may still be generating");
   };
 
   const buildReport = async (options: BuildReportOptions) => {
