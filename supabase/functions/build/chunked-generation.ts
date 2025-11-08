@@ -41,7 +41,7 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
     throw new Error("THESYS_API_KEY is not configured");
   }
 
-  const modelToUse = "openai/gpt-5";
+  const modelToUse = "c1/openai/gpt-5/v-20250930";
   const endpoint = "https://api.thesys.dev/v1/embed/chat/completions";
 
   // Track accumulated response

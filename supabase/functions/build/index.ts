@@ -1831,7 +1831,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
     const requestedModel =
       typeof model === "string" && model.trim().length > 0 ? model.trim() : undefined;
     const envModel = Deno.env.get("THESYS_MODEL")?.trim();
-    const defaultThesysModel = "openai/gpt-5";
+    const defaultThesysModel = "c1/openai/gpt-5/v-20250930";
     const modelToUse = requestedModel ?? (envModel && envModel.length > 0 ? envModel : defaultThesysModel);
 
     console.log(`Using Thesys model: ${modelToUse}`);
