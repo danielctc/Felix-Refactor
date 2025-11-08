@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
 
-import { HeroArtwork } from "@/components/HeroArtwork";
 import { VideoGuideModal } from "@/components/VideoGuideModal";
 import { useAppSettings } from "@/components/useAppSettings";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDashboardAuth } from "@/components/DashboardLayout";
-import { capitalizeName } from "@/lib/utils";
+import { cn, capitalizeName } from "@/lib/utils";
 
-export const DashboardHero = () => {
-  const { data: appSettings, isPending } = useAppSettings();
+interface DashboardHeroProps {
+  className?: string;
+}
+
+export const DashboardHero = ({ className }: DashboardHeroProps) => {
+  const { data: appSettings } = useAppSettings();
   const { session } = useDashboardAuth();
   const [showVideoGuide, setShowVideoGuide] = useState(false);
 
@@ -29,18 +32,20 @@ export const DashboardHero = () => {
     return session?.user?.email ?? null;
   }, [session]);
 
-  const heroImageUrl = appSettings?.heroImageUrl ?? undefined;
-  const heroImageAlt = appSettings?.heroImageAlt ?? undefined;
-  const heroVideoUrl = appSettings?.heroVideoUrl ?? undefined;
   const videoGuideUrl = appSettings?.videoGuideUrl ?? undefined;
 
   return (
-    <section className="grid gap-8 rounded-3xl border bg-card p-8 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
-      <div className="space-y-6">
+    <section
+      className={cn(
+        "flex h-full flex-col justify-between gap-8 rounded-3xl border bg-card/90 p-8 shadow-sm",
+        className,
+      )}
+    >
+      <div className="space-y-4">
+        <Badge variant="outline" className="border-primary/40 text-primary">
+          Analyst workspace
+        </Badge>
         <div className="space-y-3">
-          <Badge variant="outline" className="border-primary/40 text-primary">
-            Analyst workspace
-          </Badge>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             {displayName ? `Welcome back, ${displayName}` : "Build universal technology reports in minutes"}
           </h1>
@@ -50,28 +55,32 @@ export const DashboardHero = () => {
           </p>
         </div>
 
-        <div className="space-y-3">
-          <Button size="lg" className="shadow-sm" onClick={() => setShowVideoGuide(true)}>
-            Watch video guide
-          </Button>
-          <p className="text-sm text-muted-foreground">
-            Learn how to build comparison, vendor, technology, and practice reports with structured prompts and weighting.
-          </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">Analyst ready</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Share decision-ready packs with weighting, evidence, and narrative in a few clicks.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-secondary/40 bg-secondary/10 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Guardrails</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Built-in sourcing guardrails keep partner contributions and sentiment balanced.
+            </p>
+          </div>
         </div>
       </div>
 
-      <HeroArtwork 
-        imageUrl={heroImageUrl} 
-        videoUrl={heroVideoUrl}
-        imageAlt={heroImageAlt} 
-        isLoading={isPending} 
-      />
-      
-      <VideoGuideModal 
-        open={showVideoGuide} 
-        onOpenChange={setShowVideoGuide}
-        videoUrl={videoGuideUrl}
-      />
+      <div className="space-y-3">
+        <Button size="lg" className="shadow-sm" onClick={() => setShowVideoGuide(true)}>
+          Watch video guide
+        </Button>
+        <p className="text-sm text-muted-foreground">
+          Learn how to build comparison, vendor, technology, and practice reports with structured prompts and weighting.
+        </p>
+      </div>
+
+      <VideoGuideModal open={showVideoGuide} onOpenChange={setShowVideoGuide} videoUrl={videoGuideUrl} />
     </section>
   );
 };

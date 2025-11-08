@@ -1,29 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
-import {
-  ArrowRight,
-  Compass,
-  GaugeCircle,
-  Globe2,
-  Layers3,
-  LineChart,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  Timer,
-} from "lucide-react";
+import { Compass, Globe2, LineChart, Share2, ShieldCheck, Sparkles, Timer } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase-safe";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { HeroArtwork } from "@/components/HeroArtwork";
 import { useAppSettings } from "@/components/useAppSettings";
 import ctcLogo from "@/assets/ctc-logo.png";
@@ -132,7 +113,7 @@ const Landing = () => {
       setAuthLoading(false);
       return;
     }
-    
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!isMounted) return;
       // Only redirect if we're actually on the landing page root path
@@ -164,6 +145,15 @@ const Landing = () => {
   const isPageLoading = authLoading || settingsPending;
 
   const stats = useMemo(() => heroStats, []);
+  const heroImageUrl = appSettings?.heroImageUrl ?? undefined;
+  const heroImageAlt = appSettings?.heroImageAlt ?? undefined;
+  const heroVideoUrl = appSettings?.heroVideoUrl ?? undefined;
+  const secondaryImageUrl =
+    appSettings?.landingSecondaryImageUrl ?? appSettings?.heroImageUrl ?? undefined;
+  const secondaryImageAlt =
+    appSettings?.landingSecondaryImageAlt ??
+      appSettings?.heroImageAlt ??
+      "Canvas Lens tile artwork";
 
   if (isPageLoading) {
     return (
@@ -194,224 +184,192 @@ const Landing = () => {
         </div>
       </header>
 
-      <main className="flex-1">
-        <section className="container mx-auto grid gap-12 px-4 pb-20 pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-          <div className="space-y-8">
-            <Badge variant="secondary" className="w-fit">
-              Powered by the Canvas analysis engine
-            </Badge>
-            <div className="space-y-6">
-              <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                Decision-ready cloud comparisons in under five minutes
-              </h1>
-              <p className="text-lg text-muted-foreground sm:text-xl">
-                Canvas Lens blends your evidence with live sentiment, partner data, and Crayon’s design system to deliver reports that boards can act on.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Button size="lg" onClick={handlePrimaryCta}>
-                Build a comparison
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-              <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
-                Explore sample report
-              </Button>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {stats.map((stat) => (
-                <Card key={stat.label} className="border-none bg-card/80 shadow-md">
-                  <CardContent className="space-y-1 px-6 py-5">
-                    <div className="text-3xl font-semibold tracking-tight text-primary">
-                      {stat.value}
-                    </div>
-                    <p className="text-sm font-medium text-foreground/80">{stat.label}</p>
-                    <p className="text-xs text-muted-foreground">{stat.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-          <Card className="relative overflow-hidden border-primary/20 bg-card/70 shadow-xl">
-            <CardHeader className="pb-2">
-              <Badge variant="outline" className="w-fit text-xs uppercase tracking-wide text-primary">
-                Live preview
-              </Badge>
-              <CardTitle className="mt-3 flex items-center gap-2 text-2xl">
-                <GaugeCircle className="h-6 w-6 text-primary" />
-                Comparison snapshot
-              </CardTitle>
-              <CardDescription>
-                A glimpse at how Canvas Lens frames stakeholder-ready guidance.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <HeroArtwork
-                imageUrl={appSettings?.heroImageUrl}
-                imageAlt={appSettings?.heroImageAlt}
-                isLoading={settingsPending}
-              />
-              <div className="space-y-4 rounded-2xl border border-border bg-background/60 p-4">
-                <div className="flex items-start gap-3">
-                  <Layers3 className="mt-1 h-5 w-5 text-primary" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Top actions</p>
-                    <p className="text-sm text-muted-foreground">
-                      Rationalise workloads to Vendor B for regulated data; retain Vendor A for GPU-intensive bursts.
-                    </p>
-                  </div>
-                </div>
-                <Separator className="bg-border/60" />
-                <div className="flex items-start gap-3">
-                  <ShieldCheck className="mt-1 h-5 w-5 text-primary" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Risk posture</p>
-                    <p className="text-sm text-muted-foreground">
-                      Vendor B meets UK residency and SOC 2; remediation required for Vendor A logging gaps.
-                    </p>
-                  </div>
-                </div>
-                <Separator className="bg-border/60" />
-                <div className="flex items-start gap-3">
-                  <LineChart className="mt-1 h-5 w-5 text-primary" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Cost insight</p>
-                    <p className="text-sm text-muted-foreground">
-                      3-year TCO favours Vendor B by 14% assuming 65% reserved instances; migration effort medium.
-                    </p>
-                  </div>
+      <main className="flex-1 pb-20 pt-12">
+        <section className="container mx-auto px-4">
+          <div className="grid auto-rows-[minmax(240px,auto)] gap-6 md:grid-cols-6 lg:grid-cols-12">
+            <article className="order-1 flex flex-col justify-between rounded-3xl border bg-background/90 p-8 shadow-xl md:col-span-6 lg:col-span-7 lg:row-span-2">
+              <div className="space-y-5">
+                <Badge variant="secondary" className="w-fit">
+                  Compare the Cloud Labs
+                </Badge>
+                <div className="space-y-4">
+                  <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+                    Build decision-ready comparisons in under five minutes
+                  </h1>
+                  <p className="max-w-2xl text-lg text-muted-foreground">
+                    Canvas Lens blends your owned evidence with Reddit sentiment and Compare the Cloud analyst data to create rapid, repeatable buyer guidance.
+                  </p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        </section>
 
-        <section className="bg-muted/40 py-20">
-          <div className="container mx-auto px-4">
-            <div className="mx-auto max-w-3xl text-center">
-              <Badge variant="secondary" className="mb-4">What’s inside</Badge>
-              <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                Everything leadership needs to progress the decision
-              </h2>
-              <p className="mt-4 text-lg text-muted-foreground">
-                Built on Crayon’s design language so every report feels familiar, audited, and ready for executive review.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-              {featureHighlights.map(({ title, description, detail, icon: Icon }) => (
-                <Card key={title} className="flex h-full flex-col border-border/60 bg-background">
-                  <CardHeader className="space-y-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <CardTitle className="text-xl">{title}</CardTitle>
-                    <CardDescription className="text-sm text-muted-foreground">
-                      {description}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="mt-auto pt-0 text-sm text-foreground/70">
-                    {detail}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Button size="lg" onClick={handlePrimaryCta} className="shadow-sm">
+                  Launch Canvas
+                </Button>
+                <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
+                  Browse reports
+                </Button>
+                <Button variant="link" className="text-primary" onClick={handleAltCta}>
+                  View dashboards
+                </Button>
+              </div>
 
-        <section className="container mx-auto px-4 py-20">
-          <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-            <div>
-              <Badge variant="secondary" className="mb-4">How it works</Badge>
-              <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                Built for multi-disciplinary discovery teams
-              </h2>
-              <p className="mt-4 text-lg text-muted-foreground">
-                From the first question to the published report, Canvas keeps analysts, architects, and partner managers aligned.
-              </p>
-              <div className="mt-10 space-y-6">
-                {workflowSteps.map(({ title, description, icon: Icon }) => (
+              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {stats.map((stat) => (
                   <div
-                    key={title}
-                    className="flex gap-4 rounded-2xl border border-border/70 bg-background/80 p-5 shadow-sm"
+                    key={stat.label}
+                    className="rounded-2xl border border-border/60 bg-background/80 p-4 shadow-inner"
                   >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <Icon className="h-6 w-6" />
+                    <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
+                    <p className="mt-2 text-2xl font-semibold text-foreground">{stat.value}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{stat.description}</p>
+                  </div>
+                ))}
+              </div>
+            </article>
+
+            <div className="order-2 md:col-span-6 lg:col-span-5 lg:row-span-2">
+              <div className="relative h-full">
+                <HeroArtwork
+                  imageUrl={heroImageUrl}
+                  videoUrl={heroVideoUrl}
+                  imageAlt={heroImageAlt}
+                  isLoading={settingsPending}
+                  size="fill"
+                  className="h-full shadow-xl"
+                />
+                <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-2xl bg-background/80 px-4 py-3 text-sm text-foreground shadow-lg">
+                  <p className="font-semibold">See Canvas Lens in action</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Watch real builds guided by Compare the Cloud analysts.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <section className="order-3 rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-5">
+              <Badge variant="outline" className="border-primary/40 text-primary">
+                Why analysts rely on Canvas Lens
+              </Badge>
+              <h2 className="mt-4 text-2xl font-semibold tracking-tight">
+                Guardrail every report with sentiment, telemetry, and partner alignment
+              </h2>
+              <p className="mt-2 text-base text-muted-foreground">
+                Blend public sentiment, analyst evidence, and your own inputs. Canvas Lens keeps partner slots governed and prompts structured so every build is consistent.
+              </p>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {featureHighlights.map((feature) => (
+                  <div
+                    key={feature.title}
+                    className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-background/80 p-4"
+                  >
+                    <feature.icon className="h-6 w-6 text-primary" />
+                    <div className="space-y-1">
+                      <h3 className="text-lg font-semibold">{feature.title}</h3>
+                      <p className="text-sm text-muted-foreground">{feature.description}</p>
                     </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-                      <p className="text-sm text-muted-foreground">{description}</p>
+                    <p className="text-xs text-muted-foreground/80">{feature.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="order-4 rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-4">
+              <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
+                How it works
+              </Badge>
+              <h2 className="mt-4 text-2xl font-semibold tracking-tight">Three steps to analyst-ready guidance</h2>
+              <div className="mt-6 space-y-5">
+                {workflowSteps.map((step, index) => (
+                  <div key={step.title} className="flex gap-4">
+                    <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <step.icon className="h-5 w-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Step {index + 1}
+                      </p>
+                      <h3 className="text-lg font-semibold">{step.title}</h3>
+                      <p className="text-sm text-muted-foreground">{step.description}</p>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
-            <Card className="border-primary/20 bg-card/80">
-              <CardHeader>
-                <Badge variant="outline" className="w-fit text-xs uppercase tracking-wide text-primary">
-                  Testimonial
-                </Badge>
-                <CardTitle className="mt-4 text-2xl text-foreground">
-                  Trusted by UK technology leaders
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <blockquote className="text-lg font-medium text-foreground/90">
-                  “{testimonial.quote}”
-                </blockquote>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{testimonial.name}</p>
-                  <p className="text-sm text-muted-foreground">{testimonial.role}</p>
-                </div>
-                <Separator className="bg-border/60" />
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    Verified sentiment sampling over the last 90 days.
-                  </div>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <GaugeCircle className="h-4 w-4 text-primary" />
-                    KPI strip tracks prompt health, partner freshness, and cache performance.
-                  </div>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <Layers3 className="h-4 w-4 text-primary" />
-                    Partner governance baked in with tiering, sponsorship limits, and evidence scoring.
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
+            </section>
 
-        <section className="bg-primary text-primary-foreground">
-          <div className="container mx-auto flex flex-col items-center gap-6 px-4 py-16 text-center">
-            <Badge className="bg-primary-foreground/15 text-primary-foreground">
-              Ready to move faster?
-            </Badge>
-            <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
-              Get your next comparison live before the next steering committee
-            </h2>
-            <p className="max-w-2xl text-base text-primary-foreground/80">
-              Launch Canvas, invite your team, and start publishing guidance-ready reports with evidence, sentiment, and partner recommendations built-in.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button size="lg" variant="secondary" onClick={handlePrimaryCta}>
-                Launch Canvas now
-              </Button>
-              <Button size="lg" variant="outline" className="border-primary-foreground/40" onClick={handleAltCta}>
-                View live dashboards
-              </Button>
+            <div className="order-5 md:col-span-6 lg:col-span-3">
+              <div className="relative h-full">
+                <HeroArtwork
+                  imageUrl={secondaryImageUrl}
+                  imageAlt={secondaryImageAlt}
+                  isLoading={settingsPending}
+                  size="portrait"
+                  className="h-full shadow-xl"
+                />
+                <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 flex flex-col gap-1 rounded-2xl bg-background/85 px-4 py-3 text-xs text-muted-foreground">
+                  <span className="text-sm font-semibold text-foreground">Analyst evidence hub</span>
+                  <span>
+                    Surface scored partner contributions, telemetry, and sentiment without leaving Canvas Lens.
+                  </span>
+                </div>
+              </div>
             </div>
+
+            <section className="order-6 flex flex-col justify-between rounded-3xl border bg-background/95 p-8 shadow-lg md:col-span-6 lg:col-span-7">
+              <div className="space-y-4">
+                <Badge variant="outline" className="border-primary/40 text-primary">
+                  Outcomes
+                </Badge>
+                <h2 className="text-3xl font-semibold tracking-tight">What customers are saying</h2>
+                <p className="text-base text-muted-foreground">
+                  Canvas Lens helps decision makers get to aligned guidance faster without sacrificing the governance Compare the Cloud demands.
+                </p>
+              </div>
+              <blockquote className="mt-6 space-y-4 rounded-3xl border border-primary/30 bg-primary/5 p-6 text-lg text-foreground">
+                <p className="italic">“{testimonial.quote}”</p>
+                <footer>
+                  <p className="font-semibold">{testimonial.name}</p>
+                  <p className="text-sm text-muted-foreground">{testimonial.role}</p>
+                </footer>
+              </blockquote>
+            </section>
+
+            <section className="order-7 flex flex-col justify-between rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-5">
+              <div className="space-y-3">
+                <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
+                  Ready to explore?
+                </Badge>
+                <h2 className="text-2xl font-semibold">Launch Canvas Lens</h2>
+                <p className="text-sm text-muted-foreground">
+                  Sign in with your Compare the Cloud credentials to start building governed reports.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-col gap-3">
+                <Button size="lg" onClick={handlePrimaryCta} className="shadow-sm">
+                  Launch Canvas
+                </Button>
+                <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
+                  View sample reports
+                </Button>
+                <Button variant="link" className="text-primary" onClick={handleAltCta}>
+                  Explore dashboards
+                </Button>
+              </div>
+            </section>
           </div>
         </section>
       </main>
 
-      <footer className="border-t bg-background/90 py-6">
-        <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground md:flex-row">
-          <p>
-            © {new Date().getFullYear()} Compare the Cloud. Guidance only - Mistakes can be made please always check results.
-          </p>
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>Sign in</Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/settings")}>Settings</Button>
+      <footer className="border-t bg-background/80 py-6">
+        <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row">
+          <span>© {new Date().getFullYear()} Compare the Cloud. All rights reserved.</span>
+          <div className="flex gap-4">
+            <Button variant="link" className="text-primary" onClick={() => handleNavigate("/privacy")}>
+              Privacy
+            </Button>
+            <Button variant="link" className="text-primary" onClick={() => handleNavigate("/terms")}>
+              Terms
+            </Button>
           </div>
         </div>
       </footer>
