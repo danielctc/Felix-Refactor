@@ -82,7 +82,7 @@ serve(async (req: Request) => {
   }
 
   const payload = buildThesysPayload({
-    model: "c1/anthropic/claude-sonnet-4/v-20250930",
+    model: "openai/gpt-5",
     prompt,
     systemPrompt: systemPromptOverride && systemPromptOverride.length > 0
       ? systemPromptOverride

@@ -493,6 +493,9 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
                       onChange={(e) => field.onChange(e.target.valueAsNumber)}
                     />
                   </FormControl>
+                  <FormDescription>
+                    Chart density is automatically optimized per report type
+                  </FormDescription>
                 </FormItem>
               )}
             />
