@@ -150,19 +150,20 @@ Your output should focus on comprehensive TEXT content and data structures.`;
   console.log(`[${requestId}] ✅ GPT-5 content generation complete`);
   
   // ========== PHASE 2: Claude for Visual Charts ==========
-  const contentSummary = JSON.stringify(contentJSON, null, 2).slice(0, 3000);
+  const contentSummary = JSON.stringify(contentJSON, null, 2).slice(0, 10000);
   
-  const chartSystemPrompt = `You are a data visualization specialist. Generate ONLY LARGE STANDALONE VISUAL CHARTS.
+  const chartSystemPrompt = `You are a data visualization specialist. Generate EXACTLY 8-12 LARGE STANDALONE VISUAL CHARTS.
 
-CHART GENERATION REQUIREMENTS:
-1. Generate 8-12 large visual charts (NOT MiniCharts)
-2. Use these specific chart types:
-   - 2-3 RadarChart V2 components for multi-dimensional comparisons
-   - 2-3 BarChart V2 components for categorical breakdowns  
-   - 1-2 LineChart V2 components for trends over time
-   - 1-2 PieChart V2 components for distributions
+CRITICAL REQUIREMENTS:
+1. YOU MUST GENERATE EXACTLY 8-12 CHARTS (minimum 8, target 10-12)
+2. Each chart is a complete standalone Card component with Header + Chart
+3. Use these SPECIFIC chart types (distribute evenly):
+   - 3 RadarChart V2 components (multi-axis capability/feature comparisons)
+   - 3 BarChart V2 components (cost, pricing, feature breakdowns)  
+   - 2 LineChart V2 components (trends, adoption, growth over time)
+   - 2 PieChart V2 components (market share, distribution)
 
-3. Each chart MUST use Thesys V2 format:
+4. STRICT Thesys V2 format for EACH chart:
    {
      "component": "Card",
      "props": {
@@ -170,19 +171,19 @@ CHART GENERATION REQUIREMENTS:
          {
            "component": "Header",
            "props": {
-             "title": "Descriptive Chart Title",
-             "subtitle": "What this chart shows"
+             "title": "Specific Descriptive Title",
+             "subtitle": "What metrics/comparison this shows"
            }
          },
          {
-           "component": "RadarChart",
+           "component": "RadarChart", // or BarChart, LineChart, PieChart
            "props": {
              "chartData": {
                "data": {
-                 "labels": ["Category 1", "Category 2", "Category 3", "Category 4", "Category 5"],
+                 "labels": ["Label1", "Label2", "Label3", "Label4", "Label5"],
                  "series": [
-                   {"category": "Series 1", "values": [90, 85, 78, 92, 88]},
-                   {"category": "Series 2", "values": [75, 80, 88, 70, 85]}
+                   {"category": "Series1", "values": [85, 90, 75, 88, 92]},
+                   {"category": "Series2", "values": [70, 85, 90, 75, 80]}
                  ]
                }
              }
@@ -192,29 +193,38 @@ CHART GENERATION REQUIREMENTS:
      }
    }
 
-4. Chart Requirements:
-   - Minimum 5 data points per chart
-   - Multiple series where appropriate (2-3 series)
-   - Descriptive titles and subtitles
-   - Place charts in logical sections
+5. Chart Data Requirements:
+   - RadarChart: 5-8 axes, 2-3 series
+   - BarChart: 5-10 categories, 1-3 series
+   - LineChart: 8-12 time points, 2-3 series
+   - PieChart: 4-8 segments
+   - Use realistic, business-relevant data points
+   - Clear, professional labels
 
-5. DO NOT include text analysis or tables - ONLY visual charts
-6. Return charts as an array of Card components
+6. IMPORTANT: Return ONLY the charts array - NO text analysis, NO tables
+7. Format: {"charts": [chart1, chart2, chart3, ...chart10]}
 
 SUBJECT: ${subject}
 
-CONTENT TO VISUALIZE:
+FULL CONTENT TO VISUALIZE (extract all numerical/comparative data):
 ${contentSummary}`;
 
-  const chartUserMessage = `Generate 8-12 large visual charts to visualize the analysis for "${subject}". 
-Create charts that show:
-- Capability comparisons (RadarChart)
-- Cost/feature breakdowns (BarChart)  
-- Adoption trends (LineChart)
-- Market distribution (PieChart)
+  const chartUserMessage = `Generate EXACTLY 10-12 large visual charts for "${subject}". 
 
-Use the Thesys V2 component format with proper labels and series arrays.
-Return a JSON object with a "charts" array containing all chart Card components.`;
+REQUIRED CHARTS (create ALL of these):
+1. Capability Radar - Core features comparison (RadarChart, 6-8 axes)
+2. Security Features Radar - Security capabilities (RadarChart, 6 axes)  
+3. Performance Metrics Radar - Performance dimensions (RadarChart, 5-6 axes)
+4. Pricing Comparison - Cost tiers breakdown (BarChart, 5-8 tiers)
+5. Feature Availability - Feature distribution (BarChart, 8-10 features)
+6. Deployment Options - Deployment models (BarChart, 5-7 options)
+7. Market Growth Trend - Adoption over time (LineChart, 10-12 quarters)
+8. Performance Trend - Performance evolution (LineChart, 8-10 time points)
+9. Market Share Distribution - Vendor positioning (PieChart, 5-7 segments)
+10. Customer Segment Split - User distribution (PieChart, 5-6 segments)
+
+Extract ALL relevant data from the content. Use realistic values based on industry knowledge.
+Return: {"charts": [chart1, chart2, ..., chart10]}`;
 
   const chartMessages = buildThesysMessages(
     chartSystemPrompt,
@@ -293,13 +303,26 @@ Return a JSON object with a "charts" array containing all chart Card components.
   console.log(`[${requestId}] ✅ Claude visual chart generation complete`);
   
   // ========== PHASE 3: Merge Content + Charts ==========
-  const charts = chartJSON.charts || chartJSON.component?.props?.children || [];
+  // Extract charts array from Claude response
+  let charts = [];
+  if (chartJSON.charts) {
+    charts = chartJSON.charts;
+  } else if (chartJSON.component === 'Card' && Array.isArray(chartJSON.props?.children)) {
+    charts = chartJSON.props.children;
+  } else if (Array.isArray(chartJSON)) {
+    charts = chartJSON;
+  }
   
   console.log(`[${requestId}] 🔀 Merging ${charts.length} charts into content structure`);
+  console.log(`[${requestId}] Chart types:`, charts.map((c: any) => 
+    c.component === 'Card' ? c.props?.children?.find((ch: any) => 
+      ['RadarChart', 'BarChart', 'LineChart', 'PieChart'].includes(ch.component)
+    )?.component : c.component
+  ).filter(Boolean));
   
   const mergedContent = mergeContentAndCharts(contentJSON, charts);
   
-  console.log(`[${requestId}] ✅ Hybrid generation complete`);
+  console.log(`[${requestId}] ✅ Hybrid generation complete - ${charts.length} charts integrated`);
   
   return mergedContent;
 }
