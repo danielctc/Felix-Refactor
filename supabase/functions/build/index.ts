@@ -346,6 +346,129 @@ Return: {"charts": [chart1, chart2, ..., chart10]}`;
   return mergedContent;
 }
 
+function validateChartGeneration(content: any): boolean {
+  if (!content) return false;
+  
+  const chartComponents = ['RadarChart', 'BarChart', 'LineChart', 'PieChart', 'AreaChart', 'RadarChartV2', 'BarChartV2', 'LineChartV2', 'PieChartV2'];
+  
+  const findCharts = (obj: any): number => {
+    if (!obj || typeof obj !== 'object') return 0;
+    
+    let count = 0;
+    
+    if (obj.component && chartComponents.includes(obj.component)) {
+      count++;
+    }
+    
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        count += findCharts(item);
+      }
+    } else {
+      for (const key in obj) {
+        count += findCharts(obj[key]);
+      }
+    }
+    
+    return count;
+  };
+  
+  const chartCount = findCharts(content);
+  console.log(`Chart validation: found ${chartCount} chart components`);
+  
+  // Require at least 5 charts for validation to pass
+  return chartCount >= 5;
+}
+
+async function retryChartGeneration(options: {
+  requestId: string;
+  subject: string;
+  contentData: any;
+}): Promise<{ charts: any[] }> {
+  const { requestId, subject, contentData } = options;
+  
+  const contentSummary = JSON.stringify(contentData, null, 2).slice(0, 15000);
+  
+  const retrySystemPrompt = `You are a data visualization expert. Your ONLY task is to generate EXACTLY 10 VISUAL CHARTS.
+
+CRITICAL: Generate COMPLETE Card components with charts inside. DO NOT generate text, tables, or lists.
+
+REQUIRED OUTPUT (exactly 10 charts):
+{
+  "charts": [
+    {
+      "component": "Card",
+      "props": {
+        "children": [
+          {"component": "Header", "props": {"title": "Chart Title", "subtitle": "Description"}},
+          {"component": "RadarChart", "props": {"chartData": {"data": {"labels": [...], "series": [...]}}}}
+        ]
+      }
+    },
+    ... 9 more charts ...
+  ]
+}
+
+CHART DISTRIBUTION:
+- 3 RadarChart (capabilities, features, performance)
+- 3 BarChart (pricing, comparison, distribution)
+- 2 LineChart (trends, growth)
+- 2 PieChart (market share, segments)
+
+Generate realistic business data. Return ONLY the JSON structure above.`;
+
+  const retryUserMessage = `Generate exactly 10 visual charts for: ${subject}
+
+Use this content for data extraction:
+${contentSummary}
+
+Return format: {"charts": [chart1, chart2, ..., chart10]}`;
+
+  const retryPayload = {
+    model: 'c1/anthropic/claude-sonnet-4/v-20250930',
+    messages: [
+      { role: 'system', content: retrySystemPrompt },
+      { role: 'user', content: retryUserMessage }
+    ],
+    response_format: { type: "json_object" }
+  };
+
+  try {
+    const response = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(retryPayload),
+    });
+
+    if (!response.ok) {
+      console.error(`[${requestId}] Chart retry failed: ${response.status}`);
+      return { charts: [] };
+    }
+
+    const responseText = await response.text();
+    const data = JSON.parse(responseText);
+    
+    let content = data.choices[0].message.content;
+    content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
+    content = content.replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    
+    const chartJSON = JSON.parse(content);
+    
+    if (chartJSON.charts && Array.isArray(chartJSON.charts)) {
+      console.log(`[${requestId}] ✅ Retry generated ${chartJSON.charts.length} charts`);
+      return { charts: chartJSON.charts };
+    }
+    
+    return { charts: [] };
+  } catch (error) {
+    console.error(`[${requestId}] Chart retry error:`, error);
+    return { charts: [] };
+  }
+}
+
 function mergeContentAndCharts(content: any, charts: any[]): any {
   if (content.component === 'Card' && Array.isArray(content.props?.children)) {
     const children = content.props.children;
@@ -2262,9 +2385,9 @@ If you need to show configuration options or settings, use a Table or List compo
         sheetOverridePrompt: '', // Not currently used in chunked generation
         controlFrameTemplate: controlFrameContent
       });
-    } else if (resolvedReportType === 'technology' && detail_level === 'comprehensive') {
-      // Hybrid AI for Technology comprehensive reports
-      console.log(`[${requestId}] 🚀 Using HYBRID AI for Technology comprehensive report`);
+    } else if (resolvedReportType === 'technology' || resolvedReportType === 'vendor' || resolvedReportType === 'comparison') {
+      // Hybrid AI for Technology, Vendor, and Comparison reports
+      console.log(`[${requestId}] 🚀 Using HYBRID AI for ${resolvedReportType} report (all detail levels)`);
       
       processedC1Data = await generateWithHybridAI({
         requestId,
@@ -2273,6 +2396,28 @@ If you need to show configuration options or settings, use a Table or List compo
         userMessage: sanitizedExtendedUserMessage,
         controlFrame: ENABLE_CONTROL_FRAME ? controlFrameContent : null
       });
+      
+      // Validate that charts were generated
+      const hasCharts = validateChartGeneration(processedC1Data);
+      if (!hasCharts) {
+        console.warn(`[${requestId}] ⚠️ No charts detected after hybrid generation, retrying chart generation...`);
+        
+        // Retry chart generation with more explicit instructions
+        const retryResult = await retryChartGeneration({
+          requestId,
+          subject: sanitizedSubject,
+          contentData: processedC1Data
+        });
+        
+        if (retryResult.charts.length > 0) {
+          console.log(`[${requestId}] ✅ Retry successful: ${retryResult.charts.length} charts generated`);
+          processedC1Data = mergeContentAndCharts(processedC1Data, retryResult.charts);
+        } else {
+          console.error(`[${requestId}] ❌ Chart generation failed after retry`);
+        }
+      } else {
+        console.log(`[${requestId}] ✅ Chart validation passed`);
+      }
     } else {
       // Standard single-call generation
 
