@@ -99,36 +99,6 @@ export function SimpleCustomization<T extends FieldValues>({ form }: SimpleCusto
 
         <FormField
           control={form.control}
-          name={"chartDensity" as Path<T>}
-          render={({ field }) => {
-            const value = (field.value as number) || 10;
-            return (
-              <FormItem>
-                <FormLabel>Chart Density</FormLabel>
-                <FormControl>
-                  <div className="space-y-3">
-                    <Slider
-                      min={3}
-                      max={20}
-                      step={1}
-                      value={[value]}
-                      onValueChange={(vals) => field.onChange(vals[0])}
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>Minimal (3-5 charts)</span>
-                      <span>Standard ({value} charts)</span>
-                      <span>Maximum (15-20 charts)</span>
-                    </div>
-                  </div>
-                </FormControl>
-                <FormDescription>Number of data visualisations to include</FormDescription>
-              </FormItem>
-            );
-          }}
-        />
-
-        <FormField
-          control={form.control}
           name={"audience" as Path<T>}
           render={({ field }) => (
             <FormItem>

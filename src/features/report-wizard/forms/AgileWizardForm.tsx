@@ -44,7 +44,6 @@ const agileWizardSchema = z.object({
   additionalContext: z.string().optional(),
   
   // Styling (simplified - always comprehensive depth)
-  chartDensity: z.number().min(1).max(20),
   theme: z.enum(["professional", "modern", "minimal"]),
   audience: z.enum(["technical", "business", "executive"]),
   themeMode: z.enum(["light", "dark"]),
@@ -77,7 +76,6 @@ export function AgileWizardForm({ onSubmit, defaultValues }: AgileWizardFormProp
       includeMetricsDashboard: defaultValues?.includeMetricsDashboard ?? true,
       includeTrainingPlan: defaultValues?.includeTrainingPlan ?? true,
       additionalContext: defaultValues?.additionalContext || "",
-      chartDensity: defaultValues?.chartDensity || 12,
       theme: defaultValues?.theme || "professional",
       audience: defaultValues?.audience || "business",
       themeMode: defaultValues?.themeMode || "dark",
@@ -455,20 +453,6 @@ export function AgileWizardForm({ onSubmit, defaultValues }: AgileWizardFormProp
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div>
-              <Label htmlFor="chartDensity">Chart Density (Visualizations)</Label>
-              <Input
-                id="chartDensity"
-                type="number"
-                {...form.register("chartDensity", { valueAsNumber: true })}
-                min={1}
-                max={20}
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Higher = more charts and visualizations
-              </p>
             </div>
           </CardContent>
         </Card>

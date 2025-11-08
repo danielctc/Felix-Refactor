@@ -7,7 +7,6 @@ export interface ReportTemplate {
   description: string;
   icon: React.ReactNode;
   detailLevel: "comprehensive";
-  chartDensity: number;
   theme: string;
 }
 
@@ -18,7 +17,6 @@ const DEFAULT_TEMPLATE: ReportTemplate = {
   description: "Detailed analysis with extensive charts and research",
   icon: <Zap className="h-8 w-8" />,
   detailLevel: "comprehensive",
-  chartDensity: 18,
   theme: "default",
 };
 

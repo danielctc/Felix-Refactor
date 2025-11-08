@@ -52,13 +52,6 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
         form.setValue("detailLevel", detailLevel as any);
       }
       
-      if (chartDensity) {
-        const density = parseInt(chartDensity);
-        if (density >= 3 && density <= 20) {
-          form.setValue("chartDensity", density);
-        }
-      }
-      
       if (theme && ["default", "professional", "vibrant"].includes(theme)) {
         form.setValue("theme", theme as any);
       }
@@ -128,13 +121,6 @@ export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>)
         form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
       }
       
-      if (chartDensity) {
-        const density = parseInt(chartDensity);
-        if (density >= 3 && density <= 20) {
-          form.setValue("chartDensity", density);
-        }
-      }
-      
       if (theme && ["default", "professional", "vibrant"].includes(theme)) {
         form.setValue("theme", theme as any);
       }
@@ -194,13 +180,6 @@ export function useUrlPrefillTechnology(form: UseFormReturn<TechnologyReportForm
       // New prefill parameters
       if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
         form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
-      }
-      
-      if (chartDensity) {
-        const density = parseInt(chartDensity);
-        if (density >= 3 && density <= 20) {
-          form.setValue("chartDensity", density);
-        }
       }
       
       if (theme && ["default", "professional", "vibrant"].includes(theme)) {
@@ -280,13 +259,6 @@ export function useUrlPrefillPractice(form: UseFormReturn<PracticeReportFormValu
       // New prefill parameters
       if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
         form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
-      }
-      
-      if (chartDensity) {
-        const density = parseInt(chartDensity);
-        if (density >= 3 && density <= 20) {
-          form.setValue("chartDensity", density);
-        }
       }
       
       if (theme && ["default", "professional", "vibrant"].includes(theme)) {

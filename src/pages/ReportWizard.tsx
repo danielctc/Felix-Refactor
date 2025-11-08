@@ -77,7 +77,6 @@ function ReportWizardContent() {
       tone: "professional",
       language: "English",
       detailLevel: "comprehensive",
-      chartDensity: 10,
       theme: "default",
       timeframe: "90",
       keyQuestions: "",
@@ -120,7 +119,6 @@ function ReportWizardContent() {
       tone: "professional",
       language: "English",
       detailLevel: "comprehensive",
-      chartDensity: 10,
       theme: "default",
       timeframe: "90",
       isConfidential: false,
@@ -142,7 +140,6 @@ function ReportWizardContent() {
       tone: "professional",
       language: "English",
       detailLevel: "comprehensive",
-      chartDensity: 10,
       theme: "default",
       timeframe: "90",
       isConfidential: false,
@@ -254,18 +251,15 @@ function ReportWizardContent() {
     // Apply template settings to the form
     if (reportType === "comparison") {
       comparisonForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
-      comparisonForm.setValue("chartDensity", template.chartDensity);
       comparisonForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     } else if (reportType === "vendor") {
       vendorForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
     } else if (reportType === "technology") {
       technologyForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
-      technologyForm.setValue("chartDensity", template.chartDensity);
       technologyForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     } else if (reportType === "practice") {
       practiceForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
-      practiceForm.setValue("chartDensity", template.chartDensity);
-      practiceForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
+      technologyForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     }
     setShowTemplates(false);
     setStep(1);
@@ -405,7 +399,6 @@ function ReportWizardContent() {
         technicalityLevel: 50,
       },
       detailLevel: data.detailLevel,
-      chartDensity: data.chartDensity,
       audience: data.audience,
       theme: data.theme,
       isConfidential: data.isConfidential,
@@ -465,7 +458,6 @@ ${data.additionalContext || ""}
         technicalityLevel: 50,
       },
       detailLevel: data.detailLevel,
-      chartDensity: data.chartDensity,
       audience: data.audience,
       theme: data.theme,
       isConfidential: data.isConfidential,
@@ -529,7 +521,6 @@ ${data.additionalContext || ""}
         technicalityLevel: 50,
       },
       detailLevel: data.detailLevel,
-      chartDensity: data.chartDensity,
       audience: data.audience,
       theme: data.theme,
       isConfidential: data.isConfidential,
@@ -624,7 +615,6 @@ ${data.additionalContext || ""}
         technicalityLevel: 50,
       },
       detailLevel: data.detailLevel,
-      chartDensity: data.chartDensity,
       audience: data.audience,
       theme: data.theme,
       isConfidential: data.isConfidential,
@@ -984,7 +974,6 @@ ${data.additionalContext || ""}
                   practiceForm.setValue("implementationTimeline", values.implementationTimeline);
                   practiceForm.setValue("primaryChallenges", values.primaryChallenges);
                   practiceForm.setValue("additionalContext", values.additionalContext || "");
-                  practiceForm.setValue("chartDensity", values.chartDensity);
                   practiceForm.setValue("theme", values.theme as any);
                   practiceForm.setValue("audience", values.audience);
                   
