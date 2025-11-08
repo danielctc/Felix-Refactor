@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ReportProgressTracker } from "@/components/ReportProgressTracker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface UseReportNotificationsProps {
   reportSlug?: string;
@@ -16,6 +17,31 @@ export function useReportNotifications({
   const previousStatusRef = useRef<string | null>(null);
   const notificationShownRef = useRef(false);
   const [showProgressModal, setShowProgressModal] = useState(false);
+  const [timeElapsed, setTimeElapsed] = useState(0);
+  const [showManualClose, setShowManualClose] = useState(false);
+
+  // Timer for modal timeout
+  useEffect(() => {
+    if (!showProgressModal) {
+      setTimeElapsed(0);
+      setShowManualClose(false);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setTimeElapsed((prev) => {
+        const newTime = prev + 1;
+        if (newTime > 30) setShowManualClose(true);
+        if (newTime > 300) {
+          // Force close after 5 minutes
+          setShowProgressModal(false);
+        }
+        return newTime;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [showProgressModal]);
 
   // Show progress modal when report is processing
   useEffect(() => {
@@ -95,6 +121,20 @@ export function useReportNotifications({
             notificationShownRef.current = true;
           }}
         />
+        {showManualClose && (
+          <div className="mt-4 flex flex-col gap-2 border-t pt-4">
+            <p className="text-sm text-muted-foreground">
+              Taking longer than expected? You can view the report now or wait for it to complete.
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => setShowProgressModal(false)}
+              className="w-full"
+            >
+              Close and View Report
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   ) : null;

@@ -68,5 +68,7 @@ export const useAppSettings = () =>
   useQuery({
     queryKey: ["appSettings"],
     queryFn: fetchAppSettings,
-    staleTime: 1000 * 60 * 5,
+    staleTime: 0, // Always fetch fresh data
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });

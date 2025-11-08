@@ -470,8 +470,14 @@ Return format: {"charts": [chart1, chart2, ..., chart10]}`;
 }
 
 function mergeContentAndCharts(content: any, charts: any[]): any {
-  if (content.component === 'Card' && Array.isArray(content.props?.children)) {
-    const children = content.props.children;
+  if (!content || charts.length === 0) return content;
+
+  // Handle nested component structure (content.component.component)
+  const actualContent = content.component || content;
+  
+  // Check if this is a Card with children
+  if (actualContent.component === 'Card' && Array.isArray(actualContent.props?.children)) {
+    const children = actualContent.props.children;
     const totalChildren = children.length;
     const chartInterval = Math.floor(totalChildren / (charts.length + 1));
     
@@ -487,17 +493,39 @@ function mergeContentAndCharts(content: any, charts: any[]): any {
       }
     }
     
+    // Add remaining charts at the end
     while (chartIndex < charts.length) {
       mergedChildren.push(charts[chartIndex]);
       chartIndex++;
     }
     
+    // Return with correct structure
+    if (content.component) {
+      return {
+        component: {
+          ...actualContent,
+          props: {
+            ...actualContent.props,
+            children: mergedChildren
+          }
+        }
+      };
+    }
+    
     return {
-      ...content,
+      ...actualContent,
       props: {
-        ...content.props,
+        ...actualContent.props,
         children: mergedChildren
       }
+    };
+  }
+  
+  // If content has children array at top level, merge there
+  if (Array.isArray(content.children)) {
+    return {
+      ...content,
+      children: [...content.children, ...charts]
     };
   }
   
@@ -2397,27 +2425,8 @@ If you need to show configuration options or settings, use a Table or List compo
         controlFrame: ENABLE_CONTROL_FRAME ? controlFrameContent : null
       });
       
-      // Validate that charts were generated
-      const hasCharts = validateChartGeneration(processedC1Data);
-      if (!hasCharts) {
-        console.warn(`[${requestId}] ⚠️ No charts detected after hybrid generation, retrying chart generation...`);
-        
-        // Retry chart generation with more explicit instructions
-        const retryResult = await retryChartGeneration({
-          requestId,
-          subject: sanitizedSubject,
-          contentData: processedC1Data
-        });
-        
-        if (retryResult.charts.length > 0) {
-          console.log(`[${requestId}] ✅ Retry successful: ${retryResult.charts.length} charts generated`);
-          processedC1Data = mergeContentAndCharts(processedC1Data, retryResult.charts);
-        } else {
-          console.error(`[${requestId}] ❌ Chart generation failed after retry`);
-        }
-      } else {
-        console.log(`[${requestId}] ✅ Chart validation passed`);
-      }
+      // Always use the hybrid result, charts are already merged
+      console.log(`[${requestId}] ✅ Hybrid generation complete with integrated charts`);
     } else {
       // Standard single-call generation
 

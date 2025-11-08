@@ -193,7 +193,18 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
   const costItems = Array.isArray(costItemsData) ? costItemsData : [];
   const partnerItemsData = data.partners?.items;
   const partnerItems = Array.isArray(partnerItemsData) ? partnerItemsData : [];
-  const demoAvailability = data.demo_availability;
+  
+  // Parse demo_availability if it's a string
+  let demoAvailability = data.demo_availability;
+  if (typeof demoAvailability === 'string') {
+    try {
+      demoAvailability = JSON.parse(demoAvailability);
+    } catch (e) {
+      console.error('Failed to parse demo_availability:', e);
+      demoAvailability = undefined;
+    }
+  }
+  
   const advertisementsData = (data as any).advertisements;
   const advertisements = Array.isArray(advertisementsData) ? advertisementsData : [];
   const securitySummary = isRiskAndRemedySummary(data.risk_and_remedy) ? data.risk_and_remedy : undefined;
