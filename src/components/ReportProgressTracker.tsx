@@ -191,6 +191,18 @@ export function ReportProgressTracker({ reportSlug, onComplete }: ReportProgress
         </div>
       )}
 
+      {/* Manual Navigation Button */}
+      {progress.stage === 'complete' && (
+        <div className="pt-4 border-t">
+          <a
+            href={`/dashboard/${reportSlug}`}
+            className="block w-full py-2 px-4 bg-primary text-primary-foreground rounded-md text-center font-semibold hover:bg-primary/90 transition-colors"
+          >
+            View Completed Report
+          </a>
+        </div>
+      )}
+
       {/* Stage Progress Indicators */}
       <div className="flex items-center justify-between pt-4 border-t">
         {(['initializing', 'research', 'generation', 'validation', 'complete'] as const).map((stage, index) => {

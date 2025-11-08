@@ -103,7 +103,7 @@ export function useReportBuilder() {
           .from("report")
           .select("content")
           .eq("slug", slug)
-          .single();
+          .maybeSingle();
 
         if (error) {
           console.warn(`Polling attempt ${attempts + 1} failed:`, error);
