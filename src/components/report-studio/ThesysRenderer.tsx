@@ -739,8 +739,29 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'TextContent':
-      // No currency conversion needed - keep original formatting
+      // Check if textMarkdown contains demo_availability JSON
       const markdown = props.textMarkdown || '';
+      
+      // Try to parse as JSON if it looks like it contains demo_availability
+      if (markdown.trim().startsWith('{') && markdown.includes('demo_availability')) {
+        try {
+          const parsed = JSON.parse(markdown);
+          if (parsed.demo_availability && typeof parsed.demo_availability === 'object') {
+            console.log('[ThesysRenderer] Found demo_availability in TextContent, rendering as card');
+            return renderComponent(
+              { 
+                component: 'DemoAvailability', 
+                props: { data: parsed.demo_availability } 
+              },
+              `${key}-demo-availability`
+            );
+          }
+        } catch (err) {
+          console.warn('[ThesysRenderer] Failed to parse textMarkdown as JSON:', err);
+          // Fall through to render as regular markdown
+        }
+      }
+      
       return (
         <div key={key} className="prose prose-sm max-w-none dark:prose-invert">
           <ReactMarkdown>{markdown}</ReactMarkdown>
