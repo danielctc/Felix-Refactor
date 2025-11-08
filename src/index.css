@@ -52,6 +52,15 @@ All colors MUST be HSL.
 
     --radius: 0.75rem;
 
+    /* Spacing tokens for consistent layout */
+    --spacing-card-padding: 1.5rem;     /* 24px - standard card padding */
+    --spacing-chart-padding: 2.5rem;    /* 40px - chart container padding */
+    --spacing-chart-padding-top: 2rem;  /* 32px - chart top padding */
+    --spacing-section: 2rem;            /* 32px - section spacing */
+    --spacing-element: 1rem;            /* 16px - element spacing */
+    --spacing-tight: 0.75rem;           /* 12px - tight spacing */
+    --spacing-loose: 3rem;              /* 48px - loose spacing */
+
     --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
     --font-heading: 'Sora', 'Inter', 'Helvetica Neue', Arial, sans-serif;
     --font-mono: 'Fira Code', 'SFMono-Regular', 'Menlo', monospace;

@@ -267,7 +267,7 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
   return (
     <Card key={key} className="mb-8">
       {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
-      <CardContent className="p-10 pt-8">
+      <CardContent className="p-chart pt-chart-top">
         <ResponsiveContainer width="100%" height={500}>
           <LineChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
@@ -326,7 +326,7 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
   return (
     <Card key={key} className="mb-8">
       {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
-      <CardContent className="p-10 pt-8">
+      <CardContent className="p-chart pt-chart-top">
         <ResponsiveContainer width="100%" height={500}>
           <AreaChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
@@ -385,7 +385,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="p-10 pt-8">
+          <CardContent className="p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height={500}>
               <BarChart data={transformV2Data(chartData)} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
@@ -428,7 +428,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="p-10 pt-8">
+          <CardContent className="p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height={500}>
               <RadarChart data={transformV2Data(chartData)} margin={{ top: 40, right: 40, left: 40, bottom: 40 }}>
                 <PolarGrid stroke="hsl(var(--muted-foreground))" opacity={0.3} />
@@ -471,7 +471,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="p-10 pt-8">
+          <CardContent className="p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height={500}>
               <PieChart margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
                 <Pie
@@ -531,7 +531,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
       return (
         <Card key={key} className="mb-8 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
           {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
-          <CardContent className="p-10 pt-8">
+          <CardContent className="p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height={550}>
               <RadialBarChart
                 innerRadius="15%"
@@ -928,7 +928,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[450px] p-10 pt-4">
+          <CardContent className="h-[450px] p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData} margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
@@ -957,7 +957,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[450px] p-10 pt-4">
+          <CardContent className="h-[450px] p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={lineData} margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
@@ -987,7 +987,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[450px] p-10 pt-4">
+          <CardContent className="h-[450px] p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
                 <Pie
@@ -1028,7 +1028,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[450px] p-10 pt-4">
+          <CardContent className="h-[450px] p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radarData} margin={{ top: 40, right: 40, left: 40, bottom: 40 }}>
                 <PolarGrid stroke="hsl(var(--muted-foreground))" opacity={0.3} />
@@ -1071,7 +1071,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[400px]">
+          <CardContent className="h-[400px] p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={areaData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -1095,7 +1095,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'SingleStackedBarChart':
       return (
         <Card key={key}>
-          <CardContent className="h-[300px] pt-6">
+          <CardContent className="h-[300px] p-card pt-card">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={props.chartData?.data} layout="horizontal">
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -1666,7 +1666,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
               )}
             </CardHeader>
           )}
-          <CardContent className="h-[400px] flex items-center justify-center">
+          <CardContent className="h-[400px] p-chart pt-chart-top flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <RadialBarChart
                 innerRadius="10%"

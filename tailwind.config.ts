@@ -100,6 +100,15 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      spacing: {
+        'card': 'var(--spacing-card-padding)',
+        'chart': 'var(--spacing-chart-padding)',
+        'chart-top': 'var(--spacing-chart-padding-top)',
+        'section': 'var(--spacing-section)',
+        'element': 'var(--spacing-element)',
+        'tight': 'var(--spacing-tight)',
+        'loose': 'var(--spacing-loose)',
+      },
       keyframes: {
         "accordion-down": {
           from: {
