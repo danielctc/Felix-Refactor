@@ -606,7 +606,7 @@ function buildTextEmail(title: string, content: StructuredSummary): string {
   ].join("\n");
 }
 
-serve(async (req) => {
+serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -649,7 +649,7 @@ serve(async (req) => {
       throw rolesError;
     }
 
-    const hasAdminRole = roles?.some(({ role }) => role === "admin") ?? false;
+    const hasAdminRole = roles?.some(({ role }: any) => role === "admin") ?? false;
     if (!hasAdminRole) {
       return jsonResponse({ error: "Insufficient permissions" }, { status: 403 });
     }

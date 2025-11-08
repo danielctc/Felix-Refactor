@@ -208,8 +208,10 @@ CRITICAL: Return ONLY valid JSON. No markdown code blocks, no explanations.`
     throw new Error(`API error: ${apiResponse.status}`);
   }
 
-  const apiResult = await apiResponse.json();
-  const content = apiResult.choices?.[0]?.message?.content;
+    const apiResult = await apiResponse.json() as { 
+      choices?: Array<{ message?: { content?: string } }> 
+    };
+    const content = apiResult.choices?.[0]?.message?.content;
 
   if (!content) {
     throw new Error(`No content returned`);

@@ -28,7 +28,7 @@ const createErrorResponse = (message: string, status = 500) =>
     headers: { "Content-Type": "text/plain" },
   });
 
-serve(async (req) => {
+serve(async (req: Request) => {
   if (req.method !== "POST") {
     return createErrorResponse("Method not allowed", 405);
   }

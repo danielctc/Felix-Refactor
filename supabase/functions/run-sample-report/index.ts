@@ -73,7 +73,7 @@ async function authenticate(req: Request): Promise<AuthContext | Response> {
     return jsonResponse(500, { error: "Unable to validate permissions" });
   }
 
-  const isAdmin = roles?.some((row) => row.role === "admin");
+  const isAdmin = roles?.some((row: any) => row.role === "admin");
   if (!isAdmin) {
     return jsonResponse(403, { error: "Admin access required" });
   }
@@ -211,7 +211,7 @@ async function resolveControlFrame(admin: SupabaseClient) {
   }
 }
 
-serve(async (req) => {
+serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

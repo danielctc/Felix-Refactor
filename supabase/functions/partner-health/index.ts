@@ -8,7 +8,7 @@ const corsHeaders = {
 
 const STALE_DAYS = 180;
 
-serve(async (req) => {
+serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -61,7 +61,7 @@ serve(async (req) => {
       .select("role")
       .eq("user_id", user.id);
 
-    if (roleError || !roles?.some(r => r.role === "admin")) {
+    if (roleError || !roles?.some((r: any) => r.role === "admin")) {
       return new Response(
         JSON.stringify({ error: "Forbidden: Admin access required" }),
         {

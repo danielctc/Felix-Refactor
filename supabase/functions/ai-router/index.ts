@@ -12,13 +12,14 @@ interface ModelRoute {
   provider: 'openai' | 'google' | 'perplexity';
 }
 
-serve(async (req) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { section, detailLevel, wordCount, reportType } = await req.json();
+    const body = await req.json() as { section: string; detailLevel: string; wordCount: number; reportType?: string };
+    const { section, detailLevel, wordCount, reportType } = body;
     
     const route = determineOptimalModel(section, detailLevel, wordCount, reportType);
     
@@ -31,8 +32,9 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('Error in ai-router:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

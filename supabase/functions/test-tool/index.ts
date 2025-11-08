@@ -16,7 +16,8 @@ serve(async (req: Request) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const { toolId, testParams } = await req.json();
+    const body = await req.json() as { toolId: string; testParams?: Record<string, any> };
+    const { toolId, testParams } = body;
 
     console.log(`Testing tool ID: ${toolId}`);
 

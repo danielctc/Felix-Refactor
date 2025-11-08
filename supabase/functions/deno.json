@@ -1,12 +1,9 @@
 {
   "compilerOptions": {
     "allowJs": true,
-    "lib": ["deno.window", "deno.ns", "esnext"],
+    "lib": ["deno.window", "deno.ns", "esnext", "dom"],
     "strict": false,
     "noImplicitAny": false,
-    "types": [
-      "./types/deno-env.d.ts",
-      "./types/deno-remote-modules.d.ts"
-    ]
+    "skipLibCheck": true
   }
 }

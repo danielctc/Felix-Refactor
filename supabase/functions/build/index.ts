@@ -765,7 +765,7 @@ async function authenticateRequest(req: Request): Promise<AuthResult> {
   }
 }
 
-serve(async (req) => {
+serve(async (req: Request) => {
   const requestId = crypto.randomUUID().split('-')[0]; // Short ID for easier tracking
   const requestStart = Date.now();
   
@@ -839,7 +839,8 @@ serve(async (req) => {
     const startTime = Date.now();
 
     // Check for active A/B experiments
-    const experiment = await selectExperiment(report_type, adminSupabase);
+    const reportType = report_type || 'vendor';
+    const experiment = await selectExperiment(reportType, adminSupabase);
     let promptModification = "";
     
     if (experiment) {
@@ -914,7 +915,7 @@ serve(async (req) => {
         return respond(500, { error: "Failed to validate report type" });
       }
 
-      const validTypeNames = validTypes?.map((t) => t.name) || [];
+      const validTypeNames = validTypes?.map((t: any) => t.name) || [];
       if (!validTypeNames.includes(report_type)) {
         return respond(400, { 
           error: "Invalid report type", 
@@ -966,7 +967,16 @@ serve(async (req) => {
     }, supabaseUrl, serviceRoleKey);
 
     // Enrich report with real-time tool calling
-    let toolEnrichmentData = {
+    let toolEnrichmentData: {
+      toolResults: Array<{
+        toolName: string;
+        success: boolean;
+        data?: any;
+        error?: string;
+      }>;
+      enrichedPrompt: string;
+      toolCallCount: number;
+    } = {
       toolResults: [],
       enrichedPrompt: '',
       toolCallCount: 0
@@ -1458,7 +1468,8 @@ This is a UK-based publication. Every word, date, and number format must reflect
                             customization.maxDetailLevel.chartCount === 'maximum' ||
                             customization.maxDetailLevel.contextDepth === 'maximum');
     
-    const sections = isMaximumDetail ? (SECTION_TEMPLATES[report_type] || SECTION_TEMPLATES.vendor) : [];
+    const template = report_type ? SECTION_TEMPLATES[report_type as keyof typeof SECTION_TEMPLATES] : undefined;
+    const sections = isMaximumDetail ? (template || SECTION_TEMPLATES.vendor) : [];
     
     if (isMaximumDetail) {
       console.log(`[${requestId}] Maximum Detail mode enabled - using chunked generation with ${sections.length} sections`);
@@ -1514,7 +1525,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
     if (tokensError) {
       console.error("Error checking user tokens:", tokensError);
       const errorMessage = "Failed to check user credits";
-      await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
       throw new Error(errorMessage);
     }
 
@@ -1532,12 +1543,12 @@ This is a UK-based publication. Every word, date, and number format must reflect
       if (insertError) {
         console.error("Failed to create tokens record:", insertError);
         const errorMessage = "Failed to initialize user credits";
-        await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
         throw new Error(errorMessage);
       }
     } else if (userTokens.tokens_remaining <= 0) {
       const errorMessage = "You have no remaining credits to generate new reports. Please contact your administrator.";
-      await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
       throw new Error(errorMessage);
     }
 
@@ -1554,13 +1565,13 @@ This is a UK-based publication. Every word, date, and number format must reflect
       if (controlFrameError) {
         console.error("Error fetching control frame template:", controlFrameError);
         const errorMessage = "Failed to load control frame template";
-        await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
         throw new Error(errorMessage);
       }
 
       if (!controlFrameRow) {
         const errorMessage = "Invalid control frame template selection";
-        await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
         throw new Error(errorMessage);
       }
 
@@ -1580,7 +1591,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
     if (creditDeducted.error || !creditDeducted.data) {
       console.error("Failed to deduct credit:", creditDeducted.error);
       const errorMessage = "Unable to process credit deduction. Please try again.";
-      await markDashboardFailed(adminSupabase, slug, errorMessage, requestId);
+      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
       throw new Error(errorMessage);
     }
 
@@ -1628,7 +1639,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
       if (!tagError && tagMatchedPartners) {
         // Calculate tag match scores
         const scoredPartners = tagMatchedPartners
-          .map(partner => {
+          .map((partner: any) => {
             const partnerTags = partner.tags || [];
             const matchCount = partnerTags.filter((tag: string) => 
               contextTags.has(tag.toLowerCase())
@@ -1639,8 +1650,8 @@ This is a UK-based publication. Every word, date, and number format must reflect
               tag_match_score: matchCount
             };
           })
-          .filter(p => p.tag_match_score > 0)
-          .sort((a, b) => b.tag_match_score - a.tag_match_score);
+          .filter((p: any) => p.tag_match_score > 0)
+          .sort((a: any, b: any) => b.tag_match_score - a.tag_match_score);
 
         selectedPartners = scoredPartners.slice(0, MAX_PARTNERS);
         console.log(`Found ${selectedPartners.length} tag-matched partners`);
@@ -1665,7 +1676,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
         const tierValues: Record<string, number> = { gold: 3, silver: 2, bronze: 1 };
         const now = Date.now();
 
-        const scoredByWeight = additionalPartners.map(partner => {
+        const scoredByWeight = additionalPartners.map((partner: any) => {
           const engagement = partner.engagement_score || 0;
           const tierBoost = tierValues[partner.category?.toLowerCase()] || 0;
           const lastActive = partner.last_active_at ? new Date(partner.last_active_at).getTime() : 0;
@@ -1682,7 +1693,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
             weighted_score: totalScore
           };
         })
-        .sort((a, b) => b.weighted_score - a.weighted_score)
+        .sort((a: any, b: any) => b.weighted_score - a.weighted_score)
         .slice(0, neededCount);
 
         selectedPartners = [...selectedPartners, ...scoredByWeight];
@@ -2055,7 +2066,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
       } catch (validationError) {
         if (validationError instanceof ValidationError) {
           console.error("Analysis response failed validation", validationError.violations);
-          await markDashboardFailed(adminSupabase, slug, validationError.message, requestId);
+          await markDashboardFailed(adminSupabase as any, slug, validationError.message, requestId);
           throw validationError;
         }
 
@@ -2118,7 +2129,7 @@ This is a UK-based publication. Every word, date, and number format must reflect
 
     if (activeAds && activeAds.length > 0) {
       if (typeof processedC1Data === 'object' && processedC1Data !== null) {
-        processedC1Data.advertisements = activeAds.map(ad => ({
+        processedC1Data.advertisements = activeAds.map((ad: any) => ({
           id: ad.id,
           title: ad.title,
           description: ad.description,
