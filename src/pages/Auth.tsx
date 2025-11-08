@@ -20,11 +20,15 @@ const Auth = () => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
+    let checkTimeout: ReturnType<typeof setTimeout> | null = null;
     const redirect = searchParams.get("redirect") || "/home";
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        navigate(redirect);
+        // Delay redirect slightly to prevent loops
+        checkTimeout = setTimeout(() => {
+          navigate(redirect);
+        }, 100);
       }
     });
 
@@ -33,11 +37,16 @@ const Auth = () => {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
         const nextRedirect = searchParams.get("redirect") || "/home";
-        navigate(nextRedirect);
+        checkTimeout = setTimeout(() => {
+          navigate(nextRedirect);
+        }, 100);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      if (checkTimeout) clearTimeout(checkTimeout);
+      subscription.unsubscribe();
+    };
   }, [navigate, searchParams]);
 
   return (

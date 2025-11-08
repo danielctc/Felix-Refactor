@@ -1711,8 +1711,40 @@ DECIMAL: Use full stop (.) for decimals, comma (,) for thousands (e.g., £1,234.
 This is a UK-based publication. Every word, date, and number format must reflect UK English standards.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `;
+
+    const componentRestrictions = `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMPONENT RESTRICTIONS (CRITICAL - NON-NEGOTIABLE)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+FORBIDDEN INTERACTIVE COMPONENTS - NEVER USE THESE:
+❌ Form - No form wrappers or form submission handlers
+❌ Input - No text input fields (use TextContent to display data instead)
+❌ Select - No dropdown selectors (use List to display options)
+❌ RadioGroup, RadioItem - No radio button groups
+❌ Checkbox - No checkboxes (use TagBlock to show selected items)
+❌ Textarea - No text areas
+❌ DatePicker, TimePicker - No date/time pickers
+❌ FileUpload - No file upload fields
+❌ Slider - No slider controls
+❌ Switch, Toggle - No toggle switches
+❌ Button - No standalone buttons (exception: ButtonGroup for tab navigation only)
+
+REPORTS MUST BE READ-ONLY: All components must display information only. Users cannot interact with forms or inputs.
+
+ALLOWED DISPLAY COMPONENTS:
+✅ TextContent, Callout, TagBlock, List, ListBlock, Table
+✅ Card, Accordion, Tabs, Steps, Carousel, SectionBlock
+✅ BarChartV2, LineChartV2, PieChartV2, RadarChartV2, AreaChartV2
+✅ MiniCard, MiniCardBlock, DataTile, Stats
+✅ Header, InlineHeader, Divider, Separator
+✅ ButtonGroup (ONLY for tab/section navigation, not form submission)
+
+If you need to show configuration options or settings, use a Table or List component to display them as read-only information.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`;
     
-    systemPrompt += `\n\n${chartRequirementsPrompt}${ukEnglishInstructions}`;
+    systemPrompt += `\n\n${chartRequirementsPrompt}${ukEnglishInstructions}${componentRestrictions}`;
 
     // Add token budget optimization instructions
     const tokenBudgetInstructions = generateTokenBudgetInstructions(

@@ -1706,21 +1706,42 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         );
       }
       
+      // Special handling for Form components with helpful message
+      if (component === 'Form') {
+        console.warn('[ThesysRenderer] Form component detected - this should not appear in read-only reports');
+        return (
+          <Alert key={key} className="my-4" variant="default">
+            <AlertTitle className="flex items-center gap-2">
+              <Icons.AlertCircle className="h-4 w-4" />
+              Interactive Component Removed
+            </AlertTitle>
+            <AlertDescription>
+              This report contained an interactive form that has been removed. 
+              Reports are display-only and cannot include form inputs or submission buttons.
+              {props.name && <span className="block mt-2 text-xs text-muted-foreground">Form identifier: <code>{props.name}</code></span>}
+            </AlertDescription>
+          </Alert>
+        );
+      }
+      
+      // General unknown component handler
       console.warn(`[ThesysRenderer] Unknown component type: ${component}`, { props });
       return (
-        <div key={key} className="p-4 border-2 border-dashed border-amber-500 rounded-lg bg-amber-50 dark:bg-amber-950">
-          <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
+        <Alert key={key} className="my-4 border-amber-500/50 bg-amber-50 dark:bg-amber-950" variant="default">
+          <AlertTitle className="text-amber-900 dark:text-amber-100">
             Unknown component: <code className="font-mono">{component}</code>
-          </p>
-          <details className="mt-2">
-            <summary className="text-xs text-amber-700 dark:text-amber-300 cursor-pointer">
-              View props
-            </summary>
-            <pre className="mt-2 text-xs bg-amber-100 dark:bg-amber-900 p-2 rounded overflow-auto">
-              {JSON.stringify(props, null, 2)}
-            </pre>
-          </details>
-        </div>
+          </AlertTitle>
+          <AlertDescription>
+            <details className="mt-2">
+              <summary className="text-xs text-amber-700 dark:text-amber-300 cursor-pointer">
+                View props
+              </summary>
+              <pre className="mt-2 text-xs bg-amber-100 dark:bg-amber-900 p-2 rounded overflow-auto max-h-64">
+                {JSON.stringify(props, null, 2)}
+              </pre>
+            </details>
+          </AlertDescription>
+        </Alert>
       );
   }
 }

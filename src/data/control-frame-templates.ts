@@ -245,6 +245,10 @@ export const DETAIL_LEVEL_TEMPLATES = [
           }
         }
       },
+      forbidden_components: {
+        interactive_elements: ["Form", "Input", "Select", "RadioGroup", "Checkbox", "Textarea", "DatePicker", "TimePicker", "FileUpload", "Slider", "Switch", "Toggle", "Button (except in ButtonGroup)"],
+        reason: "Reports must be read-only displays. No user input or form submission allowed."
+      },
       content_guidelines: [
         "Keep total content under 1000 words",
         "Focus on 3-5 critical insights using standardized metrics",
@@ -413,6 +417,10 @@ export const DETAIL_LEVEL_TEMPLATES = [
             }
           }
         }
+      },
+      forbidden_components: {
+        interactive_elements: ["Form", "Input", "Select", "RadioGroup", "Checkbox", "Textarea", "DatePicker", "TimePicker", "FileUpload", "Slider", "Switch", "Toggle", "Button (except in ButtonGroup)"],
+        reason: "Reports must be read-only displays. No user input or form submission allowed."
       },
       content_guidelines: [
         "Aim for 2000-3000 words total",
@@ -677,6 +685,10 @@ export const DETAIL_LEVEL_TEMPLATES = [
             ]
           }
         }
+      },
+      forbidden_components: {
+        interactive_elements: ["Form", "Input", "Select", "RadioGroup", "Checkbox", "Textarea", "DatePicker", "TimePicker", "FileUpload", "Slider", "Switch", "Toggle", "Button (except in ButtonGroup)"],
+        reason: "Reports must be read-only displays. No user input or form submission allowed."
       },
       content_guidelines: [
         "Target 4000-6000 words for exhaustive coverage",

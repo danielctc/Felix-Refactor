@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import type { Session, User } from "@supabase/supabase-js";
 
 import { getSupabaseClient } from "@/lib/supabase-safe";
@@ -65,6 +65,7 @@ interface DashboardAuthProviderProps {
 
 export function DashboardAuthProvider({ children, fallback }: DashboardAuthProviderProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
@@ -90,6 +91,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
 
   useEffect(() => {
     let isActive = true;
+    let redirectTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const resolveSession = async () => {
       console.log("[Auth] Starting session resolution...");
@@ -118,7 +120,15 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           console.log("[Auth] No session, redirecting to /auth");
           await handleSessionChange(null);
           setLoading(false);
-          navigate("/auth");
+          
+          // Only redirect if not already on auth page
+          const currentPath = location.pathname;
+          if (currentPath !== "/auth" && currentPath !== "/pending-approval" && currentPath !== "/") {
+            // Debounce redirect to prevent loops
+            redirectTimeout = setTimeout(() => {
+              navigate("/auth");
+            }, 100);
+          }
           return;
         }
 
@@ -133,7 +143,13 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           console.log("[Auth] User pending approval, redirecting");
           await handleSessionChange(currentSession);
           setLoading(false);
-          navigate("/pending-approval");
+          
+          // Only redirect if not already on pending page
+          if (location.pathname !== "/pending-approval") {
+            redirectTimeout = setTimeout(() => {
+              navigate("/pending-approval");
+            }, 100);
+          }
           return;
         }
 
@@ -141,7 +157,12 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           console.log("[Auth] User account disabled");
           await supabase.auth.signOut();
           setLoading(false);
-          navigate("/auth");
+          
+          if (location.pathname !== "/auth") {
+            redirectTimeout = setTimeout(() => {
+              navigate("/auth");
+            }, 100);
+          }
           return;
         }
 
@@ -152,7 +173,12 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       } catch (error) {
         console.error("[Auth] Error during session resolution:", error);
         setLoading(false);
-        navigate("/auth");
+        
+        if (location.pathname !== "/auth") {
+          redirectTimeout = setTimeout(() => {
+            navigate("/auth");
+          }, 100);
+        }
       }
     };
 
@@ -163,6 +189,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       console.error("[Auth] Supabase client not available for auth state listener");
       return () => {
         isActive = false;
+        if (redirectTimeout) clearTimeout(redirectTimeout);
       };
     }
 
@@ -173,7 +200,13 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
 
       if (!nextSession) {
         await handleSessionChange(null);
-        navigate("/auth");
+        
+        const currentPath = location.pathname;
+        if (currentPath !== "/auth" && currentPath !== "/") {
+          redirectTimeout = setTimeout(() => {
+            navigate("/auth");
+          }, 100);
+        }
         return;
       }
 
@@ -182,9 +215,10 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
 
     return () => {
       isActive = false;
+      if (redirectTimeout) clearTimeout(redirectTimeout);
       subscription.unsubscribe();
     };
-  }, [handleSessionChange, navigate]);
+  }, [handleSessionChange, navigate, location.pathname]);
 
   const tenantIds = useMemo(() => extractTenantIds(session), [session]);
   const isAdmin = useMemo(() => roles.includes("admin" as AppRole), [roles]);
