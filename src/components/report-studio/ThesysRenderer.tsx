@@ -1769,9 +1769,25 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
     );
   }
   
+  // Check for root-level metadata (demo_availability, partners, etc.)
+  const hasRootLevelDemo = (data as any).demo_availability && typeof (data as any).demo_availability === 'object';
+  
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {renderComponent(filteredData.component, 'root')}
+      
+      {/* Render root-level demo_availability if present */}
+      {hasRootLevelDemo && (
+        <div className="mt-6">
+          {renderComponent(
+            { 
+              component: 'DemoAvailability', 
+              props: { data: (data as any).demo_availability } 
+            },
+            'root-demo-availability'
+          )}
+        </div>
+      )}
     </div>
   );
 }
