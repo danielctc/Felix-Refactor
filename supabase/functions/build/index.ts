@@ -305,15 +305,34 @@ Return: {"charts": [chart1, chart2, ..., chart10]}`;
   // ========== PHASE 3: Merge Content + Charts ==========
   // Extract charts array from Claude response
   let charts = [];
+  
+  // Handle various response formats from Claude
   if (chartJSON.charts) {
+    // Format: {"charts": [chart1, chart2, ...]}
     charts = chartJSON.charts;
+  } else if (chartJSON.component?.component) {
+    // Format: {"component": {"component": "Card", "props": {...}}}
+    const innerComponent = chartJSON.component;
+    if (innerComponent.component === 'Card' && Array.isArray(innerComponent.props?.children)) {
+      // Extract children from the Card
+      charts = innerComponent.props.children.filter((child: any) => 
+        child.component && child.component !== 'Header'
+      );
+    } else if (Array.isArray(innerComponent)) {
+      charts = innerComponent;
+    }
   } else if (chartJSON.component === 'Card' && Array.isArray(chartJSON.props?.children)) {
-    charts = chartJSON.props.children;
+    // Format: {"component": "Card", "props": {"children": [...]}}
+    charts = chartJSON.props.children.filter((child: any) => 
+      child.component && child.component !== 'Header'
+    );
   } else if (Array.isArray(chartJSON)) {
+    // Format: [chart1, chart2, ...]
     charts = chartJSON;
   }
   
   console.log(`[${requestId}] 🔀 Merging ${charts.length} charts into content structure`);
+  console.log(`[${requestId}] Chart structure:`, JSON.stringify(charts.slice(0, 2), null, 2).substring(0, 500));
   console.log(`[${requestId}] Chart types:`, charts.map((c: any) => 
     c.component === 'Card' ? c.props?.children?.find((ch: any) => 
       ['RadarChart', 'BarChart', 'LineChart', 'PieChart'].includes(ch.component)

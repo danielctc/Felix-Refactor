@@ -593,15 +593,18 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
 function renderComponent(comp: ThesysComponent, key: string | number): React.ReactNode {
   if (!comp) return null;
   
-  // Handle demo_availability data objects that come through without a component wrapper
-  if (typeof comp === 'object' && 'demo_availability' in comp && !comp.component) {
-    return renderComponent(
-      { 
-        component: 'DemoAvailability', 
-        props: { data: (comp as any).demo_availability } 
-      },
-      key
-    );
+  // Handle demo_availability data objects in various formats
+  if (typeof comp === 'object' && 'demo_availability' in comp) {
+    // If it's JUST demo_availability data (no component property)
+    if (!comp.component || comp.component === 'demo_availability') {
+      return renderComponent(
+        { 
+          component: 'DemoAvailability', 
+          props: { data: (comp as any).demo_availability } 
+        },
+        key
+      );
+    }
   }
   
   if (!comp.component) return null;
