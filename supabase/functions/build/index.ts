@@ -47,6 +47,212 @@ function calculateSmartChartCount(
   return Math.max(10, Math.min(50, totalCharts));
 }
 
+// Hybrid AI generation: GPT-5 for content + Claude for charts
+interface HybridGenerationOptions {
+  requestId: string;
+  subject: string;
+  systemPrompt: string;
+  userMessage: string;
+  controlFrame: Record<string, unknown> | null;
+}
+
+async function generateWithHybridAI(options: HybridGenerationOptions): Promise<any> {
+  const { requestId, subject, systemPrompt, userMessage, controlFrame } = options;
+  
+  console.log(`[${requestId}] 🔄 Starting hybrid AI generation (GPT-5 content + Claude charts)`);
+  
+  // ========== PHASE 1: GPT-5 for Content ==========
+  const contentSystemPrompt = `${systemPrompt}
+
+CONTENT GENERATION PHASE:
+You are generating TEXT CONTENT ONLY for this report.
+- Focus on detailed analysis, insights, and recommendations
+- Include tables, lists, and structured data  
+- Include MiniCards for KPIs and metrics
+- DO NOT generate large standalone visual charts (RadarChart, BarChart, LineChart, PieChart)
+- Visual charts will be added in a separate generation phase
+
+Your output should focus on comprehensive TEXT content and data structures.`;
+
+  const contentMessages = buildThesysMessages(
+    contentSystemPrompt,
+    controlFrame,
+    userMessage
+  );
+  
+  const contentPayload = {
+    model: 'c1/openai/gpt-5/v-20250930',
+    messages: contentMessages,
+    response_format: { type: "json_object" }
+  };
+  
+  console.log(`[${requestId}] 📝 Calling GPT-5 for content generation...`);
+  
+  const contentResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(contentPayload),
+  });
+  
+  if (!contentResponse.ok) {
+    throw new Error(`GPT-5 content generation failed: ${contentResponse.status}`);
+  }
+  
+  const contentData = await contentResponse.json() as any;
+  const contentJSON = JSON.parse(contentData.choices[0].message.content);
+  
+  console.log(`[${requestId}] ✅ GPT-5 content generation complete`);
+  
+  // ========== PHASE 2: Claude for Visual Charts ==========
+  const contentSummary = JSON.stringify(contentJSON, null, 2).slice(0, 3000);
+  
+  const chartSystemPrompt = `You are a data visualization specialist. Generate ONLY LARGE STANDALONE VISUAL CHARTS.
+
+CHART GENERATION REQUIREMENTS:
+1. Generate 8-12 large visual charts (NOT MiniCharts)
+2. Use these specific chart types:
+   - 2-3 RadarChart V2 components for multi-dimensional comparisons
+   - 2-3 BarChart V2 components for categorical breakdowns  
+   - 1-2 LineChart V2 components for trends over time
+   - 1-2 PieChart V2 components for distributions
+
+3. Each chart MUST use Thesys V2 format:
+   {
+     "component": "Card",
+     "props": {
+       "children": [
+         {
+           "component": "Header",
+           "props": {
+             "title": "Descriptive Chart Title",
+             "subtitle": "What this chart shows"
+           }
+         },
+         {
+           "component": "RadarChart",
+           "props": {
+             "chartData": {
+               "data": {
+                 "labels": ["Category 1", "Category 2", "Category 3", "Category 4", "Category 5"],
+                 "series": [
+                   {"category": "Series 1", "values": [90, 85, 78, 92, 88]},
+                   {"category": "Series 2", "values": [75, 80, 88, 70, 85]}
+                 ]
+               }
+             }
+           }
+         }
+       ]
+     }
+   }
+
+4. Chart Requirements:
+   - Minimum 5 data points per chart
+   - Multiple series where appropriate (2-3 series)
+   - Descriptive titles and subtitles
+   - Place charts in logical sections
+
+5. DO NOT include text analysis or tables - ONLY visual charts
+6. Return charts as an array of Card components
+
+SUBJECT: ${subject}
+
+CONTENT TO VISUALIZE:
+${contentSummary}`;
+
+  const chartUserMessage = `Generate 8-12 large visual charts to visualize the analysis for "${subject}". 
+Create charts that show:
+- Capability comparisons (RadarChart)
+- Cost/feature breakdowns (BarChart)  
+- Adoption trends (LineChart)
+- Market distribution (PieChart)
+
+Use the Thesys V2 component format with proper labels and series arrays.
+Return a JSON object with a "charts" array containing all chart Card components.`;
+
+  const chartMessages = buildThesysMessages(
+    chartSystemPrompt,
+    null,
+    chartUserMessage
+  );
+  
+  const chartPayload = {
+    model: 'c1/anthropic/claude-sonnet-4/v-20250930',
+    messages: chartMessages,
+    response_format: { type: "json_object" }
+  };
+  
+  console.log(`[${requestId}] 📊 Calling Claude Sonnet 4 for visual chart generation...`);
+  
+  const chartResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(chartPayload),
+  });
+  
+  if (!chartResponse.ok) {
+    console.warn(`[${requestId}] ⚠️ Claude chart generation failed, continuing with content only`);
+    return contentJSON;
+  }
+  
+  const chartData = await chartResponse.json() as any;
+  const chartJSON = JSON.parse(chartData.choices[0].message.content);
+  
+  console.log(`[${requestId}] ✅ Claude visual chart generation complete`);
+  
+  // ========== PHASE 3: Merge Content + Charts ==========
+  const charts = chartJSON.charts || chartJSON.component?.props?.children || [];
+  
+  console.log(`[${requestId}] 🔀 Merging ${charts.length} charts into content structure`);
+  
+  const mergedContent = mergeContentAndCharts(contentJSON, charts);
+  
+  console.log(`[${requestId}] ✅ Hybrid generation complete`);
+  
+  return mergedContent;
+}
+
+function mergeContentAndCharts(content: any, charts: any[]): any {
+  if (content.component === 'Card' && Array.isArray(content.props?.children)) {
+    const children = content.props.children;
+    const totalChildren = children.length;
+    const chartInterval = Math.floor(totalChildren / (charts.length + 1));
+    
+    const mergedChildren: any[] = [];
+    let chartIndex = 0;
+    
+    for (let i = 0; i < children.length; i++) {
+      mergedChildren.push(children[i]);
+      
+      if (chartIndex < charts.length && (i + 1) % chartInterval === 0) {
+        mergedChildren.push(charts[chartIndex]);
+        chartIndex++;
+      }
+    }
+    
+    while (chartIndex < charts.length) {
+      mergedChildren.push(charts[chartIndex]);
+      chartIndex++;
+    }
+    
+    return {
+      ...content,
+      props: {
+        ...content.props,
+        children: mergedChildren
+      }
+    };
+  }
+  
+  return content;
+}
+
 const SECTION_TEMPLATES = {
   vendor: [
     { id: 'overview', name: 'Company Overview', focus: 'Company background, mission, market presence (500 words max)' },
@@ -1052,28 +1258,52 @@ serve(async (req: Request) => {
       console.error("Unexpected error loading app settings:", settingsError);
     }
 
-    // Select control frame by detail_level if provided
+    // Select control frame by report_type AND detail_level for better matching
     if (detail_level && !control_frame_id) {
       try {
-        // Query for active template matching the detail level
-        const { data: template, error: templateError } = await adminSupabase
-          .from("control_frame_templates")
-          .select("*")
-          .eq("is_active", true)
-          .eq("detail_level", detail_level)
-          .order("updated_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        // FIRST: Try to find control frame matching BOTH report_type AND detail_level
+        let template = null;
         
-        if (templateError) {
-          console.error(`Error fetching control frame:`, templateError);
-        } else if (template) {
+        if (resolvedReportType) {
+          const { data: typeMatch, error: typeError } = await adminSupabase
+            .from("control_frame_templates")
+            .select("*")
+            .eq("is_active", true)
+            .eq("detail_level", detail_level)
+            .ilike("name", `%${resolvedReportType}%`)
+            .order("updated_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          
+          if (!typeError && typeMatch) {
+            template = typeMatch;
+            console.log(`✅ Selected report-type-specific control frame "${template.name}" for ${resolvedReportType} + ${detail_level}`);
+          }
+        }
+        
+        // FALLBACK: If no type-specific match, get any control frame for detail_level
+        if (!template) {
+          const { data: levelMatch, error: levelError } = await adminSupabase
+            .from("control_frame_templates")
+            .select("*")
+            .eq("is_active", true)
+            .eq("detail_level", detail_level)
+            .order("updated_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          
+          if (!levelError && levelMatch) {
+            template = levelMatch;
+            console.log(`⚠️ Using fallback control frame "${template.name}" for detail_level: ${detail_level}`);
+          }
+        }
+        
+        if (template) {
           selectedControlFrameTemplate = template;
           configuredControlFrameTemplateId = template.id;
-          console.log(`Selected control frame "${template.name}" for detail_level: ${detail_level}`);
         }
       } catch (levelLookupError) {
-        console.error("Unexpected error fetching control frame by detail_level:", levelLookupError);
+        console.error("Unexpected error fetching control frame:", levelLookupError);
       }
     }
 
@@ -1871,6 +2101,17 @@ This is a UK-based publication. Every word, date, and number format must reflect
         experimentPromptModification: '', // Not currently used in chunked generation
         sheetOverridePrompt: '', // Not currently used in chunked generation
         controlFrameTemplate: controlFrameContent
+      });
+    } else if (resolvedReportType === 'technology' && detail_level === 'comprehensive') {
+      // Hybrid AI for Technology comprehensive reports
+      console.log(`[${requestId}] 🚀 Using HYBRID AI for Technology comprehensive report`);
+      
+      processedC1Data = await generateWithHybridAI({
+        requestId,
+        subject: sanitizedSubject,
+        systemPrompt: sanitizedSystemPrompt,
+        userMessage: sanitizedExtendedUserMessage,
+        controlFrame: ENABLE_CONTROL_FRAME ? controlFrameContent : null
       });
     } else {
       // Standard single-call generation

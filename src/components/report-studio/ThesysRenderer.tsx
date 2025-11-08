@@ -45,6 +45,7 @@ import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import * as Icons from "lucide-react";
+import { Play, ListOrdered, Settings, ExternalLink } from 'lucide-react';
 import ReactMarkdown from "react-markdown";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, RadarChart, Radar, RadialBar, RadialBarChart,
@@ -1403,6 +1404,93 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         </Carousel>
       );
 
+    case 'DemoAvailability':
+      const demoData = props.data || props;
+      return (
+        <Card key={key} className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Play className="h-5 w-5" />
+              Demo Availability
+              {demoData.available && (
+                <Badge variant="default" className="ml-2">Available</Badge>
+              )}
+              {!demoData.available && (
+                <Badge variant="secondary" className="ml-2">Not Available</Badge>
+              )}
+            </CardTitle>
+            <CardDescription>
+              {demoData.available 
+                ? 'This technology offers a demo or trial version' 
+                : 'Demo not currently available'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {demoData.access_steps && (
+              <div>
+                <h4 className="font-semibold mb-2 flex items-center gap-2">
+                  <ListOrdered className="h-4 w-4" />
+                  Access Steps
+                </h4>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {demoData.access_steps}
+                </p>
+              </div>
+            )}
+            
+            {demoData.format && (
+              <div>
+                <h4 className="font-semibold mb-2 flex items-center gap-2">
+                  <Settings className="h-4 w-4" />
+                  Format
+                </h4>
+                <p className="text-sm text-muted-foreground">{demoData.format}</p>
+              </div>
+            )}
+            
+            {demoData.evidence && demoData.evidence.length > 0 && (
+              <div>
+                <h4 className="font-semibold mb-2 flex items-center gap-2">
+                  <ExternalLink className="h-4 w-4" />
+                  Evidence Sources
+                </h4>
+                <div className="space-y-3">
+                  {demoData.evidence.map((item: any, i: number) => (
+                    <Card key={i} className="border-l-4 border-l-primary/50">
+                      <CardContent className="pt-4">
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between">
+                            <p className="font-medium text-sm">{item.source}</p>
+                            {item.last_verified && (
+                              <span className="text-xs text-muted-foreground">
+                                Verified: {item.last_verified}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground leading-relaxed">
+                            {item.summary}
+                          </p>
+                          {item.permalink && (
+                            <a 
+                              href={item.permalink} 
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                            >
+                              View Source <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      );
+
     case 'CodeBlock':
       return (
         <pre key={key} className="bg-muted p-4 rounded-lg overflow-x-auto">
@@ -1657,6 +1745,17 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     // ========================================================================
 
     default:
+      // Handle demo_availability when it appears as raw data
+      if (typeof comp === 'object' && comp !== null && 'demo_availability' in comp) {
+        return renderComponent(
+          { 
+            component: 'DemoAvailability', 
+            props: { data: (comp as any).demo_availability } 
+          },
+          key
+        );
+      }
+      
       console.warn(`[ThesysRenderer] Unknown component type: ${component}`, { props });
       return (
         <div key={key} className="p-4 border-2 border-dashed border-amber-500 rounded-lg bg-amber-50 dark:bg-amber-950">
