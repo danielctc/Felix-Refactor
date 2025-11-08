@@ -235,14 +235,14 @@ export function useReportBuilder() {
       if (resultStatus === 'processing') {
         console.log(`⏳ [useReportBuilder:${requestId}] Report is processing, starting to poll...`);
         const estimatedTime = options.detailLevel === 'comprehensive' 
-          ? '5-15 minutes for comprehensive reports' 
+          ? '2-5 minutes' 
           : options.detailLevel === 'balanced'
-          ? '3-8 minutes for balanced reports'
-          : '2-5 minutes for brief reports';
+          ? '1-3 minutes'
+          : '30-90 seconds';
         toast({
-          title: "Report generation started",
-          description: `Please wait ${estimatedTime}. You can leave this page and come back later.`,
-          duration: 8000,
+          title: "Generating your report...",
+          description: `Processing in real-time. Estimated: ${estimatedTime}.`,
+          duration: 5000,
         });
         
         try {
@@ -250,6 +250,12 @@ export function useReportBuilder() {
           // Replace result with polled data
           finalResult = { ...result, c1_response };
           console.log(`✅ [useReportBuilder:${requestId}] Polling complete, report ready!`);
+          
+          toast({
+            title: "Report ready! 🎉",
+            description: "Your report has been generated successfully.",
+            duration: 5000,
+          });
         } catch (pollError) {
           console.error(`❌ [useReportBuilder:${requestId}] Polling failed:`, pollError);
           options.onError?.(pollError as Error, { requestId, payload: publishPayload, response: result });
