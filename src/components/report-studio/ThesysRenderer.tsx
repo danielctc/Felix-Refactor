@@ -30,6 +30,7 @@ import { AnalystOpinionBlock } from "./AnalystOpinionBlock";
 import { ComparisonGrid } from "./ComparisonGrid";
 import { RadialProgressChart } from "./RadialProgressChart";
 import { GanttChart } from "./GanttChart";
+import { DemoAvailabilityCard } from "@/features/dashboards/c1/components/DemoAvailabilityCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -249,7 +250,11 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
   const { props = {} } = comp;
   const chartData = props.chartData?.data;
   
-  if (!chartData) return null;
+  console.log(`[ThesysRenderer] Rendering LineChartV2 with data:`, chartData);
+  if (!chartData) {
+    console.warn(`[ThesysRenderer] No chartData found for LineChartV2`);
+    return null;
+  }
 
   const transformedData = chartData.labels?.map((label: string, i: number) => {
     const dataPoint: any = { name: label };
@@ -304,7 +309,11 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
   const { props = {} } = comp;
   const chartData = props.chartData?.data;
   
-  if (!chartData) return null;
+  console.log(`[ThesysRenderer] Rendering AreaChartV2 with data:`, chartData);
+  if (!chartData) {
+    console.warn(`[ThesysRenderer] No chartData found for AreaChartV2`);
+    return null;
+  }
 
   const transformedData = chartData.labels?.map((label: string, i: number) => {
     const dataPoint: any = { name: label };
@@ -360,7 +369,11 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
   const { component, props = {} } = comp;
   const chartData = props.chartData?.data;
 
-  if (!chartData) return null;
+  console.log(`[ThesysRenderer] Rendering ${component} with data:`, chartData);
+  if (!chartData) {
+    console.warn(`[ThesysRenderer] No chartData found for ${component}`);
+    return null;
+  }
 
   switch (component) {
     case 'BarChartV2':
@@ -592,6 +605,11 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
 
 function renderComponent(comp: ThesysComponent, key: string | number): React.ReactNode {
   if (!comp) return null;
+  
+  // Log component being rendered
+  if (comp.component) {
+    console.log(`[ThesysRenderer] Rendering component: ${comp.component}`, comp.props ? 'with props' : 'no props');
+  }
   
   // Handle demo_availability data objects in various formats
   if (typeof comp === 'object' && 'demo_availability' in comp) {
@@ -1421,91 +1439,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'DemoAvailability':
-      const demoData = props.data || props;
-      return (
-        <Card key={key} className="mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Play className="h-5 w-5" />
-              Demo Availability
-              {demoData.available && (
-                <Badge variant="default" className="ml-2">Available</Badge>
-              )}
-              {!demoData.available && (
-                <Badge variant="secondary" className="ml-2">Not Available</Badge>
-              )}
-            </CardTitle>
-            <CardDescription>
-              {demoData.available 
-                ? 'This technology offers a demo or trial version' 
-                : 'Demo not currently available'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {demoData.access_steps && (
-              <div>
-                <h4 className="font-semibold mb-2 flex items-center gap-2">
-                  <ListOrdered className="h-4 w-4" />
-                  Access Steps
-                </h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {demoData.access_steps}
-                </p>
-              </div>
-            )}
-            
-            {demoData.format && (
-              <div>
-                <h4 className="font-semibold mb-2 flex items-center gap-2">
-                  <Settings className="h-4 w-4" />
-                  Format
-                </h4>
-                <p className="text-sm text-muted-foreground">{demoData.format}</p>
-              </div>
-            )}
-            
-            {demoData.evidence && demoData.evidence.length > 0 && (
-              <div>
-                <h4 className="font-semibold mb-2 flex items-center gap-2">
-                  <ExternalLink className="h-4 w-4" />
-                  Evidence Sources
-                </h4>
-                <div className="space-y-3">
-                  {demoData.evidence.map((item: any, i: number) => (
-                    <Card key={i} className="border-l-4 border-l-primary/50">
-                      <CardContent className="pt-4">
-                        <div className="space-y-2">
-                          <div className="flex items-start justify-between">
-                            <p className="font-medium text-sm">{item.source}</p>
-                            {item.last_verified && (
-                              <span className="text-xs text-muted-foreground">
-                                Verified: {item.last_verified}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-sm text-muted-foreground leading-relaxed">
-                            {item.summary}
-                          </p>
-                          {item.permalink && (
-                            <a 
-                              href={item.permalink} 
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-primary hover:underline inline-flex items-center gap-1"
-                            >
-                              View Source <ExternalLink className="h-3 w-3" />
-                            </a>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      );
+      return <DemoAvailabilityCard key={key} data={props.data || props} />;
 
     case 'CodeBlock':
       return (
