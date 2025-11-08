@@ -73,6 +73,10 @@ export function ReportProgressModal({
   const [showDebug, setShowDebug] = useState(false);
   const { toast } = useToast();
 
+  const handleViewReports = () => {
+    window.location.href = '/reports';
+  };
+
   return (
     <Dialog open={open}>
       <DialogContent className="sm:max-w-md" hideCloseButton>
@@ -204,14 +208,26 @@ export function ReportProgressModal({
             </>
           )}
 
-          {(isProcessing || isError || isComplete) && onCancel && (
-            <div className="flex justify-end pt-2">
-              <Button 
-                variant={isError ? "default" : "outline"} 
-                onClick={onCancel}
-              >
-                {isError ? "Close" : isComplete ? "Done" : "Cancel"}
-              </Button>
+          {(isProcessing || isError || isComplete) && (
+            <div className="flex gap-2 pt-2">
+              {isProcessing && (
+                <Button 
+                  variant="outline" 
+                  onClick={handleViewReports}
+                  className="flex-1"
+                >
+                  View Reports Page
+                </Button>
+              )}
+              {onCancel && (
+                <Button 
+                  variant={isError ? "default" : "outline"} 
+                  onClick={onCancel}
+                  className={isProcessing ? "flex-1" : "w-full"}
+                >
+                  {isError ? "Close" : isComplete ? "Done" : "Cancel Generation"}
+                </Button>
+              )}
             </div>
           )}
         </div>
