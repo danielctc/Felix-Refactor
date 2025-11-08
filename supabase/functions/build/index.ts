@@ -98,11 +98,54 @@ Your output should focus on comprehensive TEXT content and data structures.`;
   });
   
   if (!contentResponse.ok) {
-    throw new Error(`GPT-5 content generation failed: ${contentResponse.status}`);
+    const errorText = await contentResponse.text();
+    console.error(`[${requestId}] GPT-5 API error (${contentResponse.status}):`, errorText);
+    throw new Error(`GPT-5 content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
   }
   
-  const contentData = await contentResponse.json() as any;
-  const contentJSON = JSON.parse(contentData.choices[0].message.content);
+  const responseText = await contentResponse.text();
+  console.log(`[${requestId}] GPT-5 raw response (first 500 chars):`, responseText.substring(0, 500));
+  
+  let contentData: any;
+  try {
+    contentData = JSON.parse(responseText);
+  } catch (parseError) {
+    console.error(`[${requestId}] Failed to parse GPT-5 response as JSON:`, parseError);
+    throw new Error(`Invalid JSON response from GPT-5: ${responseText.substring(0, 200)}`);
+  }
+  
+  // Validate response structure
+  if (!contentData.choices || !contentData.choices[0] || !contentData.choices[0].message) {
+    console.error(`[${requestId}] Invalid GPT-5 response structure:`, JSON.stringify(contentData).slice(0, 500));
+    throw new Error('Invalid response structure from GPT-5');
+  }
+  
+  // Get and cleanup content (strip <content> tags and decode HTML entities)
+  let content = contentData.choices[0].message.content;
+  console.log(`[${requestId}] Message content (first 500 chars):`, content.substring(0, 500));
+  
+  // Strip <content> tags if present
+  content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
+  
+  // Decode HTML entities (multiple passes)
+  let previousContent = '';
+  let iterations = 0;
+  while (content !== previousContent && iterations < 3) {
+    previousContent = content;
+    content = content
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&#39;/g, "'")
+      .replace(/&#x27;/g, "'")
+      .replace(/&apos;/g, "'");
+    iterations++;
+  }
+  
+  console.log(`[${requestId}] Content after cleanup (first 500 chars):`, content.substring(0, 500));
+  
+  const contentJSON = JSON.parse(content);
   
   console.log(`[${requestId}] ✅ GPT-5 content generation complete`);
   
@@ -197,12 +240,55 @@ Return a JSON object with a "charts" array containing all chart Card components.
   });
   
   if (!chartResponse.ok) {
-    console.warn(`[${requestId}] ⚠️ Claude chart generation failed, continuing with content only`);
+    const errorText = await chartResponse.text();
+    console.warn(`[${requestId}] ⚠️ Claude chart generation failed (${chartResponse.status}): ${errorText.slice(0, 200)}`);
+    console.warn(`[${requestId}] Continuing with content only (no charts)`);
     return contentJSON;
   }
   
-  const chartData = await chartResponse.json() as any;
-  const chartJSON = JSON.parse(chartData.choices[0].message.content);
+  const chartResponseText = await chartResponse.text();
+  console.log(`[${requestId}] Claude raw response (first 500 chars):`, chartResponseText.substring(0, 500));
+  
+  let chartData: any;
+  try {
+    chartData = JSON.parse(chartResponseText);
+  } catch (parseError) {
+    console.warn(`[${requestId}] ⚠️ Failed to parse Claude response, continuing with content only:`, parseError);
+    return contentJSON;
+  }
+  
+  // Validate response structure
+  if (!chartData.choices || !chartData.choices[0] || !chartData.choices[0].message) {
+    console.warn(`[${requestId}] ⚠️ Invalid Claude response structure, continuing with content only`);
+    return contentJSON;
+  }
+  
+  // Get and cleanup content (strip <content> tags and decode HTML entities)
+  let chartContent = chartData.choices[0].message.content;
+  console.log(`[${requestId}] Chart content (first 500 chars):`, chartContent.substring(0, 500));
+  
+  // Strip <content> tags if present
+  chartContent = chartContent.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
+  
+  // Decode HTML entities (multiple passes)
+  let previousChartContent = '';
+  let chartIterations = 0;
+  while (chartContent !== previousChartContent && chartIterations < 3) {
+    previousChartContent = chartContent;
+    chartContent = chartContent
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&#39;/g, "'")
+      .replace(/&#x27;/g, "'")
+      .replace(/&apos;/g, "'");
+    chartIterations++;
+  }
+  
+  console.log(`[${requestId}] Chart content after cleanup (first 500 chars):`, chartContent.substring(0, 500));
+  
+  const chartJSON = JSON.parse(chartContent);
   
   console.log(`[${requestId}] ✅ Claude visual chart generation complete`);
   
