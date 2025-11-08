@@ -192,7 +192,7 @@ function ReportWizardContent() {
     }
   }, [isBuilding, progressStage]);
 
-  // Clear bad form cache and enforce max 20 sections limit on mount
+  // Clear bad form cache and enforce max 20 sections limit on mount - run only once
   useEffect(() => {
     const clearBadCache = () => {
       const keys = Object.keys(localStorage);
@@ -234,7 +234,8 @@ function ReportWizardContent() {
       console.log(`[ReportWizard] Trimming sections from ${sections.length} to 20`);
       comparisonForm.setValue("includedSections", sections.slice(0, 20));
     }
-  }, [comparisonForm, toast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run only once on mount
 
   // Auto-detect report type from URL - only run once on mount
   useEffect(() => {
