@@ -91,10 +91,11 @@ serve(async (req: Request) => {
     try {
       const body = await req.json();
       parsedEvent = analyticsEventSchema.parse(body);
-    } catch (parseError) {
+    } catch (parseError: unknown) {
       console.error("Invalid analytics payload", parseError);
       if (parseError instanceof z.ZodError) {
-        return respond(400, { error: "Invalid request payload", details: parseError.errors });
+        const zodError = parseError as z.ZodError;
+        return respond(400, { error: "Invalid request payload", details: zodError.errors });
       }
 
       return respond(400, { error: "Invalid JSON body" });
