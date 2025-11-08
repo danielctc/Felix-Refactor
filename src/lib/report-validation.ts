@@ -50,12 +50,20 @@ export function hasComponentContent(component: any): boolean {
     case 'LineChartV2':
     case 'AreaChart':
     case 'AreaChartV2':
-    case 'PieChart':
-    case 'PieChartV2':
     case 'RadarChart':
     case 'RadarChartV2':
-      const data = props.chartData?.data || props.data;
-      return Boolean(data?.labels?.length > 0 && data?.series?.length > 0);
+      const chartData = props.chartData?.data || props.data;
+      // Check for valid data: either { labels, series } or direct array for pie charts
+      return Boolean(
+        (chartData?.labels?.length > 0 && chartData?.series?.length > 0) ||
+        (Array.isArray(chartData) && chartData.length > 0)
+      );
+    
+    case 'PieChart':
+    case 'PieChartV2':
+      const pieData = props.chartData?.data || props.data;
+      // Pie charts use direct array format
+      return Boolean(Array.isArray(pieData) && pieData.length > 0);
     
     case 'MiniCard':
       return Boolean(props.value || props.title);
