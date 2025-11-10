@@ -553,6 +553,7 @@ export type Database = {
           is_active: boolean
           last_clicked_at: string | null
           last_viewed_at: string | null
+          link_url: string | null
           title: string
           updated_at: string
           views: number | null
@@ -566,6 +567,7 @@ export type Database = {
           is_active?: boolean
           last_clicked_at?: string | null
           last_viewed_at?: string | null
+          link_url?: string | null
           title?: string
           updated_at?: string
           views?: number | null
@@ -579,6 +581,7 @@ export type Database = {
           is_active?: boolean
           last_clicked_at?: string | null
           last_viewed_at?: string | null
+          link_url?: string | null
           title?: string
           updated_at?: string
           views?: number | null

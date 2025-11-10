@@ -24,6 +24,7 @@ export const FeaturedContentManager = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
 
   // Sync form state with fetched data
   useEffect(() => {
@@ -31,6 +32,7 @@ export const FeaturedContentManager = () => {
       setTitle(featuredContent.title);
       setDescription(featuredContent.description);
       setIsActive(featuredContent.is_active);
+      setLinkUrl(featuredContent.link_url || "");
     }
   }, [featuredContent]);
 
@@ -73,6 +75,7 @@ export const FeaturedContentManager = () => {
       title,
       description,
       is_active: isActive,
+      link_url: linkUrl || null,
     });
   };
 
@@ -180,6 +183,21 @@ export const FeaturedContentManager = () => {
             placeholder="Discover insights and analytics"
             rows={3}
           />
+        </div>
+
+        {/* Link URL */}
+        <div className="space-y-2">
+          <Label htmlFor="linkUrl">Link URL (opens in new window when clicked)</Label>
+          <Input
+            id="linkUrl"
+            type="url"
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            placeholder="https://example.com"
+          />
+          <p className="text-xs text-muted-foreground">
+            Optional: Add a URL to make the featured content clickable
+          </p>
         </div>
 
         {/* Active Toggle */}

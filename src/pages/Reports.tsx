@@ -32,6 +32,11 @@ const Reports = () => {
     if (featuredContent?.id) {
       trackClick.mutate(featuredContent.id);
     }
+    
+    // Open link in new window if URL is provided
+    if (featuredContent?.link_url) {
+      window.open(featuredContent.link_url, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const stats = [
@@ -85,8 +90,8 @@ const Reports = () => {
             {/* Featured Content Block */}
             {featuredContent && featuredContent.is_active && (
               <Card 
-                className="overflow-hidden cursor-pointer hover-scale transition-transform"
-                onClick={handleFeaturedClick}
+                className={`overflow-hidden transition-transform ${featuredContent.link_url ? 'cursor-pointer hover-scale' : ''}`}
+                onClick={featuredContent.link_url ? handleFeaturedClick : undefined}
               >
                 <CardContent className="p-0">
                   {featuredContent.image_url ? (
