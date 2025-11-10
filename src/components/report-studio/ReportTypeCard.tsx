@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { getReportTypeIdentity } from "@/features/report-types/visual-identity";
+import { useReportTypeAsset } from "@/features/report-types/hooks";
 import { TechGridPattern, DotsPattern, GeometricPattern, SplitPattern } from "./patterns";
 
 interface ReportTypeCardProps {
@@ -28,6 +29,7 @@ export function ReportTypeCard({
   const isDark = theme === "dark";
   const identity = getReportTypeIdentity(id);
   const Icon = identity.icon;
+  const { data: asset } = useReportTypeAsset(id);
   
   const colors = isDark ? identity.colors.dark : identity.colors.light;
   const gradient = isDark ? identity.gradients.dark.card : identity.gradients.light.card;
@@ -58,19 +60,41 @@ export function ReportTypeCard({
       }}
       onClick={!isComingSoon ? onClick : undefined}
     >
-      {/* Hero section with gradient and pattern */}
+      {/* Hero section with image or gradient */}
       <div 
         className="relative h-32 overflow-hidden"
         style={{ background: gradient }}
       >
-        <PatternComponent color={`hsl(${colors.primary})`} opacity={isDark ? 0.15 : 0.1} />
+        {/* Background image if available */}
+        {asset?.image_url && (
+          <div className="absolute inset-0">
+            <img 
+              src={asset.image_url} 
+              alt={`${name} visual`}
+              className="h-full w-full object-cover"
+              style={{ opacity: isDark ? 0.7 : 0.8 }}
+            />
+            {/* Overlay gradient for text readability */}
+            <div 
+              className="absolute inset-0"
+              style={{ 
+                background: `linear-gradient(135deg, hsl(${colors.primary} / 0.3) 0%, hsl(${colors.secondary} / 0.2) 100%)`
+              }}
+            />
+          </div>
+        )}
+        
+        {/* Pattern overlay (subtle) */}
+        <div className="absolute inset-0" style={{ opacity: asset?.image_url ? 0.3 : 1 }}>
+          <PatternComponent color={`hsl(${colors.primary})`} opacity={isDark ? 0.15 : 0.1} />
+        </div>
         
         {/* Icon */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <div 
             className="rounded-2xl p-4 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110"
             style={{ 
-              background: heroGradient,
+              background: asset?.image_url ? 'rgba(0, 0, 0, 0.3)' : heroGradient,
               boxShadow: `0 8px 32px hsl(${colors.primary} / 0.3)`,
             }}
           >

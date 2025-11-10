@@ -154,3 +154,66 @@ export function useReportTypeChartConfig(reportTypeId: string | null) {
     enabled: !!reportTypeId,
   });
 }
+
+// Report Type Assets hooks
+export interface ReportTypeAsset {
+  id: string;
+  report_type: string;
+  image_url: string | null;
+  thumbnail_url: string | null;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function useReportTypeAssets() {
+  return useQuery({
+    queryKey: ["report-type-assets"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("report_type_assets")
+        .select("*")
+        .order("report_type");
+
+      if (error) throw error;
+      return data as ReportTypeAsset[];
+    },
+  });
+}
+
+export function useReportTypeAsset(reportType: string) {
+  return useQuery({
+    queryKey: ["report-type-asset", reportType],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("report_type_assets")
+        .select("*")
+        .eq("report_type", reportType)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data as ReportTypeAsset | null;
+    },
+    enabled: !!reportType,
+  });
+}
+
+export function useGenerateReportTypeImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (reportType: string) => {
+      const { data, error } = await supabase.functions.invoke("generate-report-type-images", {
+        body: { reportType },
+      });
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_data, reportType) => {
+      queryClient.invalidateQueries({ queryKey: ["report-type-assets"] });
+      queryClient.invalidateQueries({ queryKey: ["report-type-asset", reportType] });
+    },
+  });
+}
+
