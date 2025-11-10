@@ -57,7 +57,7 @@ function RecentReports({ className }: RecentReportsProps) {
           </CardHeader>
           <CardContent>
             <Button asChild variant="secondary">
-              <Link to="/reports/build">Create report</Link>
+              <Link to="/reports/build">Launch Felix</Link>
             </Button>
           </CardContent>
         </Card>
@@ -82,7 +82,7 @@ function RecentReports({ className }: RecentReportsProps) {
             </CardHeader>
             <CardContent className="mt-auto flex flex-wrap gap-2">
               <Button asChild variant="secondary">
-                <Link to="/reports">View reports</Link>
+                <Link to="/reports">Launch Felix</Link>
               </Button>
             </CardContent>
           </Card>
@@ -133,22 +133,7 @@ const Index = () => {
         </div>
       </div>
 
-      <section className="order-3 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 lg:row-span-2 animate-fade-in hover-scale" style={{ animationDelay: '300ms', animationFillMode: 'both' }}>
-        <div className="space-y-3">
-          <Badge variant="outline" className="border-primary/40 text-primary">
-            Build faster
-          </Badge>
-          <h2 className="text-2xl font-semibold tracking-tight">Quick starts & templates</h2>
-          <p className="text-sm text-muted-foreground">
-            Launch comparison, vendor, technology, and practice flows pre-loaded with analyst guardrails.
-          </p>
-        </div>
-        <div className="mt-6 flex-1 overflow-y-auto">
-          <DashboardQuickActions className="space-y-6" maxFeatured={2} maxQuickStart={4} />
-        </div>
-      </section>
-
-      <div className="order-4 md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '350ms', animationFillMode: 'both' }}>
+      <div className="order-3 md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '300ms', animationFillMode: 'both' }}>
         <div className="relative h-full overflow-hidden rounded-3xl">
           <HeroArtwork
             imageUrl={dashboardSecondaryImageUrl}
@@ -163,6 +148,21 @@ const Index = () => {
           </div>
         </div>
       </div>
+
+      <section className="order-4 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 lg:row-span-2 animate-fade-in hover-scale" style={{ animationDelay: '350ms', animationFillMode: 'both' }}>
+        <div className="space-y-3">
+          <Badge variant="outline" className="border-primary/40 text-primary">
+            Build faster
+          </Badge>
+          <h2 className="text-2xl font-semibold tracking-tight">Quick starts & templates</h2>
+          <p className="text-sm text-muted-foreground">
+            Launch comparison, vendor, technology, and practice flows pre-loaded with analyst guardrails.
+          </p>
+        </div>
+        <div className="mt-6 flex-1 overflow-y-auto">
+          <DashboardQuickActions className="space-y-6" maxFeatured={2} maxQuickStart={4} />
+        </div>
+      </section>
 
       <section className="order-5 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '400ms', animationFillMode: 'both' }}>
         <FeaturedReports
@@ -201,17 +201,17 @@ const Index = () => {
         <div className="mt-6 space-y-3">
           <Button variant="outline" className="w-full justify-start hover-scale" asChild>
             <Link to="/reports/build">
-              <span className="mr-2">📊</span> Create Your First Report
+              <span className="mr-2">📊</span> Launch Felix
             </Link>
           </Button>
           <Button variant="outline" className="w-full justify-start hover-scale" asChild>
             <Link to="/dashboards">
-              <span className="mr-2">📈</span> Explore Dashboards
+              <span className="mr-2">📈</span> Launch Felix
             </Link>
           </Button>
           <Button variant="outline" className="w-full justify-start hover-scale" asChild>
             <a href="https://docs.canvas-lens.com" target="_blank" rel="noopener noreferrer">
-              <span className="mr-2">📚</span> View Documentation
+              <span className="mr-2">📚</span> Launch Felix
             </a>
           </Button>
         </div>

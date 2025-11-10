@@ -175,10 +175,10 @@ const Landing = () => {
           </div>
           <div className="flex gap-3">
             <Button variant="ghost" onClick={handlePrimaryCta}>
-              Sign in
+              Launch Felix
             </Button>
             <Button onClick={handlePrimaryCta}>
-              Launch Canvas
+              Launch Felix
             </Button>
           </div>
         </div>
@@ -204,13 +204,13 @@ const Landing = () => {
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Button size="lg" onClick={handlePrimaryCta} className="shadow-sm">
-                  Launch Canvas
+                  Launch Felix
                 </Button>
                 <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
-                  Browse reports
+                  Launch Felix
                 </Button>
                 <Button variant="link" className="text-primary" onClick={handleAltCta}>
-                  View dashboards
+                  Launch Felix
                 </Button>
               </div>
 
@@ -346,13 +346,13 @@ const Landing = () => {
               </div>
               <div className="mt-6 flex flex-col gap-3">
                 <Button size="lg" onClick={handlePrimaryCta} className="shadow-sm">
-                  Launch Canvas
+                  Launch Felix
                 </Button>
                 <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
-                  View sample reports
+                  Launch Felix
                 </Button>
                 <Button variant="link" className="text-primary" onClick={handleAltCta}>
-                  Explore dashboards
+                  Launch Felix
                 </Button>
               </div>
             </section>
