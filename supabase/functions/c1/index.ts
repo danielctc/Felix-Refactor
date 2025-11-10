@@ -3,6 +3,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { buildThesysPayload } from "./payload.ts";
 
+// Thesys API Configuration
+// Model identifier - update this when Thesys releases new models
+// Check https://docs.thesys.dev for current model names
+const THESYS_MODEL = "c1/openai/gpt-5/v-20250930";
 const THESYS_API_URL = "https://api.thesys.dev/v1/chat/completions";
 const DEFAULT_SYSTEM_PROMPT = "You generate UI.";
 const ENABLE_CONTROL_FRAME = Deno.env.get("C1_ENABLE_CONTROL_FRAME") === "true";
@@ -82,7 +86,7 @@ serve(async (req: Request) => {
   }
 
   const payload = buildThesysPayload({
-    model: "c1/openai/gpt-5/v-20250930",
+    model: THESYS_MODEL,
     prompt,
     systemPrompt: systemPromptOverride && systemPromptOverride.length > 0
       ? systemPromptOverride
@@ -104,6 +108,13 @@ serve(async (req: Request) => {
     if (!response.ok) {
       const errorText = await response.text();
       console.error("Thesys API returned error", response.status, errorText);
+      
+      // Check for model-specific errors
+      if (errorText.includes("model") || errorText.includes("not found")) {
+        console.error(`Invalid model identifier: ${THESYS_MODEL}`);
+        return createErrorResponse(`Model configuration error. Current model: ${THESYS_MODEL}`, 502);
+      }
+      
       return createErrorResponse("Failed to generate dashboard", 502);
     }
 

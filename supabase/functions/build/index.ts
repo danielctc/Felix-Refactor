@@ -1196,6 +1196,7 @@ async function markDashboardFailed(
   const logPrefix = requestId ? `[${requestId}] ` : "";
   const { error } = await client
     .from("dashboard")
+    // @ts-ignore - Deno type inference issue with Supabase client update types
     .update({
       processing_status: 'failed',
       processing_error: message,

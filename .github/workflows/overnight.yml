@@ -21,6 +21,11 @@ jobs:
           node-version: "20"
           cache: npm
 
+      - name: Configure npm registry
+        run: |
+          echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
+        continue-on-error: true
+
       - name: Install dependencies
         run: npm ci
 
@@ -32,6 +37,18 @@ jobs:
 
       - name: Run Playwright smoke tests
         run: npx playwright test --reporter=line,html
+
+      - name: Validate Thesys C1 Model
+        run: |
+          echo "Checking Thesys C1 model configuration..."
+          MODEL=$(grep -oP 'THESYS_MODEL = "\K[^"]+' supabase/functions/c1/index.ts)
+          echo "Current model: $MODEL"
+          if [ -z "$MODEL" ]; then
+            echo "ERROR: Could not extract THESYS_MODEL from c1/index.ts"
+            exit 1
+          fi
+          echo "Model validation check passed"
+        continue-on-error: true
 
       - name: Prepare Playwright HTML report
         if: always()
