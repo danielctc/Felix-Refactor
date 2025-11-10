@@ -111,12 +111,14 @@ const Index = () => {
     "Felix dashboard tile";
 
   return (
-    <DashboardLayout contentClassName="grid auto-rows-[minmax(220px,auto)] gap-6 md:grid-cols-6 lg:grid-cols-12 pb-8">
-      <div className="order-1 md:col-span-6 lg:col-span-7 lg:row-span-2 animate-fade-in" style={{ animationDelay: '100ms', animationFillMode: 'both' }}>
+    <DashboardLayout contentClassName="grid auto-rows-[minmax(240px,auto)] gap-4 md:gap-6 md:grid-cols-6 lg:grid-cols-12 pb-8">
+      {/* BENTO-01: Hero Welcome */}
+      <div className="order-1 md:col-span-6 lg:col-span-7 lg:row-span-2 animate-fade-in" style={{ animationDelay: '100ms', animationFillMode: 'both' }} data-bento="hero-welcome">
         <DashboardHero className="h-full" />
       </div>
 
-      <div className="order-2 md:col-span-6 lg:col-span-5 lg:row-span-2 animate-fade-in" style={{ animationDelay: '200ms', animationFillMode: 'both' }}>
+      {/* BENTO-02: Hero Video/Image */}
+      <div className="order-2 md:col-span-6 lg:col-span-5 lg:row-span-2 animate-fade-in" style={{ animationDelay: '200ms', animationFillMode: 'both' }} data-bento="hero-video">
         <div className="relative h-full overflow-hidden rounded-3xl">
           <HeroArtwork
             imageUrl={dashboardHeroImageUrl}
@@ -133,7 +135,8 @@ const Index = () => {
         </div>
       </div>
 
-      <div className="order-3 md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '300ms', animationFillMode: 'both' }}>
+      {/* BENTO-03: Evidence Runway Image */}
+      <div className="order-3 md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '300ms', animationFillMode: 'both' }} data-bento="evidence-runway">
         <div className="relative h-full overflow-hidden rounded-3xl">
           <HeroArtwork
             imageUrl={dashboardSecondaryImageUrl}
@@ -149,7 +152,8 @@ const Index = () => {
         </div>
       </div>
 
-      <section className="order-4 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 lg:row-span-2 animate-fade-in hover-scale" style={{ animationDelay: '350ms', animationFillMode: 'both' }}>
+      {/* BENTO-04: Quick Start Templates */}
+      <section className="order-4 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 lg:row-span-2 animate-fade-in hover-scale" style={{ animationDelay: '350ms', animationFillMode: 'both' }} data-bento="quick-start-templates">
         <div className="space-y-3">
           <Badge variant="outline" className="border-primary/40 text-primary">
             Build faster
@@ -164,7 +168,8 @@ const Index = () => {
         </div>
       </section>
 
-      <section className="order-5 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '400ms', animationFillMode: 'both' }}>
+      {/* BENTO-05: Analyst Pick Reports */}
+      <section className="order-5 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '400ms', animationFillMode: 'both' }} data-bento="analyst-pick">
         <FeaturedReports
           type="analyst_pick"
           title="Analyst Pick"
@@ -174,11 +179,13 @@ const Index = () => {
         />
       </section>
 
-      <div className="order-6 md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '450ms', animationFillMode: 'both' }}>
+      {/* BENTO-06: Analytics Snapshot */}
+      <div className="order-6 md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '450ms', animationFillMode: 'both' }} data-bento="analytics-snapshot">
         <AnalyticsSnapshot className="h-full" />
       </div>
 
-      <section className="order-7 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '500ms', animationFillMode: 'both' }}>
+      {/* BENTO-07: Community Pick Reports */}
+      <section className="order-7 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '500ms', animationFillMode: 'both' }} data-bento="community-pick">
         <FeaturedReports
           type="community_pick"
           title="Community Pick"
@@ -188,7 +195,8 @@ const Index = () => {
         />
       </section>
 
-      <aside className="order-8 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '550ms', animationFillMode: 'both' }}>
+      {/* BENTO-08: Getting Started Resources */}
+      <aside className="order-8 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '550ms', animationFillMode: 'both' }} data-bento="getting-started">
         <div className="space-y-3">
           <Badge variant="outline" className="border-accent/40 text-accent-foreground">
             Resources
@@ -217,7 +225,8 @@ const Index = () => {
         </div>
       </aside>
 
-      <section className="order-9 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '600ms', animationFillMode: 'both' }}>
+      {/* BENTO-09: Recent Reports */}
+      <section className="order-9 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '600ms', animationFillMode: 'both' }} data-bento="recent-reports">
         <div className="space-y-2">
           <h2 className="text-xl font-semibold tracking-tight">Recent reports</h2>
           <p className="text-sm text-muted-foreground">
@@ -229,7 +238,8 @@ const Index = () => {
         </div>
       </section>
 
-      <aside className="order-10 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '650ms', animationFillMode: 'both' }}>
+      {/* BENTO-10: Partner Spotlight Ad */}
+      <aside className="order-10 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '650ms', animationFillMode: 'both' }} data-bento="partner-spotlight">
         <div className="space-y-3">
           <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
             Partner spotlight
