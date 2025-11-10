@@ -94,7 +94,24 @@ const Reports = () => {
                 onClick={featuredContent.link_url ? handleFeaturedClick : undefined}
               >
                 <CardContent className="p-0">
-                  {featuredContent.image_url ? (
+                  {featuredContent.media_type === 'video' && featuredContent.video_url ? (
+                    <div className="relative h-64">
+                      <video
+                        src={featuredContent.video_url}
+                        className="h-full w-full object-cover"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end pointer-events-none">
+                        <div className="p-6 space-y-1 text-white">
+                          <h3 className="text-lg font-semibold">{featuredContent.title}</h3>
+                          <p className="text-sm">{featuredContent.description}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : featuredContent.image_url ? (
                     <div className="relative h-64">
                       <img
                         src={featuredContent.image_url}

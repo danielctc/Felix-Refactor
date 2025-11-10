@@ -25,6 +25,7 @@ export const FeaturedContentManager = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
+  const [mediaType, setMediaType] = useState<"image" | "video">("image");
 
   // Sync form state with fetched data
   useEffect(() => {
@@ -33,6 +34,7 @@ export const FeaturedContentManager = () => {
       setDescription(featuredContent.description);
       setIsActive(featuredContent.is_active);
       setLinkUrl(featuredContent.link_url || "");
+      setMediaType(featuredContent.media_type as "image" | "video" || "image");
     }
   }, [featuredContent]);
 
@@ -40,6 +42,10 @@ export const FeaturedContentManager = () => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setSelectedFile(file);
+      
+      // Determine media type from file
+      const type = file.type.startsWith('video/') ? 'video' : 'image';
+      setMediaType(type);
       
       // Create preview URL
       const url = URL.createObjectURL(file);
@@ -63,11 +69,12 @@ export const FeaturedContentManager = () => {
       await uploadImage.mutateAsync({
         file: selectedFile,
         contentId: featuredContent.id,
+        mediaType,
       });
 
       setSelectedFile(null);
       // Reset file input
-      const fileInput = document.getElementById('image') as HTMLInputElement;
+      const fileInput = document.getElementById('media') as HTMLInputElement;
       if (fileInput) {
         fileInput.value = '';
       }
@@ -133,28 +140,39 @@ export const FeaturedContentManager = () => {
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Current Image */}
-        {featuredContent?.image_url && (
+        {/* Current Media */}
+        {(featuredContent?.image_url || featuredContent?.video_url) && (
           <div className="space-y-2">
-            <Label>Current Image</Label>
+            <Label>Current Media</Label>
             <div className="relative h-48 w-full rounded-lg overflow-hidden border">
-              <img
-                src={featuredContent.image_url}
-                alt="Featured content"
-                className="h-full w-full object-cover"
-              />
+              {featuredContent.media_type === 'video' && featuredContent.video_url ? (
+                <video
+                  src={featuredContent.video_url}
+                  className="h-full w-full object-cover"
+                  controls
+                  autoPlay
+                  loop
+                  muted
+                />
+              ) : featuredContent.image_url ? (
+                <img
+                  src={featuredContent.image_url}
+                  alt="Featured content"
+                  className="h-full w-full object-cover"
+                />
+              ) : null}
             </div>
           </div>
         )}
 
-        {/* Image Upload */}
+        {/* Media Upload */}
         <div className="space-y-2">
-          <Label htmlFor="image">Upload New Image</Label>
+          <Label htmlFor="media">Upload Image or Video</Label>
           <div className="flex gap-2">
             <Input
-              id="image"
+              id="media"
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               onChange={handleFileChange}
               className="flex-1"
             />
@@ -169,6 +187,9 @@ export const FeaturedContentManager = () => {
               )}
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Supports images (JPG, PNG, WebP) and videos (MP4, WebM)
+          </p>
         </div>
 
         {/* Title */}
@@ -238,15 +259,26 @@ export const FeaturedContentManager = () => {
             </Label>
             <Card className="overflow-hidden">
               <CardContent className="p-0">
-                {(previewUrl || featuredContent?.image_url) ? (
+                {(previewUrl || featuredContent?.image_url || featuredContent?.video_url) ? (
                   <div className="relative h-64">
-                    <img
-                      src={previewUrl || featuredContent?.image_url || ""}
-                      alt="Preview"
-                      className="h-full w-full object-cover animate-fade-in"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end">
+                    {(mediaType === 'video' || featuredContent?.media_type === 'video') ? (
+                      <video
+                        src={previewUrl || featuredContent?.video_url || ""}
+                        className="h-full w-full object-cover"
+                        autoPlay
+                        loop
+                        muted
+                        controls
+                      />
+                    ) : (
+                      <img
+                        src={previewUrl || featuredContent?.image_url || ""}
+                        alt="Preview"
+                        className="h-full w-full object-cover animate-fade-in"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end pointer-events-none">
                       <div className="p-6 space-y-1 text-white">
                         <h3 className="text-lg font-semibold">{title || "Featured Content"}</h3>
                         <p className="text-sm">{description || "Discover insights and analytics"}</p>

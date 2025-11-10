@@ -123,7 +123,7 @@ export const useUploadFeaturedImage = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ file, contentId }: { file: File; contentId: string }) => {
+    mutationFn: async ({ file, contentId, mediaType }: { file: File; contentId: string; mediaType: 'image' | 'video' }) => {
       const fileExt = file.name.split(".").pop();
       const fileName = `${contentId}.${fileExt}`;
       const filePath = `${fileName}`;
@@ -140,10 +140,14 @@ export const useUploadFeaturedImage = () => {
         .from("featured-content")
         .getPublicUrl(filePath);
 
-      // Update featured content with image URL
+      // Update featured content with media URL
+      const updateData = mediaType === 'video' 
+        ? { video_url: publicUrl, image_url: null, media_type: 'video' }
+        : { image_url: publicUrl, video_url: null, media_type: 'image' };
+
       const { error: updateError } = await supabase
         .from("featured_content")
-        .update({ image_url: publicUrl })
+        .update(updateData)
         .eq("id", contentId);
 
       if (updateError) throw updateError;
@@ -154,7 +158,7 @@ export const useUploadFeaturedImage = () => {
       queryClient.invalidateQueries({ queryKey: ["featured-content"] });
       toast({
         title: "Success",
-        description: "Image uploaded successfully",
+        description: "Media uploaded successfully",
       });
     },
     onError: (error) => {

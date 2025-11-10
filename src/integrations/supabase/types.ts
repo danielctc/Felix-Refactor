@@ -554,8 +554,10 @@ export type Database = {
           last_clicked_at: string | null
           last_viewed_at: string | null
           link_url: string | null
+          media_type: string | null
           title: string
           updated_at: string
+          video_url: string | null
           views: number | null
         }
         Insert: {
@@ -568,8 +570,10 @@ export type Database = {
           last_clicked_at?: string | null
           last_viewed_at?: string | null
           link_url?: string | null
+          media_type?: string | null
           title?: string
           updated_at?: string
+          video_url?: string | null
           views?: number | null
         }
         Update: {
@@ -582,8 +586,10 @@ export type Database = {
           last_clicked_at?: string | null
           last_viewed_at?: string | null
           link_url?: string | null
+          media_type?: string | null
           title?: string
           updated_at?: string
+          video_url?: string | null
           views?: number | null
         }
         Relationships: []
