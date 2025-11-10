@@ -14,6 +14,7 @@ import { useReportBuilder } from "@/features/reports/useReportBuilder";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, RotateCcw, Info } from "lucide-react";
 import { ReportProgressModal } from "@/components/ReportProgressModal";
+import { WizardProgressIndicator } from "@/components/report-studio/WizardProgressIndicator";
 import {
   ReportTypeSelector,
   ComparisonReportForm,
@@ -823,7 +824,23 @@ ${data.additionalContext || ""}
             </Alert>
           )}
 
-          {/* Progress indicator */}
+          {/* Progress indicator with report type theming */}
+          {reportType && step > 0 && (
+            <div className="mb-8">
+              <WizardProgressIndicator
+                steps={[
+                  { title: "Select Type" },
+                  { title: "Basic Info", description: "Report details" },
+                  { title: "Customize", description: "Advanced options" },
+                  { title: "Review", description: "Final check" },
+                ]}
+                currentStep={step}
+                reportType={reportType}
+              />
+            </div>
+          )}
+
+          {/* Traditional wizard progress */}
           {reportType && (
             <div className="mb-8">
               <WizardProgress 

@@ -14,5 +14,6 @@ export { ReportTypeLegend } from "./ReportTypeLegend";
 export { ReportTypeHeader } from "./ReportTypeHeader";
 export { EmptyStateWithImagery } from "./EmptyStateWithImagery";
 export { QuickStatsCard } from "./QuickStatsCard";
+export { WizardProgressIndicator } from "./WizardProgressIndicator";
 export * from "./patterns";
 
