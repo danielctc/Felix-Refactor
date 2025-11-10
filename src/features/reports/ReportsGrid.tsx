@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 import { useDashboardAuth } from "@/components/DashboardLayout";
+import { AdSlot } from "@/features/advertisements/AdSlot";
 import { FeaturedToggle } from "./FeaturedToggle";
 import { StickyControls } from "./StickyControls";
 import { useReports, type ReportRow } from "./hooks";
@@ -244,30 +245,47 @@ export const ReportsGrid = () => {
     }
   };
   if (isPending) {
-    return <Card>
-        <CardHeader>
-          <CardTitle>Recent reports</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({
-          length: 6
-        }).map((_, index) => <Skeleton key={index} className="h-48 w-full" />)}
-        </CardContent>
-      </Card>;
+    return <div className="flex gap-6">
+      <div className="flex-1 min-w-0">
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent reports</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-48 w-full" />)}
+          </CardContent>
+        </Card>
+      </div>
+      <div className="hidden lg:block w-80 space-y-6 flex-shrink-0">
+        <div className="h-64 rounded-lg border bg-muted/30 animate-pulse" />
+        <div className="h-64 rounded-lg border bg-muted/30 animate-pulse" />
+      </div>
+    </div>;
   }
   if (isError) {
-    return <Card className="border-destructive/60 bg-destructive/10">
-        <CardHeader>
-          <CardTitle className="text-destructive">Unable to load reports</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-destructive">
-            {error instanceof Error ? error.message : "An unknown error occurred."}
-          </p>
-        </CardContent>
-      </Card>;
+    return <div className="flex gap-6">
+      <div className="flex-1 min-w-0">
+        <Card className="border-destructive/60 bg-destructive/10">
+          <CardHeader>
+            <CardTitle className="text-destructive">Unable to load reports</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-destructive">
+              {error instanceof Error ? error.message : "An unknown error occurred."}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+      <div className="hidden lg:block w-80 space-y-6 flex-shrink-0">
+        <div className="h-64 rounded-lg border bg-muted/30" />
+        <div className="h-64 rounded-lg border bg-muted/30" />
+      </div>
+    </div>;
   }
-  return <Card>
+  return <div className="flex gap-6">
+      {/* Main Content */}
+      <div className="flex-1 min-w-0">
+        <Card>
       <CardHeader>
         <div className="reports-grid-controls flex flex-col gap-2 md:flex-row">
           <Input placeholder="Search reports" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} className="md:w-64" />
@@ -495,5 +513,29 @@ export const ReportsGrid = () => {
           )}
         </>}
       </CardContent>
-    </Card>;
+    </Card>
+      </div>
+      
+      {/* Sidebar with Ad and Image */}
+      <div className="hidden lg:block w-80 space-y-6 flex-shrink-0">
+        {/* Advertisement Block */}
+        <AdSlot placement="sidebar-medium" className="sticky top-4" />
+        
+        {/* Image Block */}
+        <Card className="sticky top-[270px] overflow-hidden">
+          <CardContent className="p-0">
+            <div className="relative h-64 bg-gradient-to-br from-primary/20 via-secondary/20 to-accent/20">
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="text-center space-y-2 p-6">
+                  <h3 className="text-lg font-semibold">Featured Content</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Discover insights and analytics
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>;
 };
