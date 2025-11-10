@@ -27,22 +27,18 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
-import { useCreatePartner, type PartnerInsert } from "@/features/partners";
+import { useCreatePartner } from "@/features/partners";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 
 const LOGO_BUCKET = "partner-logos";
 
 const partnerFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  slug: z.string().optional(),
-  summary: z.string().optional(),
-  website: z.string().optional(),
-  status: z.string().optional(),
-  tier: z.string().optional(),
-  regions: z.string().optional(),
-  tech_tags: z.string().optional(),
-  verified_level: z.string().optional(),
-  domain: z.string().optional(),
+  description: z.string().optional(),
+  website_url: z.string().optional(),
+  category: z.string().optional(),
+  tags: z.string().optional(),
   logo: z
     .any()
     .optional()
@@ -55,15 +51,10 @@ const partnerFormSchema = z.object({
 
 const defaultValues = {
   name: "",
-  slug: "",
-  summary: "",
-  website: "",
-  status: "draft",
-  tier: "",
-  regions: "",
-  tech_tags: "",
-  verified_level: "",
-  domain: "",
+  description: "",
+  website_url: "",
+  category: "",
+  tags: "",
 };
 
 type PartnerFormValues = ZodInfer<typeof partnerFormSchema>;
@@ -112,11 +103,7 @@ export const PartnerCreateDialog = () => {
   const onSubmit = async (values: PartnerFormValues) => {
     try {
       const trimmedName = values.name.trim();
-      const derivedSlug = values.slug?.trim() || slugify(trimmedName);
-      const slug = derivedSlug || `partner-${Date.now()}`;
-
-      const regions = splitToList(values.regions);
-      const techTags = splitToList(values.tech_tags);
+      const tags = splitToList(values.tags);
 
       let logoUrl: string | null = null;
       const fileList = values.logo as FileList | undefined;
@@ -124,7 +111,7 @@ export const PartnerCreateDialog = () => {
       if (fileList && fileList.length > 0) {
         const file = fileList[0];
         const fileExtension = resolveFileExtension(file.name);
-        const filePath = `partners/${slug}-${Date.now()}.${fileExtension}`;
+        const filePath = `partners/${slugify(trimmedName)}-${Date.now()}.${fileExtension}`;
 
         const { error: uploadError } = await supabase.storage
           .from(LOGO_BUCKET)
@@ -143,18 +130,15 @@ export const PartnerCreateDialog = () => {
         logoUrl = publicUrlData.publicUrl ?? null;
       }
 
-      const payload: PartnerInsert = {
+      const payload: TablesInsert<"partners"> = {
         name: trimmedName,
-        slug,
-        summary: values.summary?.trim() || null,
-        website: values.website?.trim() || null,
-        status: values.status?.trim() || null,
-        tier: values.tier?.trim() || null,
-        verified_level: values.verified_level?.trim() || null,
-        domain: values.domain?.trim() || null,
-        regions: regions.length > 0 ? regions : null,
-        tech_tags: techTags.length > 0 ? techTags : null,
+        description: values.description?.trim() || null,
+        website_url: values.website_url?.trim() || null,
+        category: values.category?.trim() || null,
+        tags: tags.length > 0 ? tags : null,
         logo_url: logoUrl,
+        is_active: true,
+        last_active_at: new Date().toISOString(),
       };
 
       await createPartner.mutateAsync(payload);
@@ -189,41 +173,25 @@ export const PartnerCreateDialog = () => {
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col">
             <ScrollArea className="max-h-[60vh] pr-4">
               <div className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Acme Consulting" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="slug"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Slug</FormLabel>
-                        <FormControl>
-                          <Input placeholder="acme-consulting" {...field} />
-                        </FormControl>
-                        <FormDescription>Used in URLs and references.</FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
                 <FormField
                   control={form.control}
-                  name="summary"
+                  name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Summary</FormLabel>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Acme Consulting" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
                       <FormControl>
                         <Textarea
                           rows={3}
@@ -238,7 +206,7 @@ export const PartnerCreateDialog = () => {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField
                     control={form.control}
-                    name="website"
+                    name="website_url"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Website</FormLabel>
@@ -251,71 +219,13 @@ export const PartnerCreateDialog = () => {
                   />
                   <FormField
                     control={form.control}
-                    name="status"
+                    name="category"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Status</FormLabel>
+                        <FormLabel>Category</FormLabel>
                         <FormControl>
-                          <Input placeholder="draft | published | hidden" {...field} />
+                          <Input placeholder="Consulting, Technology" {...field} />
                         </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="tier"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Tier</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Premier" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="verified_level"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Verified level</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Domain verified" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="regions"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Regions</FormLabel>
-                        <FormControl>
-                          <Input placeholder="EMEA, North America" {...field} />
-                        </FormControl>
-                        <FormDescription>Comma-separated list.</FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="tech_tags"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Technology tags</FormLabel>
-                        <FormControl>
-                          <Input placeholder="AI, Automation" {...field} />
-                        </FormControl>
-                        <FormDescription>Comma-separated list.</FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -323,13 +233,14 @@ export const PartnerCreateDialog = () => {
                 </div>
                 <FormField
                   control={form.control}
-                  name="domain"
+                  name="tags"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Primary domain</FormLabel>
+                      <FormLabel>Tags</FormLabel>
                       <FormControl>
-                        <Input placeholder="acme.example" {...field} />
+                        <Input placeholder="AI, Automation, Cloud" {...field} />
                       </FormControl>
+                      <FormDescription>Comma-separated list of tags.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

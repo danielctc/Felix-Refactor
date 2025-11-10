@@ -56,10 +56,10 @@ export const usePartners = () =>
 export const useCreatePartner = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<PartnerDirectoryRow, PostgrestError, PartnerInsert>({
+  return useMutation<PartnerRow, PostgrestError, TablesInsert<"partners">>({
     mutationFn: async (newPartner) => {
       const { data, error } = await supabase
-        .from("partner")
+        .from("partners")
         .insert(newPartner)
         .select()
         .single();
@@ -68,7 +68,7 @@ export const useCreatePartner = () => {
         throw error;
       }
 
-      return data as PartnerDirectoryRow;
+      return data as PartnerRow;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partners"] });
