@@ -90,8 +90,7 @@ serve(async (req) => {
         n: 1,
         size: "1536x1024", // 16:9 landscape aspect ratio
         quality: "high",
-        output_format: "png",
-        response_format: "b64_json"
+        output_format: "png"
       }),
     });
     
