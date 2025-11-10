@@ -36,6 +36,7 @@ import AdminQualityScores from "./pages/AdminQualityScores";
 import AdminPromptExperiments from "./pages/AdminPromptExperiments";
 import AdminReportCache from "./pages/AdminReportCache";
 import AdminBentoManagement from "./pages/AdminBentoManagement";
+import AdminFeaturedContent from "./pages/AdminFeaturedContent";
 import TestPhase15System from "./pages/TestPhase15System";
 import PendingApproval from "./pages/PendingApproval";
 import GanttDemo from "./pages/GanttDemo";
@@ -100,6 +101,7 @@ const App = () => {
             <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
             <Route path="/admin/report-cache" element={<AdminReportCache />} />
             <Route path="/admin/bento-management" element={<AdminBentoManagement />} />
+            <Route path="/admin/featured-content" element={<AdminFeaturedContent />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

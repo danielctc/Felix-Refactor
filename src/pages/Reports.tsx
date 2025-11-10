@@ -8,9 +8,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ReportsGrid, useReports } from "@/features/reports";
 import { ReportTypeLegend, QuickStatsCard } from "@/components/report-studio";
 import { AdSlot } from "@/features/advertisements/AdSlot";
+import { useFeaturedContent } from "@/features/admin/featured-content";
 
 const Reports = () => {
   const { data: reports } = useReports();
+  const { data: featuredContent } = useFeaturedContent();
 
   const stats = [
     {
@@ -60,21 +62,39 @@ const Reports = () => {
             {/* Advertisement Block */}
             <AdSlot placement="sidebar-medium" />
             
-            {/* Featured Image Block */}
-            <Card className="overflow-hidden">
-              <CardContent className="p-0">
-                <div className="relative h-64 bg-gradient-to-br from-primary/20 via-secondary/20 to-accent/20">
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="text-center space-y-2 p-6">
-                      <h3 className="text-lg font-semibold">Featured Content</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Discover insights and analytics
-                      </p>
+            {/* Featured Content Block */}
+            {featuredContent && (
+              <Card className="overflow-hidden">
+                <CardContent className="p-0">
+                  {featuredContent.image_url ? (
+                    <div className="relative h-64">
+                      <img
+                        src={featuredContent.image_url}
+                        alt={featuredContent.title}
+                        className="h-full w-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end">
+                        <div className="p-6 space-y-1 text-white">
+                          <h3 className="text-lg font-semibold">{featuredContent.title}</h3>
+                          <p className="text-sm">{featuredContent.description}</p>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                  ) : (
+                    <div className="relative h-64 bg-gradient-to-br from-primary/20 via-secondary/20 to-accent/20">
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="text-center space-y-2 p-6">
+                          <h3 className="text-lg font-semibold">{featuredContent.title}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {featuredContent.description}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </DashboardPage>
