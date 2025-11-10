@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/use-toast";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2, Upload, Image as ImageIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useReportTypeAssets } from "@/features/report-types/hooks";
+import { formatDistanceToNow } from "date-fns";
 
 const REPORT_TYPES = [
   "technology",
@@ -23,6 +25,7 @@ const REPORT_TYPES = [
 export default function GeneratePlaceholderImages() {
   const [generating, setGenerating] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string[]>([]);
+  const { data: assets, refetch } = useReportTypeAssets();
 
   const UPLOAD_RULES = {
     maxSizeBytes: 5 * 1024 * 1024, // 5MB
@@ -127,6 +130,9 @@ export default function GeneratePlaceholderImages() {
         title: "Success",
         description: `Uploaded image for ${reportType} (${(file.size / 1024).toFixed(2)}KB)`,
       });
+
+      // Refresh assets to show new image
+      refetch();
     } catch (error) {
       console.error('Upload error:', error);
       toast({
@@ -198,6 +204,9 @@ export default function GeneratePlaceholderImages() {
         title: "Success",
         description: `Generated image for ${reportType}`,
       });
+
+      // Refresh assets to show new image
+      refetch();
     } catch (error) {
       console.error('Generation error:', error);
       toast({
@@ -232,64 +241,94 @@ export default function GeneratePlaceholderImages() {
         }
       >
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {REPORT_TYPES.map((reportType) => (
-            <Card key={reportType}>
-              <CardHeader>
-                <CardTitle className="capitalize text-base">
-                  {reportType.replace(/-/g, " ")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Button
-                  onClick={() => generateSingle(reportType)}
-                  disabled={generating.includes(reportType) || uploading.includes(reportType)}
-                  variant="outline"
-                  className="w-full"
-                >
-                  {generating.includes(reportType) ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Generating...
-                    </>
-                  ) : (
-                    "Generate with AI"
-                  )}
-                </Button>
-                
-                <div className="relative">
-                  <Input
-                    id={`upload-${reportType}`}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleFileUpload(reportType, file);
-                    }}
-                    disabled={generating.includes(reportType) || uploading.includes(reportType)}
-                  />
-                  <Button
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => document.getElementById(`upload-${reportType}`)?.click()}
-                    disabled={generating.includes(reportType) || uploading.includes(reportType)}
-                  >
-                    {uploading.includes(reportType) ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Uploading...
-                      </>
+          {REPORT_TYPES.map((reportType) => {
+            const asset = assets?.find((a) => a.report_type === reportType);
+            
+            return (
+              <Card key={reportType}>
+                <CardHeader>
+                  <CardTitle className="capitalize text-base">
+                    {reportType.replace(/-/g, " ")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Image Preview */}
+                  <div className="aspect-video bg-muted rounded-lg overflow-hidden border border-border">
+                    {asset?.image_url ? (
+                      <div className="relative w-full h-full group">
+                        <img
+                          src={asset.image_url}
+                          alt={`${reportType} preview`}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <p className="text-white text-xs text-center px-4">
+                            Updated {formatDistanceToNow(new Date(asset.updated_at), { addSuffix: true })}
+                          </p>
+                        </div>
+                      </div>
                     ) : (
-                      <>
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload Image
-                      </>
+                      <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground">
+                        <ImageIcon className="h-12 w-12 mb-2 opacity-20" />
+                        <p className="text-xs">No image yet</p>
+                      </div>
                     )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="space-y-2">
+                    <Button
+                      onClick={() => generateSingle(reportType)}
+                      disabled={generating.includes(reportType) || uploading.includes(reportType)}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      {generating.includes(reportType) ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        "Generate with AI"
+                      )}
+                    </Button>
+                    
+                    <div className="relative">
+                      <Input
+                        id={`upload-${reportType}`}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleFileUpload(reportType, file);
+                        }}
+                        disabled={generating.includes(reportType) || uploading.includes(reportType)}
+                      />
+                      <Button
+                        variant="secondary"
+                        className="w-full"
+                        onClick={() => document.getElementById(`upload-${reportType}`)?.click()}
+                        disabled={generating.includes(reportType) || uploading.includes(reportType)}
+                      >
+                        {uploading.includes(reportType) ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload Image
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </DashboardPage>
     </DashboardLayout>
