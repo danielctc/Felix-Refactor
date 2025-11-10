@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useReports } from "@/features/reports/hooks";
 import { FeaturedReports } from "@/features/reports/FeaturedReports";
 import { AdSlot } from "@/features/advertisements";
+import { AnalyticsSnapshot } from "@/components/report-studio/AnalyticsSnapshot";
 import { cn } from "@/lib/utils";
 
 interface RecentReportsProps {
@@ -173,7 +174,11 @@ const Index = () => {
         />
       </section>
 
-      <section className="order-6 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '500ms', animationFillMode: 'both' }}>
+      <div className="order-6 md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '450ms', animationFillMode: 'both' }}>
+        <AnalyticsSnapshot className="h-full" />
+      </div>
+
+      <section className="order-7 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '500ms', animationFillMode: 'both' }}>
         <FeaturedReports
           type="community_pick"
           title="Community Pick"
@@ -183,7 +188,7 @@ const Index = () => {
         />
       </section>
 
-      <aside className="order-7 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '550ms', animationFillMode: 'both' }}>
+      <aside className="order-8 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '550ms', animationFillMode: 'both' }}>
         <div className="space-y-3">
           <Badge variant="outline" className="border-accent/40 text-accent-foreground">
             Resources
@@ -212,7 +217,7 @@ const Index = () => {
         </div>
       </aside>
 
-      <section className="order-8 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '600ms', animationFillMode: 'both' }}>
+      <section className="order-9 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '600ms', animationFillMode: 'both' }}>
         <div className="space-y-2">
           <h2 className="text-xl font-semibold tracking-tight">Recent reports</h2>
           <p className="text-sm text-muted-foreground">
@@ -224,7 +229,7 @@ const Index = () => {
         </div>
       </section>
 
-      <aside className="order-9 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '650ms', animationFillMode: 'both' }}>
+      <aside className="order-10 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '650ms', animationFillMode: 'both' }}>
         <div className="space-y-3">
           <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
             Partner spotlight

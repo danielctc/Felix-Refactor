@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type HeroArtworkSize = "hero" | "wide" | "square" | "portrait" | "fill";
+export type HeroArtworkSize = "hero" | "wide" | "square" | "portrait" | "fill";
 
 interface HeroArtworkProps {
   imageUrl?: string | null;

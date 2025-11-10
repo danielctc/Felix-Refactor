@@ -15,5 +15,8 @@ export { ReportTypeHeader } from "./ReportTypeHeader";
 export { EmptyStateWithImagery } from "./EmptyStateWithImagery";
 export { QuickStatsCard } from "./QuickStatsCard";
 export { WizardProgressIndicator } from "./WizardProgressIndicator";
+export { AnalyticsSnapshot } from "./AnalyticsSnapshot";
+export { ThemedSkeleton } from "./ThemedSkeleton";
+export { BentoWithImage } from "./BentoWithImage";
 export * from "./patterns";
 

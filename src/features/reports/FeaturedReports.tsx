@@ -3,7 +3,6 @@ import { Award, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { useReports, type ReportRow } from "./hooks";
@@ -11,7 +10,7 @@ import { useReportActions } from "./useReportActions";
 import { getReportTypeIdentity } from "@/features/report-types/visual-identity";
 import { useTheme } from "next-themes";
 import { useReportTypeAsset } from "@/features/report-types/hooks";
-import ctcLogo from "@/assets/ctc-logo.png";
+import { ThemedSkeleton } from "@/components/report-studio/ThemedSkeleton";
 import { cn } from "@/lib/utils";
 const getPreviewGradient = (slug: string, index: number) => {
   const PREVIEW_GRADIENTS = ["linear-gradient(135deg, hsl(var(--primary) / 0.25) 0%, hsl(var(--chart-2) / 0.25) 100%)", "linear-gradient(135deg, hsl(var(--chart-3) / 0.25) 0%, hsl(var(--chart-5) / 0.25) 100%)", "linear-gradient(135deg, hsl(var(--chart-4) / 0.25) 0%, hsl(var(--accent) / 0.25) 100%)", "linear-gradient(135deg, hsl(var(--secondary) / 0.25) 0%, hsl(var(--primary) / 0.35) 100%)"];
@@ -79,9 +78,15 @@ export const FeaturedReports = ({
           <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({
-          length: limit
-        }).map((_, index) => <Skeleton key={index} className="h-64 w-full" />)}
+          {Array.from({ length: limit }).map((_, index) => (
+            <ThemedSkeleton 
+              key={index} 
+              reportType="technology" 
+              variant="card"
+              className="h-64 animate-fade-in"
+              style={{ animationDelay: `${index * 100}ms`, animationFillMode: 'both' } as React.CSSProperties}
+            />
+          ))}
         </div>
       </section>
     );
