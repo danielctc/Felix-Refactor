@@ -58,7 +58,7 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const lovableApiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const openAIApiKey = Deno.env.get("OPENAI_API_KEY")!;
 
     const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -75,57 +75,52 @@ serve(async (req) => {
     const config = IMAGE_PROMPTS[reportType];
 
     console.log(`Generating image for ${reportType}...`);
-    console.log(`Using Lovable API key: ${lovableApiKey?.substring(0, 10)}...`);
+    console.log(`Using OpenAI API key: ${openAIApiKey?.substring(0, 10)}...`);
 
-    // Generate image using Lovable AI
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    // Generate image using OpenAI gpt-image-1
+    const response = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${lovableApiKey}`,
+        "Authorization": `Bearer ${openAIApiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash-image",
-        messages: [
-          {
-            role: "user",
-            content: config.prompt,
-          },
-        ],
-        modalities: ["image", "text"],
+        model: "gpt-image-1",
+        prompt: config.prompt,
+        n: 1,
+        size: "1536x1024", // 16:9 landscape aspect ratio
+        quality: "high",
+        output_format: "png",
+        response_format: "b64_json"
       }),
     });
     
-    console.log(`AI API response status: ${response.status}`);
+    console.log(`OpenAI API response status: ${response.status}`);
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(`AI API error: ${response.status} - ${errorText}`);
-      throw new Error(`AI API error: ${response.statusText}`);
+      console.error(`OpenAI API error: ${response.status} - ${errorText}`);
+      throw new Error(`OpenAI API error: ${response.statusText}`);
     }
 
     const aiData = await response.json() as {
-      choices?: Array<{
-        message?: {
-          images?: Array<{
-            image_url?: {
-              url?: string;
-            };
-          }>;
-        };
+      data?: Array<{
+        b64_json?: string;
+        url?: string;
       }>;
     };
-    const imageUrl = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    
+    // OpenAI returns base64 image in b64_json field
+    const imageBase64 = aiData.data?.[0]?.b64_json;
 
-    if (!imageUrl) {
+    if (!imageBase64) {
       throw new Error("No image generated");
     }
 
     console.log(`Image generated for ${reportType}`);
 
     // Convert base64 to blob
-    const base64Data = imageUrl.split(",")[1];
-    const imageBuffer = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
+    const imageBuffer = Uint8Array.from(atob(imageBase64), (c) => c.charCodeAt(0));
 
     // Upload to Supabase Storage
     const fileName = `report-types/${reportType}-${Date.now()}.png`;
