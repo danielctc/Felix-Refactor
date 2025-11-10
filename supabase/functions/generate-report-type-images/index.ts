@@ -58,7 +58,7 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const openAIApiKey = Deno.env.get("OPENAI_API_KEY")!;
+    const freepikApiKey = Deno.env.get("FREEPIK_API_KEY")!;
 
     const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -75,51 +75,95 @@ serve(async (req) => {
     const config = IMAGE_PROMPTS[reportType];
 
     console.log(`Generating image for ${reportType}...`);
-    console.log(`Using OpenAI API key: ${openAIApiKey?.substring(0, 10)}...`);
+    console.log(`Using Freepik API key: ${freepikApiKey?.substring(0, 10)}...`);
 
-    // Generate image using OpenAI gpt-image-1
-    const response = await fetch("https://api.openai.com/v1/images/generations", {
+    // Generate image using Freepik AI
+    const response = await fetch("https://api.freepik.com/v1/ai/mystic", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${openAIApiKey}`,
         "Content-Type": "application/json",
+        "Accept": "application/json",
+        "x-freepik-api-key": freepikApiKey,
       },
       body: JSON.stringify({
-        model: "gpt-image-1",
         prompt: config.prompt,
-        n: 1,
-        size: "1536x1024", // 16:9 landscape aspect ratio
-        quality: "high",
-        output_format: "png"
+        aspect_ratio: "widescreen_16_9",
       }),
     });
     
-    console.log(`OpenAI API response status: ${response.status}`);
+    console.log(`Freepik API response status: ${response.status}`);
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(`OpenAI API error: ${response.status} - ${errorText}`);
-      throw new Error(`OpenAI API error: ${response.statusText}`);
+      console.error(`Freepik API error: ${response.status} - ${errorText}`);
+      throw new Error(`Freepik API error: ${response.statusText}`);
     }
 
-    const aiData = await response.json() as {
-      data?: Array<{
-        b64_json?: string;
-        url?: string;
-      }>;
+    const taskData = await response.json() as {
+      task_id?: string;
+      status?: string;
+      generated?: string[];
     };
     
-    // OpenAI returns base64 image in b64_json field
-    const imageBase64 = aiData.data?.[0]?.b64_json;
+    console.log(`Task created: ${taskData.task_id}, status: ${taskData.status}`);
 
-    if (!imageBase64) {
-      throw new Error("No image generated");
+    // Poll for completion (Freepik is async)
+    const taskId = taskData.task_id;
+    if (!taskId) {
+      throw new Error("No task ID returned");
     }
 
-    console.log(`Image generated for ${reportType}`);
+    let imageUrl: string | null = null;
+    let attempts = 0;
+    const maxAttempts = 30; // 30 seconds max wait
 
-    // Convert base64 to blob
-    const imageBuffer = Uint8Array.from(atob(imageBase64), (c) => c.charCodeAt(0));
+    while (attempts < maxAttempts && !imageUrl) {
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second
+      
+      const statusResponse = await fetch(
+        `https://api.freepik.com/v1/ai/mystic/${taskId}`,
+        {
+          headers: {
+            "Accept": "application/json",
+            "x-freepik-api-key": freepikApiKey,
+          },
+        }
+      );
+
+      if (statusResponse.ok) {
+        const statusData = await statusResponse.json() as {
+          data?: {
+            status?: string;
+            generated?: string[];
+          };
+        };
+
+        console.log(`Attempt ${attempts + 1}: Status = ${statusData.data?.status}`);
+
+        if (statusData.data?.status === "COMPLETED" && statusData.data?.generated?.[0]) {
+          imageUrl = statusData.data.generated[0];
+          break;
+        } else if (statusData.data?.status === "FAILED") {
+          throw new Error("Image generation failed");
+        }
+      }
+
+      attempts++;
+    }
+
+    if (!imageUrl) {
+      throw new Error("Image generation timed out");
+    }
+
+    console.log(`Image generated: ${imageUrl}`);
+
+    // Download image from URL
+    const imageResponse = await fetch(imageUrl);
+    if (!imageResponse.ok) {
+      throw new Error("Failed to download generated image");
+    }
+    
+    const imageBuffer = new Uint8Array(await imageResponse.arrayBuffer());
 
     // Upload to Supabase Storage
     const fileName = `report-types/${reportType}-${Date.now()}.png`;
