@@ -1,7 +1,8 @@
 import { createContext, useMemo } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
+import { BurgerMenu } from "@/components/BurgerMenu";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { DashboardAuthProvider } from "@/features/dashboards/auth";
+import { DashboardAuthProvider, useDashboardAuth } from "@/features/dashboards/auth";
 import { cn } from "@/lib/utils";
 import ctcLogo from "@/assets/ctc-logo.png";
 import type { Database } from "@/integrations/supabase/types";
@@ -25,6 +26,8 @@ function DashboardLayoutShell({
   footer,
   contentClassName,
 }: DashboardLayoutProps) {
+  const { isAdmin } = useDashboardAuth();
+  
   const footerContent = useMemo(() => {
     if (footer === null) {
       return null;
@@ -34,23 +37,51 @@ function DashboardLayoutShell({
     }
     return <p className="text-xs font-medium tracking-wide text-muted-foreground">Guidance only - Mistakes can be made please always check results.</p>;
   }, [footer]);
-  return <SidebarProvider>
-      <AppSidebar />
-      <main className="relative flex min-h-screen w-full flex-col bg-background">
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <SidebarTrigger className="h-8 w-8" />
-          <div className="flex flex-1 items-center gap-3">
-            <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto" />
+
+  // Admin users get the sidebar, regular users get burger menu
+  if (isAdmin) {
+    return (
+      <SidebarProvider>
+        <AppSidebar />
+        <main className="relative flex min-h-screen w-full flex-col bg-background">
+          <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <SidebarTrigger className="h-8 w-8" />
+            <div className="flex flex-1 items-center gap-3">
+              <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto" />
+            </div>
+          </header>
+          <div className={cn("flex-1 p-4 pt-6 md:p-8", contentClassName ?? "space-y-4")}>
+            {children}
           </div>
-        </header>
-        <div className={cn("flex-1 p-4 pt-6 md:p-8", contentClassName ?? "space-y-4")}>
-          {children}
+          {footerContent && (
+            <footer className="border-t bg-muted/40 px-4 py-3 text-center md:px-8">
+              {footerContent}
+            </footer>
+          )}
+        </main>
+      </SidebarProvider>
+    );
+  }
+
+  // Regular users get burger menu
+  return (
+    <main className="relative flex min-h-screen w-full flex-col bg-background">
+      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <BurgerMenu />
+        <div className="flex flex-1 items-center gap-3">
+          <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto" />
         </div>
-        {footerContent && <footer className="border-t bg-muted/40 px-4 py-3 text-center md:px-8">
-            {footerContent}
-          </footer>}
-      </main>
-    </SidebarProvider>;
+      </header>
+      <div className={cn("flex-1 p-4 pt-6 md:p-8", contentClassName ?? "space-y-4")}>
+        {children}
+      </div>
+      {footerContent && (
+        <footer className="border-t bg-muted/40 px-4 py-3 text-center md:px-8">
+          {footerContent}
+        </footer>
+      )}
+    </main>
+  );
 }
 export function DashboardLayout({
   children,

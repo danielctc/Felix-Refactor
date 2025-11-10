@@ -4,7 +4,8 @@
     "lib": ["deno.window", "deno.ns", "esnext", "dom"],
     "strict": false,
     "noImplicitAny": false,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "noEmit": true
   },
   "importMap": "./import_map.json"
 }
