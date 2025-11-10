@@ -59,12 +59,21 @@ export const FeaturedContentManager = () => {
   const handleUploadImage = async () => {
     if (!selectedFile || !featuredContent) return;
 
-    await uploadImage.mutateAsync({
-      file: selectedFile,
-      contentId: featuredContent.id,
-    });
+    try {
+      await uploadImage.mutateAsync({
+        file: selectedFile,
+        contentId: featuredContent.id,
+      });
 
-    setSelectedFile(null);
+      setSelectedFile(null);
+      // Reset file input
+      const fileInput = document.getElementById('image') as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+      }
+    } catch (error) {
+      console.error("Upload error:", error);
+    }
   };
 
   const handleSave = async () => {
