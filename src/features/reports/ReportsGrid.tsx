@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -130,6 +131,8 @@ export const ReportsGrid = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [scopeFilter, setScopeFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12;
   const nowMs = Date.now();
   const freshReports = useMemo(() => {
     if (!data) return [];
@@ -150,7 +153,7 @@ export const ReportsGrid = () => {
     return Array.from(typeSet.values()).sort((a, b) => a.localeCompare(b));
   }, [freshReports]);
   const filteredReports = useMemo(() => {
-    return freshReports.filter(report => {
+    const filtered = freshReports.filter(report => {
       const matchesSearch = searchTerm ? getSearchableText(report).includes(searchTerm.toLowerCase()) : true;
       const reportType = getReportType(report);
       const matchesType = typeFilter === "all" || reportType === typeFilter;
@@ -158,8 +161,15 @@ export const ReportsGrid = () => {
       const matchesScope = scopeFilter === "all" || scope === scopeFilter;
       return matchesSearch && matchesType && matchesScope;
     });
+    // Reset to page 1 when filters change
+    setCurrentPage(1);
+    return filtered;
   }, [freshReports, scopeFilter, searchTerm, typeFilter]);
-  const reportsToRender = useMemo(() => filteredReports.slice(0, 12), [filteredReports]);
+  
+  const totalPages = Math.ceil(filteredReports.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const reportsToRender = useMemo(() => filteredReports.slice(startIndex, endIndex), [filteredReports, startIndex, endIndex]);
   const handleOpen = async (report: ReportRow) => {
     console.log('handleOpen called for report:', report.slug);
     try {
@@ -268,10 +278,11 @@ export const ReportsGrid = () => {
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-6">
         {reportsToRender.length === 0 ? <div className="py-12 text-center text-sm text-muted-foreground">
             {searchTerm || typeFilter !== "all" || scopeFilter !== "all" ? "No reports match the current filters within the TTL." : "No cached reports are available within the TTL window."}
-          </div> : <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          </div> : <>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {reportsToRender.map((report, index) => {
           const reportType = getReportType(report);
           const baseType = getBaseReportType(reportType);
@@ -404,7 +415,65 @@ export const ReportsGrid = () => {
                   </div>
                 </article>;
         })}
-          </div>}
+          </div>
+          
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t pt-4">
+              <div className="text-sm text-muted-foreground">
+                Showing {startIndex + 1}-{Math.min(endIndex, filteredReports.length)} of {filteredReports.length} reports
+              </div>
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious 
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      className={cn(
+                        "cursor-pointer",
+                        currentPage === 1 && "pointer-events-none opacity-50"
+                      )}
+                    />
+                  </PaginationItem>
+                  
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <PaginationItem key={pageNum}>
+                        <PaginationLink
+                          onClick={() => setCurrentPage(pageNum)}
+                          isActive={currentPage === pageNum}
+                          className="cursor-pointer"
+                        >
+                          {pageNum}
+                        </PaginationLink>
+                      </PaginationItem>
+                    );
+                  })}
+                  
+                  <PaginationItem>
+                    <PaginationNext 
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                      className={cn(
+                        "cursor-pointer",
+                        currentPage === totalPages && "pointer-events-none opacity-50"
+                      )}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            </div>
+          )}
+        </>}
       </CardContent>
     </Card>;
 };
