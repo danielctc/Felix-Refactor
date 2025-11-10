@@ -17,6 +17,7 @@ export function AnalyticsSnapshot({ className }: AnalyticsSnapshotProps) {
   const thisMonth = new Date().getMonth();
   const thisYear = new Date().getFullYear();
   const reportsThisMonth = reports.filter(r => {
+    if (!r.created_at) return false;
     const created = new Date(r.created_at);
     return created.getMonth() === thisMonth && created.getFullYear() === thisYear;
   }).length;

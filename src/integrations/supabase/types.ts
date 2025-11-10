@@ -120,12 +120,18 @@ export type Database = {
         Row: {
           created_at: string
           customer_logo_url: string | null
+          dashboard_hero_image_alt: string | null
+          dashboard_hero_image_url: string | null
+          dashboard_secondary_image_alt: string | null
+          dashboard_secondary_image_url: string | null
           default_control_frame_template_id: string | null
           default_prompt_version: string | null
           hero_image_alt: string | null
           hero_image_url: string | null
           hero_video_url: string | null
           id: string
+          landing_secondary_image_alt: string | null
+          landing_secondary_image_url: string | null
           login_url: string | null
           partners_sidebar_image_url: string | null
           reports_sidebar_image_url: string | null
@@ -136,12 +142,18 @@ export type Database = {
         Insert: {
           created_at?: string
           customer_logo_url?: string | null
+          dashboard_hero_image_alt?: string | null
+          dashboard_hero_image_url?: string | null
+          dashboard_secondary_image_alt?: string | null
+          dashboard_secondary_image_url?: string | null
           default_control_frame_template_id?: string | null
           default_prompt_version?: string | null
           hero_image_alt?: string | null
           hero_image_url?: string | null
           hero_video_url?: string | null
           id?: string
+          landing_secondary_image_alt?: string | null
+          landing_secondary_image_url?: string | null
           login_url?: string | null
           partners_sidebar_image_url?: string | null
           reports_sidebar_image_url?: string | null
@@ -152,12 +164,18 @@ export type Database = {
         Update: {
           created_at?: string
           customer_logo_url?: string | null
+          dashboard_hero_image_alt?: string | null
+          dashboard_hero_image_url?: string | null
+          dashboard_secondary_image_alt?: string | null
+          dashboard_secondary_image_url?: string | null
           default_control_frame_template_id?: string | null
           default_prompt_version?: string | null
           hero_image_alt?: string | null
           hero_image_url?: string | null
           hero_video_url?: string | null
           id?: string
+          landing_secondary_image_alt?: string | null
+          landing_secondary_image_url?: string | null
           login_url?: string | null
           partners_sidebar_image_url?: string | null
           reports_sidebar_image_url?: string | null
