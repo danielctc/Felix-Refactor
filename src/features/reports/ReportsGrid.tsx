@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Award, Loader2, MoreHorizontal, Pin, RefreshCw, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -153,7 +153,7 @@ export const ReportsGrid = () => {
     return Array.from(typeSet.values()).sort((a, b) => a.localeCompare(b));
   }, [freshReports]);
   const filteredReports = useMemo(() => {
-    const filtered = freshReports.filter(report => {
+    return freshReports.filter(report => {
       const matchesSearch = searchTerm ? getSearchableText(report).includes(searchTerm.toLowerCase()) : true;
       const reportType = getReportType(report);
       const matchesType = typeFilter === "all" || reportType === typeFilter;
@@ -161,15 +161,35 @@ export const ReportsGrid = () => {
       const matchesScope = scopeFilter === "all" || scope === scopeFilter;
       return matchesSearch && matchesType && matchesScope;
     });
-    // Reset to page 1 when filters change
-    setCurrentPage(1);
-    return filtered;
   }, [freshReports, scopeFilter, searchTerm, typeFilter]);
+  
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, typeFilter, scopeFilter]);
   
   const totalPages = Math.ceil(filteredReports.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const reportsToRender = useMemo(() => filteredReports.slice(startIndex, endIndex), [filteredReports, startIndex, endIndex]);
+  
+  // Keyboard navigation for pagination
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (totalPages <= 1) return;
+      
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setCurrentPage(p => Math.max(1, p - 1));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setCurrentPage(p => Math.min(totalPages, p + 1));
+      }
+    };
+    
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [totalPages]);
   const handleOpen = async (report: ReportRow) => {
     console.log('handleOpen called for report:', report.slug);
     try {
