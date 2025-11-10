@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "npm:resend@2.0.0";
+import { chromium } from "https://deno.land/x/chromium@0.1.2/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,6 +20,7 @@ function parseExportPdfRequest(raw: unknown): ExportPdfRequest | null {
 
   const candidate = raw as Record<string, unknown>;
   const slugValue = candidate.slug;
+  const emailValue = candidate.email;
 
   if (typeof slugValue !== "string") {
     return null;
@@ -30,7 +32,50 @@ function parseExportPdfRequest(raw: unknown): ExportPdfRequest | null {
     return null;
   }
 
-  return { slug };
+  const parsed: ExportPdfRequest = { slug };
+
+  if (typeof emailValue === "string" && emailValue.trim()) {
+    parsed.email = emailValue.trim();
+  }
+
+  return parsed;
+}
+
+async function renderHtmlToPdf(html: string): Promise<Uint8Array> {
+  const executablePath = await chromium.executablePath();
+
+  const browser = await chromium.puppeteer.launch({
+    args: [
+      ...chromium.args,
+      "--no-sandbox",
+      "--disable-gpu",
+      "--font-render-hinting=medium",
+    ],
+    defaultViewport: { width: 1280, height: 720 },
+    executablePath,
+    headless: true,
+  });
+
+  try {
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: "networkidle0" });
+
+    const pdf = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      margin: {
+        top: "20mm",
+        right: "15mm",
+        bottom: "20mm",
+        left: "15mm",
+      },
+      preferCSSPageSize: true,
+    });
+
+    return pdf;
+  } finally {
+    await browser.close();
+  }
 }
 
 serve(async (req: Request) => {
@@ -59,47 +104,47 @@ serve(async (req: Request) => {
       );
     }
 
-  const { slug, email: recipientEmail } = body;
+    const { slug, email: recipientEmail } = body;
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const resendApiKey = Deno.env.get("RESEND_API_KEY");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
 
-  if (!supabaseUrl || !serviceRoleKey) {
-    return new Response(JSON.stringify({ error: "Server configuration error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  if (!resendApiKey) {
-    return new Response(JSON.stringify({ error: "Email service not configured" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
-  const resend = new Resend(resendApiKey);
-
-  // Get user email from auth if not provided
-  const authHeader = req.headers.get("Authorization");
-  let userEmail = recipientEmail;
-  
-  if (!userEmail && authHeader) {
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: userError } = await adminSupabase.auth.getUser(token);
-    if (!userError && user?.email) {
-      userEmail = user.email;
+    if (!supabaseUrl || !serviceRoleKey) {
+      return new Response(JSON.stringify({ error: "Server configuration error" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
-  }
 
-  if (!userEmail) {
-    return new Response(
-      JSON.stringify({ error: "Email address required" }),
-      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
+    if (!resendApiKey) {
+      return new Response(JSON.stringify({ error: "Email service not configured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
+    const resend = new Resend(resendApiKey);
+
+    // Get user email from auth if not provided
+    const authHeader = req.headers.get("Authorization");
+    let userEmail = recipientEmail;
+
+    if (!userEmail && authHeader) {
+      const token = authHeader.replace("Bearer ", "");
+      const { data: { user }, error: userError } = await adminSupabase.auth.getUser(token);
+      if (!userError && user?.email) {
+        userEmail = user.email;
+      }
+    }
+
+    if (!userEmail) {
+      return new Response(
+        JSON.stringify({ error: "Email address required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Fetch the dashboard data
     const { data: dashboard, error: dashboardError } = await adminSupabase
@@ -132,17 +177,18 @@ serve(async (req: Request) => {
     // Build HTML content for PDF generation
     const html = generatePdfHtml(dashboard, sponsors || [], appSettings);
 
-    // Use a PDF generation service (e.g., Puppeteer Cloud or similar)
-    // For now, we'll store the HTML and return a link
+    // Render the HTML into a PDF binary
+    const pdfBytes = await renderHtmlToPdf(html);
+
     const timestamp = new Date().toISOString();
-    const fileName = `${slug}-${timestamp}.html`;
+    const fileName = `${slug}-${timestamp}.pdf`;
     const storagePath = `exports/${fileName}`;
 
-    // Store the HTML file in storage
+    // Store the PDF file in storage
     const { error: uploadError } = await adminSupabase.storage
       .from("partner-logos")
-      .upload(storagePath, html, {
-        contentType: "text/html",
+      .upload(storagePath, pdfBytes, {
+        contentType: "application/pdf",
         upsert: true,
       });
 
@@ -173,7 +219,7 @@ serve(async (req: Request) => {
     await adminSupabase.from("analytics_event").insert({
       event: "report_exported",
       report_slug: slug,
-      meta: { format: "pdf", timestamp, email_sent: true },
+      meta: { format: "pdf", timestamp, email_sent: true, storage_path: storagePath },
     });
 
     // Send email with PDF link via Resend
@@ -197,10 +243,10 @@ serve(async (req: Request) => {
             </div>
 
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${signedUrlData.signedUrl}" 
-                 style="display: inline-block; background: #3b82f6; color: white; padding: 12px 32px; 
+              <a href="${signedUrlData.signedUrl}"
+                 style="display: inline-block; background: #3b82f6; color: white; padding: 12px 32px;
                         text-decoration: none; border-radius: 6px; font-weight: 600;">
-                Download Your Report
+                Download Your PDF Report
               </a>
             </div>
 
@@ -227,6 +273,7 @@ serve(async (req: Request) => {
           expires_at: expiresAt,
           storage_path: storagePath,
           bucket: "partner-logos",
+          content_type: "application/pdf",
           recipient: userEmail,
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -244,6 +291,7 @@ serve(async (req: Request) => {
           expires_at: expiresAt,
           storage_path: storagePath,
           bucket: "partner-logos",
+          content_type: "application/pdf",
           message: "Export successful but email delivery failed. Use the download link below.",
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
