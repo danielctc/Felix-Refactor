@@ -1,3 +1,4 @@
+import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -58,7 +59,7 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const freepikApiKey = Deno.env.get("FREEPIK_API_KEY")!;
+    const openaiApiKey = Deno.env.get("OPENAI_API_KEY")!;
 
     const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -74,89 +75,40 @@ serve(async (req) => {
 
     const config = IMAGE_PROMPTS[reportType];
 
-    console.log(`Generating image for ${reportType}...`);
-    console.log(`Using Freepik API key: ${freepikApiKey?.substring(0, 10)}...`);
+    console.log(`Generating image for ${reportType} using OpenAI...`);
 
-    // Generate image using Freepik AI
-    const response = await fetch("https://api.freepik.com/v1/ai/mystic", {
+    // Generate image using OpenAI
+    const response = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST",
       headers: {
+        "Authorization": `Bearer ${openaiApiKey}`,
         "Content-Type": "application/json",
-        "Accept": "application/json",
-        "x-freepik-api-key": freepikApiKey,
       },
       body: JSON.stringify({
+        model: "gpt-image-1",
         prompt: config.prompt,
-        aspect_ratio: "widescreen_16_9",
+        size: "1792x1024", // 16:9 aspect ratio
+        quality: "high",
+        n: 1,
       }),
     });
-    
-    console.log(`Freepik API response status: ${response.status}`);
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(`Freepik API error: ${response.status} - ${errorText}`);
-      throw new Error(`Freepik API error: ${response.statusText}`);
+      console.error(`OpenAI API error: ${response.status} - ${errorText}`);
+      throw new Error(`OpenAI API error: ${response.statusText}`);
     }
 
-    const taskData = await response.json() as {
-      task_id?: string;
-      status?: string;
-      generated?: string[];
-      data?: {
-        task_id?: string;
-        status?: string;
-      };
+    const data = await response.json() as {
+      data: Array<{
+        url?: string;
+        b64_json?: string;
+      }>;
     };
-    
-    console.log('Freepik API response:', JSON.stringify(taskData, null, 2));
 
-    // Poll for completion (Freepik is async)
-    const taskId = taskData.task_id;
-    if (!taskId) {
-      throw new Error("No task ID returned");
-    }
-
-    let imageUrl: string | null = null;
-    let attempts = 0;
-    const maxAttempts = 30; // 30 seconds max wait
-
-    while (attempts < maxAttempts && !imageUrl) {
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second
-      
-      const statusResponse = await fetch(
-        `https://api.freepik.com/v1/ai/mystic/${taskId}`,
-        {
-          headers: {
-            "Accept": "application/json",
-            "x-freepik-api-key": freepikApiKey,
-          },
-        }
-      );
-
-      if (statusResponse.ok) {
-        const statusData = await statusResponse.json() as {
-          data?: {
-            status?: string;
-            generated?: string[];
-          };
-        };
-
-        console.log(`Attempt ${attempts + 1}: Status = ${statusData.data?.status}`);
-
-        if (statusData.data?.status === "COMPLETED" && statusData.data?.generated?.[0]) {
-          imageUrl = statusData.data.generated[0];
-          break;
-        } else if (statusData.data?.status === "FAILED") {
-          throw new Error("Image generation failed");
-        }
-      }
-
-      attempts++;
-    }
-
+    const imageUrl = data.data[0]?.url;
     if (!imageUrl) {
-      throw new Error("Image generation timed out");
+      throw new Error("No image URL returned from OpenAI");
     }
 
     console.log(`Image generated: ${imageUrl}`);
