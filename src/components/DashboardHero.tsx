@@ -50,7 +50,7 @@ export const DashboardHero = ({ className }: DashboardHeroProps) => {
             {displayName ? `Welcome back, ${displayName}` : "Build universal technology reports in minutes"}
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground">
-            Canvas Lens assembles the guardrails our Compare the Cloud analysts rely on. Launch comparison, vendor, technology,
+            Felix assembles the guardrails our Compare the Cloud analysts rely on. Launch comparison, vendor, technology,
             or practice reports with structured prompts, sources, and weighting ready to tailor for your client.
           </p>
         </div>

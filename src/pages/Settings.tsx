@@ -582,7 +582,7 @@ const Settings = () => {
                     <div className="space-y-1">
                       <h3 className="text-lg font-semibold">Email summary schedule</h3>
                       <p className="text-sm text-muted-foreground">
-                        Decide when Canvas Lens sends report summaries on your behalf.
+                        Decide when Felix sends report summaries on your behalf.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">

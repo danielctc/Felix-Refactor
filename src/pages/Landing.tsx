@@ -94,7 +94,7 @@ const workflowSteps: WorkflowStep[] = [
 
 const testimonial = {
   quote:
-    "Canvas Lens helps us stand up comparison reports in under five minutes. The evidence trail means we can brief the board with confidence while keeping delivery teams aligned.",
+    "Felix helps us stand up comparison reports in under five minutes. The evidence trail means we can brief the board with confidence while keeping delivery teams aligned.",
   name: "Amelia Cooper",
   role: "Interim CIO, UK Retail Group",
 };
@@ -153,7 +153,7 @@ const Landing = () => {
   const secondaryImageAlt =
     appSettings?.landingSecondaryImageAlt ??
       appSettings?.heroImageAlt ??
-      "Canvas Lens tile artwork";
+      "Felix tile artwork";
 
   if (isPageLoading) {
     return (
@@ -197,7 +197,7 @@ const Landing = () => {
                     Build decision-ready comparisons in under five minutes
                   </h1>
                   <p className="max-w-2xl text-lg text-muted-foreground">
-                    Canvas Lens blends your owned evidence with Reddit sentiment and Compare the Cloud analyst data to create rapid, repeatable buyer guidance.
+                    Felix blends your owned evidence with Reddit sentiment and Compare the Cloud analyst data to create rapid, repeatable buyer guidance.
                   </p>
                 </div>
               </div>
@@ -239,7 +239,7 @@ const Landing = () => {
                   className="h-full shadow-xl"
                 />
                 <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-2xl bg-background/80 px-4 py-3 text-sm text-foreground shadow-lg">
-                  <p className="font-semibold">See Canvas Lens in action</p>
+                  <p className="font-semibold">See Felix in action</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Watch real builds guided by Compare the Cloud analysts.
                   </p>
@@ -249,13 +249,13 @@ const Landing = () => {
 
             <section className="order-3 rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-5">
               <Badge variant="outline" className="border-primary/40 text-primary">
-                Why analysts rely on Canvas Lens
+                Why analysts rely on Felix
               </Badge>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight">
                 Guardrail every report with sentiment, telemetry, and partner alignment
               </h2>
               <p className="mt-2 text-base text-muted-foreground">
-                Blend public sentiment, analyst evidence, and your own inputs. Canvas Lens keeps partner slots governed and prompts structured so every build is consistent.
+                Blend public sentiment, analyst evidence, and your own inputs. Felix keeps partner slots governed and prompts structured so every build is consistent.
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {featureHighlights.map((feature) => (
@@ -309,7 +309,7 @@ const Landing = () => {
                 <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 flex flex-col gap-1 rounded-2xl bg-background/85 px-4 py-3 text-xs text-muted-foreground">
                   <span className="text-sm font-semibold text-foreground">Analyst evidence hub</span>
                   <span>
-                    Surface scored partner contributions, telemetry, and sentiment without leaving Canvas Lens.
+                    Surface scored partner contributions, telemetry, and sentiment without leaving Felix.
                   </span>
                 </div>
               </div>
@@ -322,7 +322,7 @@ const Landing = () => {
                 </Badge>
                 <h2 className="text-3xl font-semibold tracking-tight">What customers are saying</h2>
                 <p className="text-base text-muted-foreground">
-                  Canvas Lens helps decision makers get to aligned guidance faster without sacrificing the governance Compare the Cloud demands.
+                  Felix helps decision makers get to aligned guidance faster without sacrificing the governance Compare the Cloud demands.
                 </p>
               </div>
               <blockquote className="mt-6 space-y-4 rounded-3xl border border-primary/30 bg-primary/5 p-6 text-lg text-foreground">
@@ -339,7 +339,7 @@ const Landing = () => {
                 <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
                   Ready to explore?
                 </Badge>
-                <h2 className="text-2xl font-semibold">Launch Canvas Lens</h2>
+                <h2 className="text-2xl font-semibold">Launch Felix</h2>
                 <p className="text-sm text-muted-foreground">
                   Sign in with your Compare the Cloud credentials to start building governed reports.
                 </p>

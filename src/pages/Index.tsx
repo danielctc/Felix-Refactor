@@ -98,7 +98,7 @@ const Index = () => {
   const dashboardHeroImageUrl =
     appSettings?.dashboardHeroImageUrl ?? appSettings?.heroImageUrl ?? undefined;
   const dashboardHeroImageAlt =
-    appSettings?.dashboardHeroImageAlt ?? appSettings?.heroImageAlt ?? "Canvas Lens dashboard hero";
+    appSettings?.dashboardHeroImageAlt ?? appSettings?.heroImageAlt ?? "Felix dashboard hero";
   const dashboardSecondaryImageUrl =
     appSettings?.dashboardSecondaryImageUrl ??
     appSettings?.landingSecondaryImageUrl ??
@@ -108,7 +108,7 @@ const Index = () => {
     appSettings?.dashboardSecondaryImageAlt ??
     appSettings?.landingSecondaryImageAlt ??
     appSettings?.heroImageAlt ??
-    "Canvas Lens dashboard tile";
+    "Felix dashboard tile";
 
   return (
     <DashboardLayout contentClassName="grid auto-rows-[minmax(220px,auto)] gap-6 md:grid-cols-6 lg:grid-cols-12 pb-8">
@@ -195,7 +195,7 @@ const Index = () => {
           </Badge>
           <h3 className="text-xl font-semibold tracking-tight">Getting Started</h3>
           <p className="text-sm text-muted-foreground">
-            New to Canvas Lens? Learn how to build powerful reports with our comprehensive guides and video tutorials.
+            New to Felix? Learn how to build powerful reports with our comprehensive guides and video tutorials.
           </p>
         </div>
         <div className="mt-6 space-y-3">

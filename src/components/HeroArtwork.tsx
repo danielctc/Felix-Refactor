@@ -64,7 +64,7 @@ export const HeroArtwork = ({
         <div className={containerClass}>
           <video
             src={videoUrl}
-            title={imageAlt ?? "Canvas Lens hero video"}
+            title={imageAlt ?? "Felix hero video"}
             className="absolute inset-0 h-full w-full object-cover"
             controls
             playsInline
@@ -78,7 +78,7 @@ export const HeroArtwork = ({
       <div className={containerClass}>
         <iframe
           src={videoUrl}
-          title={imageAlt ?? "Canvas Lens hero video"}
+          title={imageAlt ?? "Felix hero video"}
           className="absolute inset-0 h-full w-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -92,7 +92,7 @@ export const HeroArtwork = ({
     <div className={containerClass}>
       <img
         src={imageUrl || undefined}
-        alt={imageAlt ?? "Canvas Lens hero artwork"}
+        alt={imageAlt ?? "Felix hero artwork"}
         className="absolute inset-0 h-full w-full object-cover"
         loading="lazy"
       />

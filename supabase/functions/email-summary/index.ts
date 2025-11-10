@@ -579,7 +579,7 @@ function buildHtmlEmail(title: string, content: StructuredSummary): string {
       ${renderList("Top Insights", ensureFilled(content.insights))}
       ${renderList("Recommended Actions", ensureFilled(content.actions))}
       <p style="margin-top: 24px; color: #64748b; font-size: 13px;">
-        Generated automatically by Canvas Lens.
+        Generated automatically by Felix.
       </p>
     </div>
   `;
@@ -602,7 +602,7 @@ function buildTextEmail(title: string, content: StructuredSummary): string {
     "",
     renderSection("Recommended Actions", content.actions),
     "",
-    "Generated automatically by Canvas Lens.",
+    "Generated automatically by Felix.",
   ].join("\n");
 }
 

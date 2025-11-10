@@ -19,15 +19,15 @@ export type AppSettings = {
 const DEFAULT_APP_SETTINGS: AppSettings = {
   loginUrl: "/auth",
   heroImageUrl: "https://placehold.co/600x400",
-  heroImageAlt: "Canvas Lens hero image",
+  heroImageAlt: "Felix hero image",
   videoGuideUrl: null,
   heroVideoUrl: null,
   landingSecondaryImageUrl: null,
-  landingSecondaryImageAlt: "Canvas Lens secondary marketing image",
+  landingSecondaryImageAlt: "Felix secondary marketing image",
   dashboardHeroImageUrl: null,
-  dashboardHeroImageAlt: "Canvas Lens dashboard hero image",
+  dashboardHeroImageAlt: "Felix dashboard hero image",
   dashboardSecondaryImageUrl: null,
-  dashboardSecondaryImageAlt: "Canvas Lens dashboard supporting image",
+  dashboardSecondaryImageAlt: "Felix dashboard supporting image",
 };
 
 type AppSettingsRow = {

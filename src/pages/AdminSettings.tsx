@@ -334,7 +334,7 @@ const AdminSettings = () => {
                     <FormItem>
                       <FormLabel>Hero Image Alt Text</FormLabel>
                       <FormControl>
-                        <Input placeholder="Canvas Lens hero artwork" {...field} />
+                        <Input placeholder="Felix hero artwork" {...field} />
                       </FormControl>
                       <FormDescription>
                         Descriptive text for accessibility

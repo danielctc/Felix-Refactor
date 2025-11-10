@@ -50,7 +50,7 @@ export const VideoGuideModal = ({ open, onOpenChange, videoUrl }: VideoGuideModa
           <DialogHeader className="p-6 pb-4">
             <DialogTitle className="flex items-center gap-2 text-xl">
               <PlayCircle className="h-5 w-5 text-primary" />
-              Video Guide: Getting Started with Canvas Lens
+              Video Guide: Getting Started with Felix
             </DialogTitle>
             <DialogDescription>
               Learn how to build powerful technology reports in minutes
@@ -62,7 +62,7 @@ export const VideoGuideModal = ({ open, onOpenChange, videoUrl }: VideoGuideModa
               isDirectVideo ? (
                 <video
                   src={embedUrl}
-                  title="Canvas Lens Video Guide"
+                  title="Felix Video Guide"
                   className="h-full w-full"
                   controls
                   playsInline
@@ -70,7 +70,7 @@ export const VideoGuideModal = ({ open, onOpenChange, videoUrl }: VideoGuideModa
               ) : (
                 <iframe
                   src={embedUrl}
-                  title="Canvas Lens Video Guide"
+                  title="Felix Video Guide"
                   className="h-full w-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

@@ -56,7 +56,7 @@ const App = () => {
         defaultTheme="dark" 
         enableSystem={false} 
         forcedTheme="dark"
-        storageKey="canvas-lens-theme"
+        storageKey="felix-theme"
       >
           <Toaster />
           <Sonner />
