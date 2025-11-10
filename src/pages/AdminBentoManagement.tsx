@@ -3,7 +3,8 @@ import { DashboardPage } from "@/components/DashboardPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CheckCircle2, XCircle, GripVertical, Loader2 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ExternalLink, CheckCircle2, XCircle, GripVertical, Loader2, LayoutGrid, List } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import {
@@ -23,7 +24,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useBentoLayout, useUpdateBentoOrder, BentoComponent } from "@/features/bento-layout";
+import { useBentoLayout, useUpdateBentoOrder, BentoComponent, BentoGridPreview } from "@/features/bento-layout";
 
 
 const contentTypeColors: Record<BentoComponent['content_type'], string> = {
@@ -193,11 +194,16 @@ const AdminBentoManagement = () => {
     );
   }
 
+  const handleReorder = (reorderedComponents: BentoComponent[]) => {
+    setComponents(reorderedComponents);
+    updateOrder.mutate(reorderedComponents);
+  };
+
   return (
     <DashboardLayout>
       <DashboardPage
         title="Bento component management"
-        description="Overview of all bento layout components on the dashboard with content status and edit links. Drag components to reorder them."
+        description="Visual preview and management of dashboard layout components. Drag and drop to reorder."
         breadcrumbs={[
           { label: "Admin", href: "/home" },
           { label: "Bento Management" },
@@ -206,55 +212,86 @@ const AdminBentoManagement = () => {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Dashboard Layout Overview</CardTitle>
+              <CardTitle>Dashboard Layout Manager</CardTitle>
               <CardDescription>
-                The dashboard uses a bento-grid layout with 10 distinct components. Each component has a unique ID (data-bento attribute) for easy identification in dev tools. <strong>Drag and drop components to reorder them.</strong>
+                The dashboard uses a bento-grid layout with {components.length} distinct components. Switch between grid preview and list view to manage your layout.
               </CardDescription>
             </CardHeader>
           </Card>
 
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={components.map(c => c.component_id)}
-              strategy={verticalListSortingStrategy}
-            >
-              <div className="grid gap-4">
-                {components.map((component) => (
-                  <SortableBentoCard key={component.component_id} component={component} />
-                ))}
-              </div>
-            </SortableContext>
-          </DndContext>
+          <Tabs defaultValue="grid" className="w-full">
+            <TabsList className="grid w-full max-w-md grid-cols-2">
+              <TabsTrigger value="grid" className="gap-2">
+                <LayoutGrid className="h-4 w-4" />
+                Grid Preview
+              </TabsTrigger>
+              <TabsTrigger value="list" className="gap-2">
+                <List className="h-4 w-4" />
+                List View
+              </TabsTrigger>
+            </TabsList>
 
-          <Card className="border-primary/30 bg-primary/5">
-            <CardHeader>
-              <CardTitle className="text-lg">Development Tips</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div>
-                <strong className="text-foreground">Finding components in dev tools:</strong>
-                <p className="text-muted-foreground mt-1">
-                  Open browser DevTools and search for <code className="bg-muted px-1.5 py-0.5 rounded">data-bento</code> to locate any bento component quickly.
-                </p>
-              </div>
-              <div>
-                <strong className="text-foreground">Empty components:</strong>
-                <p className="text-muted-foreground mt-1">
-                  Components marked as "Empty" are placeholders ready for content. Use the edit links to populate them.
-                </p>
-              </div>
-              <div>
-                <strong className="text-foreground">Layout consistency:</strong>
-                <p className="text-muted-foreground mt-1">
-                  Gap spacing is controlled by the grid container: <code className="bg-muted px-1.5 py-0.5 rounded">gap-4 md:gap-6</code>
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+            <TabsContent value="grid" className="space-y-4 mt-6">
+              <Card className="p-6 bg-muted/30">
+                <BentoGridPreview 
+                  components={components} 
+                  onReorder={handleReorder}
+                />
+              </Card>
+              <Card className="border-primary/30 bg-primary/5">
+                <CardContent className="pt-6">
+                  <p className="text-sm text-muted-foreground">
+                    <strong className="text-foreground">Tip:</strong> Drag components in the grid above to reorder them. Click edit buttons to modify content. The layout updates in real-time.
+                  </p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="list" className="space-y-4 mt-6">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={components.map(c => c.component_id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="grid gap-4">
+                    {components.map((component) => (
+                      <SortableBentoCard key={component.component_id} component={component} />
+                    ))}
+                  </div>
+                </SortableContext>
+              </DndContext>
+
+              <Card className="border-primary/30 bg-primary/5">
+                <CardHeader>
+                  <CardTitle className="text-lg">Development Tips</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  <div>
+                    <strong className="text-foreground">Finding components in dev tools:</strong>
+                    <p className="text-muted-foreground mt-1">
+                      Open browser DevTools and search for <code className="bg-muted px-1.5 py-0.5 rounded">data-bento</code> to locate any bento component quickly.
+                    </p>
+                  </div>
+                  <div>
+                    <strong className="text-foreground">Empty components:</strong>
+                    <p className="text-muted-foreground mt-1">
+                      Components marked as "Empty" are placeholders ready for content. Use the edit links to populate them.
+                    </p>
+                  </div>
+                  <div>
+                    <strong className="text-foreground">Layout consistency:</strong>
+                    <p className="text-muted-foreground mt-1">
+                      Gap spacing is controlled by the grid container: <code className="bg-muted px-1.5 py-0.5 rounded">gap-4 md:gap-6</code>
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
       </DashboardPage>
     </DashboardLayout>
