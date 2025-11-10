@@ -103,9 +103,13 @@ serve(async (req) => {
       task_id?: string;
       status?: string;
       generated?: string[];
+      data?: {
+        task_id?: string;
+        status?: string;
+      };
     };
     
-    console.log(`Task created: ${taskData.task_id}, status: ${taskData.status}`);
+    console.log('Freepik API response:', JSON.stringify(taskData, null, 2));
 
     // Poll for completion (Freepik is async)
     const taskId = taskData.task_id;
