@@ -84,18 +84,20 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash-image-preview",
+        model: "google/gemini-2.5-flash-image",
         messages: [
           {
             role: "user",
             content: config.prompt,
           },
         ],
-        modalities: ["image", "text"],
+        modalities: ["image"],
       }),
     });
 
     if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`AI API error: ${response.status} - ${errorText}`);
       throw new Error(`AI API error: ${response.statusText}`);
     }
 
