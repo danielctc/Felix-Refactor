@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Upload, Loader2, Eye, TrendingUp, MousePointerClick } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import {
   useFeaturedContent,
   useUpdateFeaturedContent,
@@ -17,6 +18,7 @@ export const FeaturedContentManager = () => {
   const { data: featuredContent, isPending } = useFeaturedContent();
   const updateContent = useUpdateFeaturedContent();
   const uploadImage = useUploadFeaturedImage();
+  const { toast } = useToast();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -72,7 +74,13 @@ export const FeaturedContentManager = () => {
         mediaType,
       });
 
+      toast({
+        title: "Upload successful",
+        description: `${mediaType === 'video' ? 'Video' : 'Image'} uploaded successfully`,
+      });
+
       setSelectedFile(null);
+      setPreviewUrl(null);
       // Reset file input
       const fileInput = document.getElementById('media') as HTMLInputElement;
       if (fileInput) {
@@ -80,19 +88,38 @@ export const FeaturedContentManager = () => {
       }
     } catch (error) {
       console.error("Upload error:", error);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload media. Please check your permissions and try again.",
+        variant: "destructive",
+      });
     }
   };
 
   const handleSave = async () => {
     if (!featuredContent) return;
 
-    await updateContent.mutateAsync({
-      id: featuredContent.id,
-      title,
-      description,
-      is_active: isActive,
-      link_url: linkUrl || null,
-    });
+    try {
+      await updateContent.mutateAsync({
+        id: featuredContent.id,
+        title,
+        description,
+        is_active: isActive,
+        link_url: linkUrl || null,
+      });
+
+      toast({
+        title: "Saved successfully",
+        description: "Featured content settings have been updated",
+      });
+    } catch (error) {
+      console.error("Save error:", error);
+      toast({
+        title: "Save failed",
+        description: error instanceof Error ? error.message : "Failed to save changes",
+        variant: "destructive",
+      });
+    }
   };
 
   if (isPending) {
