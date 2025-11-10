@@ -111,10 +111,12 @@ const Index = () => {
 
   return (
     <DashboardLayout contentClassName="grid auto-rows-[minmax(220px,auto)] gap-6 md:grid-cols-6 lg:grid-cols-12 pb-8">
-      <DashboardHero className="order-1 md:col-span-6 lg:col-span-7 lg:row-span-2" />
+      <div className="order-1 md:col-span-6 lg:col-span-7 lg:row-span-2 animate-fade-in" style={{ animationDelay: '100ms', animationFillMode: 'both' }}>
+        <DashboardHero className="h-full" />
+      </div>
 
-      <div className="order-2 md:col-span-6 lg:col-span-5 lg:row-span-2">
-        <div className="relative h-full">
+      <div className="order-2 md:col-span-6 lg:col-span-5 lg:row-span-2 animate-fade-in" style={{ animationDelay: '200ms', animationFillMode: 'both' }}>
+        <div className="relative h-full overflow-hidden rounded-3xl">
           <HeroArtwork
             imageUrl={dashboardHeroImageUrl}
             videoUrl={appSettings?.heroVideoUrl ?? undefined}
@@ -123,14 +125,14 @@ const Index = () => {
             size="fill"
             className="h-full shadow-lg"
           />
-          <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-2xl bg-background/85 px-4 py-3 text-xs text-muted-foreground">
+          <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-2xl bg-background/85 backdrop-blur-sm px-4 py-3 text-xs text-muted-foreground">
             <span className="text-sm font-semibold text-foreground">Latest analyst walkthrough</span>
             <span>Watch the newest build pattern and borrow its prompts for your next report.</span>
           </div>
         </div>
       </div>
 
-      <section className="order-3 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 lg:row-span-2">
+      <section className="order-3 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 lg:row-span-2 animate-fade-in hover-scale" style={{ animationDelay: '300ms', animationFillMode: 'both' }}>
         <div className="space-y-3">
           <Badge variant="outline" className="border-primary/40 text-primary">
             Build faster
@@ -145,8 +147,8 @@ const Index = () => {
         </div>
       </section>
 
-      <div className="order-4 md:col-span-6 lg:col-span-5">
-        <div className="relative h-full">
+      <div className="order-4 md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '350ms', animationFillMode: 'both' }}>
+        <div className="relative h-full overflow-hidden rounded-3xl">
           <HeroArtwork
             imageUrl={dashboardSecondaryImageUrl}
             imageAlt={dashboardSecondaryImageAlt}
@@ -154,14 +156,14 @@ const Index = () => {
             size="portrait"
             className="h-full shadow-lg"
           />
-          <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 flex flex-col gap-1 rounded-2xl bg-background/85 px-4 py-3 text-xs text-muted-foreground">
+          <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 flex flex-col gap-1 rounded-2xl bg-background/85 backdrop-blur-sm px-4 py-3 text-xs text-muted-foreground">
             <span className="text-sm font-semibold text-foreground">Evidence runway</span>
             <span>Track telemetry, partner sentiment, and source freshness without leaving this workspace.</span>
           </div>
         </div>
       </div>
 
-      <section className="order-5 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7">
+      <section className="order-5 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '400ms', animationFillMode: 'both' }}>
         <FeaturedReports
           type="analyst_pick"
           title="Analyst Pick"
@@ -171,7 +173,7 @@ const Index = () => {
         />
       </section>
 
-      <section className="order-6 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7">
+      <section className="order-6 rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '500ms', animationFillMode: 'both' }}>
         <FeaturedReports
           type="community_pick"
           title="Community Pick"
@@ -181,7 +183,7 @@ const Index = () => {
         />
       </section>
 
-      <aside className="order-6-5 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5">
+      <aside className="order-7 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '550ms', animationFillMode: 'both' }}>
         <div className="space-y-3">
           <Badge variant="outline" className="border-accent/40 text-accent-foreground">
             Resources
@@ -192,17 +194,17 @@ const Index = () => {
           </p>
         </div>
         <div className="mt-6 space-y-3">
-          <Button variant="outline" className="w-full justify-start" asChild>
+          <Button variant="outline" className="w-full justify-start hover-scale" asChild>
             <Link to="/reports/build">
               <span className="mr-2">📊</span> Create Your First Report
             </Link>
           </Button>
-          <Button variant="outline" className="w-full justify-start" asChild>
+          <Button variant="outline" className="w-full justify-start hover-scale" asChild>
             <Link to="/dashboards">
               <span className="mr-2">📈</span> Explore Dashboards
             </Link>
           </Button>
-          <Button variant="outline" className="w-full justify-start" asChild>
+          <Button variant="outline" className="w-full justify-start hover-scale" asChild>
             <a href="https://docs.canvas-lens.com" target="_blank" rel="noopener noreferrer">
               <span className="mr-2">📚</span> View Documentation
             </a>
@@ -210,7 +212,7 @@ const Index = () => {
         </div>
       </aside>
 
-      <section className="order-7 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7">
+      <section className="order-8 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7 animate-fade-in" style={{ animationDelay: '600ms', animationFillMode: 'both' }}>
         <div className="space-y-2">
           <h2 className="text-xl font-semibold tracking-tight">Recent reports</h2>
           <p className="text-sm text-muted-foreground">
@@ -222,7 +224,7 @@ const Index = () => {
         </div>
       </section>
 
-      <aside className="order-8 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5">
+      <aside className="order-9 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5 animate-fade-in" style={{ animationDelay: '650ms', animationFillMode: 'both' }}>
         <div className="space-y-3">
           <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
             Partner spotlight
