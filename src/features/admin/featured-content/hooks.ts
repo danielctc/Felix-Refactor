@@ -12,6 +12,24 @@ export const useFeaturedContent = () => {
       const { data, error } = await supabase
         .from("featured_content")
         .select("*")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+};
+
+// For public use - only active content
+export const useActiveFeaturedContent = () => {
+  return useQuery({
+    queryKey: ["featured-content", "active"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("featured_content")
+        .select("*")
         .eq("is_active", true)
         .order("created_at", { ascending: false })
         .limit(1)

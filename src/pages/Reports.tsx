@@ -8,11 +8,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ReportsGrid, useReports } from "@/features/reports";
 import { ReportTypeLegend, QuickStatsCard } from "@/components/report-studio";
 import { AdSlot } from "@/features/advertisements/AdSlot";
-import { useFeaturedContent } from "@/features/admin/featured-content";
+import { useActiveFeaturedContent } from "@/features/admin/featured-content";
 
 const Reports = () => {
   const { data: reports } = useReports();
-  const { data: featuredContent } = useFeaturedContent();
+  const { data: featuredContent } = useActiveFeaturedContent();
 
   const stats = [
     {

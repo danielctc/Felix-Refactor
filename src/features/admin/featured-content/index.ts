@@ -1,2 +1,2 @@
 export { FeaturedContentManager } from "./FeaturedContentManager";
-export * from "./hooks";
+export { useActiveFeaturedContent, useAllFeaturedContent, useFeaturedContent } from "./hooks";
