@@ -940,12 +940,14 @@ export type Database = {
           created_at: string | null
           credits_used: number | null
           detail_level: string | null
+          display_type: string | null
           featured_type: string | null
           file_sha256: string | null
           file_status: string | null
           id: string
           is_confidential: boolean | null
           is_sticky: boolean | null
+          report_type: string | null
           rube_insights_count: number | null
           slug: string
           sticky_order: number | null
@@ -963,12 +965,14 @@ export type Database = {
           created_at?: string | null
           credits_used?: number | null
           detail_level?: string | null
+          display_type?: string | null
           featured_type?: string | null
           file_sha256?: string | null
           file_status?: string | null
           id?: string
           is_confidential?: boolean | null
           is_sticky?: boolean | null
+          report_type?: string | null
           rube_insights_count?: number | null
           slug: string
           sticky_order?: number | null
@@ -986,12 +990,14 @@ export type Database = {
           created_at?: string | null
           credits_used?: number | null
           detail_level?: string | null
+          display_type?: string | null
           featured_type?: string | null
           file_sha256?: string | null
           file_status?: string | null
           id?: string
           is_confidential?: boolean | null
           is_sticky?: boolean | null
+          report_type?: string | null
           rube_insights_count?: number | null
           slug?: string
           sticky_order?: number | null

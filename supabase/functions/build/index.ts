@@ -2761,6 +2761,7 @@ If you need to show configuration options or settings, use a Table or List compo
           credits_used: totalCreditsUsed,
           detail_level: detail_level || null,
           control_frame_version: selectedControlFrameTemplate?.version || null,
+          report_type: resolvedReportType || 'other',
           updated_at: new Date().toISOString()
         },
         { onConflict: "slug" }

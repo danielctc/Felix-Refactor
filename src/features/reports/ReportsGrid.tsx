@@ -18,6 +18,7 @@ import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { AdSlot } from "@/features/advertisements/AdSlot";
+import { ReportTypeOverride } from "@/features/reports/ReportTypeOverride";
 import { FeaturedToggle } from "./FeaturedToggle";
 import { StickyControls } from "./StickyControls";
 import { useReports, type ReportRow } from "./hooks";
@@ -25,14 +26,34 @@ import { useReportActions } from "./useReportActions";
 export const REPORT_CACHE_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 const getReportType = (report: ReportRow) => {
+  // Priority 1: Admin override (display_type)
+  const displayType = (report as { display_type?: string | null }).display_type;
+  if (displayType) {
+    return displayType;
+  }
+  
+  // Priority 2: Database report_type column
+  const reportType = (report as { report_type?: string | null }).report_type;
+  if (reportType) {
+    return reportType;
+  }
+  
+  // Priority 3: Extract from slug
+  if (report.slug) {
+    const prefix = report.slug.split('-')[0];
+    if (['comparison', 'practice', 'technology', 'vendor'].includes(prefix)) {
+      return prefix;
+    }
+  }
+  
+  // Priority 4: Legacy fallback
   const candidate = (report as {
     type?: string | null;
-  }).type ?? (report as {
-    report_type?: string | null;
-  }).report_type ?? report.status ?? null;
+  }).type ?? report.status ?? null;
   if (candidate) {
     return candidate;
   }
+  
   const content = report.content;
   if (content && typeof content === "object") {
     const meta = (content as Record<string, unknown>).meta as (Record<string, unknown> & {
@@ -44,7 +65,19 @@ const getReportType = (report: ReportRow) => {
       return metaType;
     }
   }
-  return "unknown";
+  
+  return "other";
+};
+
+const formatReportTypeLabel = (type: string) => {
+  const typeMap: Record<string, string> = {
+    'comparison': 'Comparison',
+    'practice': 'Practice',
+    'technology': 'Technology',
+    'vendor': 'Vendor',
+    'other': 'Other'
+  };
+  return typeMap[type] || type.charAt(0).toUpperCase() + type.slice(1);
 };
 const getScopeLabel = (report: ReportRow) => report.tenant_id ? "Tenant" : "Global";
 const isWithinTtl = (report: ReportRow, nowMs: number) => {
@@ -279,7 +312,7 @@ export const ReportsGrid = () => {
             <SelectContent>
               <SelectItem value="all">All types</SelectItem>
               {visibleTypes.map(type => <SelectItem key={type} value={type}>
-                  {type}
+                  {formatReportTypeLabel(type)}
                 </SelectItem>)}
             </SelectContent>
           </Select>
@@ -375,16 +408,26 @@ export const ReportsGrid = () => {
                       
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                      <Badge 
-                        variant="outline" 
-                        className="capitalize"
-                        style={{ 
-                          borderColor: `hsl(${colors.primary} / 0.3)`,
-                          color: `hsl(${colors.primary})`
-                        }}
-                      >
-                        {identity.name}
-                      </Badge>
+                      <div className="flex items-center gap-1">
+                        <Badge 
+                          variant="outline" 
+                          className="capitalize"
+                          style={{ 
+                            borderColor: `hsl(${colors.primary} / 0.3)`,
+                            color: `hsl(${colors.primary})`
+                          }}
+                        >
+                          {formatReportTypeLabel(identity.name)}
+                        </Badge>
+                        {isAdmin && (
+                          <ReportTypeOverride
+                            reportSlug={report.slug!}
+                            currentDisplayType={(report as any).display_type}
+                            currentReportType={reportType}
+                            onUpdate={() => refetch()}
+                          />
+                        )}
+                      </div>
                       <Badge variant="outline" className="capitalize">
                         {scopeLabel}
                       </Badge>
