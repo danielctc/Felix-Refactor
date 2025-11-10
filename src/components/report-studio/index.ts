@@ -10,5 +10,9 @@ export { ComparisonGrid } from "./ComparisonGrid";
 export { GanttChart } from "./GanttChart";
 export { InteractiveGanttChart } from "./InteractiveGanttChart";
 export { ReportTypeCard } from "./ReportTypeCard";
+export { ReportTypeLegend } from "./ReportTypeLegend";
+export { ReportTypeHeader } from "./ReportTypeHeader";
+export { EmptyStateWithImagery } from "./EmptyStateWithImagery";
+export { QuickStatsCard } from "./QuickStatsCard";
 export * from "./patterns";
 

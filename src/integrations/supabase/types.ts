@@ -119,6 +119,7 @@ export type Database = {
       app_settings: {
         Row: {
           created_at: string
+          customer_logo_url: string | null
           default_control_frame_template_id: string | null
           default_prompt_version: string | null
           hero_image_alt: string | null
@@ -126,11 +127,15 @@ export type Database = {
           hero_video_url: string | null
           id: string
           login_url: string | null
+          partners_sidebar_image_url: string | null
+          reports_sidebar_image_url: string | null
           updated_at: string
           video_guide_url: string | null
+          wizard_completion_image_url: string | null
         }
         Insert: {
           created_at?: string
+          customer_logo_url?: string | null
           default_control_frame_template_id?: string | null
           default_prompt_version?: string | null
           hero_image_alt?: string | null
@@ -138,11 +143,15 @@ export type Database = {
           hero_video_url?: string | null
           id?: string
           login_url?: string | null
+          partners_sidebar_image_url?: string | null
+          reports_sidebar_image_url?: string | null
           updated_at?: string
           video_guide_url?: string | null
+          wizard_completion_image_url?: string | null
         }
         Update: {
           created_at?: string
+          customer_logo_url?: string | null
           default_control_frame_template_id?: string | null
           default_prompt_version?: string | null
           hero_image_alt?: string | null
@@ -150,8 +159,11 @@ export type Database = {
           hero_video_url?: string | null
           id?: string
           login_url?: string | null
+          partners_sidebar_image_url?: string | null
+          reports_sidebar_image_url?: string | null
           updated_at?: string
           video_guide_url?: string | null
+          wizard_completion_image_url?: string | null
         }
         Relationships: [
           {
