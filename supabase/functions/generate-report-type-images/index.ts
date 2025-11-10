@@ -106,20 +106,15 @@ serve(async (req) => {
       }>;
     };
 
-    const imageUrl = data.data[0]?.url;
-    if (!imageUrl) {
-      throw new Error("No image URL returned from OpenAI");
+    const b64Image = data.data[0]?.b64_json;
+    if (!b64Image) {
+      throw new Error("No image data returned from OpenAI");
     }
 
-    console.log(`Image generated: ${imageUrl}`);
+    console.log(`Image generated, converting from base64...`);
 
-    // Download image from URL
-    const imageResponse = await fetch(imageUrl);
-    if (!imageResponse.ok) {
-      throw new Error("Failed to download generated image");
-    }
-    
-    const imageBuffer = new Uint8Array(await imageResponse.arrayBuffer());
+    // Convert base64 to binary
+    const imageBuffer = Uint8Array.from(atob(b64Image), c => c.charCodeAt(0));
 
     // Upload to Supabase Storage
     const fileName = `report-types/${reportType}-${Date.now()}.png`;
