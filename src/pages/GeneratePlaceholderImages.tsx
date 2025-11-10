@@ -24,10 +24,68 @@ export default function GeneratePlaceholderImages() {
   const [generating, setGenerating] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string[]>([]);
 
+  const UPLOAD_RULES = {
+    maxSizeBytes: 5 * 1024 * 1024, // 5MB
+    allowedFormats: ['image/png', 'image/jpeg', 'image/webp'],
+    minWidth: 800,
+    minHeight: 450,
+    recommendedAspectRatio: 16/9,
+    aspectRatioTolerance: 0.1
+  };
+
+  const validateImage = async (file: File): Promise<string | null> => {
+    // Check file size
+    if (file.size > UPLOAD_RULES.maxSizeBytes) {
+      return `File size must be under ${UPLOAD_RULES.maxSizeBytes / (1024 * 1024)}MB`;
+    }
+
+    // Check MIME type
+    if (!UPLOAD_RULES.allowedFormats.includes(file.type)) {
+      return `File format must be PNG, JPEG, or WebP`;
+    }
+
+    // Check dimensions
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        if (img.width < UPLOAD_RULES.minWidth || img.height < UPLOAD_RULES.minHeight) {
+          resolve(`Image must be at least ${UPLOAD_RULES.minWidth}x${UPLOAD_RULES.minHeight}px`);
+          return;
+        }
+
+        const aspectRatio = img.width / img.height;
+        const idealRatio = UPLOAD_RULES.recommendedAspectRatio;
+        const diff = Math.abs(aspectRatio - idealRatio) / idealRatio;
+        
+        if (diff > UPLOAD_RULES.aspectRatioTolerance) {
+          resolve(`Image aspect ratio should be close to 16:9 (recommended: 1536x864 or 1920x1080)`);
+          return;
+        }
+
+        resolve(null);
+      };
+      img.onerror = () => resolve('Failed to load image');
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
   const handleFileUpload = async (reportType: string, file: File) => {
     setUploading((prev) => [...prev, reportType]);
 
     try {
+      // Validate image first
+      const validationError = await validateImage(file);
+      if (validationError) {
+        toast({
+          title: "Validation Error",
+          description: validationError,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      console.log(`Uploading ${file.name} (${(file.size / 1024).toFixed(2)}KB) to storage...`);
+
       // Upload to Supabase Storage
       const fileName = `report-types/${reportType}-${Date.now()}.${file.name.split('.').pop()}`;
       const { data: uploadData, error: uploadError } = await supabase.storage
@@ -37,12 +95,17 @@ export default function GeneratePlaceholderImages() {
           upsert: true,
         });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error('Storage upload error:', uploadError);
+        throw uploadError;
+      }
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from("app-assets")
         .getPublicUrl(fileName);
+
+      console.log(`Image uploaded, updating database with URL: ${publicUrl}`);
 
       // Update database
       const { error: dbError } = await supabase
@@ -55,13 +118,17 @@ export default function GeneratePlaceholderImages() {
           onConflict: 'report_type'
         });
 
-      if (dbError) throw dbError;
+      if (dbError) {
+        console.error('Database update error:', dbError);
+        throw dbError;
+      }
 
       toast({
         title: "Success",
-        description: `Uploaded image for ${reportType}`,
+        description: `Uploaded image for ${reportType} (${(file.size / 1024).toFixed(2)}KB)`,
       });
     } catch (error) {
+      console.error('Upload error:', error);
       toast({
         title: "Error",
         description: `Failed to upload ${reportType}: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -106,20 +173,33 @@ export default function GeneratePlaceholderImages() {
     setGenerating((prev) => [...prev, reportType]);
 
     try {
-      const { error } = await supabase.functions.invoke(
+      console.log(`Generating image for ${reportType}...`);
+      
+      const { data, error } = await supabase.functions.invoke(
         "generate-report-type-images",
         {
           body: { reportType },
         }
       );
 
-      if (error) throw error;
+      if (error) {
+        console.error('Edge function error:', error);
+        throw error;
+      }
+
+      if (data?.error) {
+        console.error('AI generation error:', data.error);
+        throw new Error(data.error);
+      }
+
+      console.log('Generation successful:', data);
 
       toast({
         title: "Success",
         description: `Generated image for ${reportType}`,
       });
     } catch (error) {
+      console.error('Generation error:', error);
       toast({
         title: "Error",
         description: `Failed to generate ${reportType}: ${error instanceof Error ? error.message : "Unknown error"}`,

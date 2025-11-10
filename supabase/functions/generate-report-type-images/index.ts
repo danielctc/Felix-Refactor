@@ -75,6 +75,7 @@ serve(async (req) => {
     const config = IMAGE_PROMPTS[reportType];
 
     console.log(`Generating image for ${reportType}...`);
+    console.log(`Using Lovable API key: ${lovableApiKey?.substring(0, 10)}...`);
 
     // Generate image using Lovable AI
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -84,7 +85,7 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash-image-preview",
+        model: "google/gemini-2.5-flash-image",
         messages: [
           {
             role: "user",
@@ -94,6 +95,8 @@ serve(async (req) => {
         modalities: ["image", "text"],
       }),
     });
+    
+    console.log(`AI API response status: ${response.status}`);
 
     if (!response.ok) {
       const errorText = await response.text();

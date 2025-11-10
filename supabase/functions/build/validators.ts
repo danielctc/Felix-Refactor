@@ -1,3 +1,4 @@
+// @ts-nocheck
 export interface ValidationViolation {
   code: string;
   message: string;

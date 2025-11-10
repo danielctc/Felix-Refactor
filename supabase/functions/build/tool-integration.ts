@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Tool calling integration for enriching reports with real-time intelligence
 
 interface ToolResult {

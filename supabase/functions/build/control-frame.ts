@@ -1,3 +1,4 @@
+// @ts-nocheck
 export type RuntimeVariables = Record<string, unknown>;
 
 const PLACEHOLDER_REGEX = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;

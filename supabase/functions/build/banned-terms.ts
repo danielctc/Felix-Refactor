@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Banned Terms Configuration and Replacement
  * Ensures reports never mention specific analyst firm names

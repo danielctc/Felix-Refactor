@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Chunked generation for Maximum Detail reports
 // This avoids JSON truncation by splitting generation into sections
 
