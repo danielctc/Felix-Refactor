@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Upload, Loader2, Eye } from "lucide-react";
+import { Upload, Loader2, Eye, TrendingUp, MousePointerClick } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import {
   useFeaturedContent,
   useUpdateFeaturedContent,
@@ -88,7 +89,36 @@ export const FeaturedContentManager = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Featured Content Settings</CardTitle>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Featured Content Settings</CardTitle>
+            <CardDescription className="mt-2">
+              Manage the featured content displayed on the Reports page
+            </CardDescription>
+          </div>
+          {featuredContent && (
+            <div className="flex gap-4">
+              <div className="text-center">
+                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <TrendingUp className="h-4 w-4" />
+                  Views
+                </div>
+                <Badge variant="secondary" className="mt-1">
+                  {featuredContent.views || 0}
+                </Badge>
+              </div>
+              <div className="text-center">
+                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <MousePointerClick className="h-4 w-4" />
+                  Clicks
+                </div>
+                <Badge variant="secondary" className="mt-1">
+                  {featuredContent.clicks || 0}
+                </Badge>
+              </div>
+            </div>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Current Image */}

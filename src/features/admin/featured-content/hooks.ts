@@ -166,3 +166,25 @@ export const useUploadFeaturedImage = () => {
     },
   });
 };
+
+export const useTrackFeaturedContentView = () => {
+  return useMutation({
+    mutationFn: async (contentId: string) => {
+      const { error } = await supabase.rpc("increment_featured_content_views", {
+        content_id: contentId,
+      });
+      if (error) throw error;
+    },
+  });
+};
+
+export const useTrackFeaturedContentClick = () => {
+  return useMutation({
+    mutationFn: async (contentId: string) => {
+      const { error } = await supabase.rpc("increment_featured_content_clicks", {
+        content_id: contentId,
+      });
+      if (error) throw error;
+    },
+  });
+};

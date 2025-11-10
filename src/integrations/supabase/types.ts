@@ -545,31 +545,43 @@ export type Database = {
       }
       featured_content: {
         Row: {
+          clicks: number | null
           created_at: string
           description: string
           id: string
           image_url: string | null
           is_active: boolean
+          last_clicked_at: string | null
+          last_viewed_at: string | null
           title: string
           updated_at: string
+          views: number | null
         }
         Insert: {
+          clicks?: number | null
           created_at?: string
           description?: string
           id?: string
           image_url?: string | null
           is_active?: boolean
+          last_clicked_at?: string | null
+          last_viewed_at?: string | null
           title?: string
           updated_at?: string
+          views?: number | null
         }
         Update: {
+          clicks?: number | null
           created_at?: string
           description?: string
           id?: string
           image_url?: string | null
           is_active?: boolean
+          last_clicked_at?: string | null
+          last_viewed_at?: string | null
           title?: string
           updated_at?: string
+          views?: number | null
         }
         Relationships: []
       }
@@ -1416,6 +1428,14 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_featured_content_clicks: {
+        Args: { content_id: string }
+        Returns: undefined
+      }
+      increment_featured_content_views: {
+        Args: { content_id: string }
+        Returns: undefined
       }
     }
     Enums: {

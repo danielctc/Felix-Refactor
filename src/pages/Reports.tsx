@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { FileText, TrendingUp, Clock } from "lucide-react";
+import { useEffect } from "react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
@@ -8,11 +9,30 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ReportsGrid, useReports } from "@/features/reports";
 import { ReportTypeLegend, QuickStatsCard } from "@/components/report-studio";
 import { AdSlot } from "@/features/advertisements/AdSlot";
-import { useActiveFeaturedContent } from "@/features/admin/featured-content";
+import { 
+  useActiveFeaturedContent,
+  useTrackFeaturedContentView,
+  useTrackFeaturedContentClick 
+} from "@/features/admin/featured-content";
 
 const Reports = () => {
   const { data: reports } = useReports();
   const { data: featuredContent } = useActiveFeaturedContent();
+  const trackView = useTrackFeaturedContentView();
+  const trackClick = useTrackFeaturedContentClick();
+
+  // Track view when featured content is displayed
+  useEffect(() => {
+    if (featuredContent?.id) {
+      trackView.mutate(featuredContent.id);
+    }
+  }, [featuredContent?.id]);
+
+  const handleFeaturedClick = () => {
+    if (featuredContent?.id) {
+      trackClick.mutate(featuredContent.id);
+    }
+  };
 
   const stats = [
     {
@@ -64,7 +84,10 @@ const Reports = () => {
             
             {/* Featured Content Block */}
             {featuredContent && featuredContent.is_active && (
-              <Card className="overflow-hidden">
+              <Card 
+                className="overflow-hidden cursor-pointer hover-scale transition-transform"
+                onClick={handleFeaturedClick}
+              >
                 <CardContent className="p-0">
                   {featuredContent.image_url ? (
                     <div className="relative h-64">
