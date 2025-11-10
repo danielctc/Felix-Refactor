@@ -68,6 +68,11 @@ const mainItems: MainNavItem[] = [
     url: "/reports",
     icon: FileText,
   },
+  {
+    title: "Partners",
+    url: "/partners",
+    icon: Building2,
+  },
 ];
 
 const adminItems = [
@@ -87,7 +92,7 @@ const adminItems = [
   { title: "Bento Management", url: "/admin/bento-management", icon: LayoutGrid },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
-  { title: "Partners", url: "/admin/partners", icon: Building2 },
+  { title: "Partner Management", url: "/admin/partners", icon: Building2 },
   { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
   { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
   { title: "App Settings", url: "/admin/settings", icon: Settings },

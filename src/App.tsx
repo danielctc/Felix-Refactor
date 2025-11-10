@@ -11,7 +11,7 @@ import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Reports from "./pages/Reports";
 import ReportWizard from "./pages/ReportWizard";
-import Partners from "./pages/Partners";
+import PartnersDirectory from "./pages/PartnersDirectory";
 import Settings from "./pages/Settings";
 import Dashboards from "./pages/Dashboards";
 
@@ -77,7 +77,7 @@ const App = () => {
             <Route path="/reports/new" element={<ReportWizard />} />
             <Route path="/reports/build" element={<ReportWizard />} />
             <Route path="/reports" element={<Reports />} />
-            <Route path="/partners" element={<Partners />} />
+            <Route path="/partners" element={<PartnersDirectory />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/design-system" element={<AdminDesignSystem />} />

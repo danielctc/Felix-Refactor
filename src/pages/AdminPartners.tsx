@@ -22,7 +22,28 @@ const AdminPartners = () => {
         ]}
       >
         <Tabs defaultValue="listings" className="space-y-6">
-...
+          <TabsList>
+            <TabsTrigger value="listings">Partner listings</TabsTrigger>
+            <TabsTrigger value="weights">Weighting system</TabsTrigger>
+            <TabsTrigger value="veto">Manual veto queue</TabsTrigger>
+            <TabsTrigger value="bulk">Bulk import</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="listings">
+            <PartnerAdminTable />
+          </TabsContent>
+
+          <TabsContent value="weights">
+            <PartnerWeightingSettings />
+          </TabsContent>
+
+          <TabsContent value="veto">
+            <ManualVetoQueue />
+          </TabsContent>
+
+          <TabsContent value="bulk">
+            <PartnerBulkImport />
+          </TabsContent>
         </Tabs>
       </DashboardPage>
     </DashboardLayout>
