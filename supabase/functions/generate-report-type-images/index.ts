@@ -87,7 +87,7 @@ serve(async (req) => {
       body: JSON.stringify({
         model: "gpt-image-1",
         prompt: config.prompt,
-        size: "1792x1024", // 16:9 aspect ratio
+        size: "1536x1024", // Closest to 16:9 (3:2 ratio)
         quality: "high",
         n: 1,
       }),
