@@ -2,7 +2,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "npm:resend@2.0.0";
-import { chromium } from "https://deno.land/x/chromium@0.1.2/mod.ts";
+// NOTE: Chromium/Puppeteer PDF generation is not supported in Supabase Edge Functions
+// import { chromium } from "https://deno.land/x/chromium@0.1.2/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,41 +43,10 @@ function parseExportPdfRequest(raw: unknown): ExportPdfRequest | null {
   return parsed;
 }
 
+// NOTE: PDF generation via chromium is not supported in Supabase Edge Functions
+// This function is temporarily disabled. Use client-side PDF generation instead.
 async function renderHtmlToPdf(html: string): Promise<Uint8Array> {
-  const executablePath = await chromium.executablePath();
-
-  const browser = await chromium.puppeteer.launch({
-    args: [
-      ...chromium.args,
-      "--no-sandbox",
-      "--disable-gpu",
-      "--font-render-hinting=medium",
-    ],
-    defaultViewport: { width: 1280, height: 720 },
-    executablePath,
-    headless: true,
-  });
-
-  try {
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" });
-
-    const pdf = await page.pdf({
-      format: "A4",
-      printBackground: true,
-      margin: {
-        top: "20mm",
-        right: "15mm",
-        bottom: "20mm",
-        left: "15mm",
-      },
-      preferCSSPageSize: true,
-    });
-
-    return pdf;
-  } finally {
-    await browser.close();
-  }
+  throw new Error("PDF generation via chromium is not supported in Supabase Edge Functions. Please use client-side PDF generation or an external service.");
 }
 
 serve(async (req: Request) => {
@@ -175,129 +145,28 @@ serve(async (req: Request) => {
       .select("hero_image_url, hero_image_alt")
       .single();
 
-    // Build HTML content for PDF generation
+    // NOTE: Server-side PDF generation is temporarily disabled
+    // Return HTML content for client-side PDF generation
     const html = generatePdfHtml(dashboard, sponsors || [], appSettings);
-
-    // Render the HTML into a PDF binary
-    const pdfBytes = await renderHtmlToPdf(html);
-
-    const timestamp = new Date().toISOString();
-    const fileName = `${slug}-${timestamp}.pdf`;
-    const storagePath = `exports/${fileName}`;
-
-    // Store the PDF file in storage
-    const { error: uploadError } = await adminSupabase.storage
-      .from("partner-logos")
-      .upload(storagePath, pdfBytes, {
-        contentType: "application/pdf",
-        upsert: true,
-      });
-
-    if (uploadError) {
-      console.error("Upload error:", uploadError);
-      return new Response(
-        JSON.stringify({ error: "Failed to store export file" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Generate a signed URL (valid for 1 hour)
-    const { data: signedUrlData, error: signedUrlError } = await adminSupabase.storage
-      .from("partner-logos")
-      .createSignedUrl(storagePath, 3600);
-
-    if (signedUrlError || !signedUrlData) {
-      console.error("Signed URL error:", signedUrlError);
-      return new Response(
-        JSON.stringify({ error: "Failed to generate download link" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
 
     // Track export analytics
     await adminSupabase.from("analytics_event").insert({
-      event: "report_exported",
+      event: "report_export_requested",
       report_slug: slug,
-      meta: { format: "pdf", timestamp, email_sent: true, storage_path: storagePath },
+      meta: { format: "html", timestamp: new Date().toISOString() },
     });
 
-    // Send email with PDF link via Resend
-    try {
-      const emailResponse = await resend.emails.send({
-        from: "Reports <mailing@mailing.comparethecloud.net>",
-        to: [userEmail],
-        subject: `Your Report: ${dashboard.slug}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h1 style="color: #111827;">Your Report is Ready!</h1>
-            <p style="color: #374151; line-height: 1.6;">
-              Thank you for generating a report. Your PDF export is now ready for download.
-            </p>
-            
-            <div style="background: #f9fafb; padding: 20px; border-radius: 8px; margin: 20px 0;">
-              <h2 style="color: #374151; margin-top: 0;">Report Details</h2>
-              <p style="margin: 5px 0;"><strong>Report ID:</strong> ${dashboard.slug}</p>
-              <p style="margin: 5px 0;"><strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
-              <p style="margin: 5px 0;"><strong>Expires:</strong> ${new Date(expiresAt).toLocaleDateString()} at ${new Date(expiresAt).toLocaleTimeString()}</p>
-            </div>
-
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${signedUrlData.signedUrl}"
-                 style="display: inline-block; background: #3b82f6; color: white; padding: 12px 32px;
-                        text-decoration: none; border-radius: 6px; font-weight: 600;">
-                Download Your PDF Report
-              </a>
-            </div>
-
-            <p style="color: #6b7280; font-size: 0.875rem;">
-              <strong>Note:</strong> This download link will expire in 1 hour for security reasons.
-            </p>
-
-            <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; 
-                        color: #6b7280; font-size: 0.875rem;">
-              <p>Need help? Contact our support team.</p>
-            </div>
-          </div>
-        `,
-      });
-
-      console.log("Email sent successfully:", emailResponse);
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          email_sent: true,
-          email_id: emailResponse.id,
-          signed_url: signedUrlData.signedUrl,
-          expires_at: expiresAt,
-          storage_path: storagePath,
-          bucket: "partner-logos",
-          content_type: "application/pdf",
-          recipient: userEmail,
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    } catch (emailError) {
-      console.error("Email send failed:", emailError);
-      
-      // Still return success with download link even if email fails
-      return new Response(
-        JSON.stringify({
-          success: true,
-          email_sent: false,
-          email_error: emailError instanceof Error ? emailError.message : "Unknown error",
-          signed_url: signedUrlData.signedUrl,
-          expires_at: expiresAt,
-          storage_path: storagePath,
-          bucket: "partner-logos",
-          content_type: "application/pdf",
-          message: "Export successful but email delivery failed. Use the download link below.",
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    // Return HTML content for client-side processing
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: "PDF generation is currently done client-side. Use window.print() or a client-side PDF library.",
+        html_content: html,
+        dashboard_slug: slug,
+        note: "Server-side PDF generation via chromium is not supported in Supabase Edge Functions.",
+      }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   } catch (error) {
     console.error("Export error:", error);
     return new Response(

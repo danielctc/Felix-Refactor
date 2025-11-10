@@ -73,6 +73,8 @@ const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   featured_type: null,
   is_sticky: false,
   sticky_order: null,
+  display_type: null,
+  report_type: "vendor",
   ...overrides,
 });
 

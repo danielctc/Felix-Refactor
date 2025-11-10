@@ -79,7 +79,7 @@ function RecentReports({ className }: RecentReportsProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              Created {formatDistanceToNow(new Date(report.created_at), { addSuffix: true })}
+              Created {report.created_at ? formatDistanceToNow(new Date(report.created_at), { addSuffix: true }) : 'recently'}
             </CardContent>
           </Card>
         </Link>
