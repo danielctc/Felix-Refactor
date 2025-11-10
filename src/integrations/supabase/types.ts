@@ -193,6 +193,54 @@ export type Database = {
           },
         ]
       }
+      bento_layout: {
+        Row: {
+          component_id: string
+          content_type: string
+          created_at: string | null
+          description: string | null
+          display_order: number
+          edit_route: string | null
+          grid_span: string
+          has_content: boolean | null
+          id: string
+          is_active: boolean | null
+          label: string
+          route: string
+          updated_at: string | null
+        }
+        Insert: {
+          component_id: string
+          content_type: string
+          created_at?: string | null
+          description?: string | null
+          display_order: number
+          edit_route?: string | null
+          grid_span: string
+          has_content?: boolean | null
+          id?: string
+          is_active?: boolean | null
+          label: string
+          route: string
+          updated_at?: string | null
+        }
+        Update: {
+          component_id?: string
+          content_type?: string
+          created_at?: string | null
+          description?: string | null
+          display_order?: number
+          edit_route?: string | null
+          grid_span?: string
+          has_content?: boolean | null
+          id?: string
+          is_active?: boolean | null
+          label?: string
+          route?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       c1_tool_executions: {
         Row: {
           duration_ms: number | null

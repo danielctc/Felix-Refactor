@@ -3,9 +3,9 @@ import { DashboardPage } from "@/components/DashboardPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CheckCircle2, XCircle, GripVertical } from "lucide-react";
+import { ExternalLink, CheckCircle2, XCircle, GripVertical, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   DndContext,
   closestCenter,
@@ -23,133 +23,10 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { toast } from "sonner";
+import { useBentoLayout, useUpdateBentoOrder, BentoComponent } from "@/features/bento-layout";
 
-interface BentoComponent {
-  id: string;
-  label: string;
-  route: string;
-  order: number;
-  gridSpan: string;
-  hasContent: boolean;
-  contentType: 'hero' | 'image' | 'cards' | 'analytics' | 'ad' | 'reports' | 'templates' | 'links';
-  description: string;
-  editRoute?: string;
-}
 
-const bentoComponents: BentoComponent[] = [
-  {
-    id: 'hero-welcome',
-    label: 'Hero Welcome',
-    route: '/home',
-    order: 1,
-    gridSpan: 'lg:col-span-7 lg:row-span-2',
-    hasContent: true,
-    contentType: 'hero',
-    description: 'Main dashboard hero with welcome message and video guide trigger',
-    editRoute: '/admin/settings'
-  },
-  {
-    id: 'hero-video',
-    label: 'Hero Video/Image',
-    route: '/home',
-    order: 2,
-    gridSpan: 'lg:col-span-5 lg:row-span-2',
-    hasContent: true,
-    contentType: 'image',
-    description: 'Primary hero artwork or video with analyst walkthrough caption',
-    editRoute: '/admin/settings'
-  },
-  {
-    id: 'evidence-runway',
-    label: 'Evidence Runway Image',
-    route: '/home',
-    order: 3,
-    gridSpan: 'lg:col-span-5',
-    hasContent: true,
-    contentType: 'image',
-    description: 'Secondary imagery showcasing evidence tracking features',
-    editRoute: '/admin/settings'
-  },
-  {
-    id: 'quick-start-templates',
-    label: 'Quick Start Templates',
-    route: '/home',
-    order: 4,
-    gridSpan: 'lg:col-span-7 lg:row-span-2',
-    hasContent: true,
-    contentType: 'templates',
-    description: 'Featured quick start templates and report type shortcuts',
-    editRoute: '/admin/quick-start-templates'
-  },
-  {
-    id: 'analyst-pick',
-    label: 'Analyst Pick Reports',
-    route: '/home',
-    order: 5,
-    gridSpan: 'lg:col-span-7',
-    hasContent: true,
-    contentType: 'reports',
-    description: 'Curated featured reports marked as analyst picks',
-    editRoute: '/reports'
-  },
-  {
-    id: 'analytics-snapshot',
-    label: 'Analytics Snapshot',
-    route: '/home',
-    order: 6,
-    gridSpan: 'lg:col-span-5',
-    hasContent: true,
-    contentType: 'analytics',
-    description: 'Workspace activity metrics and report generation trends',
-    editRoute: '/admin/analytics'
-  },
-  {
-    id: 'community-pick',
-    label: 'Community Pick Reports',
-    route: '/home',
-    order: 7,
-    gridSpan: 'lg:col-span-7',
-    hasContent: true,
-    contentType: 'reports',
-    description: 'Community-selected featured reports',
-    editRoute: '/reports'
-  },
-  {
-    id: 'getting-started',
-    label: 'Getting Started Resources',
-    route: '/home',
-    order: 8,
-    gridSpan: 'lg:col-span-5',
-    hasContent: true,
-    contentType: 'links',
-    description: 'Quick access links to main app sections and documentation',
-  },
-  {
-    id: 'recent-reports',
-    label: 'Recent Reports',
-    route: '/home',
-    order: 9,
-    gridSpan: 'lg:col-span-7',
-    hasContent: true,
-    contentType: 'reports',
-    description: 'Recently created reports from workspace',
-    editRoute: '/reports'
-  },
-  {
-    id: 'partner-spotlight',
-    label: 'Partner Spotlight Ad',
-    route: '/home',
-    order: 10,
-    gridSpan: 'lg:col-span-5',
-    hasContent: true,
-    contentType: 'ad',
-    description: 'Sponsored partner advertisement placement',
-    editRoute: '/admin/advertisements'
-  }
-];
-
-const contentTypeColors: Record<BentoComponent['contentType'], string> = {
+const contentTypeColors: Record<BentoComponent['content_type'], string> = {
   hero: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
   image: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
   cards: 'bg-green-500/10 text-green-400 border-green-500/20',
@@ -172,7 +49,7 @@ const SortableBentoCard = ({ component }: SortableBentoCardProps) => {
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: component.id });
+  } = useSortable({ id: component.component_id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -199,12 +76,12 @@ const SortableBentoCard = ({ component }: SortableBentoCardProps) => {
             <div className="flex-1 space-y-2">
               <div className="flex items-center gap-3">
                 <Badge variant="outline" className="font-mono text-xs">
-                  BENTO-{component.order.toString().padStart(2, '0')}
+                  BENTO-{component.display_order.toString().padStart(2, '0')}
                 </Badge>
-                <Badge variant="outline" className={contentTypeColors[component.contentType]}>
-                  {component.contentType}
+                <Badge variant="outline" className={contentTypeColors[component.content_type]}>
+                  {component.content_type}
                 </Badge>
-                {component.hasContent ? (
+                {component.has_content ? (
                   <div className="flex items-center gap-1 text-sm text-green-400">
                     <CheckCircle2 className="h-4 w-4" />
                     <span className="text-xs">Active</span>
@@ -227,9 +104,9 @@ const SortableBentoCard = ({ component }: SortableBentoCardProps) => {
                 View
               </Link>
             </Button>
-            {component.editRoute && (
+            {component.edit_route && (
               <Button variant="default" size="sm" asChild>
-                <Link to={component.editRoute}>
+                <Link to={component.edit_route}>
                   Edit Content
                 </Link>
               </Button>
@@ -240,13 +117,13 @@ const SortableBentoCard = ({ component }: SortableBentoCardProps) => {
       <CardContent>
         <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
           <span className="font-mono bg-muted/50 px-2 py-1 rounded">
-            data-bento="{component.id}"
+            data-bento="{component.component_id}"
           </span>
           <span className="bg-muted/50 px-2 py-1 rounded">
-            Order: {component.order}
+            Order: {component.display_order}
           </span>
           <span className="bg-muted/50 px-2 py-1 rounded">
-            Grid: {component.gridSpan}
+            Grid: {component.grid_span}
           </span>
         </div>
       </CardContent>
@@ -255,7 +132,9 @@ const SortableBentoCard = ({ component }: SortableBentoCardProps) => {
 };
 
 const AdminBentoManagement = () => {
-  const [components, setComponents] = useState(bentoComponents);
+  const { data: bentoLayout, isLoading } = useBentoLayout();
+  const updateOrder = useUpdateBentoOrder();
+  const [components, setComponents] = useState<BentoComponent[]>([]);
   
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -264,28 +143,55 @@ const AdminBentoManagement = () => {
     })
   );
 
+  // Update local state when data is fetched
+  useEffect(() => {
+    if (bentoLayout) {
+      setComponents(bentoLayout);
+    }
+  }, [bentoLayout]);
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
 
     if (over && active.id !== over.id) {
       setComponents((items) => {
-        const oldIndex = items.findIndex((item) => item.id === active.id);
-        const newIndex = items.findIndex((item) => item.id === over.id);
+        const oldIndex = items.findIndex((item) => item.component_id === active.id);
+        const newIndex = items.findIndex((item) => item.component_id === over.id);
         
         const newItems = arrayMove(items, oldIndex, newIndex);
         
         // Update order numbers
         const reorderedItems = newItems.map((item, index) => ({
           ...item,
-          order: index + 1,
+          display_order: index + 1,
         }));
         
-        toast.success("Bento components reordered successfully!");
+        // Save to database
+        updateOrder.mutate(reorderedItems);
         
         return reorderedItems;
       });
     }
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <DashboardPage
+          title="Bento component management"
+          description="Loading bento layout configuration..."
+          breadcrumbs={[
+            { label: "Admin", href: "/home" },
+            { label: "Bento Management" },
+          ]}
+        >
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        </DashboardPage>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -313,12 +219,12 @@ const AdminBentoManagement = () => {
             onDragEnd={handleDragEnd}
           >
             <SortableContext
-              items={components.map(c => c.id)}
+              items={components.map(c => c.component_id)}
               strategy={verticalListSortingStrategy}
             >
               <div className="grid gap-4">
                 {components.map((component) => (
-                  <SortableBentoCard key={component.id} component={component} />
+                  <SortableBentoCard key={component.component_id} component={component} />
                 ))}
               </div>
             </SortableContext>
