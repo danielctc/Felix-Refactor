@@ -75,6 +75,7 @@ const adminItems = [
   { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
   { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
   { title: "Report Type Assets", url: "/admin/report-type-assets", icon: ImageIcon },
+  { title: "Generate Placeholders", url: "/admin/generate-placeholder-images", icon: Sparkles },
   { title: "Quick Start Templates", url: "/admin/quick-start-templates", icon: Zap },
   { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
   { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },

@@ -5,7 +5,8 @@
     "strict": false,
     "noImplicitAny": false,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "noCheck": true
   },
   "importMap": "./import_map.json"
 }

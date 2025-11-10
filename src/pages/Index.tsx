@@ -181,6 +181,35 @@ const Index = () => {
         />
       </section>
 
+      <aside className="order-6-5 flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md md:col-span-6 lg:col-span-5">
+        <div className="space-y-3">
+          <Badge variant="outline" className="border-accent/40 text-accent-foreground">
+            Resources
+          </Badge>
+          <h3 className="text-xl font-semibold tracking-tight">Getting Started</h3>
+          <p className="text-sm text-muted-foreground">
+            New to Canvas Lens? Learn how to build powerful reports with our comprehensive guides and video tutorials.
+          </p>
+        </div>
+        <div className="mt-6 space-y-3">
+          <Button variant="outline" className="w-full justify-start" asChild>
+            <Link to="/reports/build">
+              <span className="mr-2">📊</span> Create Your First Report
+            </Link>
+          </Button>
+          <Button variant="outline" className="w-full justify-start" asChild>
+            <Link to="/dashboards">
+              <span className="mr-2">📈</span> Explore Dashboards
+            </Link>
+          </Button>
+          <Button variant="outline" className="w-full justify-start" asChild>
+            <a href="https://docs.canvas-lens.com" target="_blank" rel="noopener noreferrer">
+              <span className="mr-2">📚</span> View Documentation
+            </a>
+          </Button>
+        </div>
+      </aside>
+
       <section className="order-7 flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md md:col-span-6 lg:col-span-7">
         <div className="space-y-2">
           <h2 className="text-xl font-semibold tracking-tight">Recent reports</h2>

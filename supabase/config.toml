@@ -30,5 +30,5 @@ verify_jwt = false
 [functions."enrich-context"]
 verify_jwt = false
 
-[functions."ai-router"]
-verify_jwt = false
+[functions."generate-report-type-images"]
+verify_jwt = true

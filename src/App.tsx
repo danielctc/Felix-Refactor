@@ -22,6 +22,7 @@ import AdminDesignSystem from "./pages/AdminDesignSystem";
 import AdminChartSystem from "./pages/AdminChartSystem";
 import AdminPartners from "./pages/AdminPartners";
 import AdminReportTypeAssets from "./pages/AdminReportTypeAssets";
+import GeneratePlaceholderImages from "./pages/GeneratePlaceholderImages";
 import ReportStudio from "./pages/ReportStudio";
 import AdminPrompts from "./pages/AdminPrompts";
 import AdminControlFrames from "./pages/AdminControlFrames";
@@ -83,6 +84,7 @@ const App = () => {
             <Route path="/admin/studio" element={<ReportStudio />} />
             <Route path="/admin/report-types" element={<AdminReportTypes />} />
             <Route path="/admin/report-type-assets" element={<AdminReportTypeAssets />} />
+            <Route path="/admin/generate-placeholder-images" element={<GeneratePlaceholderImages />} />
             <Route path="/admin/advertisements" element={<AdminAdvertisements />} />
             <Route path="/admin/analytics" element={<AdminAnalytics />} />
             <Route path="/admin/partners" element={<AdminPartners />} />
