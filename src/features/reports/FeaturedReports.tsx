@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/use-toast";
 import { useReports, type ReportRow } from "./hooks";
 import { useReportActions } from "./useReportActions";
 import ctcLogo from "@/assets/ctc-logo.png";
+import { cn } from "@/lib/utils";
 const getPreviewGradient = (slug: string, index: number) => {
   const PREVIEW_GRADIENTS = ["linear-gradient(135deg, hsl(var(--primary) / 0.25) 0%, hsl(var(--chart-2) / 0.25) 100%)", "linear-gradient(135deg, hsl(var(--chart-3) / 0.25) 0%, hsl(var(--chart-5) / 0.25) 100%)", "linear-gradient(135deg, hsl(var(--chart-4) / 0.25) 0%, hsl(var(--accent) / 0.25) 100%)", "linear-gradient(135deg, hsl(var(--secondary) / 0.25) 0%, hsl(var(--primary) / 0.35) 100%)"];
   if (slug.length === 0) {
@@ -33,12 +34,14 @@ interface FeaturedReportsProps {
   title: string;
   icon: React.ReactNode;
   limit?: number;
+  className?: string;
 }
 export const FeaturedReports = ({
   type,
   title,
   icon,
-  limit = 3
+  limit = 3,
+  className,
 }: FeaturedReportsProps) => {
   const navigate = useNavigate();
   const {
@@ -64,7 +67,8 @@ export const FeaturedReports = ({
     }
   };
   if (isPending) {
-    return <section className="space-y-4">
+    return (
+      <section className={cn("space-y-4", className)}>
         <div className="flex items-center gap-2">
           {icon}
           <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
@@ -74,12 +78,14 @@ export const FeaturedReports = ({
           length: limit
         }).map((_, index) => <Skeleton key={index} className="h-64 w-full" />)}
         </div>
-      </section>;
+      </section>
+    );
   }
   if (featuredReports.length === 0) {
     return null;
   }
-  return <section className="space-y-4">
+  return (
+    <section className={cn("space-y-4", className)}>
       <div className="flex items-center gap-2">
         {icon}
         <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
@@ -142,7 +148,8 @@ export const FeaturedReports = ({
                   </div>
                 </CardContent>
               </Card>;
-      })}
+        })}
       </div>
-    </section>;
+    </section>
+  );
 };

@@ -1,14 +1,14 @@
-import { useMemo } from "react";
+import { createContext, useMemo } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { DashboardAuthProvider } from "@/features/dashboards/auth";
+import { cn } from "@/lib/utils";
 import ctcLogo from "@/assets/ctc-logo.png";
-import { Loader2 } from "lucide-react";
-import { createContext } from "react";
 import type { Database } from "@/integrations/supabase/types";
 interface DashboardLayoutProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
+  contentClassName?: string;
 }
 type AppRole = Database["public"]["Enums"]["app_role"];
 interface DashboardAuthContextValue {
@@ -22,7 +22,8 @@ interface DashboardAuthContextValue {
 export const DashboardAuthContext = createContext<DashboardAuthContextValue | null>(null);
 function DashboardLayoutShell({
   children,
-  footer
+  footer,
+  contentClassName,
 }: DashboardLayoutProps) {
   const footerContent = useMemo(() => {
     if (footer === null) {
@@ -42,7 +43,7 @@ function DashboardLayoutShell({
             <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto" />
           </div>
         </header>
-        <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+        <div className={cn("flex-1 p-4 pt-6 md:p-8", contentClassName ?? "space-y-4")}>
           {children}
         </div>
         {footerContent && <footer className="border-t bg-muted/40 px-4 py-3 text-center md:px-8">
@@ -53,10 +54,15 @@ function DashboardLayoutShell({
 }
 export function DashboardLayout({
   children,
-  footer
+  footer,
+  contentClassName,
 }: DashboardLayoutProps) {
-  return <DashboardAuthProvider>
-      <DashboardLayoutShell footer={footer}>{children}</DashboardLayoutShell>
-    </DashboardAuthProvider>;
+  return (
+    <DashboardAuthProvider>
+      <DashboardLayoutShell footer={footer} contentClassName={contentClassName}>
+        {children}
+      </DashboardLayoutShell>
+    </DashboardAuthProvider>
+  );
 }
 export { useDashboardAuth } from "@/features/dashboards/auth";

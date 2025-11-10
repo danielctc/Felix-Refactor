@@ -22,6 +22,12 @@ const appSettingsSchema = z.object({
   heroImageAlt: z.string(),
   heroVideoUrl: z.string().url("Must be a valid URL").or(z.literal("")),
   videoGuideUrl: z.string().url("Must be a valid URL").or(z.literal("")),
+  landingSecondaryImageUrl: z.string().url("Must be a valid URL").or(z.literal("")),
+  landingSecondaryImageAlt: z.string(),
+  dashboardHeroImageUrl: z.string().url("Must be a valid URL").or(z.literal("")),
+  dashboardHeroImageAlt: z.string(),
+  dashboardSecondaryImageUrl: z.string().url("Must be a valid URL").or(z.literal("")),
+  dashboardSecondaryImageAlt: z.string(),
 });
 
 type AppSettingsFormValues = z.infer<typeof appSettingsSchema>;
@@ -42,6 +48,12 @@ const AdminSettings = () => {
       heroImageAlt: appSettings?.heroImageAlt ?? "",
       heroVideoUrl: appSettings?.heroVideoUrl ?? "",
       videoGuideUrl: appSettings?.videoGuideUrl ?? "",
+      landingSecondaryImageUrl: appSettings?.landingSecondaryImageUrl ?? "",
+      landingSecondaryImageAlt: appSettings?.landingSecondaryImageAlt ?? "",
+      dashboardHeroImageUrl: appSettings?.dashboardHeroImageUrl ?? "",
+      dashboardHeroImageAlt: appSettings?.dashboardHeroImageAlt ?? "",
+      dashboardSecondaryImageUrl: appSettings?.dashboardSecondaryImageUrl ?? "",
+      dashboardSecondaryImageAlt: appSettings?.dashboardSecondaryImageAlt ?? "",
     },
   });
 
@@ -143,6 +155,12 @@ const AdminSettings = () => {
         hero_image_alt: values.heroImageAlt || null,
         hero_video_url: values.heroVideoUrl || null,
         video_guide_url: values.videoGuideUrl || null,
+        landing_secondary_image_url: values.landingSecondaryImageUrl || null,
+        landing_secondary_image_alt: values.landingSecondaryImageAlt || null,
+        dashboard_hero_image_url: values.dashboardHeroImageUrl || null,
+        dashboard_hero_image_alt: values.dashboardHeroImageAlt || null,
+        dashboard_secondary_image_url: values.dashboardSecondaryImageUrl || null,
+        dashboard_secondary_image_alt: values.dashboardSecondaryImageAlt || null,
         updated_at: new Date().toISOString(),
       };
 
@@ -325,6 +343,122 @@ const AdminSettings = () => {
                     </FormItem>
                   )}
                 />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Tile Imagery</CardTitle>
+                <CardDescription>
+                  Optional artwork used by the bento tiles on the marketing landing page and dashboard home.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-4">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                    Landing page
+                  </h3>
+                  <FormField
+                    control={form.control}
+                    name="landingSecondaryImageUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Secondary image URL</FormLabel>
+                        <FormControl>
+                          <Input placeholder="https://example.com/landing-tile.jpg" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          Appears in the supporting imagery tile (portrait orientation recommended).
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="landingSecondaryImageAlt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Secondary image alt text</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Analyst evidence illustration" {...field} />
+                        </FormControl>
+                        <FormDescription>Accessible description for the landing tile artwork.</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="space-y-6">
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                      Dashboard hero
+                    </h3>
+                    <FormField
+                      control={form.control}
+                      name="dashboardHeroImageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Hero image URL</FormLabel>
+                          <FormControl>
+                            <Input placeholder="https://example.com/dashboard-hero.jpg" {...field} />
+                          </FormControl>
+                          <FormDescription>Displayed in the dashboard hero artwork tile.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="dashboardHeroImageAlt"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Hero image alt text</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Dashboard hero imagery" {...field} />
+                          </FormControl>
+                          <FormDescription>Accessible description for the dashboard hero media tile.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                      Dashboard supporting tile
+                    </h3>
+                    <FormField
+                      control={form.control}
+                      name="dashboardSecondaryImageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Supporting image URL</FormLabel>
+                          <FormControl>
+                            <Input placeholder="https://example.com/dashboard-tile.jpg" {...field} />
+                          </FormControl>
+                          <FormDescription>Appears in the evidence runway tile (portrait orientation recommended).</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="dashboardSecondaryImageAlt"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Supporting image alt text</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Evidence runway illustration" {...field} />
+                          </FormControl>
+                          <FormDescription>Accessible description for the dashboard supporting tile.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
               </CardContent>
             </Card>
 

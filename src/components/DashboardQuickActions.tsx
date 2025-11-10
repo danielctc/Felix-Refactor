@@ -7,6 +7,7 @@ import { useQuickStartTemplates } from "@/features/admin/quick-start-templates";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 const getIcon = (iconName: string) => {
   const IconComponent = (Icons as any)[iconName];
@@ -23,7 +24,17 @@ const buildHref = (params: Record<string, any>): string => {
   return `/reports/build?${queryString}`;
 };
 
-export function DashboardQuickActions() {
+interface DashboardQuickActionsProps {
+  className?: string;
+  maxFeatured?: number;
+  maxQuickStart?: number;
+}
+
+export function DashboardQuickActions({
+  className,
+  maxFeatured,
+  maxQuickStart,
+}: DashboardQuickActionsProps) {
   const { data: templates, isLoading } = useQuickStartTemplates();
   
   const { data: profile } = useQuery({
@@ -44,12 +55,15 @@ export function DashboardQuickActions() {
 
   const showAdvancedBuilder = profile?.advanced_builder_enabled === true;
 
-  const featuredTemplates = templates?.filter(t => t.is_featured) || [];
-  const regularTemplates = templates?.filter(t => !t.is_featured) || [];
+  const featuredSource = templates?.filter(t => t.is_featured) || [];
+  const regularSource = templates?.filter(t => !t.is_featured) || [];
+
+  const featuredTemplates = typeof maxFeatured === "number" ? featuredSource.slice(0, maxFeatured) : featuredSource;
+  const regularTemplates = typeof maxQuickStart === "number" ? regularSource.slice(0, maxQuickStart) : regularSource;
 
   if (isLoading) {
     return (
-      <div className="space-y-8">
+      <div className={cn("space-y-8", className)}>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="h-48" />
@@ -60,7 +74,7 @@ export function DashboardQuickActions() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className={cn("space-y-8", className)}>
       {showAdvancedBuilder && (
         <div>
           <h2 className="text-2xl font-semibold mb-4">Featured: Advanced Report Builder</h2>
