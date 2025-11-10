@@ -58,15 +58,6 @@ export default function TestPhase15System() {
 
       const duration = Math.round((Date.now() - startTime) / 1000);
 
-      // Fetch quality score
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Wait for score to be inserted
-      
-      const { data: qualityScore } = await supabase
-        .from("report_quality_scores")
-        .select("*")
-        .eq("report_slug", slug)
-        .maybeSingle();
-
       // Check if assigned to experiment
       const { data: experiments } = await supabase
         .from("prompt_experiments")
@@ -78,14 +69,13 @@ export default function TestPhase15System() {
         success: true,
         slug,
         duration,
-        qualityScore,
         activeExperiment: experiments?.[0],
         reportData: data,
       });
 
       toast({
         title: "Test Complete!",
-        description: `Report generated in ${duration}s with quality score ${qualityScore?.overall_score || 'pending'}%`,
+        description: `Report generated in ${duration}s`,
       });
 
     } catch (error: any) {
@@ -205,25 +195,6 @@ export default function TestPhase15System() {
                     </div>
                   </div>
 
-                  {testResults.qualityScore && (
-                    <div>
-                      <Label className="text-xs text-muted-foreground mb-2 block">
-                        Quality Scores (Phase 5)
-                      </Label>
-                      <div className="grid grid-cols-4 gap-2">
-                        <Badge variant="outline">Overall: {testResults.qualityScore.overall_score}%</Badge>
-                        <Badge variant="outline">Complete: {testResults.qualityScore.completeness_score}%</Badge>
-                        <Badge variant="outline">Depth: {testResults.qualityScore.depth_score}%</Badge>
-                        <Badge variant="outline">Visual: {testResults.qualityScore.visualization_score}%</Badge>
-                      </div>
-                      <div className="mt-2 text-xs text-muted-foreground">
-                        Words: {testResults.qualityScore.word_count} | 
-                        Charts: {testResults.qualityScore.chart_count} | 
-                        Tools: {testResults.qualityScore.tool_calls_count}
-                      </div>
-                    </div>
-                  )}
-
                   {testResults.activeExperiment && (
                     <div>
                       <Label className="text-xs text-muted-foreground mb-2 block">
@@ -243,7 +214,7 @@ export default function TestPhase15System() {
                     <ul className="space-y-1 text-sm">
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="h-4 w-4 text-green-500" />
-                        Phase 1: Tool Integration {testResults.qualityScore?.tool_calls_count > 0 && `(${testResults.qualityScore.tool_calls_count} calls)`}
+                        Phase 1: Tool Integration
                       </li>
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="h-4 w-4 text-green-500" />

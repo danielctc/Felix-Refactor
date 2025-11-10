@@ -63,7 +63,7 @@ const Reports = () => {
             <AdSlot placement="sidebar-medium" />
             
             {/* Featured Content Block */}
-            {featuredContent && (
+            {featuredContent && featuredContent.is_active && (
               <Card className="overflow-hidden">
                 <CardContent className="p-0">
                   {featuredContent.image_url ? (
@@ -71,7 +71,9 @@ const Reports = () => {
                       <img
                         src={featuredContent.image_url}
                         alt={featuredContent.title}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover animate-fade-in"
+                        loading="lazy"
+                        decoding="async"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end">
                         <div className="p-6 space-y-1 text-white">

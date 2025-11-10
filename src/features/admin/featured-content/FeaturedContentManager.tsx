@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Upload, Loader2 } from "lucide-react";
+import { Upload, Loader2, Eye } from "lucide-react";
 import {
   useFeaturedContent,
   useUpdateFeaturedContent,
@@ -21,6 +21,8 @@ export const FeaturedContentManager = () => {
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   // Sync form state with fetched data
   useEffect(() => {
@@ -33,9 +35,23 @@ export const FeaturedContentManager = () => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
+      const file = e.target.files[0];
+      setSelectedFile(file);
+      
+      // Create preview URL
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
     }
   };
+
+  // Cleanup preview URL on unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const handleUploadImage = async () => {
     if (!selectedFile || !featuredContent) return;
@@ -145,6 +161,57 @@ export const FeaturedContentManager = () => {
             onCheckedChange={setIsActive}
           />
         </div>
+
+        {/* Preview Toggle */}
+        <div className="flex items-center justify-between">
+          <Label htmlFor="preview">Show Live Preview</Label>
+          <Switch
+            id="preview"
+            checked={showPreview}
+            onCheckedChange={setShowPreview}
+          />
+        </div>
+
+        {/* Live Preview */}
+        {showPreview && (
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Eye className="h-4 w-4" />
+              Live Preview
+            </Label>
+            <Card className="overflow-hidden">
+              <CardContent className="p-0">
+                {(previewUrl || featuredContent?.image_url) ? (
+                  <div className="relative h-64">
+                    <img
+                      src={previewUrl || featuredContent?.image_url || ""}
+                      alt="Preview"
+                      className="h-full w-full object-cover animate-fade-in"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end">
+                      <div className="p-6 space-y-1 text-white">
+                        <h3 className="text-lg font-semibold">{title || "Featured Content"}</h3>
+                        <p className="text-sm">{description || "Discover insights and analytics"}</p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="relative h-64 bg-gradient-to-br from-primary/20 via-secondary/20 to-accent/20">
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="text-center space-y-2 p-6">
+                        <h3 className="text-lg font-semibold">{title || "Featured Content"}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {description || "Discover insights and analytics"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Save Button */}
         <Button
