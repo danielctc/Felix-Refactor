@@ -175,10 +175,10 @@ const Landing = () => {
           </div>
           <div className="flex gap-3">
             <Button variant="ghost" onClick={handlePrimaryCta}>
-              Launch Felix
+              Sign in
             </Button>
             <Button onClick={handlePrimaryCta}>
-              Launch Felix
+              Get started
             </Button>
           </div>
         </div>
@@ -204,13 +204,13 @@ const Landing = () => {
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Button size="lg" onClick={handlePrimaryCta} className="shadow-sm">
-                  Launch Felix
+                  Get started
                 </Button>
                 <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
-                  Launch Felix
+                  Browse reports
                 </Button>
                 <Button variant="link" className="text-primary" onClick={handleAltCta}>
-                  Launch Felix
+                  View dashboards
                 </Button>
               </div>
 
@@ -339,20 +339,20 @@ const Landing = () => {
                 <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
                   Ready to explore?
                 </Badge>
-                <h2 className="text-2xl font-semibold">Launch Felix</h2>
+                <h2 className="text-2xl font-semibold">Get started today</h2>
                 <p className="text-sm text-muted-foreground">
                   Sign in with your Compare the Cloud credentials to start building governed reports.
                 </p>
               </div>
               <div className="mt-6 flex flex-col gap-3">
                 <Button size="lg" onClick={handlePrimaryCta} className="shadow-sm">
-                  Launch Felix
+                  Sign in
                 </Button>
                 <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
-                  Launch Felix
+                  Explore reports
                 </Button>
                 <Button variant="link" className="text-primary" onClick={handleAltCta}>
-                  Launch Felix
+                  View dashboards
                 </Button>
               </div>
             </section>
