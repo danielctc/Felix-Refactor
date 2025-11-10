@@ -238,11 +238,11 @@ export const ReportsGrid = () => {
       </Card>;
   }
   return <Card>
-      <CardHeader className="space-y-4">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex-1 space-y-1">
-              <CardTitle>Recent reports</CardTitle>
-              <p className="text-sm text-muted-foreground">
+      <CardHeader className="space-y-5">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="space-y-2">
+              <CardTitle className="pb-1">Recent reports</CardTitle>
+              <p className="text-base font-medium text-muted-foreground/80 leading-7">
                 Showing the 12 most recent cached reports within the {Math.floor(REPORT_CACHE_TTL_SECONDS / (60 * 60 * 24))}-day TTL.
               </p>
             </div>
