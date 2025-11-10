@@ -3,8 +3,27 @@ import { DashboardPage } from "@/components/DashboardPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CheckCircle2, XCircle } from "lucide-react";
+import { ExternalLink, CheckCircle2, XCircle, GripVertical } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useState } from "react";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { toast } from "sonner";
 
 interface BentoComponent {
   id: string;
@@ -141,12 +160,138 @@ const contentTypeColors: Record<BentoComponent['contentType'], string> = {
   links: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
 };
 
+interface SortableBentoCardProps {
+  component: BentoComponent;
+}
+
+const SortableBentoCard = ({ component }: SortableBentoCardProps) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: component.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <Card
+      ref={setNodeRef}
+      style={style}
+      className="hover:border-primary/50 transition-colors"
+    >
+      <CardHeader>
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div
+              {...attributes}
+              {...listeners}
+              className="cursor-grab active:cursor-grabbing touch-none"
+            >
+              <GripVertical className="h-5 w-5 text-muted-foreground hover:text-foreground transition-colors" />
+            </div>
+            <div className="flex-1 space-y-2">
+              <div className="flex items-center gap-3">
+                <Badge variant="outline" className="font-mono text-xs">
+                  BENTO-{component.order.toString().padStart(2, '0')}
+                </Badge>
+                <Badge variant="outline" className={contentTypeColors[component.contentType]}>
+                  {component.contentType}
+                </Badge>
+                {component.hasContent ? (
+                  <div className="flex items-center gap-1 text-sm text-green-400">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span className="text-xs">Active</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <XCircle className="h-4 w-4" />
+                    <span className="text-xs">Empty</span>
+                  </div>
+                )}
+              </div>
+              <CardTitle className="text-xl">{component.label}</CardTitle>
+              <CardDescription>{component.description}</CardDescription>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link to={component.route}>
+                <ExternalLink className="h-4 w-4 mr-1" />
+                View
+              </Link>
+            </Button>
+            {component.editRoute && (
+              <Button variant="default" size="sm" asChild>
+                <Link to={component.editRoute}>
+                  Edit Content
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+          <span className="font-mono bg-muted/50 px-2 py-1 rounded">
+            data-bento="{component.id}"
+          </span>
+          <span className="bg-muted/50 px-2 py-1 rounded">
+            Order: {component.order}
+          </span>
+          <span className="bg-muted/50 px-2 py-1 rounded">
+            Grid: {component.gridSpan}
+          </span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 const AdminBentoManagement = () => {
+  const [components, setComponents] = useState(bentoComponents);
+  
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      setComponents((items) => {
+        const oldIndex = items.findIndex((item) => item.id === active.id);
+        const newIndex = items.findIndex((item) => item.id === over.id);
+        
+        const newItems = arrayMove(items, oldIndex, newIndex);
+        
+        // Update order numbers
+        const reorderedItems = newItems.map((item, index) => ({
+          ...item,
+          order: index + 1,
+        }));
+        
+        toast.success("Bento components reordered successfully!");
+        
+        return reorderedItems;
+      });
+    }
+  };
+
   return (
     <DashboardLayout>
       <DashboardPage
         title="Bento component management"
-        description="Overview of all bento layout components on the dashboard with content status and edit links."
+        description="Overview of all bento layout components on the dashboard with content status and edit links. Drag components to reorder them."
         breadcrumbs={[
           { label: "Admin", href: "/home" },
           { label: "Bento Management" },
@@ -157,72 +302,27 @@ const AdminBentoManagement = () => {
             <CardHeader>
               <CardTitle>Dashboard Layout Overview</CardTitle>
               <CardDescription>
-                The dashboard uses a bento-grid layout with 10 distinct components. Each component has a unique ID (data-bento attribute) for easy identification in dev tools.
+                The dashboard uses a bento-grid layout with 10 distinct components. Each component has a unique ID (data-bento attribute) for easy identification in dev tools. <strong>Drag and drop components to reorder them.</strong>
               </CardDescription>
             </CardHeader>
           </Card>
 
-          <div className="grid gap-4">
-            {bentoComponents.map((component) => (
-              <Card key={component.id} className="hover:border-primary/50 transition-colors">
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 space-y-2">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          BENTO-{component.order.toString().padStart(2, '0')}
-                        </Badge>
-                        <Badge variant="outline" className={contentTypeColors[component.contentType]}>
-                          {component.contentType}
-                        </Badge>
-                        {component.hasContent ? (
-                          <div className="flex items-center gap-1 text-sm text-green-400">
-                            <CheckCircle2 className="h-4 w-4" />
-                            <span className="text-xs">Active</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                            <XCircle className="h-4 w-4" />
-                            <span className="text-xs">Empty</span>
-                          </div>
-                        )}
-                      </div>
-                      <CardTitle className="text-xl">{component.label}</CardTitle>
-                      <CardDescription>{component.description}</CardDescription>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link to={component.route}>
-                          <ExternalLink className="h-4 w-4 mr-1" />
-                          View
-                        </Link>
-                      </Button>
-                      {component.editRoute && (
-                        <Button variant="default" size="sm" asChild>
-                          <Link to={component.editRoute}>
-                            Edit Content
-                          </Link>
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-                    <span className="font-mono bg-muted/50 px-2 py-1 rounded">
-                      data-bento="{component.id}"
-                    </span>
-                    <span className="bg-muted/50 px-2 py-1 rounded">
-                      Order: {component.order}
-                    </span>
-                    <span className="bg-muted/50 px-2 py-1 rounded">
-                      Grid: {component.gridSpan}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={components.map(c => c.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="grid gap-4">
+                {components.map((component) => (
+                  <SortableBentoCard key={component.id} component={component} />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
 
           <Card className="border-primary/30 bg-primary/5">
             <CardHeader>

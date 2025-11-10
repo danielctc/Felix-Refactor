@@ -14,6 +14,7 @@ Welcome to the Felix Admin Guide! This guide will help you manage and customize 
 8. [Reference Sources](#reference-sources)
 9. [Analytics and Insights](#analytics-and-insights)
 10. [System Settings](#system-settings)
+11. [Bento Dashboard Management](#bento-dashboard-management)
 
 ---
 
@@ -498,6 +499,105 @@ If this guide doesn't answer your question:
 
 ---
 
+## Bento Dashboard Management
+
+The Felix dashboard uses a "bento-style" layout with 10 distinct content blocks arranged in a responsive grid.
+
+### Accessing Bento Management
+
+1. **Go to Admin → Bento Management**
+2. See all 10 bento components with their status and details
+
+### Understanding Bento Components
+
+Each bento component has:
+- **BENTO-XX ID** - Unique identifier (BENTO-01 through BENTO-10)
+- **Content Type** - Type of content (hero, image, reports, analytics, etc.)
+- **Status** - Active (has content) or Empty (placeholder)
+- **Order** - Position in the layout (1-10)
+- **Grid Span** - Layout size (e.g., lg:col-span-7 lg:row-span-2)
+- **Description** - What the component displays
+
+### Current Bento Layout
+
+The 10 components are:
+
+1. **BENTO-01: Hero Welcome** (Order 1)
+   - Main dashboard hero with welcome message
+   - Grid: 7 columns × 2 rows
+   - Edit in: Admin → Settings
+
+2. **BENTO-02: Hero Video/Image** (Order 2)
+   - Primary hero artwork or video
+   - Grid: 5 columns × 2 rows
+   - Edit in: Admin → Settings
+
+3. **BENTO-03: Evidence Runway Image** (Order 3)
+   - Secondary imagery showcase
+   - Grid: 5 columns × 1 row
+   - Edit in: Admin → Settings
+
+4. **BENTO-04: Quick Start Templates** (Order 4)
+   - Featured templates and shortcuts
+   - Grid: 7 columns × 2 rows
+   - Edit in: Admin → Quick Start Templates
+
+5. **BENTO-05: Analyst Pick Reports** (Order 5)
+   - Curated featured reports
+   - Grid: 7 columns × 1 row
+   - Edit in: Reports (mark as featured)
+
+6. **BENTO-06: Analytics Snapshot** (Order 6)
+   - Workspace activity metrics
+   - Grid: 5 columns × 1 row
+   - Edit in: Admin → Analytics
+
+7. **BENTO-07: Community Pick Reports** (Order 7)
+   - Community-selected reports
+   - Grid: 7 columns × 1 row
+   - Edit in: Reports (mark as featured)
+
+8. **BENTO-08: Getting Started Resources** (Order 8)
+   - Quick access links
+   - Grid: 5 columns × 1 row
+
+9. **BENTO-09: Recent Reports** (Order 9)
+   - Recently created reports
+   - Grid: 7 columns × 1 row
+   - Automatically populated
+
+10. **BENTO-10: Partner Spotlight Ad** (Order 10)
+    - Sponsored partner ad
+    - Grid: 5 columns × 1 row
+    - Edit in: Admin → Advertisements
+
+### Reordering Bento Components
+
+You can reorder the bento layout using drag-and-drop:
+
+1. **Go to Admin → Bento Management**
+2. **Drag any component** by clicking and holding
+3. **Drop it** in the desired position
+4. **Changes save automatically**
+5. **View the dashboard** to see the new layout
+
+### Finding Components in Dev Tools
+
+Each bento component has a `data-bento` attribute for easy identification:
+
+- Open browser DevTools (F12)
+- Use Ctrl+F to search for `data-bento`
+- Find specific components like `data-bento="hero-welcome"`
+
+### Tips for Bento Layout
+
+- **Alternating pattern** - Images alternate left/right for visual flow
+- **Gap spacing** - Consistent 4-6 spacing between components
+- **Responsive** - Layout adjusts for mobile, tablet, desktop
+- **Content balance** - Mix of hero, images, reports, and analytics
+
+---
+
 ## Quick Reference
 
 ### Common Admin URLs
@@ -509,6 +609,7 @@ If this guide doesn't answer your question:
 - Users: `/admin/users`
 - Analytics: `/admin/analytics`
 - Settings: `/admin/settings`
+- Bento Management: `/admin/bento-management`
 
 ### Keyboard Shortcuts
 
