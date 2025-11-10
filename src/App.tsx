@@ -32,7 +32,6 @@ import AdminReportCosts from "./pages/AdminReportCosts";
 import AdminSettings from "./pages/AdminSettings";
 import AdminQuickStartTemplates from "./pages/AdminQuickStartTemplates";
 import AdminTools from "./pages/AdminTools";
-import AdminQualityScores from "./pages/AdminQualityScores";
 import AdminPromptExperiments from "./pages/AdminPromptExperiments";
 import AdminReportCache from "./pages/AdminReportCache";
 import AdminBentoManagement from "./pages/AdminBentoManagement";
@@ -97,7 +96,6 @@ const App = () => {
             <Route path="/admin/settings" element={<AdminSettings />} />
             <Route path="/admin/quick-start-templates" element={<AdminQuickStartTemplates />} />
             <Route path="/admin/tools" element={<AdminTools />} />
-            <Route path="/admin/quality-scores" element={<AdminQualityScores />} />
             <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
             <Route path="/admin/report-cache" element={<AdminReportCache />} />
             <Route path="/admin/bento-management" element={<AdminBentoManagement />} />

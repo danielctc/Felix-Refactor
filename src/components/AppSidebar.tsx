@@ -19,11 +19,11 @@ import {
   Zap,
   PieChart,
   Wrench,
-  Award,
   FlaskConical,
   Database,
   Image as ImageIcon,
   LayoutGrid,
+  Star,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -78,10 +78,10 @@ const adminItems = [
   { title: "Report Type Assets", url: "/admin/report-type-assets", icon: ImageIcon },
   { title: "Generate Placeholders", url: "/admin/generate-placeholder-images", icon: Sparkles },
   { title: "Quick Start Templates", url: "/admin/quick-start-templates", icon: Zap },
+  { title: "Featured Content", url: "/admin/featured-content", icon: Star },
   { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
   { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
   { title: "Tools", url: "/admin/tools", icon: Wrench },
-  { title: "Quality Scores", url: "/admin/quality-scores", icon: Award },
   { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
   { title: "Report Cache", url: "/admin/report-cache", icon: Database },
   { title: "Bento Management", url: "/admin/bento-management", icon: LayoutGrid },
