@@ -9,3 +9,6 @@ export { AnalystOpinionBlock } from "./AnalystOpinionBlock";
 export { ComparisonGrid } from "./ComparisonGrid";
 export { GanttChart } from "./GanttChart";
 export { InteractiveGanttChart } from "./InteractiveGanttChart";
+export { ReportTypeCard } from "./ReportTypeCard";
+export * from "./patterns";
+

@@ -2,7 +2,10 @@ import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Award, Loader2, MoreHorizontal, Pin, RefreshCw, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useTheme } from "next-themes";
 import ctcLogo from "@/assets/ctc-logo.png";
+import { getReportTypeIdentity, getBaseReportType } from "@/features/report-types/visual-identity";
+import { getIcon } from "@/lib/report-type-utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -101,6 +104,8 @@ const getInitials = (value: string) => {
 };
 export const ReportsGrid = () => {
   const navigate = useNavigate();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const {
     isAdmin
   } = useDashboardAuth();
@@ -277,30 +282,67 @@ export const ReportsGrid = () => {
           </div> : <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {reportsToRender.map((report, index) => {
           const reportType = getReportType(report);
+          const baseType = getBaseReportType(reportType);
+          const identity = getReportTypeIdentity(reportType);
+          const TypeIcon = getIcon(reportType);
+          const colors = isDark ? identity.colors.dark : identity.colors.light;
+          const typeGradient = isDark ? identity.gradients.dark.card : identity.gradients.light.card;
+          
           const ttlBadge = getTtlBadge(report, nowMs);
           const scopeLabel = getScopeLabel(report);
-          const gradient = getPreviewGradient(report.slug ?? "", index);
           const featuredType = (report as any).featured_type;
           const updatedAt = report.updated_at ?? report.created_at ?? null;
           const updatedLabel = updatedAt ? formatDistanceToNow(new Date(updatedAt), {
             addSuffix: true
           }) : "unknown";
           const summary = getSummary(report);
-          const initials = getInitials(report.slug ?? report.title ?? report.subject ?? "");
+          
           return <article key={report.id} className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-                  <div className="relative h-28 w-full overflow-hidden bg-muted/30">
-                    {/* Logo in left corner for Analyst Pick */}
-                    {featuredType === 'analyst_pick' && <div className="absolute left-4 top-4">
-                        <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto drop-shadow-lg" />
-                      </div>}
-
-                    <div className="absolute bottom-3 left-4 flex items-center gap-3">
-                      <div className="space-y-1">
-                        <div className="text-[10px] uppercase tracking-wide text-muted-foreground/70">Slug</div>
-                        <div className="text-sm font-medium text-foreground">{report.slug}</div>
+                  {/* Themed header with gradient and icon */}
+                  <div 
+                    className="relative h-28 w-full overflow-hidden"
+                    style={{ background: typeGradient }}
+                  >
+                    {/* Report Type Icon */}
+                    <div className="absolute left-4 top-4">
+                      <div 
+                        className="rounded-lg p-2 backdrop-blur-sm"
+                        style={{ 
+                          backgroundColor: `hsl(${colors.primary} / 0.2)`,
+                          border: `1px solid hsl(${colors.primary} / 0.3)`
+                        }}
+                      >
+                        <TypeIcon 
+                          className="h-5 w-5"
+                          style={{ color: `hsl(${colors.primary})` }}
+                          strokeWidth={2}
+                        />
                       </div>
                     </div>
-                    {featuredType && <span className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg">
+
+                    {/* Logo for Analyst Pick */}
+                    {featuredType === 'analyst_pick' && (
+                      <div className="absolute left-4 bottom-3">
+                        <img src={ctcLogo} alt="CTC Logo" className="h-6 w-auto drop-shadow-lg" />
+                      </div>
+                    )}
+
+                    {/* Slug */}
+                    <div className="absolute bottom-3 right-4">
+                      <div className="space-y-0.5 text-right">
+                        <div className="text-[10px] uppercase tracking-wide opacity-70">Slug</div>
+                        <div className="text-sm font-medium">{report.slug}</div>
+                      </div>
+                    </div>
+
+                    {/* Featured Badge */}
+                    {featuredType && <span 
+                      className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg backdrop-blur-sm"
+                      style={{ 
+                        backgroundColor: `hsl(${colors.primary})`,
+                        color: 'white'
+                      }}
+                    >
                         {featuredType === 'analyst_pick' && <Award className="h-3 w-3" />}
                         {featuredType === 'community_pick' && <Users className="h-3 w-3" />}
                         {featuredType === 'analyst_pick' ? 'Analyst Pick' : 'Community Pick'}
@@ -317,6 +359,16 @@ export const ReportsGrid = () => {
                       
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                      <Badge 
+                        variant="outline" 
+                        className="capitalize"
+                        style={{ 
+                          borderColor: `hsl(${colors.primary} / 0.3)`,
+                          color: `hsl(${colors.primary})`
+                        }}
+                      >
+                        {identity.name}
+                      </Badge>
                       <Badge variant="outline" className="capitalize">
                         {scopeLabel}
                       </Badge>
