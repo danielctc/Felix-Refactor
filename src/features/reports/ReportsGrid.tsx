@@ -319,14 +319,6 @@ export const ReportsGrid = () => {
                       </div>
                     )}
 
-                    {/* Slug */}
-                    <div className="absolute bottom-3 right-4">
-                      <div className="space-y-0.5 text-right">
-                        <div className="text-[10px] uppercase tracking-wide opacity-70">Slug</div>
-                        <div className="text-sm font-medium">{report.slug}</div>
-                      </div>
-                    </div>
-
                     {/* Featured Badge */}
                     {featuredType && <span 
                       className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg backdrop-blur-sm"
