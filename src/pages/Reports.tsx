@@ -4,8 +4,10 @@ import { FileText, TrendingUp, Clock } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { ReportsGrid, useReports } from "@/features/reports";
 import { ReportTypeLegend, QuickStatsCard } from "@/components/report-studio";
+import { AdSlot } from "@/features/advertisements/AdSlot";
 
 const Reports = () => {
   const { data: reports } = useReports();
@@ -54,6 +56,25 @@ const Reports = () => {
           <div className="lg:col-span-4 space-y-6">
             <QuickStatsCard title="Quick Stats" stats={stats} />
             <ReportTypeLegend />
+            
+            {/* Advertisement Block */}
+            <AdSlot placement="sidebar-medium" />
+            
+            {/* Featured Image Block */}
+            <Card className="overflow-hidden">
+              <CardContent className="p-0">
+                <div className="relative h-64 bg-gradient-to-br from-primary/20 via-secondary/20 to-accent/20">
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="text-center space-y-2 p-6">
+                      <h3 className="text-lg font-semibold">Featured Content</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Discover insights and analytics
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </DashboardPage>
