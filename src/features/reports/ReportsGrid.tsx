@@ -238,42 +238,34 @@ export const ReportsGrid = () => {
       </Card>;
   }
   return <Card>
-      <CardHeader className="space-y-5">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div className="space-y-2">
-              <CardTitle className="pb-1">Recent reports</CardTitle>
-              <p className="text-base font-medium text-muted-foreground/80 leading-7">
-                Showing the 12 most recent cached reports within the {Math.floor(REPORT_CACHE_TTL_SECONDS / (60 * 60 * 24))}-day TTL.
-              </p>
-            </div>
-          <div className="reports-grid-controls flex flex-col gap-2 md:flex-row">
-            <Input placeholder="Search reports" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} className="md:w-64" />
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger aria-label="Filter by type" className="md:w-40">
-                <SelectValue placeholder="Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All types</SelectItem>
-                {visibleTypes.map(type => <SelectItem key={type} value={type}>
-                    {type}
-                  </SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={scopeFilter} onValueChange={setScopeFilter}>
-              <SelectTrigger aria-label="Filter by scope" className="md:w-40">
-                <SelectValue placeholder="Scope" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All scopes</SelectItem>
-                <SelectItem value="tenant">Tenant</SelectItem>
-                <SelectItem value="global">Global</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" onClick={() => refetch()} disabled={isRefetching} className="md:w-auto">
-              {isRefetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-              Refresh
-            </Button>
-          </div>
+      <CardHeader>
+        <div className="reports-grid-controls flex flex-col gap-2 md:flex-row">
+          <Input placeholder="Search reports" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} className="md:w-64" />
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger aria-label="Filter by type" className="md:w-40">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All types</SelectItem>
+              {visibleTypes.map(type => <SelectItem key={type} value={type}>
+                  {type}
+                </SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={scopeFilter} onValueChange={setScopeFilter}>
+            <SelectTrigger aria-label="Filter by scope" className="md:w-40">
+              <SelectValue placeholder="Scope" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All scopes</SelectItem>
+              <SelectItem value="tenant">Tenant</SelectItem>
+              <SelectItem value="global">Global</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline" onClick={() => refetch()} disabled={isRefetching} className="md:w-auto">
+            {isRefetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+            Refresh
+          </Button>
         </div>
       </CardHeader>
       <CardContent>
