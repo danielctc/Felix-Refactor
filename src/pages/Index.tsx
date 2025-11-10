@@ -68,7 +68,7 @@ function RecentReports({ className }: RecentReportsProps) {
   return (
     <div className={gridClasses}>
       {recentReports.map((report) => (
-        <Link key={report.slug} to={`/dashboards/${report.slug}`}>
+        <Link key={report.slug} to={`/d/${report.slug}`}>
           <Card className="transition-all hover:border-primary/50 cursor-pointer h-full">
             <CardHeader className="space-y-1 pb-4">
               <div className="flex items-center justify-between gap-2">
