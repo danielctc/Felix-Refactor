@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Upload, Loader2, Eye, TrendingUp, MousePointerClick } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import {
   useFeaturedContent,
   useUpdateFeaturedContent,
@@ -63,6 +64,74 @@ export const FeaturedContentManager = () => {
       }
     };
   }, [previewUrl]);
+
+  const testUpload = async () => {
+    console.log("🧪 Testing storage upload permissions...");
+    
+    try {
+      // Check authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log("Auth check:", { 
+        authenticated: !!session,
+        userId: session?.user?.id 
+      });
+
+      if (!session) {
+        toast({
+          title: "Not authenticated",
+          description: "You must be logged in to test uploads",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Try to list files in bucket
+      const { data: listData, error: listError } = await supabase.storage
+        .from("featured-content")
+        .list();
+
+      console.log("Bucket list test:", { data: listData, error: listError });
+
+      if (listError) {
+        toast({
+          title: "Bucket access failed",
+          description: listError.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Try to upload a tiny test file
+      const testBlob = new Blob(['test'], { type: 'text/plain' });
+      const testFile = new File([testBlob], 'test.txt', { type: 'text/plain' });
+      
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from("featured-content")
+        .upload(`test-${Date.now()}.txt`, testFile);
+
+      console.log("Upload test:", { data: uploadData, error: uploadError });
+
+      if (uploadError) {
+        toast({
+          title: "Upload permission denied",
+          description: uploadError.message,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Test successful!",
+          description: "Upload permissions are working correctly",
+        });
+      }
+    } catch (error) {
+      console.error("Test failed:", error);
+      toast({
+        title: "Test failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleUploadImage = async () => {
     if (!selectedFile || !featuredContent) return;
@@ -212,6 +281,13 @@ export const FeaturedContentManager = () => {
               ) : (
                 <Upload className="h-4 w-4" />
               )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={testUpload}
+            >
+              Test
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">

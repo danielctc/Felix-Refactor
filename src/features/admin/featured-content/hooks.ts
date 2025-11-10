@@ -124,33 +124,68 @@ export const useUploadFeaturedImage = () => {
 
   return useMutation({
     mutationFn: async ({ file, contentId, mediaType }: { file: File; contentId: string; mediaType: 'image' | 'video' }) => {
+      console.log("🚀 Starting upload:", {
+        fileName: file.name,
+        fileSize: file.size,
+        fileType: file.type,
+        contentId,
+        mediaType
+      });
+
+      // Check auth state
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log("👤 Auth state:", {
+        isAuthenticated: !!session,
+        userId: session?.user?.id,
+      });
+
       const fileExt = file.name.split(".").pop();
       const fileName = `${contentId}.${fileExt}`;
       const filePath = `${fileName}`;
 
+      console.log("📁 Upload path:", filePath);
+
       // Upload to storage
-      const { error: uploadError } = await supabase.storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
         .from("featured-content")
         .upload(filePath, file, { upsert: true });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error("❌ Upload error:", {
+          message: uploadError.message,
+          name: uploadError.name,
+        });
+        throw uploadError;
+      }
+
+      console.log("✅ Upload successful:", uploadData);
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from("featured-content")
         .getPublicUrl(filePath);
 
+      console.log("🔗 Public URL:", publicUrl);
+
       // Update featured content with media URL
       const updateData = mediaType === 'video' 
         ? { video_url: publicUrl, image_url: null, media_type: 'video' }
         : { image_url: publicUrl, video_url: null, media_type: 'image' };
 
-      const { error: updateError } = await supabase
+      console.log("💾 Updating database:", updateData);
+
+      const { data: updateResult, error: updateError } = await supabase
         .from("featured_content")
         .update(updateData)
-        .eq("id", contentId);
+        .eq("id", contentId)
+        .select();
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error("❌ Database update error:", updateError);
+        throw updateError;
+      }
+
+      console.log("✅ Database updated:", updateResult);
 
       return publicUrl;
     },
