@@ -1762,6 +1762,44 @@ Deno.serve(async (req: Request) => {
     const LOGIN_URL = Deno.env.get("LOGIN_URL") || "https://example.com/login";
     const HERO_IMAGE_URL = Deno.env.get("HERO_IMAGE_URL") || "https://placehold.co/600x400";
 
+    // ⚠️ CRITICAL: Add UK English enforcement FIRST, before any other instructions
+    const ukEnglishPreamble = `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🇬🇧 UK ENGLISH REQUIREMENT - READ THIS FIRST
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚠️ MANDATORY: This ENTIRE report must be written in UK ENGLISH.
+
+FORBIDDEN AMERICAN SPELLINGS (These are ERRORS - Never use):
+❌ optimize, organize, realize, analyze, maximize, minimize
+❌ color, favor, honor, labor, behavior, flavor
+❌ center, meter, liter, theater
+❌ defense, offense, license (noun form)
+❌ catalog, dialog, traveling, modeling, labeling
+❌ gray, aluminum, sulfur
+
+REQUIRED UK SPELLINGS (Always use):
+✅ optimise, organise, realise, analyse, maximise, minimise
+✅ colour, favour, honour, labour, behaviour, flavour
+✅ centre, metre, litre, theatre
+✅ defence, offence, licence (noun), license (verb only)
+✅ catalogue, dialogue, travelling, modelling, labelling
+✅ grey, aluminium, sulphur
+✅ practise (verb), practice (noun)
+✅ whilst, amongst, towards
+
+FORMAT STANDARDS:
+- Dates: DD/MM/YYYY (e.g., 06/11/2025)
+- Currency: £ (pound sterling)
+- Numbers: £1,234.56 (comma thousands separator)
+
+Before completing, verify ALL -ize/-ization/-or/-er/-ense endings are UK spelling.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+`;
+    
+    systemPrompt = ukEnglishPreamble + systemPrompt;
+
     // Extract comparison items for metadata
     const comparisonItems = enrichedContext
       ?.map((item: any) => item.title)
@@ -1840,31 +1878,44 @@ Deno.serve(async (req: Request) => {
       customization
     );
     
-    // Add strict UK English enforcement
+    // Add strict UK English enforcement - MUST BE FIRST IN SYSTEM PROMPT
     const ukEnglishInstructions = `
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 UK ENGLISH LANGUAGE REQUIREMENTS (CRITICAL - NON-NEGOTIABLE)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-MANDATORY: ALL text output MUST use UK English spelling and conventions:
+⚠️ ABSOLUTE REQUIREMENT: This report MUST be written in UK ENGLISH ONLY.
 
-SPELLING RULES (USE UK, NOT US):
-- optimise, organise, realise (NOT optimize, organize, realize)
-- colour, favour, honour (NOT color, favor, honor)
-- centre, metre, litre (NOT center, meter, liter)
-- analyse, paralyse (NOT analyze, paralyze)
-- defence, offence, licence (NOT defense, offense, license)
-- programme (for software/TV), catalog → catalogue
-- travelling, modelling, labelling (double L)
-- grey (NOT gray)
-- aluminium, sulphur (NOT aluminum, sulfur)
+FORBIDDEN US ENGLISH SPELLINGS - THESE ARE ERRORS:
+❌ NEVER USE: optimize, organize, realize, analyze, paralyze
+❌ NEVER USE: color, favor, honor, labor, flavor
+❌ NEVER USE: center, meter, liter, theater
+❌ NEVER USE: defense, offense, license (as noun)
+❌ NEVER USE: catalog, dialog, program (when referring to schedule/agenda)
+❌ NEVER USE: gray, aluminum, sulfur
+❌ NEVER USE: traveling, modeling, labeling (single L)
 
-DATE FORMAT: DD/MM/YYYY (e.g., 06/11/2025, not 11/06/2025)
-CURRENCY: £ (pound sterling symbol)
-DECIMAL: Use full stop (.) for decimals, comma (,) for thousands (e.g., £1,234.56)
+✅ REQUIRED UK ENGLISH SPELLINGS:
+✅ optimise, organise, realise, analyse, paralyse
+✅ colour, favour, honour, labour, flavour
+✅ centre, metre, litre, theatre
+✅ defence, offence, licence (noun), license (verb)
+✅ catalogue, dialogue, programme (for schedule/agenda), program (for software only)
+✅ grey, aluminium, sulphur
+✅ travelling, modelling, labelling (double L)
+✅ practise (verb), practice (noun)
+✅ whilst, amongst, towards (British forms)
 
-This is a UK-based publication. Every word, date, and number format must reflect UK English standards.
+FORMATTING STANDARDS:
+- DATE FORMAT: DD/MM/YYYY (e.g., 06/11/2025, never 11/06/2025)
+- CURRENCY: £ symbol (pound sterling)
+- NUMBERS: Use comma for thousands separator: £1,234.56
+- TIME: 24-hour format preferred (e.g., 14:00, not 2:00 PM)
+
+VERIFICATION: Before finalising output, verify EVERY word ending in -ize, -ization, -or, -er, -ense to ensure UK spelling.
+
+This is a UK-based publication for UK readers. Any US spelling is a critical error.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `;
 
