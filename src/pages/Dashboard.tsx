@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileDown, Loader2, RefreshCw, ChevronLeft, ChevronDown } from "lucide-react";
+import { FileDown, Loader2, RefreshCw, ChevronLeft, ChevronDown, Edit } from "lucide-react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import {
 import { useReportCosts } from "@/features/admin/report-costs/hooks";
 import { useReportNotifications } from "@/hooks/useReportNotifications";
 import { AdSlot } from "@/features/advertisements";
+import { ReportEditDialog } from "@/features/reports/ReportEditDialog";
 
 const DASHBOARD_QUERY_KEY = "dashboard";
 
@@ -95,6 +96,7 @@ export default function Dashboard() {
 
   const [toneValue, setToneValue] = useState(50);
   const [showToneDialog, setShowToneDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
 
   const rebuildMutation = useMutation({
     mutationFn: async (tone: number = 50) => {
@@ -241,6 +243,15 @@ export default function Dashboard() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowEditDialog(true)}
+              disabled={!dashboard}
+            >
+              <Edit className="mr-2 h-4 w-4" />
+              Edit
+            </Button>
             <Dialog open={showToneDialog} onOpenChange={setShowToneDialog}>
               <DialogTrigger asChild>
                 <Button
@@ -432,6 +443,20 @@ export default function Dashboard() {
           <div className="fixed bottom-4 right-4 flex items-center gap-2 rounded-lg border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
             <Loader2 className="h-4 w-4 animate-spin" /> Refreshing report data
           </div>
+        )}
+
+        {dashboard && (
+          <ReportEditDialog
+            open={showEditDialog}
+            onOpenChange={setShowEditDialog}
+            reportId={dashboard.slug}
+            currentTitle={dashboard.slug}
+            currentStatus="published"
+            currentContent={dashboard.c1_response}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: [DASHBOARD_QUERY_KEY, slug] });
+            }}
+          />
         )}
       </div>
     </DashboardLayout>

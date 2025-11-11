@@ -390,14 +390,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
             <ResponsiveContainer width="100%" height={500}>
               <BarChart 
                 data={transformV2Data(chartData)} 
-                margin={{ top: 20, right: 30, left: 100, bottom: 60 }}
+                margin={{ top: 20, right: 30, left: 100, bottom: 80 }}
                 barCategoryGap="30%"
                 barGap={12}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis 
                   dataKey="name" 
-                  label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -5, fill: 'hsl(var(--foreground))' }}
+                  label={{ value: props.xAxisLabel, position: 'insideBottom', offset: -15, fill: 'hsl(var(--foreground))' }}
                   tick={{ fill: 'hsl(var(--muted-foreground))' }}
                 />
                 <YAxis 
@@ -411,7 +411,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                     color: 'hsl(var(--popover-foreground))'
                   }} 
                 />
-                <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
+                <Legend wrapperStyle={{ color: 'hsl(var(--foreground))', paddingTop: '20px' }} />
                 {chartData.series?.map((series: any, i: number) => (
                   <Bar
                     key={series.category}

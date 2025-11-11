@@ -37,20 +37,32 @@ export function ReportEditDialog({
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const { error } = await supabase
+      // Try updating dashboard table first (for cached reports)
+      const { error: dashboardError } = await supabase
+        .from('dashboard')
+        .update({
+          slug: title, // Allow renaming
+          updated_at: new Date().toISOString()
+        })
+        .eq('slug', reportId);
+
+      // Also update report table if it exists
+      await supabase
         .from('report')
         .update({
           title,
           status,
           updated_at: new Date().toISOString()
         })
-        .eq('id', reportId);
+        .eq('slug', reportId);
 
-      if (error) throw error;
+      if (dashboardError) {
+        console.warn('Dashboard update failed:', dashboardError);
+      }
 
       toast({
         title: "Report updated",
-        description: `Report status set to ${status}`,
+        description: `Report has been updated successfully`,
       });
 
       onSuccess?.();
