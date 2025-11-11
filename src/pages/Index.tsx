@@ -198,8 +198,8 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
 
   const handleCancelEdit = () => {
     if (hasUnsavedChanges) {
-      const confirmDiscard = typeof window !== "undefined" && window.confirm("You have unsaved changes. Are you sure you want to discard them?");
-      if (!confirmDiscard) return;
+      // For now, just discard changes without confirmation
+      // TODO: Add proper confirmation dialog using AlertDialog component
       setLocalLayout(bentoLayout || []);
       setIsEditMode(false);
     } else {
@@ -212,15 +212,15 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
   };
 
   const handleDeleteComponent = (component: BentoComponent) => {
-    const confirmDelete = typeof window !== "undefined" && window.confirm(`Are you sure you want to remove "${component.label}"?`);
-    if (!confirmDelete) return;
+    // Direct deletion without confirmation
+    // TODO: Add proper confirmation dialog using AlertDialog component
     setLocalLayout((prev) => prev.filter((c) => c.id !== component.id));
     toast.success("Component removed. Remember to save your changes!");
   };
 
   const handleDuplicateComponent = (component: BentoComponent) => {
-    const confirmDuplicate = typeof window !== "undefined" && window.confirm(`Duplicate "${component.label}"? The copy will be created as inactive.`);
-    if (!confirmDuplicate) return;
+    // Direct duplication without confirmation
+    // TODO: Add proper confirmation dialog using AlertDialog component
     duplicateComponent.mutate(component.id);
   };
 
