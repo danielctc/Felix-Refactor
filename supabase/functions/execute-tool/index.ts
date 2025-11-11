@@ -1,5 +1,5 @@
-// Supabase client will be available at runtime via Deno
-declare function createClient(url: string, key: string, options?: any): any;
+// @ts-nocheck
+import { createClient } from "@supabase/supabase-js";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
