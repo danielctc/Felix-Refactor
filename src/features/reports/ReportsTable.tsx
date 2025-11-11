@@ -24,6 +24,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useReports } from "./hooks";
 import { StickyControls } from "./StickyControls";
 import { useRequireAdmin } from "@/hooks/useRequireAdmin";
+import { useReportActions } from "./useReportActions";
+import { useToast } from "@/hooks/use-toast";
+import { Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const formatDate = (value: string | null) => {
   if (!value) return "-";
@@ -35,8 +49,27 @@ const formatDate = (value: string | null) => {
 export const ReportsTable = () => {
   const { data, isPending, isError, error, refetch, isRefetching } = useReports();
   const { isAdmin } = useRequireAdmin();
+  const { deleteReport, isDeleting } = useReportActions();
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  const handleDelete = async (report: typeof data[0]) => {
+    try {
+      await deleteReport(report);
+      toast({
+        title: "Report deleted",
+        description: `${report.slug} has been removed`,
+      });
+    } catch (err) {
+      console.error("Failed to delete report:", err);
+      toast({
+        title: "Delete failed",
+        description: err instanceof Error ? err.message : "Failed to delete report",
+        variant: "destructive",
+      });
+    }
+  };
 
   const statuses = useMemo(() => {
     const unique = new Set<string>();
@@ -133,6 +166,7 @@ export const ReportsTable = () => {
                   <TableHead>Checksum</TableHead>
                   {isAdmin && <TableHead>Sticky</TableHead>}
                   <TableHead className="text-right">Created</TableHead>
+                  {isAdmin && <TableHead className="text-right">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -160,6 +194,38 @@ export const ReportsTable = () => {
                     <TableCell className="text-right text-sm text-muted-foreground">
                       {formatDate(report.created_at)}
                     </TableCell>
+                    {isAdmin && (
+                      <TableCell className="text-right">
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={isDeleting}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Report</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete <strong>{report.slug}</strong>? This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDelete(report)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>

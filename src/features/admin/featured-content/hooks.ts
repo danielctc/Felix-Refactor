@@ -178,14 +178,20 @@ export const useUploadFeaturedImage = () => {
         .from("featured_content")
         .update(updateData)
         .eq("id", contentId)
-        .select();
+        .select()
+        .single();
 
       if (updateError) {
         console.error("❌ Database update error:", updateError);
-        throw updateError;
+        throw new Error(`Database update failed: ${updateError.message}`);
       }
 
-      console.log("✅ Database updated:", updateResult);
+      if (!updateResult) {
+        console.error("❌ No data returned from database update");
+        throw new Error("Database update returned no data");
+      }
+
+      console.log("✅ Database updated successfully:", updateResult);
 
       return publicUrl;
     },

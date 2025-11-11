@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Award, Loader2, MoreHorizontal, Pin, RefreshCw, Users } from "lucide-react";
+import { Award, Loader2, MoreHorizontal, Pin, RefreshCw, Users, Share2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import ctcLogo from "@/assets/ctc-logo.png";
@@ -23,6 +23,7 @@ import { FeaturedToggle } from "./FeaturedToggle";
 import { StickyControls } from "./StickyControls";
 import { useReports, type ReportRow } from "./hooks";
 import { useReportActions } from "./useReportActions";
+import { ReportShareDialog } from "./ReportShareDialog";
 export const REPORT_CACHE_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 const getReportType = (report: ReportRow) => {
@@ -444,6 +445,7 @@ export const ReportsGrid = () => {
                       <Button size="sm" onClick={() => handleOpen(report)} disabled={isOpeningReport(report.id)}>
                         {isOpeningReport(report.id) ? "Opening..." : "Open in canvas"}
                       </Button>
+                      <ReportShareDialog report={report} />
                       {isAdmin && <FeaturedToggle reportSlug={report.slug!} currentFeaturedType={(report as any).featured_type} onUpdate={() => refetch()} />}
                     </div>
                     <DropdownMenu>
@@ -461,12 +463,6 @@ export const ReportsGrid = () => {
                     handleEmailSummary(report);
                   }} disabled={isEmailing}>
                           Email summary
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={event => {
-                    event.preventDefault();
-                    handleExportPdf(report);
-                  }} disabled={isExporting}>
-                          Export PDF
                         </DropdownMenuItem>
                         <DropdownMenuItem className={cn("text-destructive focus:text-destructive")} onSelect={event => {
                     event.preventDefault();
