@@ -208,14 +208,17 @@ const BentoImageCard = ({ component, onUpload, isUploading, isDisabled }: BentoI
             className="w-full"
           >
             {isUploading ? (
-              <>Uploading...</>
+              <>Uploading and Saving...</>
             ) : (
               <>
                 <Upload className="mr-2 h-4 w-4" />
-                Upload Image
+                Save Image
               </>
             )}
           </Button>
+          <p className="text-xs text-muted-foreground text-center">
+            Clicking "Save Image" uploads to storage and updates the database
+          </p>
         </div>
       </CardContent>
     </Card>

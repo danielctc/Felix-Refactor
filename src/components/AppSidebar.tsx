@@ -92,6 +92,7 @@ const adminItems = [
   { title: "Report Cache", url: "/admin/report-cache", icon: Database },
   { title: "Bento Management", url: "/admin/bento-management", icon: LayoutGrid },
   { title: "Bento Images", url: "/admin/bento-images", icon: ImageIcon },
+  { title: "Report Templates", url: "/admin/report-templates", icon: FileCode2 },
   { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
