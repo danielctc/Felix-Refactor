@@ -105,7 +105,7 @@ function RecentReports({ className }: RecentReportsProps) {
   );
 }
 
-const Index = () => {
+function IndexContent() {
   const { isAdmin } = useRequireAdmin();
   const [isEditMode, setIsEditMode] = useState(false);
   const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
@@ -501,6 +501,14 @@ const Index = () => {
         )}
       </DashboardLayout>
     </>
+  );
+}
+
+const Index = () => {
+  return (
+    <DashboardLayout>
+      <IndexContent />
+    </DashboardLayout>
   );
 };
 
