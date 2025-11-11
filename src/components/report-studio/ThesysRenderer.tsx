@@ -2117,6 +2117,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 // ============================================================================
 
 export function ThesysRenderer({ data }: ThesysRendererProps) {
+  console.log('[ThesysRenderer] Starting render with data:', JSON.stringify(data).slice(0, 500));
+  
   // Filter out empty sections to avoid showing blank content
   const filteredData = filterEmptySections(data);
   
@@ -2135,11 +2137,13 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
     );
   }
   
+  console.log('[ThesysRenderer] About to apply inlineChartPlaceholders');
   // Apply client-side chart placeholder replacement
   const processedData = {
     ...filteredData,
     component: inlineChartPlaceholders(filteredData.component)
   };
+  console.log('[ThesysRenderer] After inlineChartPlaceholders');
   
   // Check for root-level metadata (demo_availability, partners, etc.)
   const hasRootLevelDemo = (data as any).demo_availability && typeof (data as any).demo_availability === 'object';
