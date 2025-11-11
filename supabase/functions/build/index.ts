@@ -1027,7 +1027,7 @@ function enrichSecurityContext(rawContext: ContextItem[]): EnrichedContextResult
     const summaryContext: ContextItem = {
       id: "ctx_security_snapshot",
       title: "Security response snapshot",
-      source_url: "https://lovable.cloud/internal/security-snapshot",
+      source_url: "internal://security-summary",
       captured_at: "1970-01-01T00:00:00Z",
       excerpt: summaryLines.join(" \u2014 "),
       tags: ["security", "kev", "cve", "mttr", ...(ownedLinks.size > 0 ? ["owned"] : [])],

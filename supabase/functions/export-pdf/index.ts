@@ -53,7 +53,7 @@ async function renderHtmlToPdf(html: string): Promise<Uint8Array> {
   throw new Error("PDF generation via chromium is not supported in Supabase Edge Functions. Please use client-side PDF generation or an external service.");
 }
 
-serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

@@ -54,7 +54,7 @@ const IMAGE_PROMPTS: Record<string, ImagePromptConfig> = {
   },
 };
 
-serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
