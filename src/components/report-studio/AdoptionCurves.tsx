@@ -171,7 +171,7 @@ export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesP
               <Line 
                 type="basis" 
                 dataKey="value" 
-                stroke="hsl(var(--chart-2))" 
+                stroke="#ec4899" 
                 strokeWidth={3} 
                 dot={false}
               />
