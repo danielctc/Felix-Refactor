@@ -232,89 +232,99 @@ function inlineChartPlaceholders(content: any): any {
       return null; // Remove from tree
     }
     
-    // Replace placeholders in TextContent
-    if (node.component === 'TextContent' && node.props?.textMarkdown) {
-      const markdown = node.props.textMarkdown;
-      const placeholderRegex = /\{\{CHART_PLACEHOLDER:([^:]+):([^}]+)\}\}/g;
-      const matches: RegExpMatchArray[] = Array.from(markdown.matchAll(placeholderRegex));
-      
-      if (matches.length > 0) {
-        console.log(`[ChartPlacement] Found ${matches.length} placeholders in TextContent`);
-        const result: any[] = [];
-        let lastIndex = 0;
-        
-        for (const match of matches) {
-          const fullMatch = match[0];
-          const chartType = match[1];
-          const titlePattern = match[2];
-          const matchIndex = match.index || 0;
+    // Check all string props for placeholders
+    const placeholderRegex = /\{\{CHART_PLACEHOLDER:([^:]+):([^}]+)\}\}/g;
+    
+    if (node.props) {
+      for (const [key, value] of Object.entries(node.props)) {
+        if (typeof value === 'string' && value.includes('{{CHART_PLACEHOLDER')) {
+          console.log(`[ChartPlacement] Found placeholders in ${node.component}.props.${key}`);
           
-          console.log(`[ChartPlacement] Placeholder: type=${chartType}, title="${titlePattern}"`);
-          
-          // Add text before placeholder
-          if (matchIndex > lastIndex) {
-            const beforeText = markdown.substring(lastIndex, matchIndex).trim();
-            if (beforeText) {
-              result.push({
-                component: 'TextContent',
-                props: { textMarkdown: beforeText }
-              });
+          // Replace placeholders in TextContent.textMarkdown
+          if (node.component === 'TextContent' && key === 'textMarkdown') {
+            const markdown = value;
+            const matches: RegExpMatchArray[] = Array.from(markdown.matchAll(placeholderRegex));
+            
+            if (matches.length > 0) {
+              console.log(`[ChartPlacement] Found ${matches.length} placeholders in TextContent`);
+              const result: any[] = [];
+              let lastIndex = 0;
+              
+              for (const match of matches) {
+                const fullMatch = match[0];
+                const chartType = match[1];
+                const titlePattern = match[2];
+                const matchIndex = match.index || 0;
+                
+                console.log(`[ChartPlacement] Placeholder: type=${chartType}, title="${titlePattern}"`);
+                
+                // Add text before placeholder
+                if (matchIndex > lastIndex) {
+                  const beforeText = markdown.substring(lastIndex, matchIndex).trim();
+                  if (beforeText) {
+                    result.push({
+                      component: 'TextContent',
+                      props: { textMarkdown: beforeText }
+                    });
+                  }
+                }
+                
+                // Find matching chart by type and content
+                const titleLower = titlePattern.toLowerCase().trim();
+                
+                // Normalize chart type from placeholder (e.g., "RadarChart" → "RadarChartV2")
+                const normalizedType = chartType.includes('V2') ? chartType : `${chartType}V2`;
+                
+                // Create search keywords from title
+                const titleKeywords = titleLower
+                  .replace(/[()]/g, '')
+                  .split(/[\s-]+/)
+                  .filter(w => w.length > 2);
+                
+                console.log(`[ChartPlacement]   Looking for: type=${normalizedType}, keywords=${titleKeywords.join(',')}`);
+                
+                const chartIndex = allCharts.findIndex(chart => {
+                  // Must match chart type
+                  if (chart.chartType !== normalizedType) return false;
+                  
+                  // Score based on keyword matches in data
+                  const score = titleKeywords.reduce((acc, keyword) => {
+                    return acc + (chart.dataKeywords.includes(keyword) ? 1 : 0);
+                  }, 0);
+                  
+                  console.log(`[ChartPlacement]     ${chart.chartType}: score=${score}/${titleKeywords.length}`);
+                  
+                  // Match if any keyword matches, or if it's the first of this type
+                  return score > 0 || titleKeywords.length === 0;
+                });
+                
+                if (chartIndex !== -1) {
+                  const matchedChart = allCharts[chartIndex];
+                  console.log(`[ChartPlacement] ✓ Inserting chart: ${matchedChart.component}`);
+                  result.push(matchedChart);
+                  allCharts.splice(chartIndex, 1); // Remove so it's not reused
+                } else {
+                  console.warn(`[ChartPlacement] ✗ No chart match for "${titlePattern}"`);
+                }
+                
+                lastIndex = matchIndex + fullMatch.length;
+              }
+              
+              // Add remaining text
+              if (lastIndex < markdown.length) {
+                const afterText = markdown.substring(lastIndex).trim();
+                if (afterText) {
+                  result.push({
+                    component: 'TextContent',
+                    props: { textMarkdown: afterText }
+                  });
+                }
+              }
+              
+              return result.length > 0 ? result : node;
             }
           }
-          
-          // Find matching chart by type and content
-          const titleLower = titlePattern.toLowerCase().trim();
-          
-          // Normalize chart type from placeholder (e.g., "RadarChart" → "RadarChartV2")
-          const normalizedType = chartType.includes('V2') ? chartType : `${chartType}V2`;
-          
-          // Create search keywords from title
-          const titleKeywords = titleLower
-            .replace(/[()]/g, '')
-            .split(/[\s-]+/)
-            .filter(w => w.length > 2);
-          
-          console.log(`[ChartPlacement]   Looking for: type=${normalizedType}, keywords=${titleKeywords.join(',')}`);
-          
-          const chartIndex = allCharts.findIndex(chart => {
-            // Must match chart type
-            if (chart.chartType !== normalizedType) return false;
-            
-            // Score based on keyword matches in data
-            const score = titleKeywords.reduce((acc, keyword) => {
-              return acc + (chart.dataKeywords.includes(keyword) ? 1 : 0);
-            }, 0);
-            
-            console.log(`[ChartPlacement]     ${chart.chartType}: score=${score}/${titleKeywords.length}`);
-            
-            // Match if any keyword matches, or if it's the first of this type
-            return score > 0 || titleKeywords.length === 0;
-          });
-          
-          if (chartIndex !== -1) {
-            const matchedChart = allCharts[chartIndex];
-            console.log(`[ChartPlacement] ✓ Inserting chart: ${matchedChart.component}`);
-            result.push(matchedChart);
-            allCharts.splice(chartIndex, 1); // Remove so it's not reused
-          } else {
-            console.warn(`[ChartPlacement] ✗ No chart match for "${titlePattern}"`);
-          }
-          
-          lastIndex = matchIndex + fullMatch.length;
         }
-        
-        // Add remaining text
-        if (lastIndex < markdown.length) {
-          const afterText = markdown.substring(lastIndex).trim();
-          if (afterText) {
-            result.push({
-              component: 'TextContent',
-              props: { textMarkdown: afterText }
-            });
-          }
-        }
-        
-        return result.length > 0 ? result : node;
       }
     }
     
