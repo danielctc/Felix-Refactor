@@ -49,6 +49,52 @@ function calculateSmartChartCount(
   return Math.max(10, Math.min(50, totalCharts));
 }
 
+// Timeout wrapper for API calls with retry logic
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number = 480000, // 8 minutes default
+  requestId: string = 'unknown',
+  retries: number = 2
+): Promise<Response> {
+  let lastError: Error | null = null;
+  
+  for (let attempt = 1; attempt <= retries + 1; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      
+      console.log(`[${requestId}] 🚀 API call attempt ${attempt}/${retries + 1} (timeout: ${timeoutMs / 1000}s)`);
+      
+      const response = await fetch(url, {
+        ...options,
+        signal: controller.signal,
+      });
+      
+      clearTimeout(timeoutId);
+      console.log(`[${requestId}] ✅ API call successful (attempt ${attempt})`);
+      return response;
+      
+    } catch (error) {
+      const isTimeout = error.name === 'AbortError' || error.message?.includes('aborted');
+      const errorType = isTimeout ? 'TIMEOUT' : 'ERROR';
+      
+      console.error(`[${requestId}] ❌ API ${errorType} on attempt ${attempt}/${retries + 1}:`, error.message);
+      lastError = error as Error;
+      
+      // Don't retry on last attempt
+      if (attempt <= retries) {
+        const backoffMs = Math.min(1000 * Math.pow(2, attempt - 1), 10000); // Exponential backoff, max 10s
+        console.log(`[${requestId}] ⏳ Retrying in ${backoffMs / 1000}s...`);
+        await new Promise(resolve => setTimeout(resolve, backoffMs));
+      }
+    }
+  }
+  
+  // All retries exhausted
+  throw new Error(`API call failed after ${retries + 1} attempts: ${lastError?.message || 'Unknown error'}`);
+}
+
 // Hybrid AI generation: GPT-5 for content + Claude for charts
 interface HybridGenerationOptions {
   requestId: string;
@@ -189,14 +235,20 @@ async function generateChartsWithGPT5(
   
   console.log(`[${requestId}] 📊 Calling GPT-5 for chart generation (fallback)...`);
   
-  const chartResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
-      'Content-Type': 'application/json',
+  const chartResponse = await fetchWithTimeout(
+    'https://api.thesys.dev/v1/embed/chat/completions',
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(chartPayload),
     },
-    body: JSON.stringify(chartPayload),
-  });
+    120000, // 2 minute timeout for charts
+    requestId,
+    1 // 1 retry = 2 total attempts for fallback
+  );
   
   if (!chartResponse.ok) {
     const errorText = await chartResponse.text();
@@ -307,18 +359,24 @@ Your output should focus on comprehensive TEXT content with strategically placed
     
     console.log(`[${requestId}] 📝 Calling GPT-5 for content generation...`);
     
-    const contentResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
-        'Content-Type': 'application/json',
+    const contentResponse = await fetchWithTimeout(
+      'https://api.thesys.dev/v1/embed/chat/completions',
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(contentPayload),
       },
-      body: JSON.stringify(contentPayload),
-    });
+      480000, // 8 minute timeout
+      requestId,
+      2 // 2 retries = 3 total attempts
+    );
     
     if (!contentResponse.ok) {
       const errorText = await contentResponse.text();
-      console.error(`[${requestId}] GPT-5 API error (${contentResponse.status}):`, errorText);
+      console.error(`[${requestId}] ❌ GPT-5 API error (${contentResponse.status}):`, errorText);
       throw new Error(`GPT-5 content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
     }
     
