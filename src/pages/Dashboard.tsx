@@ -89,8 +89,11 @@ export default function Dashboard() {
     reportTitle: dashboard?.slug,
   });
 
+  const [toneValue, setToneValue] = useState(50);
+  const [showToneDialog, setShowToneDialog] = useState(false);
+
   const rebuildMutation = useMutation({
-    mutationFn: async (detailLevel?: 'brief' | 'balanced' | 'comprehensive') => {
+    mutationFn: async (tone: number = 50) => {
       const supabase = getSupabaseClient();
       if (!supabase) throw new Error("Backend not available");
       if (!slug) throw new Error("Missing dashboard slug");
@@ -99,7 +102,7 @@ export default function Dashboard() {
         body: {
           slug,
           subject: `Regenerate report for ${slug}`,
-          detail_level: detailLevel,
+          tone,
         },
       });
 
@@ -113,6 +116,7 @@ export default function Dashboard() {
       if (slug) {
         queryClient.invalidateQueries({ queryKey: [DASHBOARD_QUERY_KEY, slug] });
       }
+      setShowToneDialog(false);
     },
   });
 
@@ -207,8 +211,8 @@ export default function Dashboard() {
           </div>
 
           <div className="flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <Dialog open={showToneDialog} onOpenChange={setShowToneDialog}>
+              <DialogTrigger asChild>
                 <Button
                   variant="secondary"
                   disabled={!slug || rebuildMutation.isPending}
@@ -219,54 +223,51 @@ export default function Dashboard() {
                     <RefreshCw className="mr-2 h-4 w-4" />
                   )}
                   Refresh report
-                  <ChevronDown className="ml-2 h-4 w-4" />
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuLabel>Select Detail Level</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => rebuildMutation.mutate('brief')}>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="font-medium">Brief</span>
-                      <span className="text-xs text-muted-foreground">
-                        {reportCosts?.find(c => c.detail_level === 'brief')?.base_credits || 1} credits
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Adjust Report Tone</DialogTitle>
+                  <DialogDescription>
+                    Slide to set the complexity level for the regenerated report
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-6 py-4">
+                  <div className="space-y-3">
+                    <Slider
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={[toneValue]}
+                      onValueChange={(vals) => setToneValue(vals[0])}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>Simple & Accessible</span>
+                      <span className="font-medium text-foreground">
+                        {toneValue < 33 ? "Simple" : toneValue > 66 ? "Technical" : "Balanced"}
                       </span>
+                      <span>Technical & Detailed</span>
                     </div>
-                    <span className="text-xs text-muted-foreground">Quick overview with essential insights</span>
                   </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => rebuildMutation.mutate('balanced')}>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="font-medium">Balanced</span>
-                      <span className="text-xs text-muted-foreground">
-                        {reportCosts?.find(c => c.detail_level === 'balanced')?.base_credits || 2} credits
-                      </span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">Standard depth with key details</span>
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" onClick={() => setShowToneDialog(false)}>
+                      Cancel
+                    </Button>
+                    <Button onClick={() => rebuildMutation.mutate(toneValue)} disabled={rebuildMutation.isPending}>
+                      {rebuildMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        "Regenerate Report"
+                      )}
+                    </Button>
                   </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => rebuildMutation.mutate('comprehensive')}>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="font-medium">Comprehensive</span>
-                      <span className="text-xs text-muted-foreground">
-                        {reportCosts?.find(c => c.detail_level === 'comprehensive')?.base_credits || 3} credits
-                      </span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">In-depth analysis with maximum insights</span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => rebuildMutation.mutate(undefined)}>
-                  <div className="flex flex-col gap-1">
-                    <span className="font-medium">Default</span>
-                    <span className="text-xs text-muted-foreground">Use system default setting</span>
-                  </div>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                </div>
+              </DialogContent>
+            </Dialog>
             <Button
               onClick={handleExport}
               disabled={!slug || exportIsPending}
