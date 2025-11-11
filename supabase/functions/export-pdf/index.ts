@@ -5,7 +5,7 @@ declare const Deno: {
 };
 
 declare function createClient(url: string, key: string, options?: any): any;
-import { Resend } from "npm:resend@2.0.0";
+// NOTE: Resend import removed as PDF generation is client-side
 // NOTE: Chromium/Puppeteer PDF generation is not supported in Supabase Edge Functions
 // import { chromium } from "https://deno.land/x/chromium@0.1.2/mod.ts";
 
@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
-    const resend = new Resend(resendApiKey);
+    // Note: Resend removed - this function now returns HTML for client-side PDF generation
 
     // Get user email from auth if not provided
     const authHeader = req.headers.get("Authorization");

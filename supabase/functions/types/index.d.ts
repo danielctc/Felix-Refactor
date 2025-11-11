@@ -40,23 +40,4 @@ declare module "https://esm.sh/@supabase/supabase-js@2.39.3" {
   export { default } from "@supabase/supabase-js";
 }
 
-declare module "https://deno.land/x/zod@v3.22.4/mod.ts" {
-  export * from "zod";
-}
-
-declare module "npm:resend@2.0.0" {
-  export class Resend {
-    constructor(apiKey: string);
-    emails: {
-      send(options: {
-        from: string;
-        to: string | string[];
-        subject: string;
-        html: string;
-        replyTo?: string;
-      }): Promise<{ id: string; error?: any }>;
-    };
-  }
-}
-
 export {};
