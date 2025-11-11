@@ -33,7 +33,7 @@ async function tryPerplexity(systemPrompt: string, userPrompt: string): Promise<
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'sonar-pro', // Updated from deprecated llama-3.1-sonar-* models (2025)
+        model: 'sonar-pro',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
@@ -83,57 +83,12 @@ async function tryOpenAI(systemPrompt: string, userPrompt: string): Promise<AIRe
     if (response.ok) {
       const data = await response.json() as AIResponseData;
       console.log('✓ OpenAI succeeded');
-      console.log('OpenAI response structure:', JSON.stringify({
-        hasChoices: !!data.choices,
-        choicesLength: data.choices?.length,
-        firstChoice: data.choices?.[0] ? {
-          hasMessage: !!data.choices[0].message,
-          hasContent: !!data.choices[0].message?.content,
-          contentLength: data.choices[0].message?.content?.length
-        } : null
-      }));
       return data;
     }
     console.warn('✗ OpenAI failed:', response.status, await response.text());
     return null;
   } catch (error) {
     console.error('OpenAI error:', error);
-    return null;
-  }
-}
-
-async function tryLovableAI(systemPrompt: string, userPrompt: string): Promise<AIResponseData | null> {
-  const apiKey = Deno.env.get('LOVABLE_API_KEY');
-  if (!apiKey) {
-    console.log('Lovable AI key not configured');
-    return null;
-  }
-  
-  try {
-    console.log('Trying Lovable AI Gateway...');
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-      }),
-    });
-    
-    if (response.ok) {
-      console.log('✓ Lovable AI succeeded');
-      return await response.json() as AIResponseData;
-    }
-    console.warn('✗ Lovable AI failed:', response.status, await response.text());
-    return null;
-  } catch (error) {
-    console.error('Lovable AI error:', error);
     return null;
   }
 }
@@ -218,7 +173,7 @@ Provide a comprehensive analysis with specific evidence and data points.`;
 
     console.log('Starting AI provider failover chain...');
     
-    // Try providers in order: Perplexity → OpenAI → Lovable AI
+    // Try providers in failover chain: Perplexity → OpenAI
     let aiData: AIResponseData | null = null;
     let providerUsed = 'none';
 
@@ -226,20 +181,17 @@ Provide a comprehensive analysis with specific evidence and data points.`;
     if (aiData) providerUsed = 'Perplexity';
 
     if (!aiData) {
+      console.log('⚠️ Perplexity failed, trying OpenAI as fallback...');
       aiData = await tryOpenAI(systemPrompt, userPrompt);
       if (aiData) providerUsed = 'OpenAI';
-    }
-
-    if (!aiData) {
-      aiData = await tryLovableAI(systemPrompt, userPrompt);
-      if (aiData) providerUsed = 'Lovable AI';
     }
 
     if (!aiData) {
       console.error('All AI providers failed');
       return new Response(
         JSON.stringify({ 
-          error: 'All AI providers unavailable. Please check API keys or try again later.' 
+          error: 'All AI providers unavailable. Please ensure PERPLEXITY_API_KEY and OPENAI_API_KEY are configured.',
+          help: 'Go to Cloud → Edge Functions → Secrets to add your API keys.'
         }),
         { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );

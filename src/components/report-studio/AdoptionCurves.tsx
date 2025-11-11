@@ -23,8 +23,33 @@ interface AdoptionAnalysis {
   };
 }
 
+interface BenchmarkData {
+  technology: string;
+  introduced: number;
+  timeToInnovators: number;
+  timeToEarlyAdopters: number;
+  timeToEarlyMajority: number;
+  timeToLateMajority: number;
+  adoptionVelocity: string;
+  peakYear: number;
+  currentPenetration: number;
+  dataPoints: Array<{ year: number; penetration: number }>;
+}
+
+interface BenchmarkAnalysis {
+  primaryTechnology: BenchmarkData;
+  benchmarks: BenchmarkData[];
+  insights: {
+    summary: string;
+    mostSimilar: string;
+    keyDifferences: string[];
+    strategicImplications: string;
+  };
+}
+
 interface AdoptionCurvesProps {
   analysis: AdoptionAnalysis;
+  benchmarkAnalysis?: BenchmarkAnalysis;
   title?: string;
   description?: string;
 }
@@ -134,11 +159,20 @@ const CustomTooltip = ({ active, payload }: any) => {
   );
 };
 
-export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesProps) {
+export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description }: AdoptionCurvesProps) {
   const currentStageColor = stageColors[analysis.currentStage];
   const currentStageIndex = analysis.dataPoints.sCurve.findIndex(
     d => d.stage.toLowerCase().replace(' ', '_') === analysis.currentStage
   );
+
+  // Benchmark colors
+  const benchmarkColors = [
+    "hsl(var(--chart-2))",
+    "hsl(var(--chart-3))",
+    "hsl(var(--chart-4))",
+    "hsl(var(--chart-5))",
+    "#9333ea",
+  ];
 
   return (
     <div className="space-y-8">
@@ -315,11 +349,18 @@ export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesP
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* S-Curve */}
+      <div className="grid grid-cols-1 gap-8">
+        {/* S-Curve with Benchmarks */}
         <Card className="p-8 bg-card border-border">
-          <h3 className="text-xl font-semibold mb-6 text-foreground">Technology Adoption S-Curve</h3>
-          <ResponsiveContainer width="100%" height={300}>
+          <div className="mb-6">
+            <h3 className="text-xl font-semibold text-foreground">Technology Adoption S-Curve</h3>
+            {benchmarkAnalysis && (
+              <p className="text-sm text-muted-foreground mt-1">
+                Comparing {analysis.technology} against industry benchmarks
+              </p>
+            )}
+          </div>
+          <ResponsiveContainer width="100%" height={400}>
             <LineChart data={analysis.dataPoints.sCurve}>
               <XAxis 
                 dataKey="stage" 
@@ -329,15 +370,19 @@ export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesP
               <YAxis 
                 stroke="hsl(var(--muted-foreground))"
                 fontSize={12}
+                label={{ value: 'Market Penetration (%)', angle: -90, position: 'insideLeft', style: { fill: 'hsl(var(--muted-foreground))' } }}
               />
               <Tooltip content={<CustomTooltip />} />
+              
               <Line 
                 type="monotone" 
                 dataKey="value" 
                 stroke="hsl(var(--primary))" 
                 strokeWidth={3} 
                 dot={false}
+                name={analysis.technology}
               />
+              
               {currentStageIndex >= 0 && (
                 <ReferenceDot
                   x={analysis.dataPoints.sCurve[currentStageIndex].stage}
@@ -350,9 +395,35 @@ export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesP
               )}
             </LineChart>
           </ResponsiveContainer>
-          <p className="text-sm text-muted-foreground mt-4">
-            Cumulative adoption over time showing market saturation trajectory
-          </p>
+          
+          {benchmarkAnalysis && (
+            <div className="mt-6 space-y-3">
+              <div className="flex flex-wrap gap-3">
+                <Badge variant="default" className="text-xs">
+                  {analysis.technology} (Primary)
+                </Badge>
+                {benchmarkAnalysis.benchmarks.map((benchmark, idx) => (
+                  <Badge 
+                    key={benchmark.technology} 
+                    variant="outline" 
+                    className="text-xs"
+                    style={{ borderColor: benchmarkColors[idx % benchmarkColors.length] }}
+                  >
+                    {benchmark.technology}
+                  </Badge>
+                ))}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {benchmarkAnalysis.insights.summary}
+              </p>
+            </div>
+          )}
+          
+          {!benchmarkAnalysis && (
+            <p className="text-sm text-muted-foreground mt-4">
+              Cumulative adoption over time showing market saturation trajectory
+            </p>
+          )}
         </Card>
 
         {/* Bell Curve */}
@@ -390,10 +461,90 @@ export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesP
             </LineChart>
           </ResponsiveContainer>
           <p className="text-sm text-muted-foreground mt-4">
-            Rate of adoption showing current momentum and velocity
+            Rate of new adopters joining at each stage (bell curve)
           </p>
         </Card>
       </div>
+
+      {/* Benchmark Insights */}
+      {benchmarkAnalysis && (
+        <Card className="p-6 bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-primary" />
+              Comparative Benchmark Analysis
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <h4 className="font-semibold text-sm text-muted-foreground mb-2">Most Similar</h4>
+                <p className="text-foreground">{benchmarkAnalysis.insights.mostSimilar}</p>
+              </div>
+              <div>
+                <h4 className="font-semibold text-sm text-muted-foreground mb-2">Strategic Implications</h4>
+                <p className="text-foreground text-sm">{benchmarkAnalysis.insights.strategicImplications}</p>
+              </div>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold text-sm text-muted-foreground mb-2">Key Differences</h4>
+              <ul className="space-y-1">
+                {benchmarkAnalysis.insights.keyDifferences.map((diff, idx) => (
+                  <li key={idx} className="text-sm text-foreground flex gap-2">
+                    <span className="text-primary">•</span>
+                    <span>{diff}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Timeline Comparison Table */}
+            <div className="mt-6">
+              <h4 className="font-semibold text-sm text-muted-foreground mb-3">Adoption Timeline Comparison</h4>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left py-2 px-3 font-medium text-muted-foreground">Technology</th>
+                      <th className="text-right py-2 px-3 font-medium text-muted-foreground">To 2.5%</th>
+                      <th className="text-right py-2 px-3 font-medium text-muted-foreground">To 16%</th>
+                      <th className="text-right py-2 px-3 font-medium text-muted-foreground">To 50%</th>
+                      <th className="text-right py-2 px-3 font-medium text-muted-foreground">Velocity</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-border bg-primary/5">
+                      <td className="py-2 px-3 font-semibold text-foreground">{benchmarkAnalysis.primaryTechnology.technology}</td>
+                      <td className="text-right py-2 px-3">{benchmarkAnalysis.primaryTechnology.timeToInnovators}y</td>
+                      <td className="text-right py-2 px-3">{benchmarkAnalysis.primaryTechnology.timeToEarlyAdopters}y</td>
+                      <td className="text-right py-2 px-3">{benchmarkAnalysis.primaryTechnology.timeToEarlyMajority}y</td>
+                      <td className="text-right py-2 px-3">
+                        <Badge variant="secondary" className="text-xs">
+                          {benchmarkAnalysis.primaryTechnology.adoptionVelocity}
+                        </Badge>
+                      </td>
+                    </tr>
+                    {benchmarkAnalysis.benchmarks.map((benchmark) => (
+                      <tr key={benchmark.technology} className="border-b border-border">
+                        <td className="py-2 px-3 text-muted-foreground">{benchmark.technology}</td>
+                        <td className="text-right py-2 px-3 text-muted-foreground">{benchmark.timeToInnovators}y</td>
+                        <td className="text-right py-2 px-3 text-muted-foreground">{benchmark.timeToEarlyAdopters}y</td>
+                        <td className="text-right py-2 px-3 text-muted-foreground">{benchmark.timeToEarlyMajority}y</td>
+                        <td className="text-right py-2 px-3">
+                          <Badge variant="outline" className="text-xs">
+                            {benchmark.adoptionVelocity}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* AI Insights */}
       <Card className="p-8 bg-card/50 border-border space-y-6">
