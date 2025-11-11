@@ -35,3 +35,6 @@ verify_jwt = true
 
 [functions."send-report-notification"]
 verify_jwt = true
+
+[functions."analyze-adoption-stage"]
+verify_jwt = false

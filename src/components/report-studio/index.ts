@@ -18,5 +18,6 @@ export { WizardProgressIndicator } from "./WizardProgressIndicator";
 export { AnalyticsSnapshot } from "./AnalyticsSnapshot";
 export { ThemedSkeleton } from "./ThemedSkeleton";
 export { BentoWithImage } from "./BentoWithImage";
+export { AdoptionCurves } from "./AdoptionCurves";
 export * from "./patterns";
 

@@ -1553,6 +1553,56 @@ export type Database = {
         }
         Relationships: []
       }
+      technology_adoption_analysis: {
+        Row: {
+          analysis: Json
+          analyzed_at: string | null
+          confidence_score: number | null
+          created_at: string | null
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          industry: string | null
+          report_id: string | null
+          technology: string
+          updated_at: string | null
+        }
+        Insert: {
+          analysis: Json
+          analyzed_at?: string | null
+          confidence_score?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          industry?: string | null
+          report_id?: string | null
+          technology: string
+          updated_at?: string | null
+        }
+        Update: {
+          analysis?: Json
+          analyzed_at?: string | null
+          confidence_score?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          industry?: string | null
+          report_id?: string | null
+          technology?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "technology_adoption_analysis_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "report"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_profiles: {
         Row: {
           advanced_builder_enabled: boolean

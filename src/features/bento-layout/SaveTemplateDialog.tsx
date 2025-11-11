@@ -55,7 +55,7 @@ export function SaveTemplateDialog({
               id="template-name"
               placeholder="e.g., Dashboard Layout 2024"
               value={name}
-              onChange={(e) => setName(e.currentTarget.value)}
+              onChange={(e) => setName(e.target.value)}
             />
           </div>
           
@@ -65,7 +65,7 @@ export function SaveTemplateDialog({
               id="template-description"
               placeholder="Describe this layout configuration..."
               value={description}
-              onChange={(e) => setDescription(e.currentTarget.value)}
+              onChange={(e) => setDescription(e.target.value)}
               rows={3}
             />
           </div>
