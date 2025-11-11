@@ -49,6 +49,9 @@ import { useDashboardAuth } from "@/components/DashboardLayout";
 import { useState } from "react";
 import { SimpleCustomization } from "../components/SimpleCustomization";
 import { Switch } from "@/components/ui/switch";
+import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
+import { LoadTemplateDialog } from "../components/LoadTemplateDialog";
+import { toast } from "sonner";
 
 interface VendorReportFormProps {
   form: UseFormReturn<VendorReportFormValues>;
@@ -61,8 +64,28 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
   const { isAdmin } = useDashboardAuth();
   const [vendorComboOpen, setVendorComboOpen] = useState(false);
 
+  const handleLoadTemplate = (templateData: any, templateName: string) => {
+    Object.keys(templateData).forEach((key) => {
+      if (templateData[key] !== undefined) {
+        form.setValue(key as any, templateData[key]);
+      }
+    });
+    toast.success(`Template "${templateName}" loaded successfully`);
+  };
+
   if (currentStep === 1) {
     return (
+      <>
+      <div className="flex justify-end gap-2 mb-4">
+        <LoadTemplateDialog
+          reportType="vendor"
+          onTemplateLoad={handleLoadTemplate}
+        />
+        <SaveTemplateDialog
+          reportType="vendor"
+          formValues={form.getValues()}
+        />
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Which vendor are you evaluating?</CardTitle>
@@ -251,6 +274,7 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
           />
         </CardContent>
       </Card>
+      </>
     );
   }
 

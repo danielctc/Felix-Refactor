@@ -31,6 +31,9 @@ import { VideoUpload } from "@/components/VideoUpload";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { SimpleCustomization } from "../components/SimpleCustomization";
 import { Switch } from "@/components/ui/switch";
+import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
+import { LoadTemplateDialog } from "../components/LoadTemplateDialog";
+import { toast } from "sonner";
 
 interface ComparisonReportFormProps {
   form: UseFormReturn<ComparisonReportFormValues>;
@@ -42,8 +45,28 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
   const partnerNames = partners?.map((p) => p.name) || [];
   const { isAdmin } = useDashboardAuth();
 
+  const handleLoadTemplate = (templateData: any, templateName: string) => {
+    Object.keys(templateData).forEach((key) => {
+      if (templateData[key] !== undefined) {
+        form.setValue(key as any, templateData[key]);
+      }
+    });
+    toast.success(`Template "${templateName}" loaded successfully`);
+  };
+
   if (currentStep === 1) {
     return (
+      <>
+      <div className="flex justify-end gap-2 mb-4">
+        <LoadTemplateDialog
+          reportType="comparison"
+          onTemplateLoad={handleLoadTemplate}
+        />
+        <SaveTemplateDialog
+          reportType="comparison"
+          formValues={form.getValues()}
+        />
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>What would you like to compare?</CardTitle>
@@ -153,6 +176,7 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
           />
         </CardContent>
       </Card>
+      </>
     );
   }
 

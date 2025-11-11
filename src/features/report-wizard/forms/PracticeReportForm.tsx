@@ -39,6 +39,9 @@ import { useDashboardAuth } from "@/components/DashboardLayout";
 import { AgileRolloutFields } from "../components/AgileRolloutFields";
 import { SimpleCustomization } from "../components/SimpleCustomization";
 import { Switch } from "@/components/ui/switch";
+import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
+import { LoadTemplateDialog } from "../components/LoadTemplateDialog";
+import { toast } from "sonner";
 
 const challengeIcons: Record<string, any> = {
   TrendingUp, Shield, FileCheck, Users, DollarSign,
@@ -56,8 +59,29 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
     (level) => level.value === form.watch("maturityLevel")
   );
 
+  const handleLoadTemplate = (templateData: any, templateName: string) => {
+    // Load all template data into form
+    Object.keys(templateData).forEach((key) => {
+      if (templateData[key] !== undefined) {
+        form.setValue(key as any, templateData[key]);
+      }
+    });
+    toast.success(`Template "${templateName}" loaded successfully`);
+  };
+
   if (currentStep === 1) {
     return (
+      <>
+      <div className="flex justify-end gap-2 mb-4">
+        <LoadTemplateDialog
+          reportType="practice"
+          onTemplateLoad={handleLoadTemplate}
+        />
+        <SaveTemplateDialog
+          reportType="practice"
+          formValues={form.getValues()}
+        />
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Practice Area & Maturity</CardTitle>
@@ -213,8 +237,9 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
               </FormItem>
             )}
           />
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </>
     );
   }
 

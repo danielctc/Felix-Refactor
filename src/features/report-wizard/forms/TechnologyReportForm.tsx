@@ -22,6 +22,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
+import { LoadTemplateDialog } from "../components/LoadTemplateDialog";
+import { toast } from "sonner";
 import { EntityCombobox } from "../components/EntityCombobox";
 import {
   TechnologyReportFormValues,
@@ -48,8 +51,28 @@ export function TechnologyReportForm({ form, currentStep }: TechnologyReportForm
     (cat) => cat.value === form.watch("category")
   );
 
+  const handleLoadTemplate = (templateData: any, templateName: string) => {
+    Object.keys(templateData).forEach((key) => {
+      if (templateData[key] !== undefined) {
+        form.setValue(key as any, templateData[key]);
+      }
+    });
+    toast.success(`Template "${templateName}" loaded successfully`);
+  };
+
   if (currentStep === 1) {
     return (
+      <>
+      <div className="flex justify-end gap-2 mb-4">
+        <LoadTemplateDialog
+          reportType="technology"
+          onTemplateLoad={handleLoadTemplate}
+        />
+        <SaveTemplateDialog
+          reportType="technology"
+          formValues={form.getValues()}
+        />
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Technology Details</CardTitle>
@@ -188,6 +211,7 @@ export function TechnologyReportForm({ form, currentStep }: TechnologyReportForm
           />
         </CardContent>
       </Card>
+      </>
     );
   }
 
