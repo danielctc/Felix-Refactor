@@ -58,74 +58,167 @@ interface HybridGenerationOptions {
   controlFrame: Record<string, unknown> | null;
 }
 
-async function generateWithHybridAI(options: HybridGenerationOptions): Promise<any> {
-  const { requestId, subject, systemPrompt, userMessage, controlFrame } = options;
+// Timeout wrapper for chart generation with fallback
+async function generateChartsWithTimeout(
+  requestId: string,
+  subject: string,
+  contentJSON: any,
+  contentSummary: string,
+  chartSystemPrompt: string,
+  chartUserMessage: string,
+  timeoutMs: number = 120000 // 2 minutes default
+): Promise<any[]> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   
-  console.log(`[${requestId}] 🔄 Starting hybrid AI generation (GPT-5 content + Claude charts)`);
-  
-  // ========== PHASE 1: GPT-5 for Content ==========
-  const contentSystemPrompt = `${systemPrompt}
+  try {
+    // Try Claude first
+    console.log(`[${requestId}] 📊 Attempting Claude chart generation (timeout: ${timeoutMs / 1000}s)...`);
+    const charts = await generateChartsWithClaude(
+      requestId,
+      subject,
+      contentSummary,
+      chartSystemPrompt,
+      chartUserMessage,
+      controller.signal
+    );
+    clearTimeout(timeoutId);
+    return charts;
+  } catch (claudeError) {
+    clearTimeout(timeoutId);
+    
+    if (claudeError.name === 'AbortError') {
+      console.warn(`[${requestId}] ⏰ Claude timed out after ${timeoutMs / 1000}s`);
+    } else {
+      console.warn(`[${requestId}] ⚠️ Claude failed:`, claudeError.message);
+    }
+    
+    // Fallback to GPT-5 for charts
+    console.log(`[${requestId}] 🔄 Falling back to GPT-5 for chart generation...`);
+    try {
+      const gpt5Charts = await generateChartsWithGPT5(
+        requestId,
+        subject,
+        contentSummary,
+        chartSystemPrompt,
+        chartUserMessage
+      );
+      console.log(`[${requestId}] ✅ GPT-5 fallback successful - ${gpt5Charts.length} charts generated`);
+      return gpt5Charts;
+    } catch (gpt5Error) {
+      console.error(`[${requestId}] ❌ GPT-5 fallback also failed:`, gpt5Error.message);
+      console.warn(`[${requestId}] 📄 Returning content without charts (graceful degradation)`);
+      return [];
+    }
+  }
+}
 
-CONTENT GENERATION PHASE:
-You are generating TEXT CONTENT ONLY for this report.
-- Focus on detailed analysis, insights, and recommendations
-- Include tables, lists, and structured data  
-- Include MiniCards for KPIs and metrics
-- DO NOT generate large standalone visual charts (RadarChart, BarChart, LineChart, PieChart)
-- Visual charts will be added in a separate generation phase
-
-Your output should focus on comprehensive TEXT content and data structures.`;
-
-  const contentMessages = buildThesysMessages(
-    contentSystemPrompt,
-    controlFrame,
-    userMessage
+// Generate charts using Claude
+async function generateChartsWithClaude(
+  requestId: string,
+  subject: string,
+  contentSummary: string,
+  chartSystemPrompt: string,
+  chartUserMessage: string,
+  signal?: AbortSignal
+): Promise<any[]> {
+  const chartMessages = buildThesysMessages(
+    chartSystemPrompt,
+    null,
+    chartUserMessage
   );
   
-  const contentPayload = {
-    model: 'c1/openai/gpt-5/v-20250930',
-    messages: contentMessages,
+  const chartPayload = {
+    model: 'c1/anthropic/claude-sonnet-4/v-20250930',
+    messages: chartMessages,
     response_format: { type: "json_object" }
   };
   
-  console.log(`[${requestId}] 📝 Calling GPT-5 for content generation...`);
-  
-  const contentResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+  const chartResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(contentPayload),
+    body: JSON.stringify(chartPayload),
+    signal
   });
   
-  if (!contentResponse.ok) {
-    const errorText = await contentResponse.text();
-    console.error(`[${requestId}] GPT-5 API error (${contentResponse.status}):`, errorText);
-    throw new Error(`GPT-5 content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
+  if (!chartResponse.ok) {
+    const errorText = await chartResponse.text();
+    throw new Error(`Claude API error ${chartResponse.status}: ${errorText.slice(0, 200)}`);
   }
   
-  const responseText = await contentResponse.text();
-  console.log(`[${requestId}] GPT-5 raw response (first 500 chars):`, responseText.substring(0, 500));
+  const chartResponseText = await chartResponse.text();
+  console.log(`[${requestId}] Claude raw response (first 500 chars):`, chartResponseText.substring(0, 500));
   
-  let contentData: any;
-  try {
-    contentData = JSON.parse(responseText);
-  } catch (parseError) {
-    console.error(`[${requestId}] Failed to parse GPT-5 response as JSON:`, parseError);
-    throw new Error(`Invalid JSON response from GPT-5: ${responseText.substring(0, 200)}`);
+  const chartData = JSON.parse(chartResponseText);
+  
+  if (!chartData.choices?.[0]?.message) {
+    throw new Error('Invalid Claude response structure');
   }
   
-  // Validate response structure
-  if (!contentData.choices || !contentData.choices[0] || !contentData.choices[0].message) {
-    console.error(`[${requestId}] Invalid GPT-5 response structure:`, JSON.stringify(contentData).slice(0, 500));
-    throw new Error('Invalid response structure from GPT-5');
+  let chartContent = chartData.choices[0].message.content;
+  chartContent = cleanupThesysContent(chartContent);
+  
+  console.log(`[${requestId}] Chart content after cleanup (first 500 chars):`, chartContent.substring(0, 500));
+  
+  const chartJSON = JSON.parse(chartContent);
+  return extractChartsFromResponse(chartJSON);
+}
+
+// Generate charts using GPT-5 (fallback)
+async function generateChartsWithGPT5(
+  requestId: string,
+  subject: string,
+  contentSummary: string,
+  chartSystemPrompt: string,
+  chartUserMessage: string
+): Promise<any[]> {
+  const chartMessages = buildThesysMessages(
+    chartSystemPrompt,
+    null,
+    chartUserMessage
+  );
+  
+  const chartPayload = {
+    model: 'c1/openai/gpt-5/v-20250930',
+    messages: chartMessages,
+    response_format: { type: "json_object" }
+  };
+  
+  console.log(`[${requestId}] 📊 Calling GPT-5 for chart generation (fallback)...`);
+  
+  const chartResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(chartPayload),
+  });
+  
+  if (!chartResponse.ok) {
+    const errorText = await chartResponse.text();
+    throw new Error(`GPT-5 API error ${chartResponse.status}: ${errorText.slice(0, 200)}`);
   }
   
-  // Get and cleanup content (strip <content> tags and decode HTML entities)
-  let content = contentData.choices[0].message.content;
-  console.log(`[${requestId}] Message content (first 500 chars):`, content.substring(0, 500));
+  const chartResponseText = await chartResponse.text();
+  const chartData = JSON.parse(chartResponseText);
   
+  if (!chartData.choices?.[0]?.message) {
+    throw new Error('Invalid GPT-5 response structure');
+  }
+  
+  let chartContent = chartData.choices[0].message.content;
+  chartContent = cleanupThesysContent(chartContent);
+  
+  const chartJSON = JSON.parse(chartContent);
+  return extractChartsFromResponse(chartJSON);
+}
+
+// Helper to cleanup Thesys content
+function cleanupThesysContent(content: string): string {
   // Strip <content> tags if present
   content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
   
@@ -145,16 +238,110 @@ Your output should focus on comprehensive TEXT content and data structures.`;
     iterations++;
   }
   
-  console.log(`[${requestId}] Content after cleanup (first 500 chars):`, content.substring(0, 500));
+  return content;
+}
+
+// Helper to extract charts from various response formats
+function extractChartsFromResponse(chartJSON: any): any[] {
+  let charts = [];
   
-  const contentJSON = JSON.parse(content);
+  if (chartJSON.charts) {
+    charts = chartJSON.charts;
+  } else if (chartJSON.component?.component) {
+    const innerComponent = chartJSON.component;
+    if (innerComponent.component === 'Card' && Array.isArray(innerComponent.props?.children)) {
+      charts = innerComponent.props.children.filter((child: any) => 
+        child.component && child.component !== 'Header'
+      );
+    } else if (Array.isArray(innerComponent)) {
+      charts = innerComponent;
+    }
+  } else if (chartJSON.component === 'Card' && Array.isArray(chartJSON.props?.children)) {
+    charts = chartJSON.props.children.filter((child: any) => 
+      child.component && child.component !== 'Header'
+    );
+  } else if (Array.isArray(chartJSON)) {
+    charts = chartJSON;
+  }
   
-  console.log(`[${requestId}] ✅ GPT-5 content generation complete`);
+  return charts;
+}
+
+async function generateWithHybridAI(options: HybridGenerationOptions): Promise<any> {
+  const { requestId, subject, systemPrompt, userMessage, controlFrame } = options;
+  const startTime = Date.now();
   
-  // ========== PHASE 2: Claude for Visual Charts ==========
-  const contentSummary = JSON.stringify(contentJSON, null, 2).slice(0, 10000);
+  console.log(`[${requestId}] 🔄 Starting hybrid AI generation (GPT-5 content + Claude charts)`);
   
-  const chartSystemPrompt = `You are a data visualization specialist. Generate EXACTLY 8-12 LARGE STANDALONE VISUAL CHARTS.
+  try {
+    // ========== PHASE 1: GPT-5 for Content ==========
+    const contentStartTime = Date.now();
+    const contentSystemPrompt = `${systemPrompt}
+
+CONTENT GENERATION PHASE:
+You are generating TEXT CONTENT ONLY for this report.
+- Focus on detailed analysis, insights, and recommendations
+- Include tables, lists, and structured data  
+- Include MiniCards for KPIs and metrics
+- DO NOT generate large standalone visual charts (RadarChart, BarChart, LineChart, PieChart)
+- Visual charts will be added in a separate generation phase
+
+Your output should focus on comprehensive TEXT content and data structures.`;
+
+    const contentMessages = buildThesysMessages(
+      contentSystemPrompt,
+      controlFrame,
+      userMessage
+    );
+    
+    const contentPayload = {
+      model: 'c1/openai/gpt-5/v-20250930',
+      messages: contentMessages,
+      response_format: { type: "json_object" }
+    };
+    
+    console.log(`[${requestId}] 📝 Calling GPT-5 for content generation...`);
+    
+    const contentResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(contentPayload),
+    });
+    
+    if (!contentResponse.ok) {
+      const errorText = await contentResponse.text();
+      console.error(`[${requestId}] GPT-5 API error (${contentResponse.status}):`, errorText);
+      throw new Error(`GPT-5 content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
+    }
+    
+    const responseText = await contentResponse.text();
+    console.log(`[${requestId}] GPT-5 raw response (first 500 chars):`, responseText.substring(0, 500));
+    
+    const contentData = JSON.parse(responseText);
+    
+    if (!contentData.choices?.[0]?.message) {
+      throw new Error('Invalid response structure from GPT-5');
+    }
+    
+    let content = contentData.choices[0].message.content;
+    console.log(`[${requestId}] Message content (first 500 chars):`, content.substring(0, 500));
+    
+    content = cleanupThesysContent(content);
+    console.log(`[${requestId}] Content after cleanup (first 500 chars):`, content.substring(0, 500));
+    
+    const contentJSON = JSON.parse(content);
+    const contentDuration = Date.now() - contentStartTime;
+    
+    console.log(`[${requestId}] ✅ GPT-5 content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
+    
+    // ========== PHASE 2: Chart Generation with Timeout & Fallback ==========
+    const chartStartTime = Date.now();
+    const contentSummary = JSON.stringify(contentJSON, null, 2).slice(0, 10000);
+    
+    const chartSystemPrompt = `You are a data visualization specialist. Generate EXACTLY 8-12 LARGE STANDALONE VISUAL CHARTS.
 
 CRITICAL REQUIREMENTS:
 1. YOU MUST GENERATE EXACTLY 8-12 CHARTS (minimum 8, target 10-12)
@@ -211,7 +398,7 @@ SUBJECT: ${subject}
 FULL CONTENT TO VISUALIZE (extract all numerical/comparative data):
 ${contentSummary}`;
 
-  const chartUserMessage = `Generate EXACTLY 10-12 large visual charts for "${subject}". 
+    const chartUserMessage = `Generate EXACTLY 10-12 large visual charts for "${subject}". 
 
 REQUIRED CHARTS (create ALL of these):
 1. Capability Radar - Core features comparison (RadarChart, 6-8 axes)
@@ -228,127 +415,45 @@ REQUIRED CHARTS (create ALL of these):
 Extract ALL relevant data from the content. Use realistic values based on industry knowledge.
 Return: {"charts": [chart1, chart2, ..., chart10]}`;
 
-  const chartMessages = buildThesysMessages(
-    chartSystemPrompt,
-    null,
-    chartUserMessage
-  );
-  
-  const chartPayload = {
-    model: 'c1/anthropic/claude-sonnet-4/v-20250930',
-    messages: chartMessages,
-    response_format: { type: "json_object" }
-  };
-  
-  console.log(`[${requestId}] 📊 Calling Claude Sonnet 4 for visual chart generation...`);
-  
-  const chartResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(chartPayload),
-  });
-  
-  if (!chartResponse.ok) {
-    const errorText = await chartResponse.text();
-    console.warn(`[${requestId}] ⚠️ Claude chart generation failed (${chartResponse.status}): ${errorText.slice(0, 200)}`);
-    console.warn(`[${requestId}] Continuing with content only (no charts)`);
-    return contentJSON;
-  }
-  
-  const chartResponseText = await chartResponse.text();
-  console.log(`[${requestId}] Claude raw response (first 500 chars):`, chartResponseText.substring(0, 500));
-  
-  let chartData: any;
-  try {
-    chartData = JSON.parse(chartResponseText);
-  } catch (parseError) {
-    console.warn(`[${requestId}] ⚠️ Failed to parse Claude response, continuing with content only:`, parseError);
-    return contentJSON;
-  }
-  
-  // Validate response structure
-  if (!chartData.choices || !chartData.choices[0] || !chartData.choices[0].message) {
-    console.warn(`[${requestId}] ⚠️ Invalid Claude response structure, continuing with content only`);
-    return contentJSON;
-  }
-  
-  // Get and cleanup content (strip <content> tags and decode HTML entities)
-  let chartContent = chartData.choices[0].message.content;
-  console.log(`[${requestId}] Chart content (first 500 chars):`, chartContent.substring(0, 500));
-  
-  // Strip <content> tags if present
-  chartContent = chartContent.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
-  
-  // Decode HTML entities (multiple passes)
-  let previousChartContent = '';
-  let chartIterations = 0;
-  while (chartContent !== previousChartContent && chartIterations < 3) {
-    previousChartContent = chartContent;
-    chartContent = chartContent
-      .replace(/&quot;/g, '"')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&#39;/g, "'")
-      .replace(/&#x27;/g, "'")
-      .replace(/&apos;/g, "'");
-    chartIterations++;
-  }
-  
-  console.log(`[${requestId}] Chart content after cleanup (first 500 chars):`, chartContent.substring(0, 500));
-  
-  const chartJSON = JSON.parse(chartContent);
-  
-  console.log(`[${requestId}] ✅ Claude visual chart generation complete`);
-  
-  // ========== PHASE 3: Merge Content + Charts ==========
-  // Extract charts array from Claude response
-  let charts = [];
-  
-  // Handle various response formats from Claude
-  if (chartJSON.charts) {
-    // Format: {"charts": [chart1, chart2, ...]}
-    charts = chartJSON.charts;
-  } else if (chartJSON.component?.component) {
-    // Format: {"component": {"component": "Card", "props": {...}}}
-    const innerComponent = chartJSON.component;
-    if (innerComponent.component === 'Card' && Array.isArray(innerComponent.props?.children)) {
-      // Extract children from the Card
-      charts = innerComponent.props.children.filter((child: any) => 
-        child.component && child.component !== 'Header'
-      );
-    } else if (Array.isArray(innerComponent)) {
-      charts = innerComponent;
-    }
-  } else if (chartJSON.component === 'Card' && Array.isArray(chartJSON.props?.children)) {
-    // Format: {"component": "Card", "props": {"children": [...]}}
-    charts = chartJSON.props.children.filter((child: any) => 
-      child.component && child.component !== 'Header'
+    const charts = await generateChartsWithTimeout(
+      requestId,
+      subject,
+      contentJSON,
+      contentSummary,
+      chartSystemPrompt,
+      chartUserMessage,
+      120000 // 2 minute timeout
     );
-  } else if (Array.isArray(chartJSON)) {
-    // Format: [chart1, chart2, ...]
-    charts = chartJSON;
+    
+    const chartDuration = Date.now() - chartStartTime;
+    console.log(`[${requestId}] ✅ Chart generation complete (${(chartDuration / 1000).toFixed(1)}s) - ${charts.length} charts`);
+    
+    // ========== PHASE 3: Merge Content + Charts ==========
+    if (charts.length === 0) {
+      console.warn(`[${requestId}] ⚠️ No charts generated, returning content only`);
+      return contentJSON;
+    }
+    
+    console.log(`[${requestId}] 🔀 Merging ${charts.length} charts into content structure`);
+    console.log(`[${requestId}] Chart types:`, charts.map((c: any) => 
+      c.component === 'Card' ? c.props?.children?.find((ch: any) => 
+        ['RadarChart', 'BarChart', 'LineChart', 'PieChart'].includes(ch.component)
+      )?.component : c.component
+    ).filter(Boolean));
+    
+    const mergedContent = mergeContentAndCharts(contentJSON, charts);
+    const finalContent = processAdoptionCurvesData(mergedContent);
+    
+    const totalDuration = Date.now() - startTime;
+    console.log(`[${requestId}] ✅ Hybrid generation complete (total: ${(totalDuration / 1000).toFixed(1)}s) - ${charts.length} charts integrated`);
+    
+    return finalContent;
+    
+  } catch (error) {
+    const totalDuration = Date.now() - startTime;
+    console.error(`[${requestId}] ❌ Hybrid generation failed after ${(totalDuration / 1000).toFixed(1)}s:`, error.message);
+    throw error;
   }
-  
-  console.log(`[${requestId}] 🔀 Merging ${charts.length} charts into content structure`);
-  console.log(`[${requestId}] Chart structure:`, JSON.stringify(charts.slice(0, 2), null, 2).substring(0, 500));
-  console.log(`[${requestId}] Chart types:`, charts.map((c: any) => 
-    c.component === 'Card' ? c.props?.children?.find((ch: any) => 
-      ['RadarChart', 'BarChart', 'LineChart', 'PieChart'].includes(ch.component)
-    )?.component : c.component
-  ).filter(Boolean));
-  
-  const mergedContent = mergeContentAndCharts(contentJSON, charts);
-  
-  // Post-process to convert AdoptionCurves JSON to components
-  const finalContent = processAdoptionCurvesData(mergedContent);
-  
-  console.log(`[${requestId}] ✅ Hybrid generation complete - ${charts.length} charts integrated`);
-  
-  return finalContent;
 }
 
 function validateChartGeneration(content: any): boolean {
