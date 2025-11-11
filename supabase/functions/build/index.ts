@@ -449,22 +449,35 @@ Your output should focus on comprehensive TEXT content with strategically placed
     
     console.log(`[${requestId}] ✅ GPT-5 content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
     
-    // ========== PHASE 2: Claude Chart Generation ==========
+    // ========== PHASE 2: Extract Placeholders and Generate Charts with Claude ==========
     const chartStartTime = Date.now();
+    
+    // Extract placeholders from GPT-5 content to guide Claude's chart generation
+    const foundPlaceholders = findAllPlaceholders(contentJSON);
+    console.log(`[${requestId}] Found ${foundPlaceholders.length} chart placeholders in GPT-5 content`);
+    
+    // Log each placeholder so we know what Claude needs to generate
+    foundPlaceholders.forEach((p, i) => {
+      console.log(`[${requestId}]   Placeholder ${i + 1}: ${p.type} - "${p.title}"`);
+    });
+    
     const contentSummary = JSON.stringify(contentJSON, null, 2).slice(0, 10000);
     
-    const chartSystemPrompt = `You are a data visualization specialist. Generate EXACTLY 8-12 LARGE STANDALONE VISUAL CHARTS.
+    // Build list of required charts from placeholders
+    const requiredChartsList = foundPlaceholders.length > 0
+      ? foundPlaceholders.map((p, i) => `${i + 1}. ${p.type}: "${p.title}"`).join('\n')
+      : '- 3 RadarChart (capabilities, features, comparisons)\n- 3 BarChart (pricing, metrics, distributions)\n- 2 LineChart (trends, growth)\n- 2 PieChart (market share, segments)';
+    
+    const targetChartCount = foundPlaceholders.length || 10;
+    
+    const chartSystemPrompt = `You are a data visualization specialist. Generate EXACTLY ${targetChartCount} LARGE STANDALONE VISUAL CHARTS.
 
 CRITICAL REQUIREMENTS:
-1. YOU MUST GENERATE EXACTLY 8-12 CHARTS (minimum 8, target 10-12)
+1. YOU MUST GENERATE EXACTLY ${targetChartCount} CHARTS${foundPlaceholders.length > 0 ? ' WITH THESE EXACT TITLES' : ''}
 2. Each chart is a complete standalone Card component with Header + Chart
-3. Use these SPECIFIC chart types (distribute evenly):
-   - 3 RadarChart V2 components (multi-axis capability/feature comparisons)
-   - 3 BarChart V2 components (cost, pricing, feature breakdowns)  
-   - 2 LineChart V2 components (trends, adoption, growth over time)
-   - 2 PieChart V2 components (market share, distribution)
+3. Use these chart types: RadarChart, BarChart, LineChart, PieChart
 
-4. STRICT Thesys V2 format for EACH chart:
+4. STRICT Thesys format for EACH chart:
    {
      "component": "Card",
      "props": {
@@ -472,7 +485,7 @@ CRITICAL REQUIREMENTS:
          {
            "component": "Header",
            "props": {
-             "title": "Specific Descriptive Title",
+             "title": "${foundPlaceholders.length > 0 ? 'EXACT TITLE FROM REQUIRED LIST BELOW' : 'Specific Descriptive Title'}",
              "subtitle": "What metrics/comparison this shows"
            }
          },
@@ -501,9 +514,11 @@ CRITICAL REQUIREMENTS:
    - PieChart: 4-8 segments
    - Use realistic, business-relevant data points
 
-6. Return ONLY: {"charts": [chart1, chart2, ...chart10]}`;
+${foundPlaceholders.length > 0 ? `6. REQUIRED CHARTS (you MUST generate ALL with EXACT titles):\n${requiredChartsList}` : '6. Generate diverse charts distributed across types'}
 
-    const chartUserMessage = `Generate EXACTLY 10-12 visual charts for "${subject}". Extract data from content:\n${contentSummary}`;
+7. Return ONLY: {"charts": [chart1, chart2, ...chart${targetChartCount}]}`;
+
+    const chartUserMessage = `Generate EXACTLY ${targetChartCount} visual charts for "${subject}". Extract data from content:\n${contentSummary}${foundPlaceholders.length > 0 ? `\n\nYou MUST generate charts with these EXACT titles:\n${requiredChartsList}` : ''}`;
 
     const charts = await generateChartsWithTimeout(
       requestId,
@@ -517,6 +532,21 @@ CRITICAL REQUIREMENTS:
     
     const chartDuration = Date.now() - chartStartTime;
     console.log(`[${requestId}] ✅ Chart generation complete (${(chartDuration / 1000).toFixed(1)}s) - ${charts.length} charts`);
+    
+    // Validate chart count and retry if necessary
+    if (foundPlaceholders.length > 0 && charts.length < foundPlaceholders.length * 0.7) {
+      console.warn(`[${requestId}] ⚠️ Only got ${charts.length}/${foundPlaceholders.length} requested charts (< 70%). Attempting retry...`);
+      const retryResult = await retryChartGeneration({
+        requestId,
+        subject,
+        contentData: contentJSON,
+        placeholders: foundPlaceholders
+      });
+      if (retryResult.charts.length > charts.length) {
+        console.log(`[${requestId}] ✅ Retry improved chart count: ${charts.length} → ${retryResult.charts.length}`);
+        charts.push(...retryResult.charts);
+      }
+    }
     
     // ========== PHASE 3: Merge (NO explanations) ==========
     if (charts.length === 0) {
@@ -580,45 +610,55 @@ async function retryChartGeneration(options: {
   requestId: string;
   subject: string;
   contentData: any;
+  placeholders?: Array<{ placeholder: string; type: string; title: string; path: string[] }>;
 }): Promise<{ charts: any[] }> {
-  const { requestId, subject, contentData } = options;
+  const { requestId, subject, contentData, placeholders = [] } = options;
   
   const contentSummary = JSON.stringify(contentData, null, 2).slice(0, 15000);
   
-  const retrySystemPrompt = `You are a data visualization expert. Your ONLY task is to generate EXACTLY 10 VISUAL CHARTS.
+  const targetCount = placeholders.length || 10;
+  const requiredChartsList = placeholders.length > 0
+    ? placeholders.map((p, i) => `${i + 1}. ${p.type}: "${p.title}"`).join('\n')
+    : 'Generate 10 diverse charts';
+  
+  const retrySystemPrompt = `You are a data visualization expert. Your ONLY task is to generate EXACTLY ${targetCount} VISUAL CHARTS.
 
 CRITICAL: Generate COMPLETE Card components with charts inside. DO NOT generate text, tables, or lists.
 
-REQUIRED OUTPUT (exactly 10 charts):
+${placeholders.length > 0 ? `YOU MUST generate these EXACT charts with these EXACT titles:\n${requiredChartsList}` : ''}
+
+REQUIRED OUTPUT (exactly ${targetCount} charts):
 {
   "charts": [
     {
       "component": "Card",
       "props": {
         "children": [
-          {"component": "Header", "props": {"title": "Chart Title", "subtitle": "Description"}},
+          {"component": "Header", "props": {"title": "${placeholders.length > 0 ? 'EXACT TITLE FROM LIST ABOVE' : 'Chart Title'}", "subtitle": "Description"}},
           {"component": "RadarChart", "props": {"chartData": {"data": {"labels": [...], "series": [...]}}}}
         ]
       }
     },
-    ... 9 more charts ...
+    ... ${targetCount - 1} more charts ...
   ]
 }
 
-CHART DISTRIBUTION:
+${placeholders.length === 0 ? `CHART DISTRIBUTION:
 - 3 RadarChart (capabilities, features, performance)
 - 3 BarChart (pricing, comparison, distribution)
 - 2 LineChart (trends, growth)
-- 2 PieChart (market share, segments)
+- 2 PieChart (market share, segments)` : ''}
 
 Generate realistic business data. Return ONLY the JSON structure above.`;
 
-  const retryUserMessage = `Generate exactly 10 visual charts for: ${subject}
+  const retryUserMessage = `Generate exactly ${targetCount} visual charts for: ${subject}
 
 Use this content for data extraction:
 ${contentSummary}
 
-Return format: {"charts": [chart1, chart2, ..., chart10]}`;
+${placeholders.length > 0 ? `YOU MUST generate these exact charts:\n${requiredChartsList}` : ''}
+
+Return format: {"charts": [chart1, chart2, ..., chart${targetCount}]}`;
 
   const retryPayload = {
     model: 'c1/anthropic/claude-sonnet-4/v-20250930',
@@ -1021,13 +1061,13 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
       }
     });
     
-    // Lower threshold from 50 to 30 to be more lenient
-    if (bestMatch >= 0 && bestScore >= 30) {
+  // Lower threshold from 50 to 20 to be more lenient
+    if (bestMatch >= 0 && bestScore >= 20) {
       usedCharts.add(bestMatch);
       replacements.set(placeholder.placeholder, charts[bestMatch]);
       console.log(`[Build] ✓ Matched "${placeholder.title}" to chart ${bestMatch + 1} (score: ${bestScore})`);
     } else {
-      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore}, threshold: 30)`);
+      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore}, threshold: 20)`);
     }
   });
   
