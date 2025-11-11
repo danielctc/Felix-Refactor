@@ -31,7 +31,6 @@ import { VideoUpload } from "@/components/VideoUpload";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { SimpleCustomization } from "../components/SimpleCustomization";
 import { Switch } from "@/components/ui/switch";
-import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { LoadTemplateDialog } from "../components/LoadTemplateDialog";
 import { toast } from "sonner";
 
@@ -61,10 +60,6 @@ export function ComparisonReportForm({ form, currentStep }: ComparisonReportForm
         <LoadTemplateDialog
           reportType="comparison"
           onTemplateLoad={handleLoadTemplate}
-        />
-        <SaveTemplateDialog
-          reportType="comparison"
-          formValues={form.getValues()}
         />
       </div>
       <Card>

@@ -49,7 +49,6 @@ import { useDashboardAuth } from "@/components/DashboardLayout";
 import { useState } from "react";
 import { SimpleCustomization } from "../components/SimpleCustomization";
 import { Switch } from "@/components/ui/switch";
-import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { LoadTemplateDialog } from "../components/LoadTemplateDialog";
 import { toast } from "sonner";
 
@@ -80,10 +79,6 @@ export function VendorReportForm({ form, currentStep }: VendorReportFormProps) {
         <LoadTemplateDialog
           reportType="vendor"
           onTemplateLoad={handleLoadTemplate}
-        />
-        <SaveTemplateDialog
-          reportType="vendor"
-          formValues={form.getValues()}
         />
       </div>
       <Card>

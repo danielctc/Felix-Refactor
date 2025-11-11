@@ -39,7 +39,6 @@ import { useDashboardAuth } from "@/components/DashboardLayout";
 import { AgileRolloutFields } from "../components/AgileRolloutFields";
 import { SimpleCustomization } from "../components/SimpleCustomization";
 import { Switch } from "@/components/ui/switch";
-import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { LoadTemplateDialog } from "../components/LoadTemplateDialog";
 import { toast } from "sonner";
 
@@ -76,10 +75,6 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
         <LoadTemplateDialog
           reportType="practice"
           onTemplateLoad={handleLoadTemplate}
-        />
-        <SaveTemplateDialog
-          reportType="practice"
-          formValues={form.getValues()}
         />
       </div>
       <Card>

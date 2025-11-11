@@ -7,7 +7,6 @@ export { EntityCombobox } from "./components/EntityCombobox";
 export { ReviewStep } from "./components/ReviewStep";
 export { WizardProgress } from "./components/WizardProgress";
 export { TemplateSelector, type ReportTemplate } from "./components/TemplateSelector";
-export { SaveTemplateDialog } from "./components/SaveTemplateDialog";
 export { LoadTemplateDialog } from "./components/LoadTemplateDialog";
 export * from "./templates";
 export * from "./schemas/comparison.schema";

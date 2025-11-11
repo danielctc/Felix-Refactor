@@ -22,7 +22,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { LoadTemplateDialog } from "../components/LoadTemplateDialog";
 import { toast } from "sonner";
 import { EntityCombobox } from "../components/EntityCombobox";
@@ -67,10 +66,6 @@ export function TechnologyReportForm({ form, currentStep }: TechnologyReportForm
         <LoadTemplateDialog
           reportType="technology"
           onTemplateLoad={handleLoadTemplate}
-        />
-        <SaveTemplateDialog
-          reportType="technology"
-          formValues={form.getValues()}
         />
       </div>
       <Card>

@@ -121,7 +121,7 @@ const AdminReportTemplates = () => {
     <DashboardLayout>
       <DashboardPage
         title="Report Templates"
-        description="Manage reusable report templates with bulk operations and import/export"
+        description="Create and manage templates for users. Fill in template data manually or use AI tools to generate meaningful content aligned to specific technologies."
         breadcrumbs={[
           { label: "Admin", href: "/home" },
           { label: "Report Templates" },
