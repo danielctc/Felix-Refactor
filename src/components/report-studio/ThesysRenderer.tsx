@@ -164,69 +164,80 @@ function inlineChartPlaceholders(content: any): any {
   
   // Extract all chart components from the content tree
   const chartComponents: any[] = [];
-  const extractCharts = (node: any): any => {
+  
+  const extractCharts = (node: any, parentKey = ''): any => {
     if (!node) return node;
     
     if (Array.isArray(node)) {
       const filtered: any[] = [];
-      for (const child of node) {
+      node.forEach((child, idx) => {
         const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
         if (child?.component && chartTypes.includes(child.component)) {
+          console.log(`[ChartPlacement] Found chart: ${child.component}, title: ${child.props?.title || child.props?.chartData?.data?.title || 'untitled'}`);
           chartComponents.push(child);
         } else {
-          filtered.push(extractCharts(child));
+          filtered.push(extractCharts(child, `${parentKey}[${idx}]`));
         }
-      }
+      });
       return filtered;
     }
     
-    if (node.props?.children) {
-      return {
-        ...node,
-        props: {
+    if (node.component) {
+      const newNode = { ...node };
+      if (node.props?.children) {
+        newNode.props = {
           ...node.props,
-          children: extractCharts(node.props.children)
-        }
-      };
+          children: extractCharts(node.props.children, `${parentKey}.${node.component}`)
+        };
+      }
+      return newNode;
     }
     
     return node;
   };
   
-  // First pass: extract charts
+  // First pass: extract charts and get content without them
   let contentWithoutCharts = extractCharts(JSON.parse(JSON.stringify(content)));
   
-  console.log(`[ThesysRenderer] Extracted ${chartComponents.length} chart components for inline placement`);
+  console.log(`[ChartPlacement] Extracted ${chartComponents.length} charts for inline placement`);
+  if (chartComponents.length > 0) {
+    chartComponents.forEach((chart, idx) => {
+      console.log(`[ChartPlacement] Chart ${idx}: ${chart.component}, title: ${chart.props?.title || chart.props?.chartData?.data?.title || 'untitled'}`);
+    });
+  }
   
-  // Second pass: replace placeholders
+  // Second pass: replace placeholders in TextContent components
   const replacePlaceholders = (node: any): any => {
     if (!node) return node;
     
     if (Array.isArray(node)) {
       const result: any[] = [];
-      for (const child of node) {
+      node.forEach(child => {
         const replaced = replacePlaceholders(child);
         if (Array.isArray(replaced)) {
           result.push(...replaced);
-        } else {
+        } else if (replaced) {
           result.push(replaced);
         }
-      }
+      });
       return result;
     }
     
     // Check TextContent for placeholders
     if (node.component === 'TextContent' && node.props?.textMarkdown) {
       const markdown = node.props.textMarkdown;
-      const placeholderRegex = /\{\{CHART_PLACEHOLDER:(\w+):([^}]+)\}\}/g;
+      const placeholderRegex = /\{\{CHART_PLACEHOLDER:([^:]+):([^}]+)\}\}/g;
       const matches = [...markdown.matchAll(placeholderRegex)];
       
       if (matches.length > 0) {
+        console.log(`[ChartPlacement] Found ${matches.length} placeholders in TextContent`);
         const result: any[] = [];
         let lastIndex = 0;
         
-        for (const match of matches) {
+        matches.forEach((match, matchIdx) => {
           const [fullMatch, chartType, title] = match;
+          console.log(`[ChartPlacement] Placeholder ${matchIdx}: type=${chartType}, title=${title}`);
+          
           const beforeText = markdown.substring(lastIndex, match.index);
           
           // Add text before placeholder
@@ -237,23 +248,27 @@ function inlineChartPlaceholders(content: any): any {
             });
           }
           
-          // Find matching chart
+          // Find matching chart by title similarity
           const chartIndex = chartComponents.findIndex(chart => {
-            const chartTitle = chart.props?.title || chart.props?.chartData?.title || '';
-            return chartTitle.toLowerCase().includes(title.toLowerCase()) ||
-                   title.toLowerCase().includes(chartTitle.toLowerCase());
+            const chartTitle = (chart.props?.title || chart.props?.chartData?.data?.title || '').toLowerCase();
+            const placeholderTitle = title.toLowerCase();
+            const matches = chartTitle.includes(placeholderTitle) || placeholderTitle.includes(chartTitle);
+            console.log(`[ChartPlacement] Comparing "${chartTitle}" with "${placeholderTitle}": ${matches}`);
+            return matches;
           });
           
           if (chartIndex !== -1) {
-            console.log(`[ThesysRenderer] Replacing placeholder ${title} with ${chartComponents[chartIndex].component}`);
+            console.log(`[ChartPlacement] ✓ Replacing placeholder "${title}" with chart ${chartComponents[chartIndex].component}`);
             result.push(chartComponents[chartIndex]);
-            chartComponents.splice(chartIndex, 1); // Remove used chart
+            chartComponents.splice(chartIndex, 1);
+          } else {
+            console.warn(`[ChartPlacement] ✗ No chart found for placeholder "${title}"`);
           }
           
           lastIndex = match.index! + fullMatch.length;
-        }
+        });
         
-        // Add remaining text
+        // Add remaining text after last placeholder
         const afterText = markdown.substring(lastIndex);
         if (afterText.trim()) {
           result.push({
@@ -262,12 +277,12 @@ function inlineChartPlaceholders(content: any): any {
           });
         }
         
-        return result;
+        return result.length > 0 ? result : node;
       }
     }
     
     // Recurse into children
-    if (node.props?.children) {
+    if (node.component && node.props?.children) {
       return {
         ...node,
         props: {
@@ -280,14 +295,14 @@ function inlineChartPlaceholders(content: any): any {
     return node;
   };
   
-  contentWithoutCharts = replacePlaceholders(contentWithoutCharts);
+  const result = replacePlaceholders(contentWithoutCharts);
   
-  // Any remaining charts should stay at the end
+  // Report remaining charts
   if (chartComponents.length > 0) {
-    console.log(`[ThesysRenderer] ${chartComponents.length} charts remain after placeholder replacement - appending to end`);
+    console.log(`[ChartPlacement] ${chartComponents.length} charts remain unmatched - they'll appear at the end`);
   }
   
-  return contentWithoutCharts;
+  return result;
 }
 
 // Example/Mock data for charts when no data is provided
