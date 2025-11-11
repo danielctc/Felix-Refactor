@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
-import { AlertCircle, EyeOff, ShieldAlert, Users, Zap } from "lucide-react";
+import { AlertCircle, EyeOff, ShieldAlert, Users, Zap, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -10,8 +10,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,6 +31,8 @@ import {
   useUpdatePartner,
   type PartnerRow,
 } from "@/features/partners";
+import { PartnerEditDialog } from "./PartnerEditDialog";
+import { PartnerDeleteDialog } from "./PartnerDeleteDialog";
 
 const isMissingTableError = (error: PostgrestError | null) => error?.code === "42P01";
 
@@ -87,6 +96,8 @@ export const PartnerAdminTable = () => {
   const { data, isPending, isError, error } = usePartners();
   const updatePartner = useUpdatePartner();
   const autoHiddenIdsRef = useRef(new Set<string>());
+  const [editPartner, setEditPartner] = useState<PartnerRow | null>(null);
+  const [deletePartner, setDeletePartner] = useState<PartnerRow | null>(null);
 
   const metrics = useMemo(() => {
     const partners = data ?? [];
@@ -289,6 +300,7 @@ export const PartnerAdminTable = () => {
                   <TableHead>Freshness</TableHead>
                   <TableHead>Last active</TableHead>
                   <TableHead>Visibility</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -360,6 +372,28 @@ export const PartnerAdminTable = () => {
                           <p className="text-xs text-muted-foreground">{partner.hidden_reason}</p>
                         )}
                       </TableCell>
+                      <TableCell className="align-top">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setEditPartner(partner)}>
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => setDeletePartner(partner)}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -367,6 +401,18 @@ export const PartnerAdminTable = () => {
             </Table>
           </div>
         )}
+        
+        <PartnerEditDialog
+          partner={editPartner}
+          open={!!editPartner}
+          onOpenChange={(open) => !open && setEditPartner(null)}
+        />
+        
+        <PartnerDeleteDialog
+          partner={deletePartner}
+          open={!!deletePartner}
+          onOpenChange={(open) => !open && setDeletePartner(null)}
+        />
       </CardContent>
     </Card>
   );

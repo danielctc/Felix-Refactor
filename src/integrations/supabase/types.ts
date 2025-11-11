@@ -204,10 +204,13 @@ export type Database = {
           grid_span: string
           has_content: boolean | null
           id: string
+          image_alt: string | null
+          image_url: string | null
           is_active: boolean | null
           label: string
           route: string
           updated_at: string | null
+          video_url: string | null
         }
         Insert: {
           component_id: string
@@ -219,10 +222,13 @@ export type Database = {
           grid_span: string
           has_content?: boolean | null
           id?: string
+          image_alt?: string | null
+          image_url?: string | null
           is_active?: boolean | null
           label: string
           route: string
           updated_at?: string | null
+          video_url?: string | null
         }
         Update: {
           component_id?: string
@@ -234,10 +240,13 @@ export type Database = {
           grid_span?: string
           has_content?: boolean | null
           id?: string
+          image_alt?: string | null
+          image_url?: string | null
           is_active?: boolean | null
           label?: string
           route?: string
           updated_at?: string | null
+          video_url?: string | null
         }
         Relationships: []
       }
@@ -1221,6 +1230,45 @@ export type Database = {
           updated_at?: string | null
           visualization_score?: number | null
           word_count?: number | null
+        }
+        Relationships: []
+      }
+      report_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          is_public: boolean | null
+          name: string
+          report_type: string
+          template_data: Json
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_public?: boolean | null
+          name: string
+          report_type: string
+          template_data: Json
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_public?: boolean | null
+          name?: string
+          report_type?: string
+          template_data?: Json
+          updated_at?: string | null
         }
         Relationships: []
       }

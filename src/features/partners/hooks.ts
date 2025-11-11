@@ -169,12 +169,7 @@ export const AUTO_HIDE_REASON = "Auto-hidden due to inactivity over 180 days";
 
 type UpdatePartnerVariables = {
   id: string;
-  updates: Partial<
-    Pick<
-      PartnerRow,
-      "hidden" | "hidden_reason" | "manual_veto_required" | "sponsored" | "last_active_at"
-    >
-  >;
+  updates: Partial<PartnerRow>;
   overrideRules?: boolean;
 };
 
@@ -236,6 +231,45 @@ export const useUpdatePartner = () => {
         partner: data as PartnerRow,
         autoHiddenEnforced,
       };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partners"] });
+    },
+  });
+};
+
+export const useDeletePartner = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, Error, string>({
+    mutationFn: async (partnerId) => {
+      // First, get partner to check for logo
+      const { data: partner } = await supabase
+        .from("partners")
+        .select("logo_url")
+        .eq("id", partnerId)
+        .single();
+
+      // Delete logo from storage if exists
+      if (partner?.logo_url) {
+        const urlParts = partner.logo_url.split("/");
+        const fileName = urlParts[urlParts.length - 1];
+        const path = `partners/${fileName}`;
+        
+        await supabase.storage
+          .from("partner-logos")
+          .remove([path]);
+      }
+
+      // Delete partner record
+      const { error } = await supabase
+        .from("partners")
+        .delete()
+        .eq("id", partnerId);
+
+      if (error) {
+        throw new Error(error.message);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partners"] });

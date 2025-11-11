@@ -113,6 +113,9 @@ const Index = () => {
     const baseClasses = `animate-fade-in`;
     const animationStyle = { animationDelay, animationFillMode: 'both' as const };
     const style = { ...animationStyle, order } as React.CSSProperties;
+    
+    // Find bento component data for per-component images
+    const bentoComponent = bentoLayout?.find((c) => c.component_id === componentId);
 
     switch (componentId) {
       case 'hero-welcome':
@@ -127,9 +130,9 @@ const Index = () => {
           <div key={componentId} className={`${baseClasses} ${gridSpan}`} style={style} data-bento={componentId}>
             <div className="relative h-full overflow-hidden rounded-3xl">
               <HeroArtwork
-                imageUrl={dashboardHeroImageUrl}
-                videoUrl={appSettings?.heroVideoUrl ?? undefined}
-                imageAlt={dashboardHeroImageAlt}
+                imageUrl={bentoComponent?.image_url ?? dashboardHeroImageUrl}
+                videoUrl={bentoComponent?.video_url ?? appSettings?.heroVideoUrl ?? undefined}
+                imageAlt={bentoComponent?.image_alt ?? dashboardHeroImageAlt}
                 isLoading={settingsPending}
                 size="fill"
                 className="h-full shadow-lg"
@@ -147,8 +150,8 @@ const Index = () => {
           <div key={componentId} className={`${baseClasses} ${gridSpan}`} style={style} data-bento={componentId}>
             <div className="relative h-full overflow-hidden rounded-3xl">
               <HeroArtwork
-                imageUrl={dashboardSecondaryImageUrl}
-                imageAlt={dashboardSecondaryImageAlt}
+                imageUrl={bentoComponent?.image_url ?? dashboardSecondaryImageUrl}
+                imageAlt={bentoComponent?.image_alt ?? dashboardSecondaryImageAlt}
                 isLoading={settingsPending}
                 size="portrait"
                 className="h-full shadow-lg"

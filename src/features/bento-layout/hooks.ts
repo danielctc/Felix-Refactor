@@ -13,6 +13,9 @@ export interface BentoComponent {
   content_type: 'hero' | 'image' | 'cards' | 'analytics' | 'ad' | 'reports' | 'templates' | 'links';
   description: string;
   edit_route?: string;
+  image_url?: string | null;
+  image_alt?: string | null;
+  video_url?: string | null;
 }
 
 export const useBentoLayout = () => {
@@ -64,6 +67,64 @@ export const useUpdateBentoOrder = () => {
     onError: (error) => {
       console.error("Error updating bento layout:", error);
       toast.error("Failed to save bento layout order");
+    },
+  });
+};
+
+export const useUpdateBentoImage = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      componentId,
+      file,
+      imageAlt,
+      videoUrl,
+    }: {
+      componentId: string;
+      file: File;
+      imageAlt: string;
+      videoUrl?: string;
+    }) => {
+      // Upload image to storage
+      const fileExt = file.name.split(".").pop();
+      const fileName = `${componentId}-${Date.now()}.${fileExt}`;
+      const filePath = `bento/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("bento-images")
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) {
+        throw new Error(`Upload failed: ${uploadError.message}`);
+      }
+
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from("bento-images")
+        .getPublicUrl(filePath);
+
+      // Update bento_layout record
+      const { error: updateError } = await supabase
+        .from("bento_layout")
+        .update({
+          image_url: urlData.publicUrl,
+          image_alt: imageAlt,
+          video_url: videoUrl || null,
+        })
+        .eq("component_id", componentId);
+
+      if (updateError) {
+        throw new Error(`Database update failed: ${updateError.message}`);
+      }
+
+      return { imageUrl: urlData.publicUrl };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bento-layout"] });
+    },
+    onError: (error) => {
+      console.error("Error uploading bento image:", error);
     },
   });
 };

@@ -91,6 +91,7 @@ const adminItems = [
   { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
   { title: "Report Cache", url: "/admin/report-cache", icon: Database },
   { title: "Bento Management", url: "/admin/bento-management", icon: LayoutGrid },
+  { title: "Bento Images", url: "/admin/bento-images", icon: ImageIcon },
   { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
