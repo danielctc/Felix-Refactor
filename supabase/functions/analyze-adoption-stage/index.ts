@@ -17,6 +17,117 @@ interface AIResponseData {
   }>;
 }
 
+async function tryPerplexity(systemPrompt: string, userPrompt: string): Promise<AIResponseData | null> {
+  const apiKey = Deno.env.get('PERPLEXITY_API_KEY');
+  if (!apiKey) {
+    console.log('Perplexity API key not configured');
+    return null;
+  }
+  
+  try {
+    console.log('Trying Perplexity API...');
+    const response = await fetch('https://api.perplexity.ai/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'llama-3.1-sonar-large-128k-online',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        temperature: 0.2,
+        max_tokens: 2000,
+      }),
+    });
+    
+    if (response.ok) {
+      console.log('✓ Perplexity succeeded');
+      return await response.json() as AIResponseData;
+    }
+    console.warn('✗ Perplexity failed:', response.status, await response.text());
+    return null;
+  } catch (error) {
+    console.error('Perplexity error:', error);
+    return null;
+  }
+}
+
+async function tryOpenAI(systemPrompt: string, userPrompt: string): Promise<AIResponseData | null> {
+  const apiKey = Deno.env.get('OPENAI_API_KEY');
+  if (!apiKey) {
+    console.log('OpenAI API key not configured');
+    return null;
+  }
+  
+  try {
+    console.log('Trying OpenAI API...');
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-5-2025-08-07',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        max_completion_tokens: 2000,
+      }),
+    });
+    
+    if (response.ok) {
+      console.log('✓ OpenAI succeeded');
+      return await response.json() as AIResponseData;
+    }
+    console.warn('✗ OpenAI failed:', response.status, await response.text());
+    return null;
+  } catch (error) {
+    console.error('OpenAI error:', error);
+    return null;
+  }
+}
+
+async function tryLovableAI(systemPrompt: string, userPrompt: string): Promise<AIResponseData | null> {
+  const apiKey = Deno.env.get('LOVABLE_API_KEY');
+  if (!apiKey) {
+    console.log('Lovable AI key not configured');
+    return null;
+  }
+  
+  try {
+    console.log('Trying Lovable AI Gateway...');
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+      }),
+    });
+    
+    if (response.ok) {
+      console.log('✓ Lovable AI succeeded');
+      return await response.json() as AIResponseData;
+    }
+    console.warn('✗ Lovable AI failed:', response.status, await response.text());
+    return null;
+  } catch (error) {
+    console.error('Lovable AI error:', error);
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -33,12 +144,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY not configured');
-    }
-
-    const systemPrompt = `You are a technology adoption analyst specializing in determining where technologies sit on the adoption lifecycle curve.
+    const systemPrompt = `You are a technology adoption analyst with access to real-time market data, specializing in determining where technologies sit on the adoption lifecycle curve.
 
 Given a technology, analyze its current adoption stage using the Rogers' Diffusion of Innovations framework:
 - Innovators (2.5%): Technology enthusiasts, risk-takers, first to adopt
@@ -100,44 +206,36 @@ ${context ? `Additional context: ${context}` : ''}
 
 Provide a comprehensive analysis with specific evidence and data points.`;
 
-    console.log('Calling Lovable AI for adoption analysis...');
+    console.log('Starting AI provider failover chain...');
     
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-pro',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-      }),
-    });
+    // Try providers in order: Perplexity → OpenAI → Lovable AI
+    let aiData: AIResponseData | null = null;
+    let providerUsed = 'none';
 
-    if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      console.error('AI API error:', aiResponse.status, errorText);
-      
-      if (aiResponse.status === 429) {
-        return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      if (aiResponse.status === 402) {
-        return new Response(
-          JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
-          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      
-      throw new Error(`AI API error: ${aiResponse.status}`);
+    aiData = await tryPerplexity(systemPrompt, userPrompt);
+    if (aiData) providerUsed = 'Perplexity';
+
+    if (!aiData) {
+      aiData = await tryOpenAI(systemPrompt, userPrompt);
+      if (aiData) providerUsed = 'OpenAI';
     }
 
-    const aiData = await aiResponse.json() as AIResponseData;
+    if (!aiData) {
+      aiData = await tryLovableAI(systemPrompt, userPrompt);
+      if (aiData) providerUsed = 'Lovable AI';
+    }
+
+    if (!aiData) {
+      console.error('All AI providers failed');
+      return new Response(
+        JSON.stringify({ 
+          error: 'All AI providers unavailable. Please check API keys or try again later.' 
+        }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log(`✓ Analysis completed using: ${providerUsed}`);
     const content = aiData.choices?.[0]?.message?.content;
 
     if (!content) {
