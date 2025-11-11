@@ -366,18 +366,6 @@ export default function Dashboard() {
           </Alert>
         ) : dashboard ? (
           <>
-            {dashboard.processing_status === 'processing' && (
-              <Alert className="border-blue-500/50 bg-blue-50 text-blue-900 dark:border-blue-500/50 dark:bg-blue-500/10 dark:text-blue-100">
-                <AlertTitle className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Report is building
-                </AlertTitle>
-                <AlertDescription>
-                  Your report is being generated. This page will automatically update when it's ready. This usually takes 1-3 minutes.
-                </AlertDescription>
-              </Alert>
-            )}
-            
             {dashboard.processing_status === 'failed' && dashboard.processing_error && (
               <Alert variant="destructive">
                 <AlertTitle>Report generation failed</AlertTitle>
@@ -437,12 +425,6 @@ export default function Dashboard() {
               We couldn't find a dashboard build for this slug. Try refreshing or building a new report.
             </AlertDescription>
           </Alert>
-        )}
-
-        {isFetching && !isPending && dashboard && (
-          <div className="fixed bottom-4 right-4 flex items-center gap-2 rounded-lg border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
-            <Loader2 className="h-4 w-4 animate-spin" /> Refreshing report data
-          </div>
         )}
 
         {dashboard && (

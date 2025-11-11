@@ -1057,6 +1057,7 @@ interface BuildRequest {
   detail_level?: 'brief' | 'balanced' | 'comprehensive';
   theme_mode?: 'light' | 'dark';
   included_sections?: string[];
+  rebuild?: boolean;
   customization?: {
     layout?: {
       density?: string;
@@ -1321,7 +1322,8 @@ Deno.serve(async (req: Request) => {
       detail_level,
       theme_mode,
       included_sections,
-      customization
+      customization,
+      rebuild = false
     } = parsedRequest;
     
     const startTime = Date.now();
@@ -1953,7 +1955,7 @@ If you need to show configuration options or settings, use a Table or List compo
       throw existingError;
     }
 
-    if (existingDashboard && existingDashboard.hash === hash) {
+    if (existingDashboard && existingDashboard.hash === hash && !rebuild) {
       console.log(`Cache hit for slug: ${slug}`);
       
       // Track analytics
@@ -1983,6 +1985,12 @@ If you need to show configuration options or settings, use a Table or List compo
           headers: { ...corsHeaders, "Content-Type": "application/json", "ETag": hash }
         }
       );
+    }
+
+    if (rebuild) {
+      console.log(`[${requestId}] Rebuild requested, bypassing cache and resetting progress`);
+      // Delete old progress to ensure fresh tracking
+      await adminSupabase.from("report_progress").delete().eq("slug", slug);
     }
 
     console.log(`Cache miss for slug: ${slug}, invoking analysis service`);
