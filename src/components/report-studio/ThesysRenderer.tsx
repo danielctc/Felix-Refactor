@@ -770,10 +770,35 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'TextContent':
-      // Check if textMarkdown contains demo_availability JSON
+      // Check if textMarkdown contains special JSON payloads
       const markdown = props.textMarkdown || '';
       
-      // Try to parse as JSON if it looks like it contains demo_availability
+      // Check for AdoptionCurves JSON payload
+      if (markdown.includes('AdoptionCurves payload') || (markdown.includes('"analysis"') && markdown.includes('"technology"'))) {
+        try {
+          // Try to extract JSON from markdown code blocks or raw JSON
+          const jsonMatch = markdown.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```|(\{[\s\S]*?"analysis"[\s\S]*?"technology"[\s\S]*?\})/);
+          if (jsonMatch) {
+            const jsonStr = jsonMatch[1] || jsonMatch[2];
+            const parsed = JSON.parse(jsonStr);
+            if (parsed.analysis?.technology) {
+              console.info('[ThesysRenderer] Client-side conversion of AdoptionCurves JSON to component');
+              return renderComponent(
+                {
+                  component: 'AdoptionCurves',
+                  props: parsed
+                },
+                `${key}-adoption-curves`
+              );
+            }
+          }
+        } catch (err) {
+          console.error('[ThesysRenderer] Failed to parse AdoptionCurves JSON:', err);
+          // Fall through to render as regular markdown
+        }
+      }
+      
+      // Check for demo_availability JSON
       if (markdown.trim().startsWith('{') && markdown.includes('demo_availability')) {
         try {
           const parsed = JSON.parse(markdown);
