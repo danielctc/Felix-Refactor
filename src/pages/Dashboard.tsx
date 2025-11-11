@@ -114,9 +114,28 @@ export default function Dashboard() {
       const { data, error } = await supabase.functions.invoke("build", {
         body: {
           slug,
-          subject: `Regenerate report for ${slug}`,
+          subject: `Regenerate report for ${slug} - IBM Power Technology Evaluation`,
           tone,
           rebuild: true,
+          report_type: "technology",
+          detail_level: tone < 33 ? "brief" : tone > 66 ? "comprehensive" : "balanced",
+          included_sections: [
+            "hero",
+            "kpis",
+            "learn",
+            "adoption_and_demand",
+            "risk_and_remedy",
+            "deployments",
+            "value_levers",
+            "costs",
+            "skills",
+            "sentiment",
+            "tools_and_alternatives",
+            "partners",
+            "demo_availability",
+            "pilot_or_eval_plan",
+            "actions_next_30d"
+          ],
         },
       });
 

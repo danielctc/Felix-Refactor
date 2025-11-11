@@ -4,10 +4,10 @@ import { getReportTypeIdentity } from "@/features/report-types/visual-identity";
 import { useTheme } from "next-themes";
 
 const REPORT_TYPES = [
-  { id: "technology", label: "Technology Reports" },
-  { id: "practice", label: "Practice Reports" },
-  { id: "comparison", label: "Comparison Reports" },
-  { id: "vendor", label: "Vendor Reports" },
+  { id: "technology", label: "Technology Evaluation", description: "In-depth technical analysis" },
+  { id: "practice", label: "Practice Assessment", description: "Methodology and process review" },
+  { id: "cost-security", label: "Cost & Security Analysis", description: "Financial and risk evaluation" },
+  { id: "comparison", label: "Comparative Study", description: "Side-by-side evaluation" },
 ] as const;
 
 export function ReportTypeLegend() {
@@ -39,16 +39,11 @@ export function ReportTypeLegend() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{label}</p>
-                <Badge
-                  variant="outline"
-                  className="text-xs"
-                  style={{
-                    borderColor: `hsl(${colors.primary})`,
-                    color: `hsl(${colors.primary})`,
-                  }}
-                >
-                  {identity.name}
-                </Badge>
+                {REPORT_TYPES.find(rt => rt.id === id)?.description && (
+                  <p className="text-xs text-muted-foreground">
+                    {REPORT_TYPES.find(rt => rt.id === id)?.description}
+                  </p>
+                )}
               </div>
             </div>
           );
