@@ -43,17 +43,27 @@ export const FeaturedContentManager = () => {
   }, [featuredContent]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    console.log("📁 File selection changed");
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      console.log("✅ File selected:", {
+        name: file.name,
+        size: file.size,
+        type: file.type
+      });
       setSelectedFile(file);
       
       // Determine media type from file
       const type = file.type.startsWith('video/') ? 'video' : 'image';
+      console.log("📺 Media type detected:", type);
       setMediaType(type);
       
       // Create preview URL
       const url = URL.createObjectURL(file);
+      console.log("🖼️ Preview URL created:", url);
       setPreviewUrl(url);
+    } else {
+      console.log("❌ No file selected");
     }
   };
 
@@ -299,8 +309,14 @@ export const FeaturedContentManager = () => {
             />
             <Button
               type="button"
-              onClick={handleUploadImage}
+              onClick={() => {
+                console.log("Upload button clicked!");
+                console.log("Selected file:", selectedFile);
+                console.log("Featured content:", featuredContent);
+                handleUploadImage();
+              }}
               disabled={!selectedFile || uploadImage.isPending}
+              className="shrink-0"
             >
               {uploadImage.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -312,6 +328,7 @@ export const FeaturedContentManager = () => {
               type="button"
               variant="outline"
               onClick={testUpload}
+              className="shrink-0"
             >
               Test
             </Button>
