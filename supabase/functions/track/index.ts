@@ -1,12 +1,10 @@
 // @ts-nocheck
+import { createClient } from "@supabase/supabase-js";
+
 declare const Deno: {
   serve: (handler: (req: Request) => Promise<Response> | Response) => void;
   env: { get(key: string): string | undefined; };
 };
-
-declare function createClient(url: string, key: string, options?: any): any;
-type User = any;
-type SupabaseClient = any;
 
 // Zod validation types inlined to avoid import issues
 type ZodType<T = any> = {

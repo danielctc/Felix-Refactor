@@ -1,7 +1,5 @@
 // @ts-nocheck
-// Use Deno global types
-declare const Deno: any;
-declare function createClient(url: string, key: string, options?: any): any;
+import { createClient } from "@supabase/supabase-js";
 
 import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
