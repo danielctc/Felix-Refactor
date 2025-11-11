@@ -87,6 +87,7 @@ interface ThesysRendererProps {
 // Icon name mapping for common cases
 const ICON_FALLBACK_MAP: Record<string, keyof typeof Icons> = {
   'pound-sterling': 'PoundSterling',
+  'british-pound': 'PoundSterling',
   'dollar-sign': 'DollarSign',
   'trending-up': 'TrendingUp',
   'trending-down': 'TrendingDown',
@@ -471,6 +472,10 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
         value: item.value,
         fill: CHART_COLORS[i % CHART_COLORS.length]
       }));
+      
+      // Calculate total for percentage
+      const total = pieData.reduce((sum: number, item: any) => sum + item.value, 0);
+      
       return (
         <Card key={key} className="mb-8">
           {props.title && (
@@ -501,8 +506,15 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                   contentStyle={{ 
                     backgroundColor: 'hsl(var(--popover))', 
                     border: '1px solid hsl(var(--border))',
-                    color: 'hsl(var(--popover-foreground))'
-                  }} 
+                    color: 'hsl(var(--popover-foreground))',
+                    borderRadius: '0.5rem',
+                    padding: '8px 12px'
+                  }}
+                  formatter={(value: any, name: string) => {
+                    const percentage = ((value / total) * 100).toFixed(1);
+                    return [`${value} (${percentage}%)`, name];
+                  }}
+                  labelStyle={{ color: 'hsl(var(--popover-foreground))', fontWeight: 600 }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
               </PieChart>

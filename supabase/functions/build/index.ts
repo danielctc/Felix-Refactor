@@ -1177,6 +1177,8 @@ function validateBuildRequest(body: unknown): { valid: false; error: string } | 
       detail_level: candidate.detail_level as 'brief' | 'balanced' | 'comprehensive' | undefined,
       theme_mode: candidate.theme_mode as 'light' | 'dark' | undefined,
       included_sections: candidate.included_sections as string[] | undefined,
+      rebuild: candidate.rebuild as boolean | undefined,
+      customization: candidate.customization as BuildRequest['customization'] | undefined,
     }
   };
 }
