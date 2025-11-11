@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileDown, Loader2, RefreshCw, ChevronLeft, ChevronDown } from "lucide-react";
@@ -15,6 +15,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Slider } from "@/components/ui/slider";
 import C1Component, { type C1ReportData } from "@/components/C1Component";
 import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { ReportThemeProvider } from "@/components/report-studio/ReportThemeProvider";
