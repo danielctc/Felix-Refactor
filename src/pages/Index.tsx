@@ -105,10 +105,15 @@ function RecentReports({ className }: RecentReportsProps) {
   );
 }
 
-function IndexContent() {
+interface IndexContentProps {
+  previewMode: "desktop" | "tablet" | "mobile";
+  setPreviewMode: (mode: "desktop" | "tablet" | "mobile") => void;
+  isEditMode: boolean;
+  setIsEditMode: (mode: boolean) => void;
+}
+
+function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }: IndexContentProps) {
   const { isAdmin } = useRequireAdmin();
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [showComponentLibrary, setShowComponentLibrary] = useState(false);
   const [editingComponent, setEditingComponent] = useState<BentoComponent | null>(null);
   const [localLayout, setLocalLayout] = useState<BentoComponent[]>([]);
@@ -466,48 +471,54 @@ function IndexContent() {
         onSave={handleSaveComponentSettings}
       />
 
-      <DashboardLayout 
-        contentClassName={cn(
-          "grid auto-rows-[minmax(240px,auto)] gap-4 md:gap-6 md:grid-cols-6 lg:grid-cols-12 pb-8",
-          previewMode === "tablet" && "max-w-4xl mx-auto",
-          previewMode === "mobile" && "max-w-md mx-auto",
-          isEditMode && "relative"
-        )}
-      >
-        {isEditMode && (
-          <div className="absolute inset-0 pointer-events-none bg-grid-primary/5 z-0" />
-        )}
-        {bentoLoading || !bentoLayout ? (
-          // Show loading skeletons while fetching layout
-          Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="animate-pulse" style={{ order: i + 1 }}>
-              <Skeleton className="h-full w-full rounded-3xl min-h-[240px]" />
-            </div>
-          ))
-        ) : isEditMode ? (
-          // Edit mode with drag and drop
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext items={localLayout.map((c) => c.id)} strategy={rectSortingStrategy}>
-              {localLayout.map((component) => renderBentoComponent(component))}
-            </SortableContext>
-          </DndContext>
-        ) : (
-          // Normal view mode
-          localLayout.map((component) => renderBentoComponent(component))
-        )}
-      </DashboardLayout>
+      {isEditMode && (
+        <div className="absolute inset-0 pointer-events-none bg-grid-primary/5 z-0" />
+      )}
+      {bentoLoading || !bentoLayout ? (
+        // Show loading skeletons while fetching layout
+        Array.from({ length: 10 }).map((_, i) => (
+          <div key={i} className="animate-pulse" style={{ order: i + 1 }}>
+            <Skeleton className="h-full w-full rounded-3xl min-h-[240px]" />
+          </div>
+        ))
+      ) : isEditMode ? (
+        // Edit mode with drag and drop
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext items={localLayout.map((c) => c.id)} strategy={rectSortingStrategy}>
+            {localLayout.map((component) => renderBentoComponent(component))}
+          </SortableContext>
+        </DndContext>
+      ) : (
+        // Normal view mode
+        localLayout.map((component) => renderBentoComponent(component))
+      )}
     </>
   );
 }
 
 const Index = () => {
+  const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const [isEditMode, setIsEditMode] = useState(false);
+
   return (
-    <DashboardLayout>
-      <IndexContent />
+    <DashboardLayout 
+      contentClassName={cn(
+        "grid auto-rows-[minmax(240px,auto)] gap-4 md:gap-6 md:grid-cols-6 lg:grid-cols-12 pb-8",
+        previewMode === "tablet" && "max-w-4xl mx-auto",
+        previewMode === "mobile" && "max-w-md mx-auto",
+        isEditMode && "relative"
+      )}
+    >
+      <IndexContent 
+        previewMode={previewMode} 
+        setPreviewMode={setPreviewMode}
+        isEditMode={isEditMode}
+        setIsEditMode={setIsEditMode}
+      />
     </DashboardLayout>
   );
 };
