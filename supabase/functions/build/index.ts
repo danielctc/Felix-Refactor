@@ -297,25 +297,80 @@ function cleanupThesysContent(content: string): string {
 function extractChartsFromResponse(chartJSON: any): any[] {
   let charts = [];
   
+  console.log('[Build] Extracting charts from response structure:', Object.keys(chartJSON));
+  
   if (chartJSON.charts) {
+    console.log('[Build] Found charts array with', chartJSON.charts.length, 'items');
     charts = chartJSON.charts;
   } else if (chartJSON.component?.component) {
+    console.log('[Build] Found nested component structure');
     const innerComponent = chartJSON.component;
     if (innerComponent.component === 'Card' && Array.isArray(innerComponent.props?.children)) {
-      charts = innerComponent.props.children.filter((child: any) => 
+      // Extract actual chart components from Card children (skip Header)
+      const chartComponents = innerComponent.props.children.filter((child: any) => 
         child.component && child.component !== 'Header'
       );
+      console.log('[Build] Extracted', chartComponents.length, 'charts from Card children');
+      
+      // Wrap each chart back in a Card with its Header if present
+      charts = innerComponent.props.children.reduce((acc: any[], child: any, idx: number) => {
+        if (child.component === 'Header') {
+          // This is a header for the next chart
+          return acc;
+        }
+        
+        const header = innerComponent.props.children[idx - 1];
+        if (header?.component === 'Header') {
+          // Wrap chart with its header
+          acc.push({
+            component: 'Card',
+            props: {
+              children: [header, child]
+            }
+          });
+        } else {
+          // Just add the chart component
+          acc.push(child);
+        }
+        return acc;
+      }, []);
     } else if (Array.isArray(innerComponent)) {
       charts = innerComponent;
     }
   } else if (chartJSON.component === 'Card' && Array.isArray(chartJSON.props?.children)) {
-    charts = chartJSON.props.children.filter((child: any) => 
-      child.component && child.component !== 'Header'
-    );
+    console.log('[Build] Found Card with children');
+    // Keep the full Card structure for each chart
+    const children = chartJSON.props.children;
+    const chartIndices: number[] = [];
+    
+    // Find all actual chart components (not Headers)
+    children.forEach((child: any, idx: number) => {
+      if (child.component && child.component !== 'Header' && 
+          ['RadarChart', 'BarChart', 'LineChart', 'PieChart', 'AreaChart', 'RadarChartV2', 'BarChartV2', 'LineChartV2', 'PieChartV2'].includes(child.component)) {
+        chartIndices.push(idx);
+      }
+    });
+    
+    // For each chart, create a Card with its preceding Header (if any)
+    charts = chartIndices.map((chartIdx) => {
+      const header = chartIdx > 0 && children[chartIdx - 1]?.component === 'Header' 
+        ? children[chartIdx - 1] 
+        : null;
+      
+      return {
+        component: 'Card',
+        props: {
+          children: header ? [header, children[chartIdx]] : [children[chartIdx]]
+        }
+      };
+    });
+    
+    console.log('[Build] Extracted', charts.length, 'charts with headers from Card');
   } else if (Array.isArray(chartJSON)) {
     charts = chartJSON;
   }
   
+  console.log('[Build] Final extracted chart count:', charts.length);
   return charts;
 }
 
@@ -613,33 +668,68 @@ Return format: {"charts": [chart1, chart2, ..., chart10]}`;
 function processAdoptionCurvesData(content: any): any {
   if (!content) return content;
   
+  console.log('[AdoptionCurves] Processing content for adoption data...');
+  
   const processChildren = (children: any[]): any[] => {
     const processed: any[] = [];
     
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
       
-      // Check if this is a TextContent with AdoptionCurves data
+      // Check if this is a TextContent with AdoptionCurves data or placeholder
       if (child.component === 'TextContent' && child.props?.textMarkdown) {
         const text = child.props.textMarkdown;
         
-        // Look for AdoptionCurves JSON payload
-        if (text.includes('AdoptionCurves payload') || text.includes('"analysis":')) {
+        // Check for placeholder (not yet replaced by tool)
+        if (text.includes('{{CHART_PLACEHOLDER:AdoptionCurves:')) {
+          console.log('[AdoptionCurves] Found unreplaced placeholder, keeping as-is');
+          processed.push(child);
+          continue;
+        }
+        
+        // Look for AdoptionCurves JSON payload (various formats)
+        const hasAdoptionData = 
+          text.includes('AdoptionCurves payload') ||
+          text.includes('"analysis":') ||
+          text.includes('"technology":') ||
+          (text.includes('{') && text.includes('stages') && text.includes('current_stage'));
+        
+        if (hasAdoptionData) {
+          console.log('[AdoptionCurves] Found potential adoption data in TextContent');
           try {
             let jsonData;
             
-            // Try to extract from markdown code fence first
+            // Strategy 1: Extract from markdown code fence
             const jsonMatch = text.match(/```(?:json)?\s*\n([\s\S]*?)\n```/);
             if (jsonMatch) {
+              console.log('[AdoptionCurves] Extracting from markdown code fence');
               jsonData = JSON.parse(jsonMatch[1]);
-            } else {
-              // Fallback: Try to parse the entire text as JSON (for legacy reports)
+            } else if (text.trim().startsWith('{')) {
+              // Strategy 2: Try to parse the entire text as JSON (for raw JSON)
+              console.log('[AdoptionCurves] Attempting to parse as raw JSON');
               jsonData = JSON.parse(text.trim());
+            } else {
+              // Strategy 3: Extract JSON from mixed text
+              const jsonExtract = text.match(/\{[\s\S]*"analysis"[\s\S]*\}/);
+              if (jsonExtract) {
+                console.log('[AdoptionCurves] Extracting JSON from mixed text');
+                jsonData = JSON.parse(jsonExtract[0]);
+              }
             }
             
-            // Check if it has the AdoptionCurves structure
-            if (jsonData.analysis && jsonData.analysis.technology) {
-              console.log('[AdoptionCurves] Converting TextContent to AdoptionCurves component');
+            if (!jsonData) {
+              console.warn('[AdoptionCurves] Could not extract JSON data');
+              processed.push(child);
+              continue;
+            }
+            
+            // Validate structure - support both direct and nested formats
+            const hasValidStructure = 
+              (jsonData.analysis && jsonData.analysis.technology) || // Standard format
+              (jsonData.technology && jsonData.stages); // Direct format
+            
+            if (hasValidStructure) {
+              console.log('[AdoptionCurves] ✅ Valid structure found, converting to component');
               
               // Replace TextContent with AdoptionCurves component
               processed.push({
@@ -647,6 +737,8 @@ function processAdoptionCurvesData(content: any): any {
                 props: jsonData
               });
               continue;
+            } else {
+              console.warn('[AdoptionCurves] Invalid structure:', Object.keys(jsonData));
             }
           } catch (e) {
             console.warn('[AdoptionCurves] Failed to parse JSON:', e.message);
@@ -823,9 +915,30 @@ function matchChartToPlaceholder(
 ): number {
   let score = 0;
   
-  // Extract chart info
-  const chartType = chart.component || chart.type || '';
-  const chartTitle = chart.props?.title || chart.title || '';
+  // Extract chart info - handle Card wrapper
+  let chartType = chart.component || chart.type || '';
+  let chartTitle = chart.props?.title || chart.title || '';
+  
+  // If it's a Card, look inside for the actual chart
+  if (chartType === 'Card' && chart.props?.children) {
+    const children = Array.isArray(chart.props.children) ? chart.props.children : [chart.props.children];
+    
+    // Find Header for title
+    const header = children.find((c: any) => c.component === 'Header');
+    if (header?.props?.title) {
+      chartTitle = header.props.title;
+    }
+    
+    // Find actual chart component
+    const chartChild = children.find((c: any) => 
+      ['RadarChart', 'BarChart', 'LineChart', 'PieChart', 'AreaChart', 'RadarChartV2', 'BarChartV2', 'LineChartV2', 'PieChartV2'].includes(c.component)
+    );
+    if (chartChild) {
+      chartType = chartChild.component;
+    }
+  }
+  
+  console.log(`[Build] Matching placeholder "${placeholder.type}:${placeholder.title}" to chart "${chartType}:${chartTitle}"`);
   
   // Type matching (40 points)
   const normalizedPlaceholderType = normalizeChartType(placeholder.type);
@@ -834,24 +947,29 @@ function matchChartToPlaceholder(
   if (normalizedChartType.includes(normalizedPlaceholderType) || 
       normalizedPlaceholderType.includes(normalizedChartType)) {
     score += 40;
+    console.log(`[Build]   Type match: +40 (${normalizedPlaceholderType} ≈ ${normalizedChartType})`);
   }
   
   // Title exact match (60 points)
   if (chartTitle.toLowerCase() === placeholder.title.toLowerCase()) {
     score += 60;
+    console.log(`[Build]   Exact title match: +60`);
     return score; // Perfect match
   }
   
-  // Title keyword overlap (30 points max)
+  // Title fuzzy match with keyword overlap (40 points max, increased from 30)
   const placeholderKeywords = extractKeywords(placeholder.title);
   const chartKeywords = extractKeywords(chartTitle);
   
   if (placeholderKeywords.length > 0 && chartKeywords.length > 0) {
     const commonKeywords = placeholderKeywords.filter(k => chartKeywords.includes(k));
     const overlapRatio = commonKeywords.length / Math.max(placeholderKeywords.length, chartKeywords.length);
-    score += Math.floor(overlapRatio * 30);
+    const keywordScore = Math.floor(overlapRatio * 40);
+    score += keywordScore;
+    console.log(`[Build]   Keyword overlap: +${keywordScore} (${commonKeywords.length}/${placeholderKeywords.length} keywords: ${commonKeywords.join(', ')})`);
   }
   
+  console.log(`[Build]   Final score: ${score}`);
   return score;
 }
 
@@ -903,12 +1021,13 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
       }
     });
     
-    if (bestMatch >= 0 && bestScore >= 50) {
+    // Lower threshold from 50 to 30 to be more lenient
+    if (bestMatch >= 0 && bestScore >= 30) {
       usedCharts.add(bestMatch);
       replacements.set(placeholder.placeholder, charts[bestMatch]);
       console.log(`[Build] ✓ Matched "${placeholder.title}" to chart ${bestMatch + 1} (score: ${bestScore})`);
     } else {
-      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore})`);
+      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore}, threshold: 30)`);
     }
   });
   
