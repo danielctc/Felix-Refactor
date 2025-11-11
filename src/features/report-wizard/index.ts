@@ -10,6 +10,7 @@ export { TemplateSelector, type ReportTemplate } from "./components/TemplateSele
 export { LoadTemplateDialog } from "./components/LoadTemplateDialog";
 export { CreateTemplateDialog } from "./components/CreateTemplateDialog";
 export { EditTemplateDialog } from "./components/EditTemplateDialog";
+export { GenerateTemplateDialog } from "./components/GenerateTemplateDialog";
 export * from "./templates";
 export * from "./schemas/comparison.schema";
 export * from "./schemas/vendor.schema";

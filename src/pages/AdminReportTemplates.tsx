@@ -36,6 +36,7 @@ import {
 } from "@/features/report-wizard/hooks/useReportTemplates";
 import { EditTemplateDialog } from "@/features/report-wizard/components/EditTemplateDialog";
 import { CreateTemplateDialog } from "@/features/report-wizard/components/CreateTemplateDialog";
+import { GenerateTemplateDialog } from "@/features/report-wizard/components/GenerateTemplateDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, Upload, MoreVertical, Pencil, Trash2, Globe, Lock, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -162,6 +163,7 @@ const AdminReportTemplates = () => {
                     <SelectItem value="agile">Agile</SelectItem>
                   </SelectContent>
                 </Select>
+                <GenerateTemplateDialog />
                 <CreateTemplateDialog />
                 <Input
                   type="file"
