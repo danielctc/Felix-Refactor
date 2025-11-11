@@ -4,7 +4,7 @@ declare const Deno: {
   env: { get(key: string): string | undefined; };
 };
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+declare function createClient(url: string, key: string, options?: any): any;
 type User = any;
 type SupabaseClient = any;
 
