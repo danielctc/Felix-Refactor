@@ -31,6 +31,10 @@ interface DynamicWizardFormProps {
 export const DynamicWizardForm = ({ schema, onSubmit, preview }: DynamicWizardFormProps) => {
   const form = useForm();
 
+  // Ensure schema has valid structure
+  const fields = schema?.fields || [];
+  const sections = schema?.sections || [];
+
   const renderField = (field: any) => {
     switch (field.type) {
       case "textarea":
@@ -68,9 +72,13 @@ export const DynamicWizardForm = ({ schema, onSubmit, preview }: DynamicWizardFo
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {field.options?.map((opt: string) => (
-                      <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-                    ))}
+                    {(field.options || []).map((opt: any) => {
+                      const value = typeof opt === 'string' ? opt : opt.value;
+                      const label = typeof opt === 'string' ? opt : opt.label;
+                      return (
+                        <SelectItem key={value} value={value}>{label}</SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
                 {field.description && <FormDescription>{field.description}</FormDescription>}
@@ -81,6 +89,47 @@ export const DynamicWizardForm = ({ schema, onSubmit, preview }: DynamicWizardFo
         );
 
       case "checkbox":
+        // Handle checkbox arrays for multi-select
+        if (field.options && field.options.length > 0) {
+          return (
+            <div key={field.id} className="space-y-2">
+              <FormLabel>{field.label} {field.required && "*"}</FormLabel>
+              {field.description && <FormDescription>{field.description}</FormDescription>}
+              <div className="space-y-2">
+                {(field.options || []).map((opt: any) => {
+                  const value = typeof opt === 'string' ? opt : opt.value;
+                  const label = typeof opt === 'string' ? opt : opt.label;
+                  return (
+                    <FormField
+                      key={value}
+                      control={form.control}
+                      name={field.id}
+                      render={({ field: formField }) => (
+                        <FormItem className="flex items-center space-x-3 space-y-0 rounded-lg border p-3">
+                          <FormControl>
+                            <Checkbox
+                              checked={formField.value?.includes?.(value)}
+                              onCheckedChange={(checked) => {
+                                const currentValues = formField.value || [];
+                                const newValues = checked
+                                  ? [...currentValues, value]
+                                  : currentValues.filter((v: string) => v !== value);
+                                formField.onChange(newValues);
+                              }}
+                            />
+                          </FormControl>
+                          <FormLabel className="font-normal cursor-pointer">{label}</FormLabel>
+                        </FormItem>
+                      )}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+        
+        // Single checkbox
         return (
           <FormField
             key={field.id}
@@ -143,21 +192,31 @@ export const DynamicWizardForm = ({ schema, onSubmit, preview }: DynamicWizardFo
     }
   };
 
+  // Show error state if no fields defined
+  if (!fields || fields.length === 0) {
+    return (
+      <div className="p-8 text-center text-muted-foreground border border-dashed rounded-lg">
+        <p className="text-lg font-medium mb-2">No Fields Defined</p>
+        <p className="text-sm">This wizard doesn't have any fields configured yet.</p>
+      </div>
+    );
+  }
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {schema.sections && schema.sections.length > 0 ? (
-          schema.sections.map((section) => (
+        {sections && sections.length > 0 ? (
+          sections.map((section) => (
             <div key={section.id} className="space-y-4">
               <h3 className="text-lg font-semibold">{section.title}</h3>
-              {section.fields.map((fieldId) => {
-                const field = schema.fields.find((f) => f.id === fieldId);
+              {(section.fields || []).map((fieldId) => {
+                const field = fields.find((f) => f.id === fieldId);
                 return field ? renderField(field) : null;
               })}
             </div>
           ))
         ) : (
-          schema.fields.map((field) => renderField(field))
+          fields.map((field) => renderField(field))
         )}
 
         <div className="flex justify-end">
