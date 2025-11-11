@@ -71,7 +71,7 @@ export const SmartChartWrapper = ({
               <Tooltip />
               <Legend />
               {detectedValueKeys.map((key, idx) => (
-                <Bar key={key} dataKey={key} fill={COLORS[idx % COLORS.length]} />
+                <Bar key={key} dataKey={key} fill={COLORS[idx % COLORS.length]} stroke="none" />
               ))}
             </BarChart>
           </ResponsiveContainer>
@@ -137,7 +137,7 @@ export const SmartChartWrapper = ({
                 label
               >
                 {data.map((_, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} stroke="none" />
                 ))}
               </Pie>
               <Tooltip />

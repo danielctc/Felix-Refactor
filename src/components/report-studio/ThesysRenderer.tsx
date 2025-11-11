@@ -413,6 +413,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                     dataKey={series.category}
                     fill={CHART_COLORS[i % CHART_COLORS.length]}
                     stackId={isGrouped ? undefined : "stack"}
+                    stroke="none"
                   />
                 ))}
               </BarChart>
@@ -943,7 +944,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                   }} 
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
-                <Bar dataKey={props.yKey || "value"} fill="hsl(var(--primary))" />
+                <Bar dataKey={props.yKey || "value"} fill="hsl(var(--primary))" stroke="none" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -1004,7 +1005,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                   }}
                 >
                   {pieChartData?.map((_: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
+                    <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} stroke="none" />
                   ))}
                 </Pie>
                 <Tooltip 
@@ -1103,7 +1104,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                 <XAxis type="number" tick={{ fill: 'hsl(var(--foreground))' }} />
                 <YAxis dataKey="category" type="category" tick={{ fill: 'hsl(var(--foreground))' }} />
                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))' }} />
-                <Bar dataKey="value" fill="hsl(var(--primary))" />
+                <Bar dataKey="value" fill="hsl(var(--primary))" stroke="none" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
