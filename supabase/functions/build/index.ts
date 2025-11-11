@@ -95,8 +95,8 @@ async function fetchWithTimeout(
   throw new Error(`API call failed after ${retries + 1} attempts: ${lastError?.message || 'Unknown error'}`);
 }
 
-// Simplified Claude-only generation
-interface ClaudeGenerationOptions {
+// Hybrid AI generation: GPT-5 for content + Claude for charts
+interface HybridGenerationOptions {
   requestId: string;
   subject: string;
   systemPrompt: string;
@@ -319,102 +319,44 @@ function extractChartsFromResponse(chartJSON: any): any[] {
   return charts;
 }
 
-// Simplified Claude-only generation - generates content + charts in one call
-async function generateWithClaude(options: ClaudeGenerationOptions): Promise<any> {
+// Hybrid AI: GPT-5 content + Claude charts (NO explanations to avoid JSON errors)
+async function generateWithHybridAI(options: HybridGenerationOptions): Promise<any> {
   const { requestId, subject, systemPrompt, userMessage, controlFrame } = options;
   const startTime = Date.now();
   
-  console.log(`[${requestId}] 🎯 Starting Claude-only generation (content + charts inline)`);
+  console.log(`[${requestId}] 🔄 Starting hybrid AI generation (GPT-5 content + Claude charts)`);
   
   try {
-    // Enhanced system prompt that tells Claude to generate content with inline charts
-    const enhancedSystemPrompt = `${systemPrompt}
+    // ========== PHASE 1: GPT-5 for Content ==========
+    const contentStartTime = Date.now();
+    const contentSystemPrompt = `${systemPrompt}
 
-GENERATION INSTRUCTIONS:
-You will generate a comprehensive report with CONTENT and VISUAL CHARTS seamlessly integrated.
+CONTENT GENERATION PHASE:
+You are generating TEXT CONTENT with chart placeholders.
+- Include detailed analysis, insights, and recommendations
+- Include tables, lists, and structured data  
+- Include MiniCards for KPIs and metrics
+- DO NOT generate large standalone visual charts (RadarChart, BarChart, LineChart, PieChart)
+- Instead, place simple chart placeholders: {{CHART_PLACEHOLDER:RadarChart:Capability Comparison}}
+- Visual charts will be generated separately by Claude and inserted at placeholders
 
-CONTENT REQUIREMENTS:
-- Detailed analysis, insights, and recommendations
-- Tables, lists, and structured data where appropriate
-- MiniCards for KPIs and metrics
-- TextContent sections with markdown formatting
+Your output should focus on comprehensive TEXT content with strategically placed chart placeholders.`;
 
-CHART REQUIREMENTS (8-12 total charts):
-- For each major insight or data point, include a relevant visual chart
-- Place charts immediately after the TextContent that introduces them
-- Each chart should have a brief 2-3 sentence description BEFORE it in the TextContent
-- Use these chart types appropriately:
-  * RadarChart: For capability/feature comparisons (3-4 charts)
-  * BarChart: For pricing, costs, distributions (3-4 charts)
-  * LineChart: For trends, growth, timelines (2-3 charts)
-  * PieChart: For market share, segments (1-2 charts)
-
-CHART FORMAT (Thesys V2):
-Each chart must be a complete Card component:
-{
-  "component": "Card",
-  "props": {
-    "children": [
-      {
-        "component": "Header",
-        "props": {
-          "title": "Descriptive Chart Title",
-          "subtitle": "What this visualization shows"
-        }
-      },
-      {
-        "component": "RadarChart",
-        "props": {
-          "chartData": {
-            "data": {
-              "labels": ["Capability1", "Capability2", "Capability3", "Capability4", "Capability5"],
-              "series": [
-                {"category": "Current", "values": [85, 90, 75, 88, 92]},
-                {"category": "Industry Avg", "values": [70, 85, 90, 75, 80]}
-              ]
-            }
-          }
-        }
-      }
-    ]
-  }
-}
-
-INTEGRATION PATTERN:
-TextContent section describing the data
-→ Visual chart showing the data
-→ Next TextContent section
-→ Next chart
-(Repeat this pattern throughout)
-
-Example structure:
-- Header
-- TextContent: Introduction
-- TextContent: Capability analysis explanation
-- Card with RadarChart: Capability comparison
-- TextContent: Cost analysis explanation  
-- Card with BarChart: Pricing breakdown
-- TextContent: Market trends explanation
-- Card with LineChart: Growth trajectory
-...and so on
-
-Generate realistic, business-relevant data for all charts.`;
-
-    const messages = buildThesysMessages(
-      enhancedSystemPrompt,
+    const contentMessages = buildThesysMessages(
+      contentSystemPrompt,
       controlFrame,
       userMessage
     );
     
-    const payload = {
-      model: 'c1/anthropic/claude-sonnet-4/v-20250930',
-      messages: messages,
+    const contentPayload = {
+      model: 'c1/openai/gpt-5/v-20250930',
+      messages: contentMessages,
       response_format: { type: "json_object" }
     };
     
-    console.log(`[${requestId}] 📝 Calling Claude for unified content + chart generation...`);
+    console.log(`[${requestId}] 📝 Calling GPT-5 for content generation...`);
     
-    const response = await fetchWithTimeout(
+    const contentResponse = await fetchWithTimeout(
       'https://api.thesys.dev/v1/embed/chat/completions',
       {
         method: 'POST',
@@ -422,55 +364,125 @@ Generate realistic, business-relevant data for all charts.`;
           'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(contentPayload),
       },
-      180000, // 3 minute timeout (Claude is faster than GPT-5)
+      480000, // 8 minute timeout
       requestId,
-      1 // 1 retry = 2 total attempts
+      2 // 2 retries = 3 total attempts
     );
     
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[${requestId}] ❌ Claude API error (${response.status}):`, errorText);
-      throw new Error(`Claude generation failed: ${response.status} - ${errorText.slice(0, 200)}`);
+    if (!contentResponse.ok) {
+      const errorText = await contentResponse.text();
+      console.error(`[${requestId}] ❌ GPT-5 API error (${contentResponse.status}):`, errorText);
+      throw new Error(`GPT-5 content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
     }
     
-    const responseText = await response.text();
-    console.log(`[${requestId}] Claude raw response (first 500 chars):`, responseText.substring(0, 500));
+    const responseText = await contentResponse.text();
+    console.log(`[${requestId}] GPT-5 raw response (first 500 chars):`, responseText.substring(0, 500));
     
-    const data = JSON.parse(responseText);
+    const contentData = JSON.parse(responseText);
     
-    if (!data.choices?.[0]?.message) {
-      throw new Error('Invalid response structure from Claude');
+    if (!contentData.choices?.[0]?.message) {
+      throw new Error('Invalid response structure from GPT-5');
     }
     
-    let content = data.choices[0].message.content;
-    console.log(`[${requestId}] Message content (first 500 chars):`, content.substring(0, 500));
-    
+    let content = contentData.choices[0].message.content;
     content = cleanupThesysContent(content);
-    console.log(`[${requestId}] Content after cleanup (first 500 chars):`, content.substring(0, 500));
     
     const contentJSON = JSON.parse(content);
+    const contentDuration = Date.now() - contentStartTime;
     
-    // Process AdoptionCurves data if present
-    const finalContent = processAdoptionCurvesData(contentJSON);
+    console.log(`[${requestId}] ✅ GPT-5 content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
     
-    // Validate that we have charts
-    const hasCharts = validateChartGeneration(finalContent);
-    console.log(`[${requestId}] Chart validation: ${hasCharts ? 'PASS' : 'FAIL'}`);
+    // ========== PHASE 2: Claude Chart Generation ==========
+    const chartStartTime = Date.now();
+    const contentSummary = JSON.stringify(contentJSON, null, 2).slice(0, 10000);
     
-    if (!hasCharts) {
-      console.warn(`[${requestId}] ⚠️ Generated content has fewer than 5 charts, but proceeding...`);
+    const chartSystemPrompt = `You are a data visualization specialist. Generate EXACTLY 8-12 LARGE STANDALONE VISUAL CHARTS.
+
+CRITICAL REQUIREMENTS:
+1. YOU MUST GENERATE EXACTLY 8-12 CHARTS (minimum 8, target 10-12)
+2. Each chart is a complete standalone Card component with Header + Chart
+3. Use these SPECIFIC chart types (distribute evenly):
+   - 3 RadarChart V2 components (multi-axis capability/feature comparisons)
+   - 3 BarChart V2 components (cost, pricing, feature breakdowns)  
+   - 2 LineChart V2 components (trends, adoption, growth over time)
+   - 2 PieChart V2 components (market share, distribution)
+
+4. STRICT Thesys V2 format for EACH chart:
+   {
+     "component": "Card",
+     "props": {
+       "children": [
+         {
+           "component": "Header",
+           "props": {
+             "title": "Specific Descriptive Title",
+             "subtitle": "What metrics/comparison this shows"
+           }
+         },
+         {
+           "component": "RadarChart",
+           "props": {
+             "chartData": {
+               "data": {
+                 "labels": ["Label1", "Label2", "Label3", "Label4", "Label5"],
+                 "series": [
+                   {"category": "Series1", "values": [85, 90, 75, 88, 92]},
+                   {"category": "Series2", "values": [70, 85, 90, 75, 80]}
+                 ]
+               }
+             }
+           }
+         }
+       ]
+     }
+   }
+
+5. Chart Data Requirements:
+   - RadarChart: 5-8 axes, 2-3 series
+   - BarChart: 5-10 categories, 1-3 series
+   - LineChart: 8-12 time points, 2-3 series
+   - PieChart: 4-8 segments
+   - Use realistic, business-relevant data points
+
+6. Return ONLY: {"charts": [chart1, chart2, ...chart10]}`;
+
+    const chartUserMessage = `Generate EXACTLY 10-12 visual charts for "${subject}". Extract data from content:\n${contentSummary}`;
+
+    const charts = await generateChartsWithTimeout(
+      requestId,
+      subject,
+      contentJSON,
+      contentSummary,
+      chartSystemPrompt,
+      chartUserMessage,
+      120000 // 2 minute timeout
+    );
+    
+    const chartDuration = Date.now() - chartStartTime;
+    console.log(`[${requestId}] ✅ Chart generation complete (${(chartDuration / 1000).toFixed(1)}s) - ${charts.length} charts`);
+    
+    // ========== PHASE 3: Merge (NO explanations) ==========
+    if (charts.length === 0) {
+      console.warn(`[${requestId}] ⚠️ No charts generated, returning content only`);
+      return contentJSON;
     }
     
+    console.log(`[${requestId}] 🔀 Merging ${charts.length} charts into content (no explanations)`);
+    
+    // Simple merge without explanations
+    const mergedContent = mergeContentAndCharts(contentJSON, charts, new Map());
+    const finalContent = processAdoptionCurvesData(mergedContent);
+    
     const totalDuration = Date.now() - startTime;
-    console.log(`[${requestId}] ✅ Claude generation complete (${(totalDuration / 1000).toFixed(1)}s)`);
+    console.log(`[${requestId}] ✅ Hybrid generation complete (${(totalDuration / 1000).toFixed(1)}s) - ${charts.length} charts integrated`);
     
     return finalContent;
     
   } catch (error) {
     const totalDuration = Date.now() - startTime;
-    console.error(`[${requestId}] ❌ Claude generation failed after ${(totalDuration / 1000).toFixed(1)}s:`, error.message);
+    console.error(`[${requestId}] ❌ Hybrid generation failed after ${(totalDuration / 1000).toFixed(1)}s:`, error.message);
     throw error;
   }
 }
@@ -3095,10 +3107,10 @@ If you need to show configuration options or settings, use a Table or List compo
         controlFrameTemplate: controlFrameContent
       });
     } else if (resolvedReportType === 'technology' || resolvedReportType === 'vendor' || resolvedReportType === 'comparison') {
-      // Claude-only for Technology, Vendor, and Comparison reports
-      console.log(`[${requestId}] 🎯 Using CLAUDE-ONLY generation for ${resolvedReportType} report (faster & simpler)`);
+      // Hybrid AI: GPT-5 content + Claude charts (no explanations)
+      console.log(`[${requestId}] 🚀 Using HYBRID AI for ${resolvedReportType} report (GPT-5 + Claude)`);
       
-      processedC1Data = await generateWithClaude({
+      processedC1Data = await generateWithHybridAI({
         requestId,
         subject: sanitizedSubject,
         systemPrompt: sanitizedSystemPrompt,
@@ -3106,7 +3118,7 @@ If you need to show configuration options or settings, use a Table or List compo
         controlFrame: ENABLE_CONTROL_FRAME ? controlFrameContent : null
       });
       
-      console.log(`[${requestId}] ✅ Claude generation complete with inline charts`);
+      console.log(`[${requestId}] ✅ Hybrid generation complete with integrated charts`);
     } else {
       // Standard single-call generation
 
