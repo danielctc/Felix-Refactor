@@ -432,6 +432,42 @@ export type Database = {
         }
         Relationships: []
       }
+      component_library: {
+        Row: {
+          component_type: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          preview_data: Json | null
+          schema: Json
+          updated_at: string | null
+        }
+        Insert: {
+          component_type: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          preview_data?: Json | null
+          schema: Json
+          updated_at?: string | null
+        }
+        Update: {
+          component_type?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          preview_data?: Json | null
+          schema?: Json
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       control_frame_templates: {
         Row: {
           content: string
@@ -1359,6 +1395,50 @@ export type Database = {
         }
         Relationships: []
       }
+      report_type_wizards: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_default: boolean | null
+          practice_area: string | null
+          priority: number | null
+          report_type: string
+          technology: string | null
+          updated_at: string | null
+          wizard_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          practice_area?: string | null
+          priority?: number | null
+          report_type: string
+          technology?: string | null
+          updated_at?: string | null
+          wizard_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          practice_area?: string | null
+          priority?: number | null
+          report_type?: string
+          technology?: string | null
+          updated_at?: string | null
+          wizard_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_type_wizards_wizard_id_fkey"
+            columns: ["wizard_id"]
+            isOneToOne: false
+            referencedRelation: "custom_wizards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       report_types: {
         Row: {
           chart_config: Json | null
@@ -1529,6 +1609,101 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      wizard_components: {
+        Row: {
+          component_id: string | null
+          created_at: string | null
+          display_order: number | null
+          field_mapping: Json | null
+          id: string
+          render_condition: Json | null
+          wizard_id: string | null
+        }
+        Insert: {
+          component_id?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          field_mapping?: Json | null
+          id?: string
+          render_condition?: Json | null
+          wizard_id?: string | null
+        }
+        Update: {
+          component_id?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          field_mapping?: Json | null
+          id?: string
+          render_condition?: Json | null
+          wizard_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wizard_components_component_id_fkey"
+            columns: ["component_id"]
+            isOneToOne: false
+            referencedRelation: "component_library"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wizard_components_wizard_id_fkey"
+            columns: ["wizard_id"]
+            isOneToOne: false
+            referencedRelation: "custom_wizards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wizard_marketplace: {
+        Row: {
+          author_id: string | null
+          category: string | null
+          created_at: string | null
+          downloads: number | null
+          id: string
+          is_featured: boolean | null
+          is_verified: boolean | null
+          rating: number | null
+          tags: string[] | null
+          updated_at: string | null
+          wizard_id: string | null
+        }
+        Insert: {
+          author_id?: string | null
+          category?: string | null
+          created_at?: string | null
+          downloads?: number | null
+          id?: string
+          is_featured?: boolean | null
+          is_verified?: boolean | null
+          rating?: number | null
+          tags?: string[] | null
+          updated_at?: string | null
+          wizard_id?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          category?: string | null
+          created_at?: string | null
+          downloads?: number | null
+          id?: string
+          is_featured?: boolean | null
+          is_verified?: boolean | null
+          rating?: number | null
+          tags?: string[] | null
+          updated_at?: string | null
+          wizard_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wizard_marketplace_wizard_id_fkey"
+            columns: ["wizard_id"]
+            isOneToOne: false
+            referencedRelation: "custom_wizards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

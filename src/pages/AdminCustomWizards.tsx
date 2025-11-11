@@ -1,54 +1,50 @@
 import { useState } from "react";
+import { useCustomWizards, useUpdateCustomWizard, useDeleteCustomWizard } from "@/features/custom-wizards/hooks";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { GenerateWizardDialog } from "@/features/custom-wizards/GenerateWizardDialog";
-import { useCustomWizards, useUpdateCustomWizard, useDeleteCustomWizard } from "@/features/custom-wizards/hooks";
-import { Skeleton } from "@/components/ui/skeleton";
-import { MoreVertical, Eye, Trash2, CheckCircle, XCircle } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { MoreHorizontal, Eye, Trash2, Edit, Download, Upload } from "lucide-react";
+import { GenerateWizardDialog, WizardPreview, EditWizardDialog, ImportWizardDialog, exportWizard } from "@/features/custom-wizards";
+import { format } from "date-fns";
+import { toast } from "sonner";
 
-const AdminCustomWizards = () => {
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+export default function AdminCustomWizards() {
+  const [selectedWizards, setSelectedWizards] = useState<Set<string>>(new Set());
+  const [previewWizard, setPreviewWizard] = useState<any>(null);
+  const [editWizard, setEditWizard] = useState<any>(null);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
   const { data: wizards, isLoading } = useCustomWizards();
-  const { mutate: updateWizard } = useUpdateCustomWizard();
-  const { mutate: deleteWizard } = useDeleteCustomWizard();
+  const updateMutation = useUpdateCustomWizard();
+  const deleteMutation = useDeleteCustomWizard();
 
   const handleTogglePublish = (id: string, isPublished: boolean) => {
-    updateWizard({ id, updates: { is_published: !isPublished } });
+    updateMutation.mutate({ id, updates: { is_published: !isPublished } });
   };
 
   const handleDelete = (id: string) => {
     if (confirm("Are you sure you want to delete this wizard?")) {
-      deleteWizard(id);
+      deleteMutation.mutate(id);
     }
   };
 
   const toggleSelection = (id: string) => {
-    const newSet = new Set(selectedIds);
+    const newSet = new Set(selectedWizards);
     if (newSet.has(id)) {
       newSet.delete(id);
     } else {
       newSet.add(id);
     }
-    setSelectedIds(newSet);
+    setSelectedWizards(newSet);
   };
 
   return (
@@ -56,133 +52,139 @@ const AdminCustomWizards = () => {
       <DashboardPage
         title="Custom Wizards"
         description="Create and manage AI-generated custom wizard forms for specific technologies and practices"
-        breadcrumbs={[
-          { label: "Admin", href: "/home" },
-          { label: "Custom Wizards" },
-        ]}
+        actions={
+          <div className="flex gap-2">
+            <Button onClick={() => setImportDialogOpen(true)} variant="outline">
+              <Upload className="w-4 h-4 mr-2" />
+              Import Wizard
+            </Button>
+            <GenerateWizardDialog />
+          </div>
+        }
       >
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Wizards</CardTitle>
-              <div className="flex items-center gap-2">
-                <GenerateWizardDialog />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : !wizards?.length ? (
-              <div className="text-center py-10 text-muted-foreground">
-                No custom wizards yet. Generate one to get started!
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[50px]"></TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Practice/Technology</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead className="w-[50px]"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {wizards.map((wizard) => (
-                    <TableRow key={wizard.id}>
-                      <TableCell>
-                        <Checkbox
-                          checked={selectedIds.has(wizard.id)}
-                          onCheckedChange={() => toggleSelection(wizard.id)}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{wizard.name}</div>
-                          {wizard.description && (
-                            <div className="text-sm text-muted-foreground">
-                              {wizard.description}
-                            </div>
-                          )}
+        {isLoading ? (
+          <div className="space-y-4">
+            {[...Array(5)].map((_, i) => (
+              <Skeleton key={i} className="h-16" />
+            ))}
+          </div>
+        ) : !wizards?.length ? (
+          <div className="text-center py-10 text-muted-foreground">
+            No custom wizards yet. Generate one to get started!
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Practice/Technology</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Created</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {wizards.map((wizard: any) => (
+                <TableRow key={wizard.id}>
+                  <TableCell>
+                    <div>
+                      <div className="font-medium">{wizard.name}</div>
+                      {wizard.description && (
+                        <div className="text-sm text-muted-foreground line-clamp-1">
+                          {wizard.description}
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{wizard.wizard_type}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        {wizard.technology && (
-                          <Badge variant="secondary">{wizard.technology}</Badge>
-                        )}
-                        {wizard.practice_area && (
-                          <Badge variant="secondary">{wizard.practice_area}</Badge>
-                        )}
-                        {!wizard.technology && !wizard.practice_area && (
-                          <span className="text-sm text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleTogglePublish(wizard.id, wizard.is_published)}
-                        >
-                          {wizard.is_published ? (
-                            <>
-                              <CheckCircle className="h-4 w-4 mr-2 text-green-500" />
-                              Published
-                            </>
-                          ) : (
-                            <>
-                              <XCircle className="h-4 w-4 mr-2 text-muted-foreground" />
-                              Draft
-                            </>
-                          )}
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{wizard.wizard_type}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-2">
+                      {wizard.technology && (
+                        <Badge variant="secondary">{wizard.technology}</Badge>
+                      )}
+                      {wizard.practice_area && (
+                        <Badge variant="secondary">{wizard.practice_area}</Badge>
+                      )}
+                      {!wizard.technology && !wizard.practice_area && (
+                        <span className="text-sm text-muted-foreground">—</span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={wizard.is_published}
+                        onCheckedChange={() => handleTogglePublish(wizard.id, wizard.is_published)}
+                      />
+                      <span className="text-sm">
+                        {wizard.is_published ? "Published" : "Draft"}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {format(new Date(wizard.created_at), "MMM d, yyyy")}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm">
+                          <MoreHorizontal className="w-4 h-4" />
                         </Button>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatDistanceToNow(new Date(wizard.created_at), {
-                          addSuffix: true,
-                        })}
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
-                              <Eye className="h-4 w-4 mr-2" />
-                              Preview
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleDelete(wizard.id)}
-                              className="text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setEditWizard(wizard)}>
+                          <Edit className="w-4 h-4 mr-2" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPreviewWizard(wizard)}>
+                          <Eye className="w-4 h-4 mr-2" />
+                          Preview
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => exportWizard(wizard)}>
+                          <Download className="w-4 h-4 mr-2" />
+                          Export
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDelete(wizard.id)}
+                          className="text-destructive"
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+
+        {previewWizard && (
+          <WizardPreview
+            schema={previewWizard.form_schema}
+            name={previewWizard.name}
+            open={!!previewWizard}
+            onOpenChange={(open) => !open && setPreviewWizard(null)}
+          />
+        )}
+
+        {editWizard && (
+          <EditWizardDialog
+            wizard={editWizard}
+            open={!!editWizard}
+            onOpenChange={(open) => !open && setEditWizard(null)}
+          />
+        )}
+
+        <ImportWizardDialog
+          open={importDialogOpen}
+          onOpenChange={setImportDialogOpen}
+        />
       </DashboardPage>
     </DashboardLayout>
   );
-};
-
-export default AdminCustomWizards;
+}
