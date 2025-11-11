@@ -102,15 +102,28 @@ export default function Dashboard() {
       if (!supabase) throw new Error("Backend not available");
       if (!slug) throw new Error("Missing dashboard slug");
       
+      // Clean up any stalled progress records and reset status
+      await supabase.from("report_progress").delete().eq("slug", slug);
+      await supabase
+        .from("dashboard")
+        .update({ processing_status: "processing", processing_error: null })
+        .eq("slug", slug);
+      
       const { data, error } = await supabase.functions.invoke("build", {
         body: {
           slug,
           subject: `Regenerate report for ${slug}`,
           tone,
+          rebuild: true,
         },
       });
 
       if (error) {
+        // Reset status on immediate error
+        await supabase
+          .from("dashboard")
+          .update({ processing_status: "failed", processing_error: error.message })
+          .eq("slug", slug);
         throw error;
       }
 
@@ -119,7 +132,7 @@ export default function Dashboard() {
     onSuccess: () => {
       toast({
         title: "Report refresh started",
-        description: "Your report is being regenerated. This may take a few minutes.",
+        description: "Watch the progress modal for real-time updates.",
       });
       
       if (slug) {
@@ -128,9 +141,10 @@ export default function Dashboard() {
       setShowToneDialog(false);
     },
     onError: (error) => {
+      console.error("Rebuild error:", error);
       toast({
         title: "Refresh failed",
-        description: error instanceof Error ? error.message : "Failed to refresh report",
+        description: error instanceof Error ? error.message : "Failed to start report generation. Please try again.",
         variant: "destructive",
       });
     },
