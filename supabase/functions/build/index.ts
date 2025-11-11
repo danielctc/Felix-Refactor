@@ -6,6 +6,7 @@ import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.
 import { enrichReportWithTools, updateReportProgress } from "./tool-integration.ts";
 import { calculateQualityScore, selectExperiment, updateExperimentStats } from "./quality-scoring.ts";
 import { generateReportInChunks } from "./chunked-generation.ts";
+import { logEdgeFunctionError } from "../_shared/error-logger.ts";
 
 // Control frame toggle (defaults to true for backward compatibility)
 const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !== "false";
@@ -2807,6 +2808,20 @@ If you need to show configuration options or settings, use a Table or List compo
     console.error(`[${requestId}] ========== BACKGROUND BUILD FAILED after ${duration}ms ==========`);
     console.error(`[${requestId}] Error:`, bgError);
     
+    // Log error to database
+    await logEdgeFunctionError({
+      functionName: 'build',
+      error: bgError,
+      requestId,
+      userId: user?.id,
+      metadata: {
+        slug,
+        subject,
+        duration_ms: duration,
+        report_type: reportType,
+      }
+    });
+    
     // Update dashboard with error
     await adminSupabase
       .from("dashboard")
@@ -2833,6 +2848,21 @@ If you need to show configuration options or settings, use a Table or List compo
     
     // Log user context for debugging
     console.error(`[${requestId}] User context: ${user?.email || 'unknown'} (${user?.id || 'unknown'})`);
+
+    // Log error to database
+    await logEdgeFunctionError({
+      functionName: 'build',
+      error,
+      requestId,
+      userId: user?.id,
+      metadata: {
+        slug,
+        subject,
+        duration_ms: duration,
+        user_email: user?.email,
+        report_type: reportType,
+      }
+    });
 
     const errorMessage = (() => {
       if (error instanceof Error) {
