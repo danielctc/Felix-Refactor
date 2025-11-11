@@ -1326,6 +1326,14 @@ Deno.serve(async (req: Request) => {
       rebuild = false
     } = parsedRequest;
     
+    console.log(`[${requestId}] Build handler started`, {
+      slug,
+      rebuild,
+      report_type,
+      detail_level,
+      timestamp: new Date().toISOString()
+    });
+    
     const startTime = Date.now();
 
     // Check for active A/B experiments
@@ -2006,8 +2014,17 @@ If you need to show configuration options or settings, use a Table or List compo
       throw existingError;
     }
 
+    console.log(`[${requestId}] Cache check`, {
+      hasExisting: !!existingDashboard,
+      hashMatch: existingDashboard?.hash === hash,
+      currentHash: hash,
+      existingHash: existingDashboard?.hash,
+      rebuild,
+      willUseCache: existingDashboard && existingDashboard.hash === hash && !rebuild
+    });
+    
     if (existingDashboard && existingDashboard.hash === hash && !rebuild) {
-      console.log(`Cache hit for slug: ${slug}`);
+      console.log(`[${requestId}] Cache hit for slug: ${slug}`);
       
       // Track analytics
       await adminSupabase.from("analytics_event").insert({

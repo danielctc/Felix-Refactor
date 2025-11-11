@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { ReportContentEditor } from "./ReportContentEditor";
 
 interface ReportEditDialogProps {
   open: boolean;
@@ -31,20 +33,31 @@ export function ReportEditDialog({
   const [title, setTitle] = useState(currentTitle);
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>(currentStatus);
   const [notes, setNotes] = useState('');
+  const [content, setContent] = useState(currentContent);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+
+  // Reset content when currentContent changes
+  useEffect(() => {
+    setContent(currentContent);
+  }, [currentContent]);
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // Try updating dashboard table first (for cached reports)
+      // Update dashboard table with both metadata and content
       const { error: dashboardError } = await supabase
         .from('dashboard')
         .update({
-          slug: title, // Allow renaming
+          slug: title,
+          c1_response: content,
           updated_at: new Date().toISOString()
         })
         .eq('slug', reportId);
+
+      if (dashboardError) {
+        throw dashboardError;
+      }
 
       // Also update report table if it exists
       await supabase
@@ -52,17 +65,14 @@ export function ReportEditDialog({
         .update({
           title,
           status,
+          content: content,
           updated_at: new Date().toISOString()
         })
         .eq('slug', reportId);
 
-      if (dashboardError) {
-        console.warn('Dashboard update failed:', dashboardError);
-      }
-
       toast({
         title: "Report updated",
-        description: `Report has been updated successfully`,
+        description: "Report metadata and content have been updated successfully",
       });
 
       onSuccess?.();
@@ -81,68 +91,82 @@ export function ReportEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-4xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>Edit Report</DialogTitle>
           <DialogDescription>
-            Update report details and status. Setting to draft will hide it from users.
+            Update report metadata, status, and content. Changes are saved immediately to the database.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="title">Report Title</Label>
-            <Input
-              id="title"
-              value={title}
-              // @ts-ignore - TS2339 false positive
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Enter report title"
-            />
-          </div>
+        <Tabs defaultValue="metadata" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="metadata">Metadata</TabsTrigger>
+            <TabsTrigger value="content">Content</TabsTrigger>
+          </TabsList>
 
-          <div className="space-y-2">
-            <Label htmlFor="status">Status</Label>
-            <Select value={status} onValueChange={(value: any) => setStatus(value)}>
-              <SelectTrigger id="status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="draft">Draft (Hidden from users)</SelectItem>
-                <SelectItem value="published">Published (Visible)</SelectItem>
-                <SelectItem value="archived">Archived</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <TabsContent value="metadata" className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label htmlFor="title">Report Title</Label>
+              <Input
+                id="title"
+                value={title}
+                onChange={(e: any) => setTitle(e.target.value)}
+                placeholder="Enter report title"
+              />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="notes">Update Notes (Optional)</Label>
-            <Textarea
-              id="notes"
-              value={notes}
-              // @ts-ignore - TS2339 false positive
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder="Add any notes about this update..."
-              rows={3}
-            />
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="status">Status</Label>
+              <Select value={status} onValueChange={(value: any) => setStatus(value)}>
+                <SelectTrigger id="status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft (Hidden from users)</SelectItem>
+                  <SelectItem value="published">Published (Visible)</SelectItem>
+                  <SelectItem value="archived">Archived</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-          <div className="flex gap-2 justify-end pt-4">
-            <Button
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-            >
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save Changes
-            </Button>
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="notes">Update Notes (Optional)</Label>
+              <Textarea
+                id="notes"
+                value={notes}
+                onChange={(e: any) => setNotes(e.target.value)}
+                placeholder="Add any notes about this update..."
+                rows={3}
+              />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="content" className="mt-4">
+            <div className="max-h-[60vh] overflow-y-auto pr-2">
+              <ReportContentEditor
+                content={content}
+                onChange={setContent}
+              />
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        <div className="flex gap-2 justify-end pt-4 border-t">
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={isSubmitting}
+          >
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save Changes
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
