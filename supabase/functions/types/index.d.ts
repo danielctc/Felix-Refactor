@@ -1,5 +1,29 @@
 // Global Deno runtime declarations
 declare global {
+  const console: {
+    log(...args: any[]): void;
+    error(...args: any[]): void;
+    warn(...args: any[]): void;
+    info(...args: any[]): void;
+    debug(...args: any[]): void;
+  };
+
+  const crypto: {
+    randomUUID(): string;
+    subtle: {
+      digest(algorithm: string, data: BufferSource): Promise<ArrayBuffer>;
+    };
+  };
+
+  function setTimeout(callback: () => void, ms: number): number;
+  function clearTimeout(id: number): void;
+
+  type ResponseInit = {
+    status?: number;
+    statusText?: string;
+    headers?: HeadersInit;
+  };
+
   namespace Deno {
     export const env: {
       get(key: string): string | undefined;

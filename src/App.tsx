@@ -16,6 +16,7 @@ import Settings from "./pages/Settings";
 import Dashboards from "./pages/Dashboards";
 
 import AdminUsers from "./pages/AdminUsers";
+import AdminEdgeFunctionErrors from "./pages/AdminEdgeFunctionErrors";
 import AdminAdvertisements from "./pages/AdminAdvertisements";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import AdminDesignSystem from "./pages/AdminDesignSystem";
@@ -88,6 +89,7 @@ const App = () => {
             <Route path="/partners" element={<PartnersDirectory />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/edge-function-errors" element={<AdminEdgeFunctionErrors />} />
             <Route path="/admin/design-system" element={<AdminDesignSystem />} />
             <Route path="/admin/chart-system" element={<AdminChartSystem />} />
             <Route path="/admin/studio" element={<ReportStudio />} />

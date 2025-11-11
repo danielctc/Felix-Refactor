@@ -1,8 +1,4 @@
-declare const Deno: {
-  serve: (handler: (req: Request) => Promise<Response> | Response) => void;
-  env: { get(key: string): string | undefined; };
-};
-
+// Supabase client will be available at runtime via Deno
 declare function createClient(url: string, key: string, options?: any): any;
 type SupabaseClient = any;
 type User = any;

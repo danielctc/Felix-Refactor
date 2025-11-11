@@ -642,6 +642,39 @@ export type Database = {
         }
         Relationships: []
       }
+      edge_function_errors: {
+        Row: {
+          created_at: string | null
+          error_message: string | null
+          error_stack: string | null
+          function_name: string
+          id: string
+          metadata: Json | null
+          request_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          error_message?: string | null
+          error_stack?: string | null
+          function_name: string
+          id?: string
+          metadata?: Json | null
+          request_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string | null
+          error_stack?: string | null
+          function_name?: string
+          id?: string
+          metadata?: Json | null
+          request_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       featured_content: {
         Row: {
           clicks: number | null

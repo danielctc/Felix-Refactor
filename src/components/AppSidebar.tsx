@@ -28,6 +28,7 @@ import {
   Wand2,
   Package,
   Store,
+  AlertTriangle,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -81,6 +82,7 @@ const mainItems: MainNavItem[] = [
 
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
+  { title: "Edge Function Errors", url: "/admin/edge-function-errors", icon: AlertTriangle },
   { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
   { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
   { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },

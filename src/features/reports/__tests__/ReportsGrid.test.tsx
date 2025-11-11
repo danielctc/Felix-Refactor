@@ -92,6 +92,7 @@ beforeEach(() => {
     isEmailing: false,
     isExporting: false,
     isDeleting: false,
+    canExportPdf: true,
   });
 
   navigateMock.mockReset();
@@ -207,6 +208,7 @@ describe("ReportsGrid", () => {
       isEmailing: false,
       isExporting: false,
       isDeleting: false,
+      canExportPdf: true,
     });
 
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);

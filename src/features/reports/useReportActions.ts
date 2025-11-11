@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { toast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +34,19 @@ const trackReportEvent = async (
 export const useReportActions = () => {
   const queryClient = useQueryClient();
   const [pendingReportIds, setPendingReportIds] = useState<Set<string>>(new Set());
+
+  // Check if user is admin to enable/disable export PDF
+  const { data: userRoles } = useQuery({
+    queryKey: ["user-roles"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return [];
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+      return data?.map(r => r.role) || [];
+    },
+  });
+
+  const isAdmin = userRoles?.includes("admin");
 
   const openInCanvasMutation = useMutation({
     mutationFn: async (report: ReportRow) => {
@@ -151,5 +164,6 @@ export const useReportActions = () => {
     isEmailing: emailSummaryMutation.isPending,
     isExporting: exportPdfMutation.isPending,
     isDeleting: deleteReportMutation.isPending,
+    canExportPdf: isAdmin, // Only admins can export PDF (beta feature)
   };
 };
