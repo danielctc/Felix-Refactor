@@ -1,7 +1,8 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceDot } from "recharts";
-import { TrendingUp, AlertCircle } from "lucide-react";
+import { TrendingUp, AlertCircle, BookOpen, Users, Lightbulb } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 interface AdoptionAnalysis {
   technology: string;
@@ -44,6 +45,95 @@ const stageLabels = {
   laggards: "Laggards",
 };
 
+const stageDescriptions = {
+  innovators: {
+    title: "Innovators (2.5%)",
+    description: "Technology enthusiasts willing to take risks on new innovations",
+    characteristics: ["Risk-takers", "Tech-savvy", "Early experimentation"],
+    penetration: "0-2.5%"
+  },
+  early_adopters: {
+    title: "Early Adopters (13.5%)",
+    description: "Visionaries who see strategic advantages and aren't price-sensitive",
+    characteristics: ["Opinion leaders", "Strategic thinkers", "Value-driven"],
+    penetration: "2.5-16%"
+  },
+  early_majority: {
+    title: "Early Majority (34%)",
+    description: "Pragmatists who adopt after proven value and wait for mainstream acceptance",
+    characteristics: ["Practical", "Evidence-driven", "Risk-averse"],
+    penetration: "16-50%"
+  },
+  late_majority: {
+    title: "Late Majority (34%)",
+    description: "Conservatives who adopt out of necessity or peer pressure",
+    characteristics: ["Skeptical", "Price-sensitive", "Reactive"],
+    penetration: "50-84%"
+  },
+  laggards: {
+    title: "Laggards (16%)",
+    description: "Traditionalists resistant to change who adopt only when necessary",
+    characteristics: ["Change-resistant", "Traditional", "Last movers"],
+    penetration: "84-100%"
+  }
+};
+
+// Custom tooltip component for detailed stage information
+const CustomTooltip = ({ active, payload }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  
+  const data = payload[0].payload;
+  const stageName = data.stage?.toLowerCase().replace(' ', '_') as keyof typeof stageDescriptions;
+  const stageInfo = stageDescriptions[stageName];
+  
+  if (!stageInfo) {
+    return (
+      <div className="bg-popover border border-border rounded-lg p-3 shadow-lg">
+        <p className="text-sm font-medium text-foreground">{data.stage}</p>
+        <p className="text-lg font-bold text-primary">{data.value?.toFixed(1)}%</p>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="bg-popover border border-border rounded-lg p-4 shadow-xl max-w-xs">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-bold text-foreground">{stageInfo.title}</p>
+          <Badge variant="outline" className="text-xs">
+            {stageInfo.penetration}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          {stageInfo.description}
+        </p>
+        <div className="pt-2 border-t border-border">
+          <p className="text-xs font-medium text-muted-foreground mb-1">Key Traits:</p>
+          <div className="flex flex-wrap gap-1">
+            {stageInfo.characteristics.map((trait, idx) => (
+              <Badge key={idx} variant="secondary" className="text-xs">
+                {trait}
+              </Badge>
+            ))}
+          </div>
+        </div>
+        {data.year && (
+          <div className="pt-2 border-t border-border">
+            <p className="text-xs text-muted-foreground">
+              Estimated Year: <span className="font-medium text-foreground">{data.year}</span>
+            </p>
+          </div>
+        )}
+        <div className="pt-2 border-t border-border">
+          <p className="text-xs text-muted-foreground">
+            Adoption Level: <span className="text-base font-bold text-primary">{data.value?.toFixed(1)}%</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesProps) {
   const currentStageColor = stageColors[analysis.currentStage];
   const currentStageIndex = analysis.dataPoints.sCurve.findIndex(
@@ -52,6 +142,132 @@ export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesP
 
   return (
     <div className="space-y-8">
+      {/* Educational Context - Innovation Theory */}
+      <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-xl">
+            <BookOpen className="h-5 w-5 text-primary" />
+            Understanding Technology Adoption: Innovation Theory
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="s-curve" className="border-primary/20">
+              <AccordionTrigger className="text-left hover:text-primary">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-primary" />
+                  <span className="font-semibold">The S-Curve: Technology Lifecycle</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="text-muted-foreground space-y-3 pt-4">
+                <p className="leading-relaxed">
+                  The <span className="font-semibold text-foreground">S-Curve</span> (or Sigmoid Curve) represents the cumulative adoption of a technology over time. It shows how innovations progress through distinct phases:
+                </p>
+                <ul className="space-y-2 pl-4">
+                  <li className="flex gap-2">
+                    <span className="text-primary font-bold">1.</span>
+                    <div>
+                      <span className="font-medium text-foreground">Slow Start (Introduction):</span> Early experimentation with low adoption as pioneers test the technology. High costs, uncertain value, and technical challenges limit uptake.
+                    </div>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-primary font-bold">2.</span>
+                    <div>
+                      <span className="font-medium text-foreground">Rapid Growth (Growth):</span> Mainstream adoption accelerates as value becomes proven, prices drop, and supporting ecosystems mature. This is the "tipping point."
+                    </div>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-primary font-bold">3.</span>
+                    <div>
+                      <span className="font-medium text-foreground">Saturation (Maturity):</span> Growth slows as the market becomes saturated. Most potential adopters have already integrated the technology. Competition shifts to optimization and incremental improvements.
+                    </div>
+                  </li>
+                </ul>
+                <p className="text-sm italic border-l-2 border-primary/50 pl-3 py-1">
+                  Organizations can use S-Curve positioning to make strategic timing decisions—entering too early risks wasted investment, while entering too late means missed opportunities.
+                </p>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="diffusion" className="border-primary/20">
+              <AccordionTrigger className="text-left hover:text-primary">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-primary" />
+                  <span className="font-semibold">Diffusion of Innovation Theory</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="text-muted-foreground space-y-3 pt-4">
+                <p className="leading-relaxed">
+                  Developed by sociologist Everett Rogers in 1962, <span className="font-semibold text-foreground">Diffusion of Innovation Theory</span> explains how new ideas and technologies spread through populations. It identifies five adopter categories based on psychological and behavioral traits:
+                </p>
+                <div className="grid gap-3">
+                  {Object.entries(stageDescriptions).map(([key, info]) => (
+                    <div key={key} className="bg-card/50 border border-border rounded-lg p-3">
+                      <div className="flex items-start gap-2 mb-2">
+                        <div 
+                          className="w-3 h-3 rounded-full mt-1 flex-shrink-0" 
+                          style={{ backgroundColor: stageColors[key as keyof typeof stageColors] }}
+                        />
+                        <div className="flex-1">
+                          <p className="font-semibold text-foreground">{info.title}</p>
+                          <p className="text-sm mt-1">{info.description}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-sm italic border-l-2 border-primary/50 pl-3 py-1">
+                  Understanding which adopter category represents your target market is crucial for positioning, messaging, and go-to-market strategy.
+                </p>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="bell-curve" className="border-primary/20">
+              <AccordionTrigger className="text-left hover:text-primary">
+                <div className="flex items-center gap-2">
+                  <Lightbulb className="h-4 w-4 text-primary" />
+                  <span className="font-semibold">The Innovation Bell Curve: Adoption Velocity</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="text-muted-foreground space-y-3 pt-4">
+                <p className="leading-relaxed">
+                  The <span className="font-semibold text-foreground">Bell Curve</span> (or Normal Distribution) visualizes the <strong>rate of adoption</strong> rather than cumulative totals. It shows <em>when</em> different adopter groups enter the market:
+                </p>
+                <ul className="space-y-2 pl-4">
+                  <li className="flex gap-2">
+                    <span className="text-primary">•</span>
+                    <div>
+                      <span className="font-medium text-foreground">Peak of the Curve:</span> Represents maximum adoption velocity—when the largest number of new adopters enter simultaneously (typically Early and Late Majority).
+                    </div>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-primary">•</span>
+                    <div>
+                      <span className="font-medium text-foreground">Left Tail:</span> Innovators and Early Adopters—small numbers but crucial for establishing market validation and generating momentum.
+                    </div>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-primary">•</span>
+                    <div>
+                      <span className="font-medium text-foreground">Right Tail:</span> Laggards—the final adopters who join only when alternatives disappear or external pressure mounts.
+                    </div>
+                  </li>
+                </ul>
+                <p className="leading-relaxed mt-3">
+                  The bell curve's shape reveals adoption momentum. A steep, narrow curve indicates rapid mainstream adoption (disruptive innovation), while a flat, wide curve suggests slow, steady adoption (incremental innovation).
+                </p>
+                <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 mt-3">
+                  <p className="text-sm font-medium text-foreground mb-1">📊 Strategic Insight:</p>
+                  <p className="text-sm">
+                    The gap between Early Adopters and Early Majority (the "chasm") is where many innovations fail. Crossing this chasm requires shifting from visionary-focused to pragmatist-focused messaging and value propositions.
+                  </p>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </CardContent>
+      </Card>
+
       {/* Header */}
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-4">
@@ -114,14 +330,7 @@ export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesP
                 stroke="hsl(var(--muted-foreground))"
                 fontSize={12}
               />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: 'hsl(var(--card))', 
-                  border: '1px solid hsl(var(--border))',
-                  borderRadius: '8px',
-                  color: 'hsl(var(--foreground))'
-                }}
-              />
+              <Tooltip content={<CustomTooltip />} />
               <Line 
                 type="monotone" 
                 dataKey="value" 
@@ -160,14 +369,7 @@ export function AdoptionCurves({ analysis, title, description }: AdoptionCurvesP
                 stroke="hsl(var(--muted-foreground))"
                 fontSize={12}
               />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: 'hsl(var(--card))', 
-                  border: '1px solid hsl(var(--border))',
-                  borderRadius: '8px',
-                  color: 'hsl(var(--foreground))'
-                }}
-              />
+              <Tooltip content={<CustomTooltip />} />
               <Line 
                 type="basis" 
                 dataKey="value" 

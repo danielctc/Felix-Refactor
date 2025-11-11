@@ -64,7 +64,11 @@ export const SmartChartWrapper = ({
       case "bar":
         return (
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={data}>
+            <BarChart 
+              data={data}
+              barCategoryGap="15%"
+              barGap={4}
+            >
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey={dataKey} />
               <YAxis />

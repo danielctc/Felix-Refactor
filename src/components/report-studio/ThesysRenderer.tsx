@@ -386,9 +386,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
               <CardTitle>{props.title}</CardTitle>
             </CardHeader>
           )}
-          <CardContent className="p-chart pt-chart-top">
+          <CardContent className="p-6 pt-6">
             <ResponsiveContainer width="100%" height={500}>
-              <BarChart data={transformV2Data(chartData)} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
+              <BarChart 
+                data={transformV2Data(chartData)} 
+                margin={{ top: 20, right: 30, left: 100, bottom: 20 }}
+                barCategoryGap="15%"
+                barGap={4}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis 
                   dataKey="name" 
@@ -930,9 +935,14 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[450px] p-chart pt-chart-top">
+          <CardContent className="h-[450px] p-6 pt-6">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData} margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
+              <BarChart 
+                data={barData} 
+                margin={{ top: 20, right: 20, left: 20, bottom: 20 }}
+                barCategoryGap="15%"
+                barGap={4}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis dataKey={props.xKey || "name"} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                 <YAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -1097,9 +1107,14 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'SingleStackedBarChart':
       return (
         <Card key={key}>
-          <CardContent className="h-[300px] p-card pt-card">
+          <CardContent className="h-[300px] p-6 pt-6">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={props.chartData?.data} layout="horizontal">
+              <BarChart 
+                data={props.chartData?.data} 
+                layout="horizontal"
+                barCategoryGap="15%"
+                barGap={4}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis type="number" tick={{ fill: 'hsl(var(--foreground))' }} />
                 <YAxis dataKey="category" type="category" tick={{ fill: 'hsl(var(--foreground))' }} />
