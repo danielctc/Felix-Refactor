@@ -114,7 +114,6 @@ Provide a comprehensive analysis with specific evidence and data points.`;
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
         ],
-        temperature: 0.3,
       }),
     });
 

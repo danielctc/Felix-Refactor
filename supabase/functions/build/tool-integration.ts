@@ -21,7 +21,7 @@ export async function enrichReportWithTools(
 }> {
   console.log(`🔧 Starting tool enrichment for ${subject} (${reportType})`);
   
-  // Only use ONE enrichment source: Perplexity (most comprehensive)
+  // Use Perplexity as sole intelligence source
   console.log(`🎯 Using Perplexity as sole intelligence source`);
   
   const result = await callTool(
@@ -36,6 +36,22 @@ export async function enrichReportWithTools(
 
   const toolResults: ToolResult[] = [result];
 
+  // For technology reports, also call adoption analysis
+  if (reportType === 'technology') {
+    console.log(`📊 Technology report detected - analyzing adoption stage`);
+    const adoptionResult = await callTool(
+      'analyze_adoption_stage',
+      {
+        technology: subject,
+        industry: contextData[0]?.industry || '',
+        context: contextData[0]?.context || ''
+      },
+      supabaseUrl,
+      serviceRoleKey
+    );
+    toolResults.push(adoptionResult);
+  }
+
   if (result.success) {
     console.log(`✅ Tool enrichment complete: Perplexity succeeded`);
   } else {
@@ -43,12 +59,12 @@ export async function enrichReportWithTools(
   }
 
   // Build enriched prompt section
-  const enrichedPrompt = buildEnrichedPromptSection(toolResults, subject);
+  const enrichedPrompt = buildEnrichedPromptSection(toolResults, subject, reportType);
 
   return {
     toolResults,
     enrichedPrompt,
-    toolCallCount: 1
+    toolCallCount: toolResults.length
   };
 }
 
@@ -60,6 +76,37 @@ async function callTool(
 ): Promise<ToolResult> {
   try {
     console.log(`🔧 Calling tool: ${toolName}`);
+    
+    // For adoption analysis, call directly instead of through execute-tool
+    if (toolName === 'analyze_adoption_stage') {
+      const response = await fetch(`${supabaseUrl}/functions/v1/analyze-adoption-stage`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${serviceRoleKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(params)
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`Tool ${toolName} failed:`, response.status, errorText);
+        return {
+          success: false,
+          error: `HTTP ${response.status}: ${errorText}`,
+          toolName
+        };
+      }
+
+      const data = await response.json();
+      console.log(`✅ Tool ${toolName} succeeded`);
+      
+      return {
+        success: true,
+        data,
+        toolName
+      };
+    }
     
     const response = await fetch(`${supabaseUrl}/functions/v1/execute-tool`, {
       method: 'POST',
@@ -101,7 +148,7 @@ async function callTool(
   }
 }
 
-function buildEnrichedPromptSection(toolResults: ToolResult[], subject: string): string {
+function buildEnrichedPromptSection(toolResults: ToolResult[], subject: string, reportType: string): string {
   const successfulResults = toolResults.filter(r => r.success);
   
   if (successfulResults.length === 0) {
@@ -113,17 +160,37 @@ function buildEnrichedPromptSection(toolResults: ToolResult[], subject: string):
   prompt += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
 
   // Perplexity provides comprehensive, cited intelligence
-  const perplexityResult = successfulResults[0];
+  const perplexityResult = successfulResults.find(r => r.toolName === 'research_perplexity');
   if (perplexityResult?.data?.choices?.[0]?.message?.content) {
     prompt += perplexityResult.data.choices[0].message.content;
     prompt += `\n\n`;
+  }
+
+  // Add adoption analysis if available (for technology reports)
+  const adoptionResult = successfulResults.find(r => r.toolName === 'analyze_adoption_stage');
+  if (adoptionResult?.data) {
+    prompt += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+    prompt += `📊 ADOPTION LIFECYCLE ANALYSIS\n`;
+    prompt += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+    prompt += `Current Stage: ${adoptionResult.data.currentStage}\n`;
+    prompt += `Maturity Score: ${adoptionResult.data.maturityScore}/100\n`;
+    prompt += `Market Penetration: ${adoptionResult.data.marketPenetration}%\n`;
+    prompt += `Adoption Velocity: ${adoptionResult.data.adoptionVelocity}\n\n`;
+    prompt += `Analysis: ${adoptionResult.data.reasoning}\n\n`;
+    prompt += `⚠️ **CRITICAL**: You MUST include the AdoptionCurves component with this data:\n\n`;
+    prompt += `\`\`\`json\n${JSON.stringify(adoptionResult.data, null, 2)}\n\`\`\`\n\n`;
+    prompt += `Use this EXACT structure in your response to render adoption curves.\n\n`;
   }
 
   prompt += `⚡ **Instructions**: Use this intelligence to:\n`;
   prompt += `- Ground the report in current, cited facts\n`;
   prompt += `- Include recent pricing, features, and market data\n`;
   prompt += `- Reference authoritative sources\n`;
-  prompt += `- Provide accurate competitive analysis\n\n`;
+  prompt += `- Provide accurate competitive analysis\n`;
+  if (reportType === 'technology' && adoptionResult?.data) {
+    prompt += `- Include the AdoptionCurves component with the provided analysis data\n`;
+  }
+  prompt += `\n`;
 
   return prompt;
 }
