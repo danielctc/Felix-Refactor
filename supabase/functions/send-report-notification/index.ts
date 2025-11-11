@@ -105,9 +105,10 @@ serve(async (req) => {
       html: htmlContent,
     });
 
-    if ('error' in emailResult) {
+    if ('error' in emailResult && emailResult.error) {
       console.error('[send-report-notification] Resend error:', emailResult.error);
-      throw new Error(emailResult.error?.message || 'Failed to send email');
+      const errorMsg = typeof emailResult.error === 'string' ? emailResult.error : 'Failed to send email';
+      throw new Error(errorMsg);
     }
 
     console.log(`[send-report-notification] Email sent successfully:`, emailResult);
