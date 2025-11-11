@@ -291,6 +291,7 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
                 padding: '8px 12px'
               }}
               labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
+              itemStyle={{ color: '#FFFFFF' }}
             />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
             {chartData.series?.map((series: any, i: number) => (
@@ -353,6 +354,7 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
                 padding: '8px 12px'
               }}
               labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
+              itemStyle={{ color: '#FFFFFF' }}
             />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
             {chartData.series?.map((series: any, i: number) => (
@@ -420,6 +422,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                     padding: '8px 12px'
                   }}
                   labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
+                  itemStyle={{ color: '#FFFFFF' }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))', paddingTop: '20px' }} />
                 {chartData.series?.map((series: any, i: number) => (
@@ -460,6 +463,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                     padding: '8px 12px'
                   }}
                   labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
+                  itemStyle={{ color: '#FFFFFF' }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                 {chartData.series?.map((series: any, i: number) => (
@@ -798,12 +802,18 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         }
       }
       
-      // Check for demo_availability JSON
-      if (markdown.trim().startsWith('{') && markdown.includes('demo_availability')) {
+      // Check for demo_availability JSON (more robust)
+      if (markdown.includes('demo_availability')) {
         try {
-          const parsed = JSON.parse(markdown);
+          // Extract JSON from markdown code blocks or raw JSON
+          let jsonStr = markdown;
+          const codeBlockMatch = markdown.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+          if (codeBlockMatch) {
+            jsonStr = codeBlockMatch[1];
+          }
+          const parsed = JSON.parse(jsonStr.trim());
           if (parsed.demo_availability && typeof parsed.demo_availability === 'object') {
-            console.log('[ThesysRenderer] Found demo_availability in TextContent, rendering as card');
+            console.info('[ThesysRenderer] Client-side conversion of demo_availability JSON to component');
             return renderComponent(
               { 
                 component: 'DemoAvailability', 
@@ -813,7 +823,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             );
           }
         } catch (err) {
-          console.warn('[ThesysRenderer] Failed to parse textMarkdown as JSON:', err);
+          console.error('[ThesysRenderer] Failed to parse demo_availability JSON:', err);
           // Fall through to render as regular markdown
         }
       }
