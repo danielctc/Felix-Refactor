@@ -37,6 +37,7 @@ export async function enrichReportWithTools(
   const toolResults: ToolResult[] = [result];
 
   // For technology reports, also call adoption analysis
+  let adoptionData: any = null;
   if (reportType === 'technology') {
     console.log(`📊 Technology report detected - analyzing adoption stage`);
     const adoptionResult = await callTool(
@@ -50,6 +51,23 @@ export async function enrichReportWithTools(
       serviceRoleKey
     );
     toolResults.push(adoptionResult);
+    adoptionData = adoptionResult.data;
+
+    // Also call benchmarking analysis for technology reports
+    if (adoptionResult.success && adoptionData) {
+      console.log(`📈 Analyzing benchmarks for ${subject}`);
+      const benchmarkResult = await callTool(
+        'analyze_adoption_benchmarks',
+        {
+          technology: subject,
+          industry: contextData[0]?.industry || '',
+          benchmarks: [] // Let the function use defaults
+        },
+        supabaseUrl,
+        serviceRoleKey
+      );
+      toolResults.push(benchmarkResult);
+    }
   }
 
   if (result.success) {
@@ -77,9 +95,9 @@ async function callTool(
   try {
     console.log(`🔧 Calling tool: ${toolName}`);
     
-    // For adoption analysis, call directly instead of through execute-tool
-    if (toolName === 'analyze_adoption_stage') {
-      const response = await fetch(`${supabaseUrl}/functions/v1/analyze-adoption-stage`, {
+    // For adoption analysis and benchmarks, call directly instead of through execute-tool
+    if (toolName === 'analyze_adoption_stage' || toolName === 'analyze_adoption_benchmarks') {
+      const response = await fetch(`${supabaseUrl}/functions/v1/${toolName.replace(/_/g, '-')}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${serviceRoleKey}`,
@@ -168,18 +186,34 @@ function buildEnrichedPromptSection(toolResults: ToolResult[], subject: string, 
 
   // Add adoption analysis if available (for technology reports)
   const adoptionResult = successfulResults.find(r => r.toolName === 'analyze_adoption_stage');
+  const benchmarkResult = successfulResults.find(r => r.toolName === 'analyze_adoption_benchmarks');
+  
   if (adoptionResult?.data) {
     prompt += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-    prompt += `📊 ADOPTION LIFECYCLE ANALYSIS\n`;
+    prompt += `📊 ADOPTION LIFECYCLE ANALYSIS WITH BENCHMARKS\n`;
     prompt += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
     prompt += `Current Stage: ${adoptionResult.data.currentStage}\n`;
     prompt += `Maturity Score: ${adoptionResult.data.maturityScore}/100\n`;
     prompt += `Market Penetration: ${adoptionResult.data.marketPenetration}%\n`;
     prompt += `Adoption Velocity: ${adoptionResult.data.adoptionVelocity}\n\n`;
     prompt += `Analysis: ${adoptionResult.data.reasoning}\n\n`;
-    prompt += `⚠️ **CRITICAL**: You MUST include the AdoptionCurves component with this data:\n\n`;
-    prompt += `\`\`\`json\n${JSON.stringify(adoptionResult.data, null, 2)}\n\`\`\`\n\n`;
-    prompt += `Use this EXACT structure in your response to render adoption curves.\n\n`;
+    
+    if (benchmarkResult?.data) {
+      prompt += `\n🎯 BENCHMARK COMPARISON:\n`;
+      prompt += `Most Similar: ${benchmarkResult.data.insights?.mostSimilar}\n`;
+      prompt += `Summary: ${benchmarkResult.data.insights?.summary}\n\n`;
+      prompt += `Strategic Implications: ${benchmarkResult.data.insights?.strategicImplications}\n\n`;
+    }
+    
+    prompt += `⚠️ **CRITICAL**: You MUST include the AdoptionCurves component with BOTH adoption and benchmark data:\n\n`;
+    
+    const adoptionCurvesData = {
+      analysis: adoptionResult.data,
+      ...(benchmarkResult?.data && { benchmarkAnalysis: benchmarkResult.data })
+    };
+    
+    prompt += `\`\`\`json\n${JSON.stringify(adoptionCurvesData, null, 2)}\n\`\`\`\n\n`;
+    prompt += `Use this EXACT structure in your response to render adoption curves with benchmarks.\n\n`;
   }
 
   prompt += `⚡ **Instructions**: Use this intelligence to:\n`;
@@ -188,7 +222,8 @@ function buildEnrichedPromptSection(toolResults: ToolResult[], subject: string, 
   prompt += `- Reference authoritative sources\n`;
   prompt += `- Provide accurate competitive analysis\n`;
   if (reportType === 'technology' && adoptionResult?.data) {
-    prompt += `- Include the AdoptionCurves component with the provided analysis data\n`;
+    prompt += `- Include the AdoptionCurves component with adoption analysis and benchmark comparison data\n`;
+    prompt += `- Place the AdoptionCurves component in a prominent position within the report\n`;
   }
   prompt += `\n`;
 

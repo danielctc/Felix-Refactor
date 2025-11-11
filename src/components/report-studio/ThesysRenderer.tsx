@@ -269,8 +269,8 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
     <Card key={key} className="mb-8">
       {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
       <CardContent className="p-chart pt-chart-top">
-        <ResponsiveContainer width="100%" height={500}>
-          <LineChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
+          <ResponsiveContainer width="100%" height={500}>
+            <LineChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 60 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
             <XAxis 
               dataKey="name" 
@@ -328,8 +328,8 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
     <Card key={key} className="mb-8">
       {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
       <CardContent className="p-chart pt-chart-top">
-        <ResponsiveContainer width="100%" height={500}>
-          <AreaChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 20 }}>
+          <ResponsiveContainer width="100%" height={500}>
+            <AreaChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 60 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
             <XAxis 
               dataKey="name" 
@@ -390,9 +390,9 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
             <ResponsiveContainer width="100%" height={500}>
               <BarChart 
                 data={transformV2Data(chartData)} 
-                margin={{ top: 20, right: 30, left: 100, bottom: 20 }}
-                barCategoryGap="25%"
-                barGap={8}
+                margin={{ top: 20, right: 30, left: 100, bottom: 60 }}
+                barCategoryGap="30%"
+                barGap={12}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis 
@@ -939,9 +939,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={barData} 
-                margin={{ top: 20, right: 20, left: 20, bottom: 20 }}
-                barCategoryGap="25%"
-                barGap={8}
+                margin={{ top: 20, right: 20, left: 20, bottom: 60 }}
+                barCategoryGap="30%"
+                barGap={12}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis dataKey={props.xKey || "name"} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -971,7 +971,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           </CardHeader>
           <CardContent className="h-[450px] p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={lineData} margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
+              <LineChart data={lineData} margin={{ top: 20, right: 20, left: 20, bottom: 60 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis dataKey={props.xKey || "name"} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                 <YAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -1112,8 +1112,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
               <BarChart 
                 data={props.chartData?.data} 
                 layout="horizontal"
-                barCategoryGap="25%"
-                barGap={8}
+                barCategoryGap="30%"
+                barGap={12}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis type="number" tick={{ fill: 'hsl(var(--foreground))' }} />
