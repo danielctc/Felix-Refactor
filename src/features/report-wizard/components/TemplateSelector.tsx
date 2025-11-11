@@ -1,22 +1,13 @@
 import { useEffect } from "react";
 import { Zap } from "lucide-react";
-
-export interface ReportTemplate {
-  id: string;
-  name: string;
-  description: string;
-  icon: React.ReactNode;
-  detailLevel: "comprehensive";
-  theme: string;
-}
+import { type ReportTemplate } from "../templates";
 
 // All reports now use comprehensive detail level
 const DEFAULT_TEMPLATE: ReportTemplate = {
   id: "comprehensive",
   name: "Comprehensive Report",
   description: "Detailed analysis with extensive charts and research",
-  icon: <Zap className="h-8 w-8" />,
-  detailLevel: "comprehensive",
+  tone: 50,
   theme: "default",
 };
 

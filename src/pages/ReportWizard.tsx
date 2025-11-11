@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, RotateCcw, Info } from "lucide-react";
 import { ReportProgressModal } from "@/components/ReportProgressModal";
 import { WizardProgressIndicator } from "@/components/report-studio/WizardProgressIndicator";
+import { type ReportTemplate } from "@/features/report-wizard/templates";
 import {
   ReportTypeSelector,
   ComparisonReportForm,
@@ -24,7 +25,6 @@ import {
   ReviewStep,
   WizardProgress,
   TemplateSelector,
-  type ReportTemplate,
   comparisonReportSchema,
   vendorReportSchema,
   technologyReportSchema,
@@ -244,15 +244,15 @@ function ReportWizardContent() {
   const handleTemplateSelect = (template: ReportTemplate) => {
     // Apply template settings to the form
     if (reportType === "comparison") {
-      comparisonForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
+      comparisonForm.setValue("tone", template.tone || 50);
       comparisonForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     } else if (reportType === "vendor") {
-      vendorForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
+      vendorForm.setValue("tone", template.tone || 50);
     } else if (reportType === "technology") {
-      technologyForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
+      technologyForm.setValue("tone", template.tone || 50);
       technologyForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     } else if (reportType === "practice") {
-      practiceForm.setValue("detailLevel", template.detailLevel as "brief" | "balanced" | "comprehensive");
+      practiceForm.setValue("tone", template.tone || 50);
       technologyForm.setValue("theme", template.theme as "default" | "professional" | "vibrant");
     }
     setShowTemplates(false);
@@ -358,7 +358,6 @@ function ReportWizardContent() {
           .from("control_frame_templates")
           .select("id")
           .eq("is_active", true)
-          .eq("detail_level", data.detailLevel)
           .ilike("name", "%comparison%")
           .order("updated_at", { ascending: false })
           .limit(1)
@@ -383,17 +382,14 @@ function ReportWizardContent() {
       brief: {
         entity: data.entities.join(", "),
         objective: `Compare ${data.entities.join(", ")} across ${data.dimensions.join(", ")}`,
-        audience: data.audience,
         timeframe: data.timeframe,
         tone: data.tone,
         language: data.language,
         comparisonTargets: data.entities,
         keyQuestions: data.keyQuestions || "",
         additionalContext: data.additionalContext || "",
-        technicalityLevel: 50,
+        technicalityLevel: data.tone || 50,
       },
-      detailLevel: data.detailLevel,
-      audience: data.audience,
       theme: data.theme,
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
@@ -437,7 +433,6 @@ function ReportWizardContent() {
       brief: {
         entity: data.vendorName,
         objective: `Evaluate ${data.vendorName} for ${purposeLabels[data.evaluationPurpose]}`,
-        audience: data.audience,
         timeframe: data.timeframe,
         tone: data.tone,
         language: data.language,
@@ -449,10 +444,8 @@ ${data.dealStage ? `Deal Stage: ${data.dealStage}` : ""}
 ${data.contractValueMin || data.contractValueMax ? `Contract Value: $${data.contractValueMin || 0} - $${data.contractValueMax || "TBD"}` : ""}
 ${data.additionalContext || ""}
         `.trim(),
-        technicalityLevel: 50,
+        technicalityLevel: data.tone || 50,
       },
-      detailLevel: data.detailLevel,
-      audience: data.audience,
       theme: data.theme,
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
@@ -494,7 +487,6 @@ ${data.additionalContext || ""}
       brief: {
         entity: data.technologyName,
         objective: `Evaluate ${data.technologyName} as a ${categoryLabel} solution`,
-        audience: data.audience,
         timeframe: data.timeframe,
         tone: data.tone,
         language: data.language,
@@ -512,10 +504,8 @@ ${data.hasMigration && data.migrationTimeline ? `Migration Timeline: ${data.migr
 ${data.customIntegrations || ""}
 ${data.additionalContext || ""}
         `.trim(),
-        technicalityLevel: 50,
+        technicalityLevel: data.tone || 50,
       },
-      detailLevel: data.detailLevel,
-      audience: data.audience,
       theme: data.theme,
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
@@ -576,7 +566,7 @@ ${data.additionalContext || ""}
       budgetGbp: data.budgetGbp || 25000,
       riskTolerance: data.riskTolerance || 'medium',
       seedUrls: data.seedUrls || [],
-      depthLevel: data.detailLevel
+      depthLevel: (data.tone && data.tone < 33 ? 'brief' : data.tone > 66 ? 'comprehensive' : 'balanced') as "brief" | "balanced" | "comprehensive"
     } : undefined;
 
     const report = await buildReport({
@@ -589,7 +579,6 @@ ${data.additionalContext || ""}
       brief: {
         entity: practiceLabel,
         objective: `Guide for implementing ${practiceLabel} practices`,
-        audience: data.audience,
         timeframe: data.timeframe,
         tone: data.tone,
         language: data.language,
@@ -606,10 +595,8 @@ ${data.industry ? `Industry: ${data.industry}` : ""}
 ${data.teamSize ? `Team Size: ${data.teamSize}` : ""}
 ${data.additionalContext || ""}
         `.trim(),
-        technicalityLevel: 50,
+        technicalityLevel: data.tone || 50,
       },
-      detailLevel: data.detailLevel,
-      audience: data.audience,
       theme: data.theme,
       isConfidential: data.isConfidential,
       themeMode: data.themeMode,
@@ -985,7 +972,7 @@ ${data.additionalContext || ""}
                   practiceForm.setValue("primaryChallenges", values.primaryChallenges);
                   practiceForm.setValue("additionalContext", values.additionalContext || "");
                   practiceForm.setValue("theme", values.theme as any);
-                  practiceForm.setValue("audience", values.audience);
+                  practiceForm.setValue("tone", values.tone || 50);
                   
                   console.log('[ReportWizard] Practice form values after merge:', practiceForm.getValues());
                   

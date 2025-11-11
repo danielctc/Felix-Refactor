@@ -17,10 +17,8 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
   const focus = searchParams.get("focus");
   const industry = searchParams.get("industry");
   const teamSize = searchParams.get("teamSize");
-  const detailLevel = searchParams.get("detailLevel");
-  const chartDensity = searchParams.get("chartDensity");
+  const tone = searchParams.get("tone");
   const theme = searchParams.get("theme");
-  const audience = searchParams.get("audience");
   const themeMode = searchParams.get("themeMode");
   const additionalContext = searchParams.get("additionalContext");
 
@@ -47,7 +45,6 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
         form.setValue("teamSize", teamSize as any);
       }
       
-      // New prefill parameters
       if (tone && !isNaN(Number(tone))) {
         form.setValue("tone", Number(tone));
       }
@@ -67,7 +64,7 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, name, entities, dimensions, focus, industry, teamSize, detailLevel, chartDensity, theme, audience, themeMode, additionalContext]);
+  }, [type, name, entities, dimensions, focus, industry, teamSize, tone, theme, themeMode, additionalContext]);
 }
 
 export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>) {
@@ -83,10 +80,8 @@ export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>)
   const focusAreas = searchParams.get("focusAreas");
   const focus = searchParams.get("focus");
   const dealStage = searchParams.get("dealStage");
-  const detailLevel = searchParams.get("detailLevel");
-  const chartDensity = searchParams.get("chartDensity");
+  const tone = searchParams.get("tone");
   const theme = searchParams.get("theme");
-  const audience = searchParams.get("audience");
   const themeMode = searchParams.get("themeMode");
   const additionalContext = searchParams.get("additionalContext");
 
@@ -112,17 +107,12 @@ export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>)
         form.setValue("dealStage", dealStage as any);
       }
       
-      // New prefill parameters
-      if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
-        form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
+      if (tone && !isNaN(Number(tone))) {
+        form.setValue("tone", Number(tone));
       }
       
       if (theme && ["default", "professional", "vibrant"].includes(theme)) {
         form.setValue("theme", theme as any);
-      }
-      
-      if (audience && ["technical", "business", "executive"].includes(audience)) {
-        form.setValue("audience", audience as any);
       }
       
       if (themeMode && ["light", "dark"].includes(themeMode)) {
@@ -134,7 +124,7 @@ export function useUrlPrefillVendor(form: UseFormReturn<VendorReportFormValues>)
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, name, vendor, vendorName, purpose, evaluationPurpose, focusAreas, focus, dealStage, detailLevel, chartDensity, theme, audience, themeMode, additionalContext]);
+  }, [type, name, vendor, vendorName, purpose, evaluationPurpose, focusAreas, focus, dealStage, tone, theme, themeMode, additionalContext]);
 }
 
 export function useUrlPrefillTechnology(form: UseFormReturn<TechnologyReportFormValues>) {
@@ -149,10 +139,8 @@ export function useUrlPrefillTechnology(form: UseFormReturn<TechnologyReportForm
   const deployment = searchParams.get("deployment");
   const deploymentModel = searchParams.get("deploymentModel");
   const compliance = searchParams.get("compliance");
-  const detailLevel = searchParams.get("detailLevel");
-  const chartDensity = searchParams.get("chartDensity");
+  const tone = searchParams.get("tone");
   const theme = searchParams.get("theme");
-  const audience = searchParams.get("audience");
   const themeMode = searchParams.get("themeMode");
   const additionalContext = searchParams.get("additionalContext");
 
@@ -173,17 +161,12 @@ export function useUrlPrefillTechnology(form: UseFormReturn<TechnologyReportForm
         form.setValue("complianceRequirements", compliance.split(",").map((c) => c.trim()));
       }
       
-      // New prefill parameters
-      if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
-        form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
+      if (tone && !isNaN(Number(tone))) {
+        form.setValue("tone", Number(tone));
       }
       
       if (theme && ["default", "professional", "vibrant"].includes(theme)) {
         form.setValue("theme", theme as any);
-      }
-      
-      if (audience && ["technical", "business", "executive"].includes(audience)) {
-        form.setValue("audience", audience as any);
       }
       
       if (themeMode && ["light", "dark"].includes(themeMode)) {
@@ -195,7 +178,7 @@ export function useUrlPrefillTechnology(form: UseFormReturn<TechnologyReportForm
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, name, technology, technologyName, category, deployment, deploymentModel, compliance, detailLevel, chartDensity, theme, audience, themeMode, additionalContext]);
+  }, [type, name, technology, technologyName, category, deployment, deploymentModel, compliance, tone, theme, themeMode, additionalContext]);
 }
 
 export function useUrlPrefillPractice(form: UseFormReturn<PracticeReportFormValues>) {
@@ -214,10 +197,8 @@ export function useUrlPrefillPractice(form: UseFormReturn<PracticeReportFormValu
   const primaryChallenges = searchParams.get("primaryChallenges");
   const timeline = searchParams.get("timeline");
   const implementationTimeline = searchParams.get("implementationTimeline");
-  const detailLevel = searchParams.get("detailLevel");
-  const chartDensity = searchParams.get("chartDensity");
+  const tone = searchParams.get("tone");
   const theme = searchParams.get("theme");
-  const audience = searchParams.get("audience");
   const themeMode = searchParams.get("themeMode");
   const additionalContext = searchParams.get("additionalContext");
 
@@ -252,17 +233,12 @@ export function useUrlPrefillPractice(form: UseFormReturn<PracticeReportFormValu
         form.setValue("implementationTimeline", implementationTimeline as any);
       }
       
-      // New prefill parameters
-      if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
-        form.setValue("detailLevel", detailLevel as "brief" | "balanced" | "comprehensive");
+      if (tone && !isNaN(Number(tone))) {
+        form.setValue("tone", Number(tone));
       }
       
       if (theme && ["default", "professional", "vibrant"].includes(theme)) {
         form.setValue("theme", theme as any);
-      }
-      
-      if (audience && ["technical", "business", "executive"].includes(audience)) {
-        form.setValue("audience", audience as any);
       }
       
       if (themeMode && ["light", "dark"].includes(themeMode)) {
@@ -274,7 +250,7 @@ export function useUrlPrefillPractice(form: UseFormReturn<PracticeReportFormValu
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, name, practice, practiceArea, maturity, maturityLevel, orgSize, organizationSize, challenges, primaryChallenges, timeline, implementationTimeline, detailLevel, chartDensity, theme, audience, themeMode, additionalContext]);
+  }, [type, name, practice, practiceArea, maturity, maturityLevel, orgSize, organizationSize, challenges, primaryChallenges, timeline, implementationTimeline, tone, theme, themeMode, additionalContext]);
 }
 
 // Legacy export for backwards compatibility
