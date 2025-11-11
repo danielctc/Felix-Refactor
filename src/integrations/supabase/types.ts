@@ -693,6 +693,42 @@ export type Database = {
         }
         Relationships: []
       }
+      layout_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          layout_data: Json
+          name: string
+          page_route: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          layout_data: Json
+          name: string
+          page_route: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          layout_data?: Json
+          name?: string
+          page_route?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       partner: {
         Row: {
           created_at: string | null
@@ -1070,6 +1106,7 @@ export type Database = {
           report_type: string | null
           rube_insights_count: number | null
           slug: string
+          status: Database["public"]["Enums"]["report_status"] | null
           sticky_order: number | null
           stored_path: string | null
           tenant_id: string | null
@@ -1095,6 +1132,7 @@ export type Database = {
           report_type?: string | null
           rube_insights_count?: number | null
           slug: string
+          status?: Database["public"]["Enums"]["report_status"] | null
           sticky_order?: number | null
           stored_path?: string | null
           tenant_id?: string | null
@@ -1120,6 +1158,7 @@ export type Database = {
           report_type?: string | null
           rube_insights_count?: number | null
           slug?: string
+          status?: Database["public"]["Enums"]["report_status"] | null
           sticky_order?: number | null
           stored_path?: string | null
           tenant_id?: string | null
@@ -1746,6 +1785,7 @@ export type Database = {
         | "end_user"
         | "superadmin"
       profile_status: "pending" | "active" | "disabled"
+      report_status: "draft" | "published" | "archived"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1890,6 +1930,7 @@ export const Constants = {
         "superadmin",
       ],
       profile_status: ["pending", "active", "disabled"],
+      report_status: ["draft", "published", "archived"],
     },
   },
 } as const

@@ -1,6 +1,6 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { Resend } from "npm:resend@4.0.0";
+import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -21,7 +21,7 @@ serve(async (req) => {
   }
 
   try {
-    const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
+    const resend = new Resend(Deno.env.get('RESEND_API_KEY') as string);
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
@@ -98,22 +98,22 @@ serve(async (req) => {
     `;
 
     // Send email via Resend
-    const { data, error } = await resend.emails.send({
+    const emailResult = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
       to: [userEmail],
       subject: `Your Report is Ready: ${reportTitle}`,
       html: htmlContent,
     });
 
-    if (error) {
-      console.error('[send-report-notification] Resend error:', error);
-      throw error;
+    if ('error' in emailResult) {
+      console.error('[send-report-notification] Resend error:', emailResult.error);
+      throw new Error(emailResult.error?.message || 'Failed to send email');
     }
 
-    console.log(`[send-report-notification] Email sent successfully:`, data);
+    console.log(`[send-report-notification] Email sent successfully:`, emailResult);
 
     return new Response(
-      JSON.stringify({ success: true, messageId: data?.id }),
+      JSON.stringify({ success: true, messageId: emailResult.id }),
       { 
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
