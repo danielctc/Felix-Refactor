@@ -737,33 +737,193 @@ Return JSON: {"explanations": ["text1", "text2", ...]}`;
   return explanations;
 }
 
+// Helper: Extract all placeholders from any object structure
+function findAllPlaceholders(obj: any, path: string[] = []): Array<{ placeholder: string; type: string; title: string; path: string[] }> {
+  const placeholders: Array<{ placeholder: string; type: string; title: string; path: string[] }> = [];
+  const placeholderRegex = /\{\{CHART_PLACEHOLDER:([^:]+):([^}]+)\}\}/g;
+  
+  if (!obj || typeof obj !== 'object') {
+    if (typeof obj === 'string') {
+      let match;
+      while ((match = placeholderRegex.exec(obj)) !== null) {
+        placeholders.push({
+          placeholder: match[0],
+          type: match[1].trim(),
+          title: match[2].trim(),
+          path: [...path]
+        });
+      }
+    }
+    return placeholders;
+  }
+  
+  if (Array.isArray(obj)) {
+    obj.forEach((item, index) => {
+      placeholders.push(...findAllPlaceholders(item, [...path, `[${index}]`]));
+    });
+    return placeholders;
+  }
+  
+  // Scan all properties
+  for (const [key, value] of Object.entries(obj)) {
+    placeholders.push(...findAllPlaceholders(value, [...path, key]));
+  }
+  
+  return placeholders;
+}
+
+// Helper: Normalize chart type names
+function normalizeChartType(type: string): string {
+  const normalized = type.toLowerCase().replace(/chart/gi, '').trim();
+  // Map common variants
+  const typeMap: Record<string, string> = {
+    'radar': 'radar',
+    'bar': 'bar',
+    'line': 'line',
+    'pie': 'pie',
+    'area': 'area',
+    'scatter': 'scatter',
+  };
+  return typeMap[normalized] || normalized;
+}
+
+// Helper: Extract keywords from title
+function extractKeywords(title: string): string[] {
+  return title.toLowerCase()
+    .replace(/[^\w\s]/g, ' ')
+    .split(/\s+/)
+    .filter(word => word.length > 2);
+}
+
+// Helper: Match chart to placeholder with scoring
+function matchChartToPlaceholder(
+  placeholder: { type: string; title: string },
+  chart: any
+): number {
+  let score = 0;
+  
+  // Extract chart info
+  const chartType = chart.component || chart.type || '';
+  const chartTitle = chart.props?.title || chart.title || '';
+  
+  // Type matching (40 points)
+  const normalizedPlaceholderType = normalizeChartType(placeholder.type);
+  const normalizedChartType = normalizeChartType(chartType);
+  
+  if (normalizedChartType.includes(normalizedPlaceholderType) || 
+      normalizedPlaceholderType.includes(normalizedChartType)) {
+    score += 40;
+  }
+  
+  // Title exact match (60 points)
+  if (chartTitle.toLowerCase() === placeholder.title.toLowerCase()) {
+    score += 60;
+    return score; // Perfect match
+  }
+  
+  // Title keyword overlap (30 points max)
+  const placeholderKeywords = extractKeywords(placeholder.title);
+  const chartKeywords = extractKeywords(chartTitle);
+  
+  if (placeholderKeywords.length > 0 && chartKeywords.length > 0) {
+    const commonKeywords = placeholderKeywords.filter(k => chartKeywords.includes(k));
+    const overlapRatio = commonKeywords.length / Math.max(placeholderKeywords.length, chartKeywords.length);
+    score += Math.floor(overlapRatio * 30);
+  }
+  
+  return score;
+}
+
 function mergeContentAndCharts(content: any, charts: any[], explanations: Map<string, string>): any {
   if (!content || charts.length === 0) return content;
 
   // Handle nested component structure (content.component.component)
   const actualContent = content.component || content;
   
-  // Check if content has any placeholders
-  const hasPlaceholders = JSON.stringify(actualContent).includes('{{CHART_PLACEHOLDER');
+  // Find all placeholders in the content
+  const foundPlaceholders = findAllPlaceholders(actualContent);
   
-  if (!hasPlaceholders) {
+  console.log(`[Build] Chart Merge Summary:`);
+  console.log(`[Build] - Found ${foundPlaceholders.length} placeholders`);
+  console.log(`[Build] - Available charts: ${charts.length}`);
+  
+  if (foundPlaceholders.length === 0) {
     console.log('[Build] No placeholders found - using legacy chart insertion mode');
     return insertChartsLegacyMode(actualContent, charts, explanations, content);
   }
   
-  // Walk the content tree and insert charts with explanations
-  function insertChartsIntoContent(obj: any, chartIndex: { current: number }): any {
-    if (!obj || typeof obj !== 'object') return obj;
+  // Log found placeholders
+  foundPlaceholders.forEach((p, i) => {
+    console.log(`[Build] Placeholder ${i + 1}: ${p.type} - "${p.title}" at ${p.path.join('.')}`);
+  });
+  
+  // Log available charts
+  charts.forEach((c, i) => {
+    const chartType = c.component || c.type || 'Unknown';
+    const chartTitle = c.props?.title || c.title || 'Untitled';
+    console.log(`[Build] Chart ${i + 1}: ${chartType} - "${chartTitle}"`);
+  });
+  
+  // Match placeholders to charts using smart scoring
+  const usedCharts = new Set<number>();
+  const replacements = new Map<string, any>(); // placeholder text -> chart component
+  
+  foundPlaceholders.forEach((placeholder) => {
+    let bestMatch = -1;
+    let bestScore = 0;
+    
+    charts.forEach((chart, chartIndex) => {
+      if (usedCharts.has(chartIndex)) return;
+      
+      const score = matchChartToPlaceholder(placeholder, chart);
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = chartIndex;
+      }
+    });
+    
+    if (bestMatch >= 0 && bestScore >= 50) {
+      usedCharts.add(bestMatch);
+      replacements.set(placeholder.placeholder, charts[bestMatch]);
+      console.log(`[Build] ✓ Matched "${placeholder.title}" to chart ${bestMatch + 1} (score: ${bestScore})`);
+    } else {
+      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore})`);
+    }
+  });
+  
+  console.log(`[Build] Successfully matched ${replacements.size}/${foundPlaceholders.length} placeholders`);
+  
+  // Walk the content tree and replace placeholders with matched charts
+  function replacePlaceholdersInContent(obj: any): any {
+    if (!obj || typeof obj !== 'object') {
+      if (typeof obj === 'string') {
+        // Replace any matched placeholders in this string
+        let result = obj;
+        replacements.forEach((chart, placeholder) => {
+          if (result.includes(placeholder)) {
+            // For now, we can't inject components into strings directly
+            // The string will be split and charts inserted at the parent level
+            result = result.replace(placeholder, '');
+          }
+        });
+        return result.trim() || obj; // Keep original if empty after replacement
+      }
+      return obj;
+    }
     
     if (Array.isArray(obj)) {
       const result: any[] = [];
       obj.forEach(item => {
-        result.push(insertChartsIntoContent(item, chartIndex));
+        const processed = replacePlaceholdersInContent(item);
+        result.push(processed);
       });
       return result;
     }
     
-    // Check for TextContent component that might contain placeholders
+    // Check for any string property that contains placeholders
+    const result: any = { ...obj };
+    
+    // Special handling for TextContent with placeholders
     if (obj.component === 'TextContent' && obj.props?.textMarkdown) {
       const text = obj.props.textMarkdown;
       const placeholderRegex = /\{\{CHART_PLACEHOLDER:[^:]+:[^}]+\}\}/g;
@@ -771,6 +931,7 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
       if (placeholderRegex.test(text)) {
         // Split text by placeholders and insert charts
         const parts = text.split(placeholderRegex);
+        const matches = text.match(placeholderRegex) || [];
         const children: any[] = [];
         
         for (let i = 0; i < parts.length; i++) {
@@ -782,98 +943,94 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
             });
           }
           
-          // Add explanation + chart if we have a chart left
-          if (chartIndex.current < charts.length) {
-            const chartId = `chart-${chartIndex.current}`;
-            const explanation = explanations.get(chartId);
-            
-            if (explanation) {
-              children.push({
-                component: 'TextContent',
-                props: { 
-                  textMarkdown: explanation,
-                  className: 'text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border mb-4'
-                }
-              });
-            }
-            
-            children.push(charts[chartIndex.current]);
-            chartIndex.current++;
+          // Add matched chart if available
+          if (i < matches.length && replacements.has(matches[i])) {
+            const chart = replacements.get(matches[i]);
+            children.push(chart);
           }
         }
         
-        return children.length > 1 ? children : children[0];
+        return children.length > 1 ? children : (children[0] || obj);
       }
     }
     
-    // Recursively process children
-    const result: any = { ...obj };
+    // Recursively process all properties
     if (obj.props) {
       result.props = { ...obj.props };
       if (obj.props.children) {
-        result.props.children = insertChartsIntoContent(obj.props.children, chartIndex);
+        result.props.children = replacePlaceholdersInContent(obj.props.children);
+      }
+      
+      // Process other string properties
+      for (const [key, value] of Object.entries(obj.props)) {
+        if (key !== 'children') {
+          result.props[key] = replacePlaceholdersInContent(value);
+        }
       }
     }
     
     return result;
   }
   
-  // Check if this is a Card with children
-  if (actualContent.component === 'Card' && Array.isArray(actualContent.props?.children)) {
-    const chartIndex = { current: 0 };
-    const processedChildren = insertChartsIntoContent(actualContent.props.children, chartIndex);
+  // Process the content
+  let processedContent = replacePlaceholdersInContent(actualContent);
+  
+  // Flatten any nested arrays that resulted from TextContent splitting
+  function flattenChildren(obj: any): any {
+    if (!obj || typeof obj !== 'object') return obj;
     
-    // Append any remaining charts at the end with explanations
-    const finalChildren = Array.isArray(processedChildren) ? processedChildren : [processedChildren];
-    while (chartIndex.current < charts.length) {
-      const chartId = `chart-${chartIndex.current}`;
-      const explanation = explanations.get(chartId);
-      
-      if (explanation) {
-        finalChildren.push({
-          component: 'TextContent',
-          props: { 
-            textMarkdown: explanation,
-            className: 'text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border mb-4'
-          }
-        });
-      }
-      
-      finalChildren.push(charts[chartIndex.current]);
-      chartIndex.current++;
+    if (Array.isArray(obj)) {
+      const flattened: any[] = [];
+      obj.forEach(item => {
+        const processed = flattenChildren(item);
+        if (Array.isArray(processed)) {
+          flattened.push(...processed);
+        } else {
+          flattened.push(processed);
+        }
+      });
+      return flattened;
     }
     
-    // Return with correct structure
-    if (content.component) {
-      return {
-        component: {
-          ...actualContent,
-          props: {
-            ...actualContent.props,
-            children: finalChildren
-          }
+    const result = { ...obj };
+    if (obj.props?.children) {
+      result.props = { ...obj.props, children: flattenChildren(obj.props.children) };
+    }
+    
+    return result;
+  }
+  
+  processedContent = flattenChildren(processedContent);
+  
+  // Append any unused charts at the end
+  const unusedCharts = charts.filter((_, index) => !usedCharts.has(index));
+  
+  if (unusedCharts.length > 0) {
+    console.log(`[Build] Appending ${unusedCharts.length} unmatched charts at the end`);
+    
+    if (processedContent.component === 'Card' && processedContent.props?.children) {
+      const children = Array.isArray(processedContent.props.children) 
+        ? processedContent.props.children 
+        : [processedContent.props.children];
+      
+      processedContent = {
+        ...processedContent,
+        props: {
+          ...processedContent.props,
+          children: [...children, ...unusedCharts]
         }
       };
+    } else if (Array.isArray(processedContent)) {
+      processedContent = [...processedContent, ...unusedCharts];
     }
-    
-    return {
-      ...actualContent,
-      props: {
-        ...actualContent.props,
-        children: finalChildren
-      }
-    };
   }
   
-  // If content has children array at top level, merge there
-  if (Array.isArray(content.children)) {
-    return {
-      ...content,
-      children: [...content.children, ...charts]
-    };
+  // Return with correct structure
+  if (content.component) {
+    return { component: processedContent };
   }
   
-  return content;
+  return processedContent;
 }
 
 function insertChartsLegacyMode(actualContent: any, charts: any[], explanations: Map<string, string>, originalContent: any): any {
