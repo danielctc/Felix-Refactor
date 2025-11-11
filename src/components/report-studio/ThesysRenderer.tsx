@@ -155,6 +155,141 @@ function transformV2Data(chartData: any) {
   });
 }
 
+/**
+ * Client-side chart placement: replaces {{CHART_PLACEHOLDER}} markers
+ * with actual chart components from the content tree
+ */
+function inlineChartPlaceholders(content: any): any {
+  if (!content || typeof content !== 'object') return content;
+  
+  // Extract all chart components from the content tree
+  const chartComponents: any[] = [];
+  const extractCharts = (node: any): any => {
+    if (!node) return node;
+    
+    if (Array.isArray(node)) {
+      const filtered: any[] = [];
+      for (const child of node) {
+        const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
+        if (child?.component && chartTypes.includes(child.component)) {
+          chartComponents.push(child);
+        } else {
+          filtered.push(extractCharts(child));
+        }
+      }
+      return filtered;
+    }
+    
+    if (node.props?.children) {
+      return {
+        ...node,
+        props: {
+          ...node.props,
+          children: extractCharts(node.props.children)
+        }
+      };
+    }
+    
+    return node;
+  };
+  
+  // First pass: extract charts
+  let contentWithoutCharts = extractCharts(JSON.parse(JSON.stringify(content)));
+  
+  console.log(`[ThesysRenderer] Extracted ${chartComponents.length} chart components for inline placement`);
+  
+  // Second pass: replace placeholders
+  const replacePlaceholders = (node: any): any => {
+    if (!node) return node;
+    
+    if (Array.isArray(node)) {
+      const result: any[] = [];
+      for (const child of node) {
+        const replaced = replacePlaceholders(child);
+        if (Array.isArray(replaced)) {
+          result.push(...replaced);
+        } else {
+          result.push(replaced);
+        }
+      }
+      return result;
+    }
+    
+    // Check TextContent for placeholders
+    if (node.component === 'TextContent' && node.props?.textMarkdown) {
+      const markdown = node.props.textMarkdown;
+      const placeholderRegex = /\{\{CHART_PLACEHOLDER:(\w+):([^}]+)\}\}/g;
+      const matches = [...markdown.matchAll(placeholderRegex)];
+      
+      if (matches.length > 0) {
+        const result: any[] = [];
+        let lastIndex = 0;
+        
+        for (const match of matches) {
+          const [fullMatch, chartType, title] = match;
+          const beforeText = markdown.substring(lastIndex, match.index);
+          
+          // Add text before placeholder
+          if (beforeText.trim()) {
+            result.push({
+              component: 'TextContent',
+              props: { textMarkdown: beforeText.trim() }
+            });
+          }
+          
+          // Find matching chart
+          const chartIndex = chartComponents.findIndex(chart => {
+            const chartTitle = chart.props?.title || chart.props?.chartData?.title || '';
+            return chartTitle.toLowerCase().includes(title.toLowerCase()) ||
+                   title.toLowerCase().includes(chartTitle.toLowerCase());
+          });
+          
+          if (chartIndex !== -1) {
+            console.log(`[ThesysRenderer] Replacing placeholder ${title} with ${chartComponents[chartIndex].component}`);
+            result.push(chartComponents[chartIndex]);
+            chartComponents.splice(chartIndex, 1); // Remove used chart
+          }
+          
+          lastIndex = match.index! + fullMatch.length;
+        }
+        
+        // Add remaining text
+        const afterText = markdown.substring(lastIndex);
+        if (afterText.trim()) {
+          result.push({
+            component: 'TextContent',
+            props: { textMarkdown: afterText.trim() }
+          });
+        }
+        
+        return result;
+      }
+    }
+    
+    // Recurse into children
+    if (node.props?.children) {
+      return {
+        ...node,
+        props: {
+          ...node.props,
+          children: replacePlaceholders(node.props.children)
+        }
+      };
+    }
+    
+    return node;
+  };
+  
+  contentWithoutCharts = replacePlaceholders(contentWithoutCharts);
+  
+  // Any remaining charts should stay at the end
+  if (chartComponents.length > 0) {
+    console.log(`[ThesysRenderer] ${chartComponents.length} charts remain after placeholder replacement - appending to end`);
+  }
+  
+  return contentWithoutCharts;
+}
+
 // Example/Mock data for charts when no data is provided
 const EXAMPLE_LINE_DATA = [
   { name: 'Jan', value: 4000, series2: 2400 },
@@ -781,10 +916,53 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       // Check for AdoptionCurves JSON payload
       if (markdown.includes('AdoptionCurves payload') || (markdown.includes('"analysis"') && markdown.includes('"technology"'))) {
         try {
-          // Try to extract JSON from markdown code blocks or raw JSON
-          const jsonMatch = markdown.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```|(\{[\s\S]*?"analysis"[\s\S]*?"technology"[\s\S]*?\})/);
-          if (jsonMatch) {
-            const jsonStr = jsonMatch[1] || jsonMatch[2];
+          let jsonStr = '';
+          
+          // First try to extract from markdown code fence
+          const codeFenceMatch = markdown.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
+          if (codeFenceMatch) {
+            jsonStr = codeFenceMatch[1];
+          } else {
+            // Extract using balanced bracket matching for nested objects
+            const startIdx = markdown.indexOf('{');
+            if (startIdx !== -1) {
+              let depth = 0;
+              let inString = false;
+              let escapeNext = false;
+              
+              for (let i = startIdx; i < markdown.length; i++) {
+                const char = markdown[i];
+                
+                if (escapeNext) {
+                  escapeNext = false;
+                  continue;
+                }
+                
+                if (char === '\\') {
+                  escapeNext = true;
+                  continue;
+                }
+                
+                if (char === '"' && !escapeNext) {
+                  inString = !inString;
+                  continue;
+                }
+                
+                if (!inString) {
+                  if (char === '{') depth++;
+                  if (char === '}') {
+                    depth--;
+                    if (depth === 0) {
+                      jsonStr = markdown.substring(startIdx, i + 1);
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          
+          if (jsonStr) {
             const parsed = JSON.parse(jsonStr);
             if (parsed.analysis?.technology) {
               console.info('[ThesysRenderer] Client-side conversion of AdoptionCurves JSON to component');
@@ -1910,12 +2088,18 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
     );
   }
   
+  // Apply client-side chart placeholder replacement
+  const processedData = {
+    ...filteredData,
+    component: inlineChartPlaceholders(filteredData.component)
+  };
+  
   // Check for root-level metadata (demo_availability, partners, etc.)
   const hasRootLevelDemo = (data as any).demo_availability && typeof (data as any).demo_availability === 'object';
   
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      {renderComponent(filteredData.component, 'root')}
+      {renderComponent(processedData.component, 'root')}
       
       {/* Render root-level demo_availability if present */}
       {hasRootLevelDemo && (
