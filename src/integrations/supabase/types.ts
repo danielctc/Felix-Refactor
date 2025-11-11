@@ -477,6 +477,57 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_wizards: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          form_schema: Json
+          id: string
+          is_active: boolean
+          is_published: boolean
+          name: string
+          practice_area: string | null
+          slug: string
+          system_prompt: string | null
+          technology: string | null
+          updated_at: string | null
+          wizard_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          form_schema?: Json
+          id?: string
+          is_active?: boolean
+          is_published?: boolean
+          name: string
+          practice_area?: string | null
+          slug: string
+          system_prompt?: string | null
+          technology?: string | null
+          updated_at?: string | null
+          wizard_type: string
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          form_schema?: Json
+          id?: string
+          is_active?: boolean
+          is_published?: boolean
+          name?: string
+          practice_area?: string | null
+          slug?: string
+          system_prompt?: string | null
+          technology?: string | null
+          updated_at?: string | null
+          wizard_type?: string
+        }
+        Relationships: []
+      }
       dashboard: {
         Row: {
           c1_response: Json

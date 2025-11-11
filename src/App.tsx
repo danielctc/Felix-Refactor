@@ -37,6 +37,7 @@ import AdminReportCache from "./pages/AdminReportCache";
 import AdminBentoManagement from "./pages/AdminBentoManagement";
 import AdminBentoImageManager from "./pages/AdminBentoImageManager";
 import AdminReportTemplates from "./pages/AdminReportTemplates";
+import AdminCustomWizards from "./pages/AdminCustomWizards";
 import AdminFeaturedContent from "./pages/AdminFeaturedContent";
 import AdminDashboardCustomizer from "./pages/AdminDashboardCustomizer";
 import TestPhase15System from "./pages/TestPhase15System";
@@ -104,6 +105,7 @@ const App = () => {
             <Route path="/admin/bento-management" element={<AdminBentoManagement />} />
             <Route path="/admin/bento-images" element={<AdminBentoImageManager />} />
             <Route path="/admin/report-templates" element={<AdminReportTemplates />} />
+            <Route path="/admin/custom-wizards" element={<AdminCustomWizards />} />
             <Route path="/admin/dashboard-customizer" element={<AdminDashboardCustomizer />} />
             <Route path="/admin/featured-content" element={<AdminFeaturedContent />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
