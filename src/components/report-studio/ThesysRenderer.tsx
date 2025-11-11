@@ -970,25 +970,35 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       // Check if textMarkdown contains special JSON payloads
       const markdown = props.textMarkdown || '';
       
-      // Check for AdoptionCurves JSON payload
-      if (markdown.includes('AdoptionCurves payload') || (markdown.includes('"analysis"') && markdown.includes('"technology"'))) {
+      // Check for AdoptionCurves placeholder or JSON payload
+      if (markdown.includes('CHART_PLACEHOLDER:AdoptionCurves') || markdown.includes('AdoptionCurves payload') || (markdown.includes('"analysis"') && markdown.includes('"technology"'))) {
         try {
           let jsonStr = '';
           
+          // First remove any AdoptionCurves placeholders
+          let cleanedMarkdown = markdown.replace(/\{\{CHART_PLACEHOLDER:AdoptionCurves:[^}]+\}\}\s*/g, '');
+          
           // First try to extract from markdown code fence
-          const codeFenceMatch = markdown.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
+          const codeFenceMatch = cleanedMarkdown.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
           if (codeFenceMatch) {
             jsonStr = codeFenceMatch[1];
+          } else if (cleanedMarkdown.trim().startsWith('{')) {
+            // Try to parse the entire cleaned text as JSON (for raw JSON after placeholder removal)
+            const trimmed = cleanedMarkdown.trim();
+            const endIdx = trimmed.lastIndexOf('}');
+            if (endIdx !== -1) {
+              jsonStr = trimmed.substring(0, endIdx + 1);
+            }
           } else {
             // Extract using balanced bracket matching for nested objects
-            const startIdx = markdown.indexOf('{');
+            const startIdx = cleanedMarkdown.indexOf('{"analysis"');
             if (startIdx !== -1) {
               let depth = 0;
               let inString = false;
               let escapeNext = false;
               
-              for (let i = startIdx; i < markdown.length; i++) {
-                const char = markdown[i];
+              for (let i = startIdx; i < cleanedMarkdown.length; i++) {
+                const char = cleanedMarkdown[i];
                 
                 if (escapeNext) {
                   escapeNext = false;
@@ -1010,7 +1020,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                   if (char === '}') {
                     depth--;
                     if (depth === 0) {
-                      jsonStr = markdown.substring(startIdx, i + 1);
+                      jsonStr = cleanedMarkdown.substring(startIdx, i + 1);
                       break;
                     }
                   }
