@@ -1,4 +1,7 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+declare const Deno: {
+  serve: (handler: (req: Request) => Promise<Response> | Response) => void;
+  env: { get(key: string): string | undefined; };
+};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

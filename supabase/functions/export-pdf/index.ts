@@ -1,6 +1,10 @@
 // @ts-nocheck
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+declare const Deno: {
+  serve: (handler: (req: Request) => Promise<Response> | Response) => void;
+  env: { get(key: string): string | undefined; };
+};
+
+declare function createClient(url: string, key: string, options?: any): any;
 import { Resend } from "npm:resend@2.0.0";
 // NOTE: Chromium/Puppeteer PDF generation is not supported in Supabase Edge Functions
 // import { chromium } from "https://deno.land/x/chromium@0.1.2/mod.ts";
