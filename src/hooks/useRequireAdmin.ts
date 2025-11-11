@@ -1,7 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-import { useDashboardAuth } from "@/components/DashboardLayout";
+import { supabase } from "@/integrations/supabase/client";
 
 interface UseRequireAdminOptions {
   redirectTo?: string | null;
@@ -10,7 +9,39 @@ interface UseRequireAdminOptions {
 export function useRequireAdmin(options: UseRequireAdminOptions = {}) {
   const { redirectTo = "/home" } = options;
   const navigate = useNavigate();
-  const { isAdmin, loading } = useDashboardAuth();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const checkAdminStatus = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (!user) {
+          setIsAdmin(false);
+          setLoading(false);
+          return;
+        }
+
+        // Check if user has admin role
+        const { data: roles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", "admin")
+          .single();
+
+        setIsAdmin(!!roles);
+        setLoading(false);
+      } catch (error) {
+        console.error("Error checking admin status:", error);
+        setIsAdmin(false);
+        setLoading(false);
+      }
+    };
+
+    checkAdminStatus();
+  }, []);
 
   useEffect(() => {
     if (!loading && !isAdmin && redirectTo) {
