@@ -182,14 +182,13 @@ function inlineChartPlaceholders(content: any): any {
     
     const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
     if (node.component && chartTypes.includes(node.component)) {
-      // Try multiple locations for title
-      const title = node.props?.title 
-        || node.props?.chartData?.data?.title 
-        || node.props?.chartData?.title
-        || node.props?.data?.title
-        || '';
-      console.log(`[ChartPlacement] Found chart: ${node.component}, title: "${title}", props:`, JSON.stringify(node.props).slice(0, 200));
-      allCharts.push({ ...node, extractedTitle: title });
+      // Extract searchable keywords from chart data
+      const labels = node.props?.chartData?.data?.labels || [];
+      const categories = node.props?.chartData?.data?.map((d: any) => d.category) || [];
+      const allKeywords = [...labels, ...categories].join(' ').toLowerCase();
+      
+      console.log(`[ChartPlacement] Found chart: ${node.component}, keywords: ${allKeywords.slice(0, 100)}`);
+      allCharts.push({ ...node, chartType: node.component, dataKeywords: allKeywords });
     }
     
     if (node.props?.children) {
@@ -255,13 +254,33 @@ function inlineChartPlaceholders(content: any): any {
             }
           }
           
-          // Find matching chart
+          // Find matching chart by type and content
           const titleLower = titlePattern.toLowerCase().trim();
+          
+          // Normalize chart type from placeholder (e.g., "RadarChart" → "RadarChartV2")
+          const normalizedType = chartType.includes('V2') ? chartType : `${chartType}V2`;
+          
+          // Create search keywords from title
+          const titleKeywords = titleLower
+            .replace(/[()]/g, '')
+            .split(/[\s-]+/)
+            .filter(w => w.length > 2);
+          
+          console.log(`[ChartPlacement]   Looking for: type=${normalizedType}, keywords=${titleKeywords.join(',')}`);
+          
           const chartIndex = allCharts.findIndex(chart => {
-            const chartTitle = (chart.extractedTitle || '').toLowerCase().trim();
-            const match = chartTitle.includes(titleLower) || titleLower.includes(chartTitle);
-            console.log(`[ChartPlacement]   Compare: "${chartTitle}" vs "${titleLower}" = ${match}`);
-            return match;
+            // Must match chart type
+            if (chart.chartType !== normalizedType) return false;
+            
+            // Score based on keyword matches in data
+            const score = titleKeywords.reduce((acc, keyword) => {
+              return acc + (chart.dataKeywords.includes(keyword) ? 1 : 0);
+            }, 0);
+            
+            console.log(`[ChartPlacement]     ${chart.chartType}: score=${score}/${titleKeywords.length}`);
+            
+            // Match if any keyword matches, or if it's the first of this type
+            return score > 0 || titleKeywords.length === 0;
           });
           
           if (chartIndex !== -1) {
