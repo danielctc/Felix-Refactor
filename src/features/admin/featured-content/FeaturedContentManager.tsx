@@ -13,6 +13,7 @@ import {
   useFeaturedContent,
   useUpdateFeaturedContent,
   useUploadFeaturedImage,
+  useCreateFeaturedContent,
 } from "./hooks";
 
 export const FeaturedContentManager = () => {
@@ -134,14 +135,38 @@ export const FeaturedContentManager = () => {
   };
 
   const handleUploadImage = async () => {
-    if (!selectedFile || !featuredContent) return;
+    if (!selectedFile) {
+      toast({
+        title: "No file selected",
+        description: "Please select an image or video to upload",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!featuredContent) {
+      toast({
+        title: "No featured content record",
+        description: "Please save the content settings first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    console.log("🎬 Initiating upload:", { 
+      file: selectedFile.name, 
+      contentId: featuredContent.id,
+      mediaType 
+    });
 
     try {
-      await uploadImage.mutateAsync({
+      const result = await uploadImage.mutateAsync({
         file: selectedFile,
         contentId: featuredContent.id,
         mediaType,
       });
+
+      console.log("✅ Upload complete, result:", result);
 
       toast({
         title: "Upload successful",
@@ -156,7 +181,7 @@ export const FeaturedContentManager = () => {
         fileInput.value = '';
       }
     } catch (error) {
-      console.error("Upload error:", error);
+      console.error("❌ Upload error:", error);
       toast({
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload media. Please check your permissions and try again.",
@@ -273,6 +298,7 @@ export const FeaturedContentManager = () => {
               className="flex-1"
             />
             <Button
+              type="button"
               onClick={handleUploadImage}
               disabled={!selectedFile || uploadImage.isPending}
             >

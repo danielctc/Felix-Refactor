@@ -3,6 +3,7 @@ export {
   useActiveFeaturedContent, 
   useAllFeaturedContent, 
   useFeaturedContent,
+  useCreateFeaturedContent,
   useTrackFeaturedContentView,
   useTrackFeaturedContentClick
 } from "./hooks";

@@ -24,6 +24,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   Star,
+  Layout,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -90,6 +91,7 @@ const adminItems = [
   { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
   { title: "Report Cache", url: "/admin/report-cache", icon: Database },
   { title: "Bento Management", url: "/admin/bento-management", icon: LayoutGrid },
+  { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
   { title: "Design system", url: "/admin/design-system", icon: Palette },
   { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
   { title: "Partner Management", url: "/admin/partners", icon: Building2 },
