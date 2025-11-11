@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
+import { useToast } from "@/hooks/use-toast";
 import C1Component, { type C1ReportData } from "@/components/C1Component";
 import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { ReportThemeProvider } from "@/components/report-studio/ReportThemeProvider";
@@ -40,6 +41,7 @@ export default function Dashboard() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const exportRecord = useSyncExternalStore<DashboardExportRecord | undefined>(
     (listener) => {
@@ -115,10 +117,22 @@ export default function Dashboard() {
       return data;
     },
     onSuccess: () => {
+      toast({
+        title: "Report refresh started",
+        description: "Your report is being regenerated. This may take a few minutes.",
+      });
+      
       if (slug) {
         queryClient.invalidateQueries({ queryKey: [DASHBOARD_QUERY_KEY, slug] });
       }
       setShowToneDialog(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Refresh failed",
+        description: error instanceof Error ? error.message : "Failed to refresh report",
+        variant: "destructive",
+      });
     },
   });
 
