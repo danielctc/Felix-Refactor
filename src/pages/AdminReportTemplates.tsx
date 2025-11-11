@@ -33,14 +33,16 @@ import {
   useDeleteReportTemplate,
   useBulkDeleteTemplates,
 } from "@/features/report-wizard/hooks/useReportTemplates";
+import { EditTemplateDialog } from "@/features/report-wizard/components/EditTemplateDialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, Upload, MoreVertical, Pencil, Trash2, Globe, Lock } from "lucide-react";
+import { Download, Upload, MoreVertical, Pencil, Trash2, Globe, Lock, Star } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 
 const AdminReportTemplates = () => {
   const [filterType, setFilterType] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [editingTemplate, setEditingTemplate] = useState<any>(null);
   const { data: templates, isLoading } = useReportTemplates(
     filterType === "all" ? undefined : filterType
   );
@@ -184,6 +186,7 @@ const AdminReportTemplates = () => {
                     <TableHead className="w-[50px]"></TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Type</TableHead>
+                    <TableHead>Practice Area</TableHead>
                     <TableHead>Visibility</TableHead>
                     <TableHead>Created</TableHead>
                     <TableHead className="w-[50px]"></TableHead>
@@ -200,7 +203,12 @@ const AdminReportTemplates = () => {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{template.name}</div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{template.name}</span>
+                            {template.is_default && (
+                              <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
+                            )}
+                          </div>
                           {template.description && (
                             <div className="text-sm text-muted-foreground">
                               {template.description}
@@ -210,6 +218,13 @@ const AdminReportTemplates = () => {
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline">{template.report_type}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        {template.practice_area ? (
+                          <Badge variant="secondary">{template.practice_area}</Badge>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Button
@@ -243,6 +258,10 @@ const AdminReportTemplates = () => {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setEditingTemplate(template)}>
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleExport(template)}>
                               <Download className="h-4 w-4 mr-2" />
                               Export JSON
@@ -264,6 +283,14 @@ const AdminReportTemplates = () => {
             )}
           </CardContent>
         </Card>
+
+        {editingTemplate && (
+          <EditTemplateDialog
+            template={editingTemplate}
+            open={!!editingTemplate}
+            onOpenChange={(open) => !open && setEditingTemplate(null)}
+          />
+        )}
       </DashboardPage>
     </DashboardLayout>
   );

@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useReportTemplates } from "../hooks/useReportTemplates";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FolderOpen, Globe, Lock, Search } from "lucide-react";
+import { FolderOpen, Globe, Lock, Search, Star } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 interface LoadTemplateDialogProps {
@@ -31,9 +31,21 @@ export const LoadTemplateDialog = ({
   const [search, setSearch] = useState("");
   const { data: templates, isLoading } = useReportTemplates(reportType);
 
-  const filteredTemplates = templates?.filter((t) =>
-    t.name.toLowerCase().includes(search.toLowerCase())
-  );
+  // Sort templates: default first, then by practice area match, then alphabetically
+  const sortedTemplates = templates
+    ?.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => {
+      // Default templates first
+      if (a.is_default && !b.is_default) return -1;
+      if (!a.is_default && b.is_default) return 1;
+      
+      // Then by practice area (non-null first)
+      if (a.practice_area && !b.practice_area) return -1;
+      if (!a.practice_area && b.practice_area) return 1;
+      
+      // Finally alphabetically
+      return a.name.localeCompare(b.name);
+    });
 
   const handleLoadTemplate = (template: any) => {
     onTemplateLoad(template.template_data, template.name);
@@ -90,7 +102,7 @@ export const LoadTemplateDialog = ({
                   <Skeleton key={i} className="h-24 w-full" />
                 ))}
               </div>
-            ) : !filteredTemplates?.length ? (
+            ) : !sortedTemplates?.length ? (
               <div className="text-center py-10 text-muted-foreground">
                 {search
                   ? "No templates match your search"
@@ -98,7 +110,7 @@ export const LoadTemplateDialog = ({
               </div>
             ) : (
               <div className="space-y-3">
-                {filteredTemplates.map((template) => {
+                {sortedTemplates.map((template) => {
                   const label = getTemplateLabel(template.template_data);
                   return (
                     <div
@@ -110,16 +122,28 @@ export const LoadTemplateDialog = ({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <h4 className="font-semibold truncate">{template.name}</h4>
+                            {template.is_default && (
+                              <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-500 flex-shrink-0" />
+                            )}
                             {template.is_public ? (
                               <Globe className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                             ) : (
                               <Lock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                             )}
                           </div>
-                          {label && (
-                            <Badge variant="secondary" className="mb-2">
-                              {label}
-                            </Badge>
+                          {(label || template.practice_area) && (
+                            <div className="flex gap-1 mb-2">
+                              {template.practice_area && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {template.practice_area}
+                                </Badge>
+                              )}
+                              {label && label !== template.practice_area && (
+                                <Badge variant="outline" className="text-xs">
+                                  {label}
+                                </Badge>
+                              )}
+                            </div>
                           )}
                           {template.description && (
                             <p className="text-sm text-muted-foreground line-clamp-2">
