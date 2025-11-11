@@ -160,121 +160,126 @@ function transformV2Data(chartData: any) {
  * with actual chart components from the content tree
  */
 function inlineChartPlaceholders(content: any): any {
-  if (!content || typeof content !== 'object') return content;
-  
-  // Extract all chart components from the content tree
-  const chartComponents: any[] = [];
-  
-  const extractCharts = (node: any, parentKey = ''): any => {
-    if (!node) return node;
-    
-    if (Array.isArray(node)) {
-      const filtered: any[] = [];
-      node.forEach((child, idx) => {
-        const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
-        if (child?.component && chartTypes.includes(child.component)) {
-          console.log(`[ChartPlacement] Found chart: ${child.component}, title: ${child.props?.title || child.props?.chartData?.data?.title || 'untitled'}`);
-          chartComponents.push(child);
-        } else {
-          filtered.push(extractCharts(child, `${parentKey}[${idx}]`));
-        }
-      });
-      return filtered;
-    }
-    
-    if (node.component) {
-      const newNode = { ...node };
-      if (node.props?.children) {
-        newNode.props = {
-          ...node.props,
-          children: extractCharts(node.props.children, `${parentKey}.${node.component}`)
-        };
-      }
-      return newNode;
-    }
-    
-    return node;
-  };
-  
-  // First pass: extract charts and get content without them
-  let contentWithoutCharts = extractCharts(JSON.parse(JSON.stringify(content)));
-  
-  console.log(`[ChartPlacement] Extracted ${chartComponents.length} charts for inline placement`);
-  if (chartComponents.length > 0) {
-    chartComponents.forEach((chart, idx) => {
-      console.log(`[ChartPlacement] Chart ${idx}: ${chart.component}, title: ${chart.props?.title || chart.props?.chartData?.data?.title || 'untitled'}`);
-    });
+  if (!content || typeof content !== 'object') {
+    console.log('[ChartPlacement] No content to process');
+    return content;
   }
   
-  // Second pass: replace placeholders in TextContent components
-  const replacePlaceholders = (node: any): any => {
+  console.log('[ChartPlacement] Starting chart placement process');
+  
+  // Collect all charts from the tree
+  const allCharts: any[] = [];
+  
+  const collectCharts = (node: any): void => {
+    if (!node) return;
+    
+    if (Array.isArray(node)) {
+      node.forEach(collectCharts);
+      return;
+    }
+    
+    if (typeof node !== 'object') return;
+    
+    const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
+    if (node.component && chartTypes.includes(node.component)) {
+      const title = node.props?.title || node.props?.chartData?.data?.title || '';
+      console.log(`[ChartPlacement] Found chart: ${node.component}, title: "${title}"`);
+      allCharts.push({ ...node, extractedTitle: title });
+    }
+    
+    if (node.props?.children) {
+      collectCharts(node.props.children);
+    }
+  };
+  
+  collectCharts(content);
+  console.log(`[ChartPlacement] Total charts found: ${allCharts.length}`);
+  
+  // Now replace placeholders and remove charts from their original positions
+  const replaceInNode = (node: any): any => {
     if (!node) return node;
     
     if (Array.isArray(node)) {
       const result: any[] = [];
-      node.forEach(child => {
-        const replaced = replacePlaceholders(child);
-        if (Array.isArray(replaced)) {
-          result.push(...replaced);
-        } else if (replaced) {
-          result.push(replaced);
+      for (const child of node) {
+        const processed = replaceInNode(child);
+        if (Array.isArray(processed)) {
+          result.push(...processed);
+        } else if (processed !== null) {
+          result.push(processed);
         }
-      });
+      }
       return result;
     }
     
-    // Check TextContent for placeholders
+    if (typeof node !== 'object') return node;
+    
+    // Remove standalone chart nodes (they'll be placed inline)
+    const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
+    if (node.component && chartTypes.includes(node.component)) {
+      return null; // Remove from tree
+    }
+    
+    // Replace placeholders in TextContent
     if (node.component === 'TextContent' && node.props?.textMarkdown) {
       const markdown = node.props.textMarkdown;
       const placeholderRegex = /\{\{CHART_PLACEHOLDER:([^:]+):([^}]+)\}\}/g;
-      const matches = [...markdown.matchAll(placeholderRegex)];
+      const matches: RegExpMatchArray[] = Array.from(markdown.matchAll(placeholderRegex));
       
       if (matches.length > 0) {
         console.log(`[ChartPlacement] Found ${matches.length} placeholders in TextContent`);
         const result: any[] = [];
         let lastIndex = 0;
         
-        matches.forEach((match, matchIdx) => {
-          const [fullMatch, chartType, title] = match;
-          console.log(`[ChartPlacement] Placeholder ${matchIdx}: type=${chartType}, title=${title}`);
+        for (const match of matches) {
+          const fullMatch = match[0];
+          const chartType = match[1];
+          const titlePattern = match[2];
+          const matchIndex = match.index || 0;
           
-          const beforeText = markdown.substring(lastIndex, match.index);
+          console.log(`[ChartPlacement] Placeholder: type=${chartType}, title="${titlePattern}"`);
           
           // Add text before placeholder
-          if (beforeText.trim()) {
-            result.push({
-              component: 'TextContent',
-              props: { textMarkdown: beforeText.trim() }
-            });
+          if (matchIndex > lastIndex) {
+            const beforeText = markdown.substring(lastIndex, matchIndex).trim();
+            if (beforeText) {
+              result.push({
+                component: 'TextContent',
+                props: { textMarkdown: beforeText }
+              });
+            }
           }
           
-          // Find matching chart by title similarity
-          const chartIndex = chartComponents.findIndex(chart => {
-            const chartTitle = (chart.props?.title || chart.props?.chartData?.data?.title || '').toLowerCase();
-            const placeholderTitle = title.toLowerCase();
-            const matches = chartTitle.includes(placeholderTitle) || placeholderTitle.includes(chartTitle);
-            console.log(`[ChartPlacement] Comparing "${chartTitle}" with "${placeholderTitle}": ${matches}`);
-            return matches;
+          // Find matching chart
+          const titleLower = titlePattern.toLowerCase().trim();
+          const chartIndex = allCharts.findIndex(chart => {
+            const chartTitle = (chart.extractedTitle || '').toLowerCase().trim();
+            const match = chartTitle.includes(titleLower) || titleLower.includes(chartTitle);
+            console.log(`[ChartPlacement]   Compare: "${chartTitle}" vs "${titleLower}" = ${match}`);
+            return match;
           });
           
           if (chartIndex !== -1) {
-            console.log(`[ChartPlacement] ✓ Replacing placeholder "${title}" with chart ${chartComponents[chartIndex].component}`);
-            result.push(chartComponents[chartIndex]);
-            chartComponents.splice(chartIndex, 1);
+            const matchedChart = allCharts[chartIndex];
+            console.log(`[ChartPlacement] ✓ Inserting chart: ${matchedChart.component}`);
+            result.push(matchedChart);
+            allCharts.splice(chartIndex, 1); // Remove so it's not reused
           } else {
-            console.warn(`[ChartPlacement] ✗ No chart found for placeholder "${title}"`);
+            console.warn(`[ChartPlacement] ✗ No chart match for "${titlePattern}"`);
           }
           
-          lastIndex = match.index! + fullMatch.length;
-        });
+          lastIndex = matchIndex + fullMatch.length;
+        }
         
-        // Add remaining text after last placeholder
-        const afterText = markdown.substring(lastIndex);
-        if (afterText.trim()) {
-          result.push({
-            component: 'TextContent',
-            props: { textMarkdown: afterText.trim() }
-          });
+        // Add remaining text
+        if (lastIndex < markdown.length) {
+          const afterText = markdown.substring(lastIndex).trim();
+          if (afterText) {
+            result.push({
+              component: 'TextContent',
+              props: { textMarkdown: afterText }
+            });
+          }
         }
         
         return result.length > 0 ? result : node;
@@ -282,26 +287,21 @@ function inlineChartPlaceholders(content: any): any {
     }
     
     // Recurse into children
-    if (node.component && node.props?.children) {
-      return {
-        ...node,
-        props: {
-          ...node.props,
-          children: replacePlaceholders(node.props.children)
-        }
-      };
+    const newNode = { ...node };
+    if (node.props?.children) {
+      const processedChildren = replaceInNode(node.props.children);
+      newNode.props = { ...node.props, children: processedChildren };
     }
-    
-    return node;
+    return newNode;
   };
   
-  const result = replacePlaceholders(contentWithoutCharts);
+  const result = replaceInNode(content);
   
-  // Report remaining charts
-  if (chartComponents.length > 0) {
-    console.log(`[ChartPlacement] ${chartComponents.length} charts remain unmatched - they'll appear at the end`);
+  if (allCharts.length > 0) {
+    console.log(`[ChartPlacement] ${allCharts.length} unmatched charts remain`);
   }
   
+  console.log('[ChartPlacement] Process complete');
   return result;
 }
 
