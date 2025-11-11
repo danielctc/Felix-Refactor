@@ -208,6 +208,7 @@ export type Database = {
           image_url: string | null
           is_active: boolean | null
           label: string
+          page_route: string
           route: string
           updated_at: string | null
           video_url: string | null
@@ -226,6 +227,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           label: string
+          page_route?: string
           route: string
           updated_at?: string | null
           video_url?: string | null
@@ -244,6 +246,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           label?: string
+          page_route?: string
           route?: string
           updated_at?: string | null
           video_url?: string | null

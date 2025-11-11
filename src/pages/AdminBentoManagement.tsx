@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ExternalLink, CheckCircle2, XCircle, GripVertical, Loader2, LayoutGrid, List } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -133,7 +134,8 @@ const SortableBentoCard = ({ component }: SortableBentoCardProps) => {
 };
 
 const AdminBentoManagement = () => {
-  const { data: bentoLayout, isLoading } = useBentoLayout();
+  const [currentPage, setCurrentPage] = useState("/home");
+  const { data: bentoLayout, isLoading } = useBentoLayout(currentPage);
   const updateOrder = useUpdateBentoOrder();
   const [components, setComponents] = useState<BentoComponent[]>([]);
   
@@ -212,10 +214,27 @@ const AdminBentoManagement = () => {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Dashboard Layout Manager</CardTitle>
-              <CardDescription>
-                The dashboard uses a bento-grid layout with {components.length} distinct components. Switch between grid preview and list view to manage your layout.
-              </CardDescription>
+              <div className="flex items-start justify-between">
+                <div>
+                  <CardTitle>Dashboard Layout Manager</CardTitle>
+                  <CardDescription>
+                    The dashboard uses a bento-grid layout with {components.length} distinct components. Switch between grid preview and list view to manage your layout.
+                  </CardDescription>
+                </div>
+                <div className="w-48">
+                  <Select value={currentPage} onValueChange={setCurrentPage}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select page" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="/home">Dashboard (/home)</SelectItem>
+                      <SelectItem value="/">Landing Page (/)</SelectItem>
+                      <SelectItem value="/reports">Reports (/reports)</SelectItem>
+                      <SelectItem value="/partners">Partners (/partners)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </CardHeader>
           </Card>
 

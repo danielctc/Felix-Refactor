@@ -10,22 +10,25 @@ export interface BentoComponent {
   display_order: number;
   grid_span: string;
   has_content: boolean;
-  content_type: 'hero' | 'image' | 'cards' | 'analytics' | 'ad' | 'reports' | 'templates' | 'links';
+  content_type: string;
   description: string;
   edit_route?: string;
   image_url?: string | null;
   image_alt?: string | null;
   video_url?: string | null;
+  is_active: boolean;
+  page_route: string;
 }
 
-export const useBentoLayout = () => {
+export const useBentoLayout = (pageRoute: string = '/home') => {
   return useQuery({
-    queryKey: ["bento-layout"],
+    queryKey: ["bento-layout", pageRoute],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bento_layout")
         .select("*")
         .eq("is_active", true)
+        .eq("page_route", pageRoute)
         .order("display_order", { ascending: true });
 
       if (error) {
