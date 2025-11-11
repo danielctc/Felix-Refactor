@@ -46,6 +46,7 @@ import AdminDashboardCustomizer from "./pages/AdminDashboardCustomizer";
 import TestPhase15System from "./pages/TestPhase15System";
 import PendingApproval from "./pages/PendingApproval";
 import GanttDemo from "./pages/GanttDemo";
+import TestAdoptionCurves from "./pages/TestAdoptionCurves";
 
 const queryClient = new QueryClient();
 
@@ -116,6 +117,7 @@ const App = () => {
             <Route path="/admin/featured-content" element={<AdminFeaturedContent />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
+            <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
             </Routes>

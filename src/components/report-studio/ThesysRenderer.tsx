@@ -1712,6 +1712,16 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         </Card>
       );
 
+    case 'AdoptionCurves':
+      return (
+        <AdoptionCurves
+          key={key}
+          analysis={props.analysis}
+          title={props.title}
+          description={props.description}
+        />
+      );
+
     // ========================================================================
     // Unknown Component
     // ========================================================================
