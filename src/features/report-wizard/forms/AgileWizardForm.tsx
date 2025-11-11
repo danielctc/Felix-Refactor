@@ -14,9 +14,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { FormField, FormItem, FormLabel, FormDescription, FormControl } from "@/components/ui/form";
 
 const agileWizardSchema = z.object({
   reportName: z.string().min(1, "Report name is required"),
+  
+  // Privacy
+  isConfidential: z.boolean().default(false),
   
   // Organization Context
   organizationSize: z.enum(["startup", "mid_market", "enterprise"]),
@@ -61,6 +66,7 @@ export function AgileWizardForm({ onSubmit, defaultValues }: AgileWizardFormProp
     resolver: zodResolver(agileWizardSchema),
     defaultValues: {
       reportName: defaultValues?.reportName || "Agile Adoption Strategy",
+      isConfidential: defaultValues?.isConfidential ?? false,
       organizationSize: defaultValues?.organizationSize || "mid_market",
       currentMethodology: defaultValues?.currentMethodology || "Waterfall",
       maturityLevel: defaultValues?.maturityLevel || "exploring",
@@ -144,6 +150,27 @@ export function AgileWizardForm({ onSubmit, defaultValues }: AgileWizardFormProp
                 <p className="text-sm text-destructive mt-1">{form.formState.errors.reportName.message}</p>
               )}
             </div>
+
+            <FormField
+              control={form.control}
+              name="isConfidential"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <FormLabel className="text-base">Keep Report Private</FormLabel>
+                    <FormDescription>
+                      Private reports are only visible to you and admins
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
 
             <div>
               <Label htmlFor="organizationSize">Organisation Size</Label>

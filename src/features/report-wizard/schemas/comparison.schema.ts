@@ -23,10 +23,12 @@ export const comparisonReportSchema = z.object({
   tone: z.string().default("professional"),
   language: z.string().default("English"),
   
+  // Privacy
+  isConfidential: z.boolean().default(false),
+  
   // Advanced
   keyQuestions: z.string().optional(),
   additionalContext: z.string().optional(),
-  isConfidential: z.boolean().default(false),
   maximumDetail: z.boolean().default(false),
   
   // Media

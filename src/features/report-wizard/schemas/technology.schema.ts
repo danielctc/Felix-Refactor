@@ -30,10 +30,12 @@ export const technologyReportSchema = z.object({
   language: z.string().default("English"),
   timeframe: z.string().default("90"),
   
+  // Privacy
+  isConfidential: z.boolean().default(false),
+  
   // Advanced
   keyQuestions: z.string().optional(),
   additionalContext: z.string().optional(),
-  isConfidential: z.boolean().default(false),
   maximumDetail: z.boolean().default(false),
   
   // Media

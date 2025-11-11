@@ -20,6 +20,7 @@ export const FeaturedContentManager = () => {
   const { data: featuredContent, isPending } = useFeaturedContent();
   const updateContent = useUpdateFeaturedContent();
   const uploadImage = useUploadFeaturedImage();
+  const createContent = useCreateFeaturedContent();
   const { toast } = useToast();
 
   const [title, setTitle] = useState("");
@@ -145,6 +146,10 @@ export const FeaturedContentManager = () => {
   };
 
   const handleUploadImage = async () => {
+    console.log("=== handleUploadImage called ===");
+    console.log("selectedFile:", selectedFile);
+    console.log("featuredContent:", featuredContent);
+    
     if (!selectedFile) {
       toast({
         title: "No file selected",
@@ -156,45 +161,70 @@ export const FeaturedContentManager = () => {
 
     if (!featuredContent) {
       toast({
-        title: "No featured content record",
-        description: "Please save the content settings first",
-        variant: "destructive",
+        title: "Creating content record",
+        description: "Setting up featured content...",
       });
+      
+      try {
+        const newContent = await createContent.mutateAsync({
+          title: title || "Featured Content",
+          description: description || "Discover insights and analytics",
+          is_active: isActive,
+          media_type: mediaType,
+        });
+        
+        console.log("✅ Content record created:", newContent);
+        
+        // Now upload with the new content ID
+        await uploadImage.mutateAsync({
+          file: selectedFile,
+          contentId: newContent.id,
+          mediaType,
+        });
+
+        setSelectedFile(null);
+        setPreviewUrl(null);
+        const fileInput = document.getElementById('media') as HTMLInputElement;
+        if (fileInput) fileInput.value = '';
+        
+        toast({
+          title: "Success!",
+          description: "Featured content created and media uploaded",
+        });
+      } catch (error) {
+        console.error("❌ Failed to create/upload:", error);
+        toast({
+          title: "Error",
+          description: error instanceof Error ? error.message : "Failed to create featured content",
+          variant: "destructive",
+        });
+      }
       return;
     }
 
-    console.log("🎬 Initiating upload:", { 
-      file: selectedFile.name, 
-      contentId: featuredContent.id,
-      mediaType 
-    });
+    console.log("🎬 Uploading to existing content:", featuredContent.id);
 
     try {
-      const result = await uploadImage.mutateAsync({
+      await uploadImage.mutateAsync({
         file: selectedFile,
         contentId: featuredContent.id,
         mediaType,
       });
 
-      console.log("✅ Upload complete, result:", result);
-
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      const fileInput = document.getElementById('media') as HTMLInputElement;
+      if (fileInput) fileInput.value = '';
+      
       toast({
         title: "Upload successful",
         description: `${mediaType === 'video' ? 'Video' : 'Image'} uploaded successfully`,
       });
-
-      setSelectedFile(null);
-      setPreviewUrl(null);
-      // Reset file input
-      const fileInput = document.getElementById('media') as HTMLInputElement;
-      if (fileInput) {
-        fileInput.value = '';
-      }
     } catch (error) {
       console.error("❌ Upload error:", error);
       toast({
         title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload media. Please check your permissions and try again.",
+        description: error instanceof Error ? error.message : "Failed to upload media",
         variant: "destructive",
       });
     }

@@ -38,6 +38,7 @@ import { VideoUpload } from "@/components/VideoUpload";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { AgileRolloutFields } from "../components/AgileRolloutFields";
 import { SimpleCustomization } from "../components/SimpleCustomization";
+import { Switch } from "@/components/ui/switch";
 
 const challengeIcons: Record<string, any> = {
   TrendingUp, Shield, FileCheck, Users, DollarSign,
@@ -75,6 +76,27 @@ export function PracticeReportForm({ form, currentStep }: PracticeReportFormProp
                   <Input placeholder="e.g., DevOps Transformation Strategy 2024" {...field} />
                 </FormControl>
                 <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="isConfidential"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between space-y-0 rounded-lg border p-4">
+                <div className="space-y-0.5">
+                  <FormLabel className="text-base">Keep Report Private</FormLabel>
+                  <FormDescription>
+                    Private reports are only visible to you and admins
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
               </FormItem>
             )}
           />
