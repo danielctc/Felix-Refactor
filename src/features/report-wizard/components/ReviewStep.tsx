@@ -106,10 +106,8 @@ export function ReviewStep({ reportType, formValues, onEdit }: ReviewStepProps) 
             ], 2)}
 
             {renderSection("Report Preferences", [
-              { label: "Audience", value: values.audience },
-              { label: "Tone", value: values.tone },
+              { label: "Tone", value: typeof values.tone === 'number' ? (values.tone < 33 ? 'Simple' : values.tone > 66 ? 'Technical' : 'Balanced') : values.tone },
               { label: "Language", value: values.language },
-              { label: "Detail Level", value: values.detailLevel },
               { label: "Confidential", value: values.isConfidential },
             ], 3)}
           </>
@@ -139,8 +137,7 @@ export function ReviewStep({ reportType, formValues, onEdit }: ReviewStepProps) 
             ], 2)}
 
             {renderSection("Report Preferences", [
-              { label: "Audience", value: values.audience },
-              { label: "Detail Level", value: values.detailLevel },
+              { label: "Tone", value: typeof values.tone === 'number' ? (values.tone < 33 ? 'Simple' : values.tone > 66 ? 'Technical' : 'Balanced') : values.tone },
               { label: "Confidential", value: values.isConfidential },
             ], 3)}
           </>
@@ -174,8 +171,7 @@ export function ReviewStep({ reportType, formValues, onEdit }: ReviewStepProps) 
             ], 2)}
 
             {renderSection("Report Preferences", [
-              { label: "Audience", value: values.audience },
-              { label: "Detail Level", value: values.detailLevel },
+              { label: "Tone", value: typeof values.tone === 'number' ? (values.tone < 33 ? 'Simple' : values.tone > 66 ? 'Technical' : 'Balanced') : values.tone },
               { label: "Confidential", value: values.isConfidential },
             ], 3)}
           </>
@@ -205,8 +201,7 @@ export function ReviewStep({ reportType, formValues, onEdit }: ReviewStepProps) 
             ], 2)}
 
             {renderSection("Report Preferences", [
-              { label: "Audience", value: values.audience },
-              { label: "Detail Level", value: values.detailLevel },
+              { label: "Tone", value: typeof values.tone === 'number' ? (values.tone < 33 ? 'Simple' : values.tone > 66 ? 'Technical' : 'Balanced') : values.tone },
               { label: "Confidential", value: values.isConfidential },
             ], 3)}
           </>

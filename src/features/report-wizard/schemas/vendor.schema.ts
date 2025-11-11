@@ -16,7 +16,8 @@ export const vendorReportSchema = z.object({
   contractValueMax: z.number().optional(),
   
   // Report settings  
-  tone: z.string().default("professional"),
+  tone: z.number().min(0).max(100).default(50),
+  theme: z.enum(["default", "professional", "vibrant"]).default("default"),
   language: z.string().default("English"),
   timeframe: z.string().default("90"),
   
@@ -34,11 +35,6 @@ export const vendorReportSchema = z.object({
   // Display preferences
   themeMode: z.enum(["light", "dark"]).default("dark"),
   includedSections: z.array(z.string()).optional(),
-  
-  // Simplified customization fields
-  detailLevel: z.enum(["brief", "balanced", "comprehensive"]).default("balanced"),
-  audience: z.enum(["technical", "business", "executive"]).default("business"),
-  theme: z.enum(["default", "professional", "vibrant"]).default("default"),
 });
 
 export type VendorReportFormValues = z.infer<typeof vendorReportSchema>;

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useDashboardAuth } from "@/components/DashboardLayout";
 import { AdSlot } from "@/features/advertisements/AdSlot";
 import { ReportTypeOverride } from "@/features/reports/ReportTypeOverride";
+import { ReportEditDialog } from "@/features/reports/ReportEditDialog";
 import { FeaturedToggle } from "./FeaturedToggle";
 import { StickyControls } from "./StickyControls";
 import { useReports, type ReportRow } from "./hooks";
@@ -167,6 +168,8 @@ export const ReportsGrid = () => {
   const [typeFilter, setTypeFilter] = useState("all");
   const [scopeFilter, setScopeFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [selectedReport, setSelectedReport] = useState<ReportRow | null>(null);
   const itemsPerPage = 12;
   const nowMs = Date.now();
   const freshReports = useMemo(() => {
@@ -455,9 +458,18 @@ export const ReportsGrid = () => {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48">
-                        {isAdmin && <div className="px-2 py-1.5">
+                        {isAdmin && <>
+                          <div className="px-2 py-1.5">
                             <StickyControls report={report} />
-                          </div>}
+                          </div>
+                          <DropdownMenuItem onSelect={event => {
+                            event.preventDefault();
+                            setSelectedReport(report);
+                            setEditDialogOpen(true);
+                          }}>
+                            Edit Report
+                          </DropdownMenuItem>
+                        </>}
                         <DropdownMenuItem onSelect={event => {
                     event.preventDefault();
                     handleEmailSummary(report);
@@ -534,6 +546,21 @@ export const ReportsGrid = () => {
             </div>
           )}
         </>}
+
+        {selectedReport && (
+          <ReportEditDialog
+            open={editDialogOpen}
+            onOpenChange={setEditDialogOpen}
+            reportId={selectedReport.id}
+            currentTitle={selectedReport.title || selectedReport.slug || ""}
+            currentStatus={selectedReport.status as 'draft' | 'published' | 'archived'}
+            currentContent={selectedReport.content}
+            onSuccess={() => {
+              refetch();
+              setSelectedReport(null);
+            }}
+          />
+        )}
       </CardContent>
     </Card>;
 };

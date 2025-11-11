@@ -66,8 +66,8 @@ export const SmartChartWrapper = ({
           <ResponsiveContainer width="100%" height={300}>
             <BarChart 
               data={data}
-              barCategoryGap="15%"
-              barGap={4}
+              barCategoryGap="25%"
+              barGap={8}
             >
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey={dataKey} />

@@ -20,16 +20,13 @@ export const practiceReportSchema = z.object({
   teamSize: z.number().optional(),
   
   // Report settings
-  // Privacy
-  isConfidential: z.boolean().default(false),
-  
-  detailLevel: z.enum(["brief", "balanced", "comprehensive"]).default("balanced"),
-  audience: z.enum(["technical", "business", "executive"]).default("business"),
+  tone: z.number().min(0).max(100).default(50),
   theme: z.enum(["default", "professional", "vibrant"]).default("default"),
-  
-  tone: z.string().default("professional"),
   language: z.string().default("English"),
   timeframe: z.string().default("90"),
+  
+  // Privacy
+  isConfidential: z.boolean().default(false),
   
   // Advanced
   keyQuestions: z.string().optional(),

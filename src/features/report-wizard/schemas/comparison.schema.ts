@@ -16,11 +16,9 @@ export const comparisonReportSchema = z.object({
   timeframe: z.string().default("90"),
   
   // Report settings
-  detailLevel: z.enum(["brief", "balanced", "comprehensive"]).default("balanced"),
-  audience: z.enum(["technical", "business", "executive"]).default("business"),
+  tone: z.number().min(0).max(100).default(50),
   theme: z.enum(["default", "professional", "vibrant"]).default("default"),
   
-  tone: z.string().default("professional"),
   language: z.string().default("English"),
   
   // Privacy

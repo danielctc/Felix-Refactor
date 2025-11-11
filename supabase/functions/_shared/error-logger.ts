@@ -1,5 +1,6 @@
+// @ts-nocheck
 // Centralized error logging for edge functions
-declare function createClient(url: string, key: string, options?: any): any;
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 export async function logEdgeFunctionError(
   functionName: string,

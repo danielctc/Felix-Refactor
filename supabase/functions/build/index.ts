@@ -1,5 +1,5 @@
-// Supabase client will be available at runtime via Deno
-declare function createClient(url: string, key: string, options?: any): any;
+// @ts-nocheck
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";

@@ -391,8 +391,8 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
               <BarChart 
                 data={transformV2Data(chartData)} 
                 margin={{ top: 20, right: 30, left: 100, bottom: 20 }}
-                barCategoryGap="15%"
-                barGap={4}
+                barCategoryGap="25%"
+                barGap={8}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis 
@@ -940,8 +940,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
               <BarChart 
                 data={barData} 
                 margin={{ top: 20, right: 20, left: 20, bottom: 20 }}
-                barCategoryGap="15%"
-                barGap={4}
+                barCategoryGap="25%"
+                barGap={8}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <XAxis dataKey={props.xKey || "name"} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -1112,8 +1112,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
               <BarChart 
                 data={props.chartData?.data} 
                 layout="horizontal"
-                barCategoryGap="15%"
-                barGap={4}
+                barCategoryGap="25%"
+                barGap={8}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis type="number" tick={{ fill: 'hsl(var(--foreground))' }} />

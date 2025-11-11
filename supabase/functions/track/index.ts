@@ -1,9 +1,10 @@
+// @ts-nocheck
 declare const Deno: {
   serve: (handler: (req: Request) => Promise<Response> | Response) => void;
   env: { get(key: string): string | undefined; };
 };
 
-declare function createClient(url: string, key: string, options?: any): any;
+import { createClient } from "npm:@supabase/supabase-js@2";
 type User = any;
 type SupabaseClient = any;
 

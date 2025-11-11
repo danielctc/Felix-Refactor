@@ -48,16 +48,12 @@ export function useUrlPrefillComparison(form: UseFormReturn<ComparisonReportForm
       }
       
       // New prefill parameters
-      if (detailLevel && ["brief", "balanced", "comprehensive"].includes(detailLevel)) {
-        form.setValue("detailLevel", detailLevel as any);
+      if (tone && !isNaN(Number(tone))) {
+        form.setValue("tone", Number(tone));
       }
       
       if (theme && ["default", "professional", "vibrant"].includes(theme)) {
         form.setValue("theme", theme as any);
-      }
-      
-      if (audience && ["technical", "business", "executive"].includes(audience)) {
-        form.setValue("audience", audience as any);
       }
       
       if (themeMode && ["light", "dark"].includes(themeMode)) {
