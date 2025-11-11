@@ -25,6 +25,9 @@ import {
   LayoutGrid,
   Star,
   Layout,
+  Wand2,
+  Package,
+  Store,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -87,6 +90,10 @@ const adminItems = [
   { title: "Featured Content", url: "/admin/featured-content", icon: Star },
   { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
   { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
+  { title: "Custom Wizards", url: "/admin/custom-wizards", icon: Wand2 },
+  { title: "Component Library", url: "/admin/component-library", icon: Package },
+  { title: "Wizard Marketplace", url: "/admin/wizard-marketplace", icon: Store },
+  { title: "Report Type Wizards", url: "/admin/report-type-wizards", icon: Settings },
   { title: "Tools", url: "/admin/tools", icon: Wrench },
   { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
   { title: "Report Cache", url: "/admin/report-cache", icon: Database },
