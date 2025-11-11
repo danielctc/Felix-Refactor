@@ -33,7 +33,7 @@ async function tryPerplexity(systemPrompt: string, userPrompt: string): Promise<
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'llama-3.1-sonar-large-128k-online',
+        model: 'sonar-pro', // Updated from deprecated llama-3.1-sonar-* models (2025)
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
@@ -81,8 +81,18 @@ async function tryOpenAI(systemPrompt: string, userPrompt: string): Promise<AIRe
     });
     
     if (response.ok) {
+      const data = await response.json() as AIResponseData;
       console.log('✓ OpenAI succeeded');
-      return await response.json() as AIResponseData;
+      console.log('OpenAI response structure:', JSON.stringify({
+        hasChoices: !!data.choices,
+        choicesLength: data.choices?.length,
+        firstChoice: data.choices?.[0] ? {
+          hasMessage: !!data.choices[0].message,
+          hasContent: !!data.choices[0].message?.content,
+          contentLength: data.choices[0].message?.content?.length
+        } : null
+      }));
+      return data;
     }
     console.warn('✗ OpenAI failed:', response.status, await response.text());
     return null;

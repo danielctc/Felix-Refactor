@@ -1,6 +1,14 @@
-// @ts-nocheck
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Use Deno global types to avoid https:// import issues in dev environment
+// These are available at runtime via Deno.serve
+declare const Deno: {
+  serve: (handler: (req: Request) => Promise<Response> | Response) => void;
+  env: {
+    get(key: string): string | undefined;
+  };
+};
+
+declare function createClient(url: string, key: string, options?: any): any;
+
 import { replaceBannedTerms } from "./banned-terms.ts";
 import { applyControlFrameTemplate, buildThesysMessages } from "./control-frame.ts";
 import { enrichReportWithTools, updateReportProgress } from "./tool-integration.ts";
@@ -1252,7 +1260,7 @@ async function authenticateRequest(req: Request): Promise<AuthResult> {
   }
 }
 
-serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   const requestId = crypto.randomUUID().split('-')[0]; // Short ID for easier tracking
   const requestStart = Date.now();
   

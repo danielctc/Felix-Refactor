@@ -1,5 +1,12 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Use Deno global types to avoid https:// import issues in dev environment
+declare const Deno: {
+  serve: (handler: (req: Request) => Promise<Response> | Response) => void;
+  env: {
+    get(key: string): string | undefined;
+  };
+};
+
+declare function createClient(url: string, key: string, options?: any): any;
 
 import { buildThesysPayload } from "./payload.ts";
 
@@ -32,7 +39,7 @@ const createErrorResponse = (message: string, status = 500) =>
     headers: { "Content-Type": "text/plain" },
   });
 
-serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
     return createErrorResponse("Method not allowed", 405);
   }
