@@ -1733,6 +1733,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         <AdoptionCurves
           key={key}
           analysis={props.analysis}
+          benchmarkAnalysis={props.benchmarkAnalysis}
           title={props.title}
           description={props.description}
         />
