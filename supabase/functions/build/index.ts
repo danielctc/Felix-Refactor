@@ -343,9 +343,12 @@ Return: {"charts": [chart1, chart2, ..., chart10]}`;
   
   const mergedContent = mergeContentAndCharts(contentJSON, charts);
   
+  // Post-process to convert AdoptionCurves JSON to components
+  const finalContent = processAdoptionCurvesData(mergedContent);
+  
   console.log(`[${requestId}] ✅ Hybrid generation complete - ${charts.length} charts integrated`);
   
-  return mergedContent;
+  return finalContent;
 }
 
 function validateChartGeneration(content: any): boolean {
@@ -469,6 +472,92 @@ Return format: {"charts": [chart1, chart2, ..., chart10]}`;
     console.error(`[${requestId}] Chart retry error:`, error);
     return { charts: [] };
   }
+}
+
+function processAdoptionCurvesData(content: any): any {
+  if (!content) return content;
+  
+  const processChildren = (children: any[]): any[] => {
+    const processed: any[] = [];
+    
+    for (let i = 0; i < children.length; i++) {
+      const child = children[i];
+      
+      // Check if this is a TextContent with AdoptionCurves data
+      if (child.component === 'TextContent' && child.props?.textMarkdown) {
+        const text = child.props.textMarkdown;
+        
+        // Look for AdoptionCurves JSON payload
+        if (text.includes('AdoptionCurves payload') || text.includes('"analysis":')) {
+          try {
+            // Extract JSON from markdown code fence
+            const jsonMatch = text.match(/```(?:json)?\s*\n([\s\S]*?)\n```/);
+            if (jsonMatch) {
+              const jsonData = JSON.parse(jsonMatch[1]);
+              
+              // Check if it has the AdoptionCurves structure
+              if (jsonData.analysis && jsonData.analysis.technology) {
+                console.log('[AdoptionCurves] Converting TextContent to AdoptionCurves component');
+                
+                // Replace TextContent with AdoptionCurves component
+                processed.push({
+                  component: 'AdoptionCurves',
+                  props: jsonData
+                });
+                continue;
+              }
+            }
+          } catch (e) {
+            console.warn('[AdoptionCurves] Failed to parse JSON:', e);
+          }
+        }
+      }
+      
+      // Recursively process children
+      if (child.props?.children && Array.isArray(child.props.children)) {
+        processed.push({
+          ...child,
+          props: {
+            ...child.props,
+            children: processChildren(child.props.children)
+          }
+        });
+      } else {
+        processed.push(child);
+      }
+    }
+    
+    return processed;
+  };
+  
+  // Handle nested component structure
+  const actualContent = content.component || content;
+  
+  if (actualContent.component === 'Card' && Array.isArray(actualContent.props?.children)) {
+    const processedChildren = processChildren(actualContent.props.children);
+    
+    if (content.component) {
+      return {
+        component: {
+          ...actualContent,
+          props: {
+            ...actualContent.props,
+            children: processedChildren
+          }
+        }
+      };
+    }
+    
+    return {
+      ...actualContent,
+      props: {
+        ...actualContent.props,
+        children: processedChildren
+      }
+    };
+  }
+  
+  return content;
 }
 
 function mergeContentAndCharts(content: any, charts: any[]): any {

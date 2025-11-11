@@ -284,10 +284,13 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
             />
             <Tooltip 
               contentStyle={{ 
-                backgroundColor: 'hsl(var(--popover))', 
-                border: '1px solid hsl(var(--border))',
-                color: 'hsl(var(--popover-foreground))'
-              }} 
+                backgroundColor: '#000000', 
+                border: '1px solid #333333',
+                color: '#FFFFFF',
+                borderRadius: '0.5rem',
+                padding: '8px 12px'
+              }}
+              labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
             />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
             {chartData.series?.map((series: any, i: number) => (
@@ -343,10 +346,13 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
             />
             <Tooltip 
               contentStyle={{ 
-                backgroundColor: 'hsl(var(--popover))', 
-                border: '1px solid hsl(var(--border))',
-                color: 'hsl(var(--popover-foreground))'
-              }} 
+                backgroundColor: '#000000', 
+                border: '1px solid #333333',
+                color: '#FFFFFF',
+                borderRadius: '0.5rem',
+                padding: '8px 12px'
+              }}
+              labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
             />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
             {chartData.series?.map((series: any, i: number) => (
@@ -407,10 +413,13 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                 />
                 <Tooltip 
                   contentStyle={{ 
-                    backgroundColor: 'hsl(var(--popover))', 
-                    border: '1px solid hsl(var(--border))',
-                    color: 'hsl(var(--popover-foreground))'
-                  }} 
+                    backgroundColor: '#000000', 
+                    border: '1px solid #333333',
+                    color: '#FFFFFF',
+                    borderRadius: '0.5rem',
+                    padding: '8px 12px'
+                  }}
+                  labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))', paddingTop: '20px' }} />
                 {chartData.series?.map((series: any, i: number) => (
@@ -444,10 +453,13 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                 <PolarRadiusAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                 <Tooltip 
                   contentStyle={{ 
-                    backgroundColor: 'hsl(var(--popover))', 
-                    border: '1px solid hsl(var(--border))',
-                    color: 'hsl(var(--popover-foreground))'
-                  }} 
+                    backgroundColor: '#000000', 
+                    border: '1px solid #333333',
+                    color: '#FFFFFF',
+                    borderRadius: '0.5rem',
+                    padding: '8px 12px'
+                  }}
+                  labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                 {chartData.series?.map((series: any, i: number) => (
@@ -504,9 +516,9 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                 </Pie>
                 <Tooltip 
                   contentStyle={{ 
-                    backgroundColor: 'hsl(var(--popover))', 
-                    border: '1px solid hsl(var(--border))',
-                    color: 'hsl(var(--popover-foreground))',
+                    backgroundColor: '#000000', 
+                    border: '1px solid #333333',
+                    color: '#FFFFFF',
                     borderRadius: '0.5rem',
                     padding: '8px 12px'
                   }}
@@ -514,7 +526,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                     const percentage = ((value / total) * 100).toFixed(1);
                     return [`${value} (${percentage}%)`, name];
                   }}
-                  labelStyle={{ color: 'hsl(var(--popover-foreground))', fontWeight: 600 }}
+                  labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
               </PieChart>
@@ -1246,13 +1258,43 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'RadarChartV2':
     case 'PieChartV2':
     case 'RadialChartV2':
-      return renderV2Chart(comp, key);
+      const v2Chart = renderV2Chart(comp, key);
+      return (
+        <div key={key} className="space-y-4">
+          {props.description && (
+            <div className="text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border">
+              {props.description}
+            </div>
+          )}
+          {v2Chart}
+        </div>
+      );
 
     case 'LineChartV2':
-      return renderV2LineChart(comp, key);
+      const lineChart = renderV2LineChart(comp, key);
+      return (
+        <div key={key} className="space-y-4">
+          {props.description && (
+            <div className="text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border">
+              {props.description}
+            </div>
+          )}
+          {lineChart}
+        </div>
+      );
 
     case 'AreaChartV2':
-      return renderV2AreaChart(comp, key);
+      const areaChart = renderV2AreaChart(comp, key);
+      return (
+        <div key={key} className="space-y-4">
+          {props.description && (
+            <div className="text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border">
+              {props.description}
+            </div>
+          )}
+          {areaChart}
+        </div>
+      );
 
     case 'RadialProgressChart':
       // Maturity/progress visualization with concentric arcs
@@ -1727,11 +1769,13 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                 />
                 <Tooltip 
                   contentStyle={{
-                    backgroundColor: 'hsl(var(--popover))',
-                    border: '1px solid hsl(var(--border))',
+                    backgroundColor: '#000000',
+                    border: '1px solid #333333',
                     borderRadius: '0.5rem',
-                    color: 'hsl(var(--foreground))'
+                    color: '#FFFFFF',
+                    padding: '8px 12px'
                   }}
+                  labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
                   formatter={(value: number) => (typeof value === "number" ? value.toFixed(0) : value)}
                 />
               </RadialBarChart>
