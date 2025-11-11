@@ -63,6 +63,7 @@ import {
   CarouselNext, 
   CarouselPrevious 
 } from "@/components/ui/carousel";
+import { AdoptionCurves } from "@/components/report-studio/AdoptionCurves";
 
 // ============================================================================
 // Types

@@ -28,18 +28,18 @@ export function LoadTemplateDialog({
   onDelete,
 }: LoadTemplateDialogProps) {
   const handleApply = (templateId: string, templateName: string) => {
-    const confirmed = window.confirm("Replace current layout with this template?");
-    if (confirmed) {
-      onApply(templateId);
-      onOpenChange(false);
+    if (typeof window !== 'undefined' && !window.confirm("Replace current layout with this template?")) {
+      return;
     }
+    onApply(templateId);
+    onOpenChange(false);
   };
 
   const handleDelete = (templateId: string, templateName: string) => {
-    const confirmed = window.confirm(`Delete template "${templateName}"?`);
-    if (confirmed) {
-      onDelete(templateId);
+    if (typeof window !== 'undefined' && !window.confirm(`Delete template "${templateName}"?`)) {
+      return;
     }
+    onDelete(templateId);
   };
 
   return (
