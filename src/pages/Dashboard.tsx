@@ -152,8 +152,9 @@ export default function Dashboard() {
     },
     onSuccess: () => {
       toast({
-        title: "Report refresh started",
-        description: "Watch the progress modal for real-time updates.",
+        title: "🚀 Report regeneration started!",
+        description: "Comprehensive reports with 15 sections take 5-10 minutes. Progress updates will appear below.",
+        duration: 8000, // Show for 8 seconds
       });
       
       if (slug) {
@@ -164,9 +165,10 @@ export default function Dashboard() {
     onError: (error) => {
       console.error("Rebuild error:", error);
       toast({
-        title: "Refresh failed",
+        title: "❌ Refresh failed",
         description: error instanceof Error ? error.message : "Failed to start report generation. Please try again.",
         variant: "destructive",
+        duration: 10000, // Show error longer
       });
     },
   });
