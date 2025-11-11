@@ -605,25 +605,30 @@ function processAdoptionCurvesData(content: any): any {
         // Look for AdoptionCurves JSON payload
         if (text.includes('AdoptionCurves payload') || text.includes('"analysis":')) {
           try {
-            // Extract JSON from markdown code fence
+            let jsonData;
+            
+            // Try to extract from markdown code fence first
             const jsonMatch = text.match(/```(?:json)?\s*\n([\s\S]*?)\n```/);
             if (jsonMatch) {
-              const jsonData = JSON.parse(jsonMatch[1]);
+              jsonData = JSON.parse(jsonMatch[1]);
+            } else {
+              // Fallback: Try to parse the entire text as JSON (for legacy reports)
+              jsonData = JSON.parse(text.trim());
+            }
+            
+            // Check if it has the AdoptionCurves structure
+            if (jsonData.analysis && jsonData.analysis.technology) {
+              console.log('[AdoptionCurves] Converting TextContent to AdoptionCurves component');
               
-              // Check if it has the AdoptionCurves structure
-              if (jsonData.analysis && jsonData.analysis.technology) {
-                console.log('[AdoptionCurves] Converting TextContent to AdoptionCurves component');
-                
-                // Replace TextContent with AdoptionCurves component
-                processed.push({
-                  component: 'AdoptionCurves',
-                  props: jsonData
-                });
-                continue;
-              }
+              // Replace TextContent with AdoptionCurves component
+              processed.push({
+                component: 'AdoptionCurves',
+                props: jsonData
+              });
+              continue;
             }
           } catch (e) {
-            console.warn('[AdoptionCurves] Failed to parse JSON:', e);
+            console.warn('[AdoptionCurves] Failed to parse JSON:', e.message);
           }
         }
       }
@@ -737,6 +742,14 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
 
   // Handle nested component structure (content.component.component)
   const actualContent = content.component || content;
+  
+  // Check if content has any placeholders
+  const hasPlaceholders = JSON.stringify(actualContent).includes('{{CHART_PLACEHOLDER');
+  
+  if (!hasPlaceholders) {
+    console.log('[Build] No placeholders found - using legacy chart insertion mode');
+    return insertChartsLegacyMode(actualContent, charts, explanations, content);
+  }
   
   // Walk the content tree and insert charts with explanations
   function insertChartsIntoContent(obj: any, chartIndex: { current: number }): any {
@@ -861,6 +874,98 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
   }
   
   return content;
+}
+
+function insertChartsLegacyMode(actualContent: any, charts: any[], explanations: Map<string, string>, originalContent: any): any {
+  // Insert charts evenly distributed throughout the content for legacy reports without placeholders
+  if (actualContent.component === 'Card' && Array.isArray(actualContent.props?.children)) {
+    const children = actualContent.props.children;
+    const result: any[] = [];
+    
+    let chartIndex = 0;
+    
+    for (let i = 0; i < children.length; i++) {
+      result.push(children[i]);
+      
+      // After every 2-3 content blocks, insert a chart with explanation
+      if (i > 0 && i % 2 === 0 && chartIndex < charts.length) {
+        const chartId = `chart-${chartIndex}`;
+        const explanation = explanations.get(chartId);
+        
+        // Add intro text with explanation or simple intro
+        if (explanation) {
+          result.push({
+            component: 'TextContent',
+            props: { 
+              textMarkdown: explanation,
+              className: 'text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border mb-4'
+            }
+          });
+        } else {
+          result.push({
+            component: 'TextContent',
+            props: { 
+              textMarkdown: 'The following visualization provides additional context:',
+              className: 'text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border mb-4'
+            }
+          });
+        }
+        
+        result.push(charts[chartIndex]);
+        chartIndex++;
+      }
+    }
+    
+    // Append any remaining charts at the end
+    while (chartIndex < charts.length) {
+      const chartId = `chart-${chartIndex}`;
+      const explanation = explanations.get(chartId);
+      
+      if (explanation) {
+        result.push({
+          component: 'TextContent',
+          props: { 
+            textMarkdown: explanation,
+            className: 'text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border mb-4'
+          }
+        });
+      } else {
+        result.push({
+          component: 'TextContent',
+          props: { 
+            textMarkdown: 'Additional supporting data visualization:',
+            className: 'text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border mb-4'
+          }
+        });
+      }
+      
+      result.push(charts[chartIndex]);
+      chartIndex++;
+    }
+    
+    // Return with correct structure
+    if (originalContent.component) {
+      return {
+        component: {
+          ...actualContent,
+          props: {
+            ...actualContent.props,
+            children: result
+          }
+        }
+      };
+    }
+    
+    return {
+      ...actualContent,
+      props: {
+        ...actualContent.props,
+        children: result
+      }
+    };
+  }
+  
+  return originalContent;
 }
 
 const SECTION_TEMPLATES = {
