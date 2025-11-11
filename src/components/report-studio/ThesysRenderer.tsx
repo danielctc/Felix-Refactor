@@ -183,9 +183,17 @@ function inlineChartPlaceholders(content: any): any {
     const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
     if (node.component && chartTypes.includes(node.component)) {
       // Extract searchable keywords from chart data
-      const labels = node.props?.chartData?.data?.labels || [];
-      const categories = node.props?.chartData?.data?.map((d: any) => d.category) || [];
-      const allKeywords = [...labels, ...categories].join(' ').toLowerCase();
+      let allKeywords = '';
+      const data = node.props?.chartData?.data;
+      
+      if (Array.isArray(data)) {
+        // PieChart format: [{ value, category }]
+        const categories = data.map((d: any) => d.category || '').join(' ');
+        allKeywords = categories.toLowerCase();
+      } else if (data?.labels) {
+        // Other charts format: { labels: [], series: [] }
+        allKeywords = (data.labels || []).join(' ').toLowerCase();
+      }
       
       console.log(`[ChartPlacement] Found chart: ${node.component}, keywords: ${allKeywords.slice(0, 100)}`);
       allCharts.push({ ...node, chartType: node.component, dataKeywords: allKeywords });
