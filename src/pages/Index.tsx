@@ -198,7 +198,10 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
 
   const handleCancelEdit = () => {
     if (hasUnsavedChanges) {
-      if (window.confirm("You have unsaved changes. Are you sure you want to discard them?")) {
+      const confirmed = (window as any).confirm ? 
+        (window as any).confirm("You have unsaved changes. Are you sure you want to discard them?") :
+        true;
+      if (confirmed) {
         setLocalLayout(bentoLayout || []);
         setIsEditMode(false);
       }
@@ -212,14 +215,20 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
   };
 
   const handleDeleteComponent = (component: BentoComponent) => {
-    if (window.confirm(`Are you sure you want to remove "${component.label}"?`)) {
+    const confirmed = (window as any).confirm ? 
+      (window as any).confirm(`Are you sure you want to remove "${component.label}"?`) :
+      true;
+    if (confirmed) {
       setLocalLayout((prev) => prev.filter((c) => c.id !== component.id));
       toast.success("Component removed. Remember to save your changes!");
     }
   };
 
   const handleDuplicateComponent = (component: BentoComponent) => {
-    if (window.confirm(`Duplicate "${component.label}"? The copy will be created as inactive.`)) {
+    const confirmed = (window as any).confirm ? 
+      (window as any).confirm(`Duplicate "${component.label}"? The copy will be created as inactive.`) :
+      true;
+    if (confirmed) {
       duplicateComponent.mutate(component.id);
     }
   };

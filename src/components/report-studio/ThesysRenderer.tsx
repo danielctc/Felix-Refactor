@@ -710,13 +710,13 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'SectionBlock':
       return (
-        <div key={key} className="w-full space-y-6">
+        <div key={key} className="w-full space-y-8">
           {props.sections?.map((section: any, i: number) => (
-            <div key={section.value || i} className="border rounded-lg p-6 bg-card">
-              <h3 className="text-lg font-semibold mb-4 text-foreground">
+            <div key={section.value || i} className="border-l-4 border-primary/30 pl-6 py-4">
+              <h3 className="text-xl font-bold mb-6 text-foreground">
                 {section.trigger}
               </h3>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {section.content?.map((contentItem: ThesysComponent, j: number) =>
                   renderComponent(contentItem, `${key}-section-${i}-content-${j}`)
                 )}

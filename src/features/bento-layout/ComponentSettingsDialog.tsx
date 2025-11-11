@@ -41,7 +41,7 @@ export function ComponentSettingsDialog({
             <Label>Label</Label>
             <Input
               value={editedComponent.label}
-              onChange={(e) => setEditedComponent({ ...editedComponent, label: e.target.value })}
+              onChange={(e) => setEditedComponent({ ...editedComponent, label: e.currentTarget.value })}
             />
           </div>
 
@@ -72,7 +72,7 @@ export function ComponentSettingsDialog({
             <Label>Content Type</Label>
             <Input
               value={editedComponent.content_type}
-              onChange={(e) => setEditedComponent({ ...editedComponent, content_type: e.target.value })}
+              onChange={(e) => setEditedComponent({ ...editedComponent, content_type: e.currentTarget.value })}
               placeholder="hero, media, stats, etc."
             />
           </div>
@@ -81,7 +81,7 @@ export function ComponentSettingsDialog({
             <Label>Description</Label>
             <Input
               value={editedComponent.description || ""}
-              onChange={(e) => setEditedComponent({ ...editedComponent, description: e.target.value })}
+              onChange={(e) => setEditedComponent({ ...editedComponent, description: e.currentTarget.value })}
               placeholder="Optional description"
             />
           </div>
@@ -90,7 +90,7 @@ export function ComponentSettingsDialog({
             <Label>Image URL</Label>
             <Input
               value={editedComponent.image_url || ""}
-              onChange={(e) => setEditedComponent({ ...editedComponent, image_url: e.target.value })}
+              onChange={(e) => setEditedComponent({ ...editedComponent, image_url: e.currentTarget.value })}
               placeholder="https://..."
             />
           </div>
@@ -99,7 +99,7 @@ export function ComponentSettingsDialog({
             <Label>Image Alt Text</Label>
             <Input
               value={editedComponent.image_alt || ""}
-              onChange={(e) => setEditedComponent({ ...editedComponent, image_alt: e.target.value })}
+              onChange={(e) => setEditedComponent({ ...editedComponent, image_alt: e.currentTarget.value })}
               placeholder="Descriptive alt text"
             />
           </div>
@@ -108,7 +108,7 @@ export function ComponentSettingsDialog({
             <Label>Video URL</Label>
             <Input
               value={editedComponent.video_url || ""}
-              onChange={(e) => setEditedComponent({ ...editedComponent, video_url: e.target.value })}
+              onChange={(e) => setEditedComponent({ ...editedComponent, video_url: e.currentTarget.value })}
               placeholder="https://..."
             />
           </div>
@@ -117,7 +117,7 @@ export function ComponentSettingsDialog({
             <Label>Route</Label>
             <Input
               value={editedComponent.route}
-              onChange={(e) => setEditedComponent({ ...editedComponent, route: e.target.value })}
+              onChange={(e) => setEditedComponent({ ...editedComponent, route: e.currentTarget.value })}
               placeholder="/page-route"
             />
           </div>

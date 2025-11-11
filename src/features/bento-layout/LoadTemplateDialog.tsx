@@ -27,6 +27,25 @@ export function LoadTemplateDialog({
   onApply,
   onDelete,
 }: LoadTemplateDialogProps) {
+  const handleApply = (templateId: string, templateName: string) => {
+    const confirmed = (window as any).confirm ? 
+      (window as any).confirm("Replace current layout with this template?") :
+      true;
+    if (confirmed) {
+      onApply(templateId);
+      onOpenChange(false);
+    }
+  };
+
+  const handleDelete = (templateId: string, templateName: string) => {
+    const confirmed = (window as any).confirm ? 
+      (window as any).confirm(`Delete template "${templateName}"?`) :
+      true;
+    if (confirmed) {
+      onDelete(templateId);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
@@ -71,12 +90,7 @@ export function LoadTemplateDialog({
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => {
-                              if (window.confirm("Replace current layout with this template?")) {
-                                onApply(template.id);
-                                onOpenChange(false);
-                              }
-                            }}
+                            onClick={() => handleApply(template.id, template.name)}
                           >
                             <Download className="h-4 w-4 mr-1" />
                             Apply
@@ -84,11 +98,7 @@ export function LoadTemplateDialog({
                           <Button
                             size="sm"
                             variant="destructive"
-                            onClick={() => {
-                              if (window.confirm(`Delete template "${template.name}"?`)) {
-                                onDelete(template.id);
-                              }
-                            }}
+                            onClick={() => handleDelete(template.id, template.name)}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
