@@ -74,6 +74,19 @@ export const EditTemplateDialog = ({
   }, [template, form]);
 
   const onSubmit = (data: EditTemplateFormValues) => {
+    // Validate JSON if it's a string
+    let templateData = data.template_data;
+    if (typeof data.template_data === "string") {
+      try {
+        templateData = JSON.parse(data.template_data);
+      } catch (error) {
+        form.setError("template_data", {
+          message: "Invalid JSON format",
+        });
+        return;
+      }
+    }
+
     updateTemplate(
       {
         id: template.id,
@@ -83,7 +96,7 @@ export const EditTemplateDialog = ({
           is_public: data.is_public,
           is_default: data.is_default,
           practice_area: data.practice_area || null,
-          template_data: data.template_data,
+          template_data: templateData,
         },
       },
       {
@@ -100,7 +113,7 @@ export const EditTemplateDialog = ({
         <DialogHeader>
           <DialogTitle>Edit Template</DialogTitle>
           <DialogDescription>
-            Update template metadata and settings. Template data can be edited via JSON export/import.
+            Update template metadata, settings, and template data (JSON).
           </DialogDescription>
         </DialogHeader>
 
@@ -130,7 +143,7 @@ export const EditTemplateDialog = ({
                     <Textarea
                       {...field}
                       placeholder="Describe what this template is for..."
-                      rows={3}
+                      rows={2}
                     />
                   </FormControl>
                   <FormMessage />
@@ -148,7 +161,38 @@ export const EditTemplateDialog = ({
                     <Input {...field} placeholder="e.g., DevOps, CI/CD, Cloud" />
                   </FormControl>
                   <FormDescription>
-                    Assign this template to a specific practice area for better organization
+                    Assign this template to a specific practice area
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="template_data"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Template Data (JSON)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      value={typeof field.value === "string" ? field.value : JSON.stringify(field.value, null, 2)}
+                      onChange={(e) => {
+                        try {
+                          const parsed = JSON.parse(e.target.value);
+                          field.onChange(parsed);
+                        } catch {
+                          field.onChange(e.target.value);
+                        }
+                      }}
+                      placeholder='{"subject": "Example", "focusAreas": ["CI/CD"]}'
+                      rows={8}
+                      className="font-mono text-sm"
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    JSON object with form field names and pre-filled values
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

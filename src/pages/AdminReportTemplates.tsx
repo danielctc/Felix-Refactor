@@ -32,8 +32,10 @@ import {
   useUpdateReportTemplate,
   useDeleteReportTemplate,
   useBulkDeleteTemplates,
+  useSaveReportTemplate,
 } from "@/features/report-wizard/hooks/useReportTemplates";
 import { EditTemplateDialog } from "@/features/report-wizard/components/EditTemplateDialog";
+import { CreateTemplateDialog } from "@/features/report-wizard/components/CreateTemplateDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, Upload, MoreVertical, Pencil, Trash2, Globe, Lock, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -49,6 +51,7 @@ const AdminReportTemplates = () => {
   const { mutate: updateTemplate } = useUpdateReportTemplate();
   const { mutate: deleteTemplate } = useDeleteReportTemplate();
   const { mutate: bulkDelete } = useBulkDeleteTemplates();
+  const { mutate: saveTemplate } = useSaveReportTemplate();
 
   const handleTogglePublic = (id: string, isPublic: boolean) => {
     updateTemplate({ id, updates: { is_public: !isPublic } });
@@ -97,16 +100,28 @@ const AdminReportTemplates = () => {
     reader.onload = (event) => {
       try {
         const imported = JSON.parse(event.target?.result as string);
-        // Validate structure
+        
+        // Validate required fields
         if (!imported.name || !imported.report_type || !imported.template_data) {
-          throw new Error("Invalid template format");
+          throw new Error("Missing required fields: name, report_type, and template_data");
         }
-        toast.success("Template structure valid - implement save logic");
+
+        // Save the imported template
+        saveTemplate({
+          name: imported.name,
+          description: imported.description || null,
+          report_type: imported.report_type,
+          practice_area: imported.practice_area || null,
+          is_public: imported.is_public ?? true,
+          is_default: imported.is_default ?? false,
+          template_data: imported.template_data,
+        });
       } catch (error) {
-        toast.error("Invalid JSON file");
+        toast.error(error instanceof Error ? error.message : "Invalid JSON file");
       }
     };
     reader.readAsText(file);
+    e.target.value = ""; // Reset file input
   };
 
   const toggleSelection = (id: string) => {
@@ -147,6 +162,7 @@ const AdminReportTemplates = () => {
                     <SelectItem value="agile">Agile</SelectItem>
                   </SelectContent>
                 </Select>
+                <CreateTemplateDialog />
                 <Input
                   type="file"
                   accept=".json"

@@ -8,6 +8,8 @@ export { ReviewStep } from "./components/ReviewStep";
 export { WizardProgress } from "./components/WizardProgress";
 export { TemplateSelector, type ReportTemplate } from "./components/TemplateSelector";
 export { LoadTemplateDialog } from "./components/LoadTemplateDialog";
+export { CreateTemplateDialog } from "./components/CreateTemplateDialog";
+export { EditTemplateDialog } from "./components/EditTemplateDialog";
 export * from "./templates";
 export * from "./schemas/comparison.schema";
 export * from "./schemas/vendor.schema";
