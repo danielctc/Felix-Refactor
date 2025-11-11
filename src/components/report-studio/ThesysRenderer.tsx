@@ -531,6 +531,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                     return [`${value} (${percentage}%)`, name];
                   }}
                   labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
+                  itemStyle={{ color: '#FFFFFF' }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
               </PieChart>

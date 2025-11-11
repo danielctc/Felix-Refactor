@@ -279,14 +279,19 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
     const contentSystemPrompt = `${systemPrompt}
 
 CONTENT GENERATION PHASE:
-You are generating TEXT CONTENT ONLY for this report.
-- Focus on detailed analysis, insights, and recommendations
+You are generating TEXT CONTENT with chart placeholders.
+- Include detailed analysis, insights, and recommendations
 - Include tables, lists, and structured data  
 - Include MiniCards for KPIs and metrics
 - DO NOT generate large standalone visual charts (RadarChart, BarChart, LineChart, PieChart)
-- Visual charts will be added in a separate generation phase
+- Instead, place chart placeholders like: {{CHART_PLACEHOLDER:RadarChart:Capability Comparison}}
+- For each placeholder, add a 2-3 sentence explanation BEFORE it describing what the chart will show
+- Visual charts will be generated separately and inserted at placeholders
 
-Your output should focus on comprehensive TEXT content and data structures.`;
+Example:
+"The platform's capabilities vary significantly across different dimensions. The following chart compares core features, showing strengths in automation and integration. {{CHART_PLACEHOLDER:RadarChart:Platform Capability Comparison}}"
+
+Your output should focus on comprehensive TEXT content with strategically placed chart placeholders and explanations.`;
 
     const contentMessages = buildThesysMessages(
       contentSystemPrompt,
@@ -428,20 +433,25 @@ Return: {"charts": [chart1, chart2, ..., chart10]}`;
     const chartDuration = Date.now() - chartStartTime;
     console.log(`[${requestId}] ✅ Chart generation complete (${(chartDuration / 1000).toFixed(1)}s) - ${charts.length} charts`);
     
-    // ========== PHASE 3: Merge Content + Charts ==========
+    // ========== PHASE 3: Generate Chart Explanations ==========
+    console.log(`[${requestId}] 📝 Generating contextual explanations for charts...`);
+    const explanations = await generateChartExplanations(requestId, subject, charts);
+    console.log(`[${requestId}] ✅ Generated ${explanations.size} chart explanations`);
+    
+    // ========== PHASE 4: Merge Content + Explanations + Charts ==========
     if (charts.length === 0) {
       console.warn(`[${requestId}] ⚠️ No charts generated, returning content only`);
       return contentJSON;
     }
     
-    console.log(`[${requestId}] 🔀 Merging ${charts.length} charts into content structure`);
+    console.log(`[${requestId}] 🔀 Merging ${charts.length} charts with explanations into content structure`);
     console.log(`[${requestId}] Chart types:`, charts.map((c: any) => 
       c.component === 'Card' ? c.props?.children?.find((ch: any) => 
         ['RadarChart', 'BarChart', 'LineChart', 'PieChart'].includes(ch.component)
       )?.component : c.component
     ).filter(Boolean));
     
-    const mergedContent = mergeContentAndCharts(contentJSON, charts);
+    const mergedContent = mergeContentAndCharts(contentJSON, charts, explanations);
     const finalContent = processAdoptionCurvesData(mergedContent);
     
     const totalDuration = Date.now() - startTime;
@@ -665,34 +675,159 @@ function processAdoptionCurvesData(content: any): any {
   return content;
 }
 
-function mergeContentAndCharts(content: any, charts: any[]): any {
+async function generateChartExplanations(
+  requestId: string,
+  subject: string,
+  charts: any[]
+): Promise<Map<string, string>> {
+  const explanations = new Map<string, string>();
+  
+  const systemPrompt = `You are a technical writing specialist. Generate concise, professional 2-3 sentence explanations for data visualizations.
+  
+Format: Brief context sentence + what the chart shows + why it matters.
+Example: "Cost structures vary significantly across deployment models. This comparison shows pricing tiers and feature availability at each level. Understanding these differences helps optimize budget allocation."`;
+
+  const userPrompt = `Subject: ${subject}
+
+Generate a 2-3 sentence explanation for each of these charts:
+${charts.map((c: any, i: number) => {
+  const chartType = c.component === 'Card' 
+    ? c.props?.children?.find((ch: any) => ['RadarChart', 'BarChart', 'LineChart', 'PieChart'].includes(ch.component))?.component 
+    : c.component;
+  const title = c.props?.title || c.props?.children?.[0]?.props?.title || `Chart ${i + 1}`;
+  return `${i + 1}. ${chartType}: ${title}`;
+}).join('\n')}
+
+Return JSON: {"explanations": ["text1", "text2", ...]}`;
+
+  try {
+    const response = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'c1/openai/gpt-5/v-20250930',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        response_format: { type: "json_object" }
+      }),
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const content = JSON.parse(data.choices[0].message.content);
+      charts.forEach((chart, i) => {
+        const chartId = `chart-${i}`;
+        explanations.set(chartId, content.explanations[i] || '');
+      });
+    }
+  } catch (error) {
+    console.error(`[${requestId}] Failed to generate chart explanations:`, error);
+  }
+
+  return explanations;
+}
+
+function mergeContentAndCharts(content: any, charts: any[], explanations: Map<string, string>): any {
   if (!content || charts.length === 0) return content;
 
   // Handle nested component structure (content.component.component)
   const actualContent = content.component || content;
   
-  // Check if this is a Card with children
-  if (actualContent.component === 'Card' && Array.isArray(actualContent.props?.children)) {
-    const children = actualContent.props.children;
-    const totalChildren = children.length;
-    const chartInterval = Math.floor(totalChildren / (charts.length + 1));
+  // Walk the content tree and insert charts with explanations
+  function insertChartsIntoContent(obj: any, chartIndex: { current: number }): any {
+    if (!obj || typeof obj !== 'object') return obj;
     
-    const mergedChildren: any[] = [];
-    let chartIndex = 0;
+    if (Array.isArray(obj)) {
+      const result: any[] = [];
+      obj.forEach(item => {
+        result.push(insertChartsIntoContent(item, chartIndex));
+      });
+      return result;
+    }
     
-    for (let i = 0; i < children.length; i++) {
-      mergedChildren.push(children[i]);
+    // Check for TextContent component that might contain placeholders
+    if (obj.component === 'TextContent' && obj.props?.textMarkdown) {
+      const text = obj.props.textMarkdown;
+      const placeholderRegex = /\{\{CHART_PLACEHOLDER:[^:]+:[^}]+\}\}/g;
       
-      if (chartIndex < charts.length && (i + 1) % chartInterval === 0) {
-        mergedChildren.push(charts[chartIndex]);
-        chartIndex++;
+      if (placeholderRegex.test(text)) {
+        // Split text by placeholders and insert charts
+        const parts = text.split(placeholderRegex);
+        const children: any[] = [];
+        
+        for (let i = 0; i < parts.length; i++) {
+          // Add text before placeholder
+          if (parts[i].trim()) {
+            children.push({
+              component: 'TextContent',
+              props: { textMarkdown: parts[i] }
+            });
+          }
+          
+          // Add explanation + chart if we have a chart left
+          if (chartIndex.current < charts.length) {
+            const chartId = `chart-${chartIndex.current}`;
+            const explanation = explanations.get(chartId);
+            
+            if (explanation) {
+              children.push({
+                component: 'TextContent',
+                props: { 
+                  textMarkdown: explanation,
+                  className: 'text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border mb-4'
+                }
+              });
+            }
+            
+            children.push(charts[chartIndex.current]);
+            chartIndex.current++;
+          }
+        }
+        
+        return children.length > 1 ? children : children[0];
       }
     }
     
-    // Add remaining charts at the end
-    while (chartIndex < charts.length) {
-      mergedChildren.push(charts[chartIndex]);
-      chartIndex++;
+    // Recursively process children
+    const result: any = { ...obj };
+    if (obj.props) {
+      result.props = { ...obj.props };
+      if (obj.props.children) {
+        result.props.children = insertChartsIntoContent(obj.props.children, chartIndex);
+      }
+    }
+    
+    return result;
+  }
+  
+  // Check if this is a Card with children
+  if (actualContent.component === 'Card' && Array.isArray(actualContent.props?.children)) {
+    const chartIndex = { current: 0 };
+    const processedChildren = insertChartsIntoContent(actualContent.props.children, chartIndex);
+    
+    // Append any remaining charts at the end with explanations
+    const finalChildren = Array.isArray(processedChildren) ? processedChildren : [processedChildren];
+    while (chartIndex.current < charts.length) {
+      const chartId = `chart-${chartIndex.current}`;
+      const explanation = explanations.get(chartId);
+      
+      if (explanation) {
+        finalChildren.push({
+          component: 'TextContent',
+          props: { 
+            textMarkdown: explanation,
+            className: 'text-sm text-muted-foreground px-4 py-3 bg-muted/30 rounded-lg border border-border mb-4'
+          }
+        });
+      }
+      
+      finalChildren.push(charts[chartIndex.current]);
+      chartIndex.current++;
     }
     
     // Return with correct structure
@@ -702,7 +837,7 @@ function mergeContentAndCharts(content: any, charts: any[]): any {
           ...actualContent,
           props: {
             ...actualContent.props,
-            children: mergedChildren
+            children: finalChildren
           }
         }
       };
@@ -712,7 +847,7 @@ function mergeContentAndCharts(content: any, charts: any[]): any {
       ...actualContent,
       props: {
         ...actualContent.props,
-        children: mergedChildren
+        children: finalChildren
       }
     };
   }

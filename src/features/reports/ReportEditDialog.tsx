@@ -45,11 +45,10 @@ export function ReportEditDialog({
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // Update dashboard table with both metadata and content
+      // Update dashboard table - DO NOT CHANGE SLUG
       const { error: dashboardError } = await supabase
         .from('dashboard')
         .update({
-          slug: title,
           c1_response: content,
           updated_at: new Date().toISOString()
         })
@@ -59,7 +58,7 @@ export function ReportEditDialog({
         throw dashboardError;
       }
 
-      // Also update report table if it exists
+      // Also update report table if it exists - ONLY update title and content
       await supabase
         .from('report')
         .update({
@@ -72,7 +71,7 @@ export function ReportEditDialog({
 
       toast({
         title: "Report updated",
-        description: "Report metadata and content have been updated successfully",
+        description: "Report title and content updated. URL remains unchanged.",
       });
 
       onSuccess?.();
@@ -114,6 +113,9 @@ export function ReportEditDialog({
                 onChange={(e: any) => setTitle(e.target.value)}
                 placeholder="Enter report title"
               />
+              <p className="text-xs text-muted-foreground">
+                Note: Changing the title will NOT change the report URL. The URL slug remains permanent.
+              </p>
             </div>
 
             <div className="space-y-2">
