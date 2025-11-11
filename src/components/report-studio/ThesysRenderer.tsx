@@ -182,8 +182,13 @@ function inlineChartPlaceholders(content: any): any {
     
     const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
     if (node.component && chartTypes.includes(node.component)) {
-      const title = node.props?.title || node.props?.chartData?.data?.title || '';
-      console.log(`[ChartPlacement] Found chart: ${node.component}, title: "${title}"`);
+      // Try multiple locations for title
+      const title = node.props?.title 
+        || node.props?.chartData?.data?.title 
+        || node.props?.chartData?.title
+        || node.props?.data?.title
+        || '';
+      console.log(`[ChartPlacement] Found chart: ${node.component}, title: "${title}", props:`, JSON.stringify(node.props).slice(0, 200));
       allCharts.push({ ...node, extractedTitle: title });
     }
     
