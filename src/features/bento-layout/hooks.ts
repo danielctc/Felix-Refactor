@@ -131,3 +131,220 @@ export const useUpdateBentoImage = () => {
     },
   });
 };
+
+export const useDuplicateBentoComponent = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (componentId: string) => {
+      const { data: original, error: fetchError } = await supabase
+        .from("bento_layout")
+        .select("*")
+        .eq("id", componentId)
+        .single();
+
+      if (fetchError) throw fetchError;
+
+      const { data: maxOrder } = await supabase
+        .from("bento_layout")
+        .select("display_order")
+        .eq("page_route", original.page_route)
+        .order("display_order", { ascending: false })
+        .limit(1)
+        .single();
+
+      const { data: duplicate, error: insertError } = await supabase
+        .from("bento_layout")
+        .insert({
+          component_id: `${original.component_id}-copy-${Date.now()}`,
+          label: `${original.label} (Copy)`,
+          route: original.route,
+          display_order: (maxOrder?.display_order || 0) + 1,
+          grid_span: original.grid_span,
+          has_content: original.has_content,
+          content_type: original.content_type,
+          description: original.description,
+          edit_route: original.edit_route,
+          image_url: original.image_url,
+          image_alt: original.image_alt,
+          video_url: original.video_url,
+          is_active: false,
+          page_route: original.page_route,
+        })
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+      return duplicate;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bento-layout"] });
+      toast.success("Component duplicated! It's inactive - configure and enable it.");
+    },
+    onError: (error) => {
+      console.error("Error duplicating component:", error);
+      toast.error("Failed to duplicate component");
+    },
+  });
+};
+
+export interface LayoutTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  page_route: string;
+  layout_data: BentoComponent[];
+  is_active: boolean;
+  is_public: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const useLayoutTemplates = (pageRoute: string = '/home') => {
+  return useQuery({
+    queryKey: ["layout-templates", pageRoute],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("layout_templates" as any)
+        .select("*")
+        .eq("page_route", pageRoute)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data as unknown as LayoutTemplate[];
+    },
+  });
+};
+
+export const useSaveLayoutTemplate = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      name,
+      description,
+      pageRoute,
+      layout,
+    }: {
+      name: string;
+      description?: string;
+      pageRoute: string;
+      layout: BentoComponent[];
+    }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      const { data, error } = await supabase
+        .from("layout_templates" as any)
+        .insert({
+          name,
+          description: description || null,
+          page_route: pageRoute,
+          layout_data: layout,
+          is_active: true,
+          is_public: false,
+          created_by: user?.id || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["layout-templates"] });
+      toast.success("Layout template saved!");
+    },
+    onError: (error) => {
+      console.error("Error saving template:", error);
+      toast.error("Failed to save template");
+    },
+  });
+};
+
+export const useApplyLayoutTemplate = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      templateId,
+      pageRoute,
+    }: {
+      templateId: string;
+      pageRoute: string;
+    }) => {
+      const { data: template, error: fetchError } = await supabase
+        .from("layout_templates" as any)
+        .select("*")
+        .eq("id", templateId)
+        .single();
+
+      if (fetchError) throw fetchError;
+
+      const layoutData = (template as any).layout_data as any[];
+
+      const { error: deleteError } = await supabase
+        .from("bento_layout")
+        .delete()
+        .eq("page_route", pageRoute);
+
+      if (deleteError) throw deleteError;
+
+      const componentsToInsert = layoutData.map((comp, index) => ({
+        component_id: comp.component_id || `component-${Date.now()}-${index}`,
+        label: comp.label,
+        route: comp.route || '/',
+        display_order: index + 1,
+        grid_span: comp.grid_span,
+        has_content: comp.has_content ?? true,
+        content_type: comp.content_type,
+        description: comp.description || '',
+        edit_route: comp.edit_route,
+        image_url: comp.image_url,
+        image_alt: comp.image_alt,
+        video_url: comp.video_url,
+        is_active: comp.is_active ?? true,
+        page_route: pageRoute,
+      }));
+
+      const { error: insertError } = await supabase
+        .from("bento_layout")
+        .insert(componentsToInsert);
+
+      if (insertError) throw insertError;
+      return template;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bento-layout"] });
+      toast.success("Template applied successfully!");
+    },
+    onError: (error) => {
+      console.error("Error applying template:", error);
+      toast.error("Failed to apply template");
+    },
+  });
+};
+
+export const useDeleteLayoutTemplate = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (templateId: string) => {
+      const { error } = await supabase
+        .from("layout_templates" as any)
+        .delete()
+        .eq("id", templateId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["layout-templates"] });
+      toast.success("Template deleted");
+    },
+    onError: (error) => {
+      console.error("Error deleting template:", error);
+      toast.error("Failed to delete template");
+    },
+  });
+};

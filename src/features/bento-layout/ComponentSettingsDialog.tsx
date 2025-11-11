@@ -55,15 +55,15 @@ export function ComponentSettingsDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="md:col-span-3">1/4 Width (3 cols)</SelectItem>
-                <SelectItem value="md:col-span-4">1/3 Width (4 cols)</SelectItem>
-                <SelectItem value="md:col-span-6">Half Width (6 cols)</SelectItem>
-                <SelectItem value="md:col-span-8">2/3 Width (8 cols)</SelectItem>
-                <SelectItem value="md:col-span-12">Full Width (12 cols)</SelectItem>
-                <SelectItem value="md:col-span-6 lg:col-span-5">Responsive 5</SelectItem>
-                <SelectItem value="md:col-span-6 lg:col-span-7">Responsive 7</SelectItem>
-                <SelectItem value="md:col-span-6 lg:col-span-5 lg:row-span-2">Double Height 5</SelectItem>
-                <SelectItem value="md:col-span-6 lg:col-span-7 lg:row-span-2">Double Height 7</SelectItem>
+                <SelectItem value="col-span-full md:col-span-3">1/4 Width (3 cols)</SelectItem>
+                <SelectItem value="col-span-full md:col-span-4">1/3 Width (4 cols)</SelectItem>
+                <SelectItem value="col-span-full md:col-span-6">Half Width (6 cols)</SelectItem>
+                <SelectItem value="col-span-full md:col-span-8">2/3 Width (8 cols)</SelectItem>
+                <SelectItem value="col-span-full md:col-span-12">Full Width (12 cols)</SelectItem>
+                <SelectItem value="col-span-full md:col-span-6 lg:col-span-5">Responsive 5</SelectItem>
+                <SelectItem value="col-span-full md:col-span-6 lg:col-span-7">Responsive 7</SelectItem>
+                <SelectItem value="col-span-full md:col-span-6 lg:col-span-5 lg:row-span-2">Double Height 5</SelectItem>
+                <SelectItem value="col-span-full md:col-span-6 lg:col-span-7 lg:row-span-2">Double Height 7</SelectItem>
               </SelectContent>
             </Select>
           </div>

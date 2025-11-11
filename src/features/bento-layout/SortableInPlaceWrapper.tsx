@@ -2,7 +2,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { GripVertical, Settings, Trash2 } from "lucide-react";
+import { GripVertical, Settings, Trash2, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BentoComponent } from "./hooks";
 
@@ -11,6 +11,7 @@ interface SortableInPlaceWrapperProps {
   children: ReactNode;
   onEdit: (component: BentoComponent) => void;
   onDelete: (component: BentoComponent) => void;
+  onDuplicate: (component: BentoComponent) => void;
 }
 
 export function SortableInPlaceWrapper({
@@ -18,6 +19,7 @@ export function SortableInPlaceWrapper({
   children,
   onEdit,
   onDelete,
+  onDuplicate,
 }: SortableInPlaceWrapperProps) {
   const {
     attributes,
@@ -57,14 +59,25 @@ export function SortableInPlaceWrapper({
           variant="secondary"
           onClick={() => onEdit(component)}
           className="shadow-lg"
+          title="Edit component settings"
         >
           <Settings className="h-4 w-4" />
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onDuplicate(component)}
+          className="shadow-lg"
+          title="Duplicate this component"
+        >
+          <Copy className="h-4 w-4" />
         </Button>
         <Button
           size="sm"
           variant="destructive"
           onClick={() => onDelete(component)}
           className="shadow-lg"
+          title="Delete component"
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -74,6 +87,7 @@ export function SortableInPlaceWrapper({
           {...attributes}
           {...listeners}
           className="cursor-grab active:cursor-grabbing shadow-lg"
+          title="Drag to reorder"
         >
           <GripVertical className="h-4 w-4" />
         </Button>

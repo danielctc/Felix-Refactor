@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
-import { Award, Users, Edit, Save, X, Plus, Monitor, Tablet, Smartphone } from "lucide-react";
+import { Award, Users, Edit, Save, X, Plus, Monitor, Tablet, Smartphone, FolderOpen } from "lucide-react";
 import { useState, useEffect } from "react";
 import {
   DndContext,
@@ -31,7 +31,21 @@ import { FeaturedReports } from "@/features/reports/FeaturedReports";
 import { AdSlot } from "@/features/advertisements";
 import { AnalyticsSnapshot } from "@/components/report-studio/AnalyticsSnapshot";
 import { cn } from "@/lib/utils";
-import { useBentoLayout, useUpdateBentoOrder, BentoComponent, SortableInPlaceWrapper, ComponentSettingsDialog, ComponentLibraryPanel } from "@/features/bento-layout";
+import { 
+  useBentoLayout, 
+  useUpdateBentoOrder, 
+  useDuplicateBentoComponent,
+  useLayoutTemplates,
+  useSaveLayoutTemplate,
+  useApplyLayoutTemplate,
+  useDeleteLayoutTemplate,
+  BentoComponent, 
+  SortableInPlaceWrapper, 
+  ComponentSettingsDialog, 
+  ComponentLibraryPanel 
+} from "@/features/bento-layout";
+import { SaveTemplateDialog } from "@/features/bento-layout/SaveTemplateDialog";
+import { LoadTemplateDialog } from "@/features/bento-layout/LoadTemplateDialog";
 import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 import { toast } from "sonner";
 
@@ -117,10 +131,17 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
   const [showComponentLibrary, setShowComponentLibrary] = useState(false);
   const [editingComponent, setEditingComponent] = useState<BentoComponent | null>(null);
   const [localLayout, setLocalLayout] = useState<BentoComponent[]>([]);
+  const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
+  const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
   
   const { data: appSettings, isPending: settingsPending } = useAppSettings();
   const { data: bentoLayout, isLoading: bentoLoading } = useBentoLayout();
   const updateOrder = useUpdateBentoOrder();
+  const duplicateComponent = useDuplicateBentoComponent();
+  const { data: templates = [] } = useLayoutTemplates();
+  const saveTemplate = useSaveLayoutTemplate();
+  const applyTemplate = useApplyLayoutTemplate();
+  const deleteTemplate = useDeleteLayoutTemplate();
 
   const sensors = useSensors(useSensor(PointerSensor));
 
@@ -197,11 +218,37 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
     }
   };
 
+  const handleDuplicateComponent = (component: BentoComponent) => {
+    if (window.confirm(`Duplicate "${component.label}"? The copy will be created as inactive.`)) {
+      duplicateComponent.mutate(component.id);
+    }
+  };
+
   const handleSaveComponentSettings = (updatedComponent: BentoComponent) => {
     setLocalLayout((prev) =>
       prev.map((c) => (c.id === updatedComponent.id ? updatedComponent : c))
     );
     toast.success("Component updated. Remember to save the layout!");
+  };
+
+  const handleSaveTemplate = (name: string, description: string) => {
+    saveTemplate.mutate({
+      name,
+      description,
+      pageRoute: '/home',
+      layout: localLayout,
+    });
+  };
+
+  const handleApplyTemplate = (templateId: string) => {
+    applyTemplate.mutate({
+      templateId,
+      pageRoute: '/home',
+    });
+  };
+
+  const handleDeleteTemplate = (templateId: string) => {
+    deleteTemplate.mutate(templateId);
   };
 
   // Component mapping - maps component_id to actual JSX
@@ -391,13 +438,14 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
           component={component}
           onEdit={handleEditComponent}
           onDelete={handleDeleteComponent}
+          onDuplicate={handleDuplicateComponent}
         >
           {content}
         </SortableInPlaceWrapper>
       );
     }
 
-    return <div key={component.id}>{content}</div>;
+    return content;
   };
 
   return (
@@ -428,6 +476,14 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
                 <Button size="sm" variant="outline" onClick={() => setShowComponentLibrary(!showComponentLibrary)}>
                   <Plus className="h-4 w-4 mr-1" />
                   Add
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setShowLoadTemplateDialog(true)}>
+                  <FolderOpen className="h-4 w-4 mr-1" />
+                  Load
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setShowSaveTemplateDialog(true)}>
+                  <Save className="h-4 w-4 mr-1" />
+                  Save As
                 </Button>
                 <Button size="sm" variant="outline" onClick={handleCancelEdit}>
                   <X className="h-4 w-4 mr-1" />
@@ -469,6 +525,22 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
         open={editingComponent !== null}
         onOpenChange={(open) => !open && setEditingComponent(null)}
         onSave={handleSaveComponentSettings}
+      />
+
+      {/* Template Dialogs */}
+      <SaveTemplateDialog
+        open={showSaveTemplateDialog}
+        onOpenChange={setShowSaveTemplateDialog}
+        onSave={handleSaveTemplate}
+        currentLayout={localLayout}
+      />
+
+      <LoadTemplateDialog
+        open={showLoadTemplateDialog}
+        onOpenChange={setShowLoadTemplateDialog}
+        templates={templates}
+        onApply={handleApplyTemplate}
+        onDelete={handleDeleteTemplate}
       />
 
       {isEditMode && (
