@@ -30,19 +30,24 @@ export interface WizardTemplate {
     }>;
   };
   system_prompt?: string;
-  is_featured?: boolean;
+  is_featured: boolean;
+  featured_order: number | null;
+  usage_count: number;
+  last_used_at: string | null;
+  icon_name: string;
+  tags: string[];
   is_published: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
-  iconName?: string;
-  tags: string[];
 }
 
 interface UseWizardTemplatesOptions {
   wizard_type?: string;
   practice_area?: string;
   technology?: string;
+  featured_only?: boolean;
+  sort_by?: 'name' | 'usage' | 'recent' | 'featured';
   includeBuiltIn?: boolean;
 }
 
@@ -57,9 +62,9 @@ export const useWizardTemplates = (options?: UseWizardTemplatesOptions) => {
         .from("custom_wizards")
         .select("*")
         .eq("is_active", true)
-        .eq("is_published", true)
-        .order("created_at", { ascending: false });
+        .eq("is_published", true);
 
+      // Apply filters
       if (options?.wizard_type) {
         query = query.eq("wizard_type", options.wizard_type);
       }
@@ -68,6 +73,28 @@ export const useWizardTemplates = (options?: UseWizardTemplatesOptions) => {
       }
       if (options?.technology) {
         query = query.eq("technology", options.technology);
+      }
+      if (options?.featured_only) {
+        query = query.eq("is_featured", true);
+      }
+
+      // Apply sorting
+      switch (options?.sort_by) {
+        case 'usage':
+          query = query.order("usage_count", { ascending: false });
+          break;
+        case 'recent':
+          query = query.order("last_used_at", { ascending: false, nullsFirst: false });
+          break;
+        case 'featured':
+          query = query.order("is_featured", { ascending: false })
+                       .order("featured_order", { ascending: true, nullsFirst: false })
+                       .order("name", { ascending: true });
+          break;
+        case 'name':
+        default:
+          query = query.order("name");
+          break;
       }
 
       const { data: wizardsData } = await query;
@@ -78,13 +105,16 @@ export const useWizardTemplates = (options?: UseWizardTemplatesOptions) => {
           templates.push({
             ...wizard,
             form_schema: wizard.form_schema as any,
-            iconName: identity.icon.name,
-            tags: [
+            icon_name: wizard.icon_name || identity.icon.name,
+            tags: wizard.tags || [
               wizard.wizard_type,
               wizard.practice_area,
               wizard.technology,
             ].filter(Boolean) as string[],
-            is_featured: false,
+            is_featured: wizard.is_featured || false,
+            featured_order: wizard.featured_order || null,
+            usage_count: wizard.usage_count || 0,
+            last_used_at: wizard.last_used_at || null,
           });
         });
       }
@@ -140,8 +170,12 @@ export const useWizardTemplates = (options?: UseWizardTemplatesOptions) => {
             is_active: true,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
-            iconName: identity.icon.name,
+            icon_name: identity.icon.name,
             tags: ["Basic Template"],
+            is_featured: false,
+            featured_order: null,
+            usage_count: 0,
+            last_used_at: null,
           });
         });
       }

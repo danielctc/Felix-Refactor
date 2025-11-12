@@ -28,13 +28,13 @@ export default function ReportTemplates() {
       description: wizard.description || '',
       type: 'custom-wizard' as const,
       reportType: wizard.wizard_type,
-      iconName: 'Wand2',
-      tags: [wizard.wizard_type, wizard.practice_area, wizard.technology].filter(Boolean) as string[],
-      isFeatured: false, // custom_wizards table doesn't have is_featured yet
+      iconName: wizard.icon_name || 'Wand2',
+      tags: wizard.tags || [wizard.wizard_type, wizard.practice_area, wizard.technology].filter(Boolean) as string[],
+      isFeatured: wizard.is_featured || false,
       isComingSoon: false,
       wizardId: wizard.id,
       params: null,
-      usageCount: 0,
+      usageCount: wizard.usage_count || 0,
     }));
   }, [wizards]);
 

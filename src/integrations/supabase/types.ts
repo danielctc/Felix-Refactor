@@ -521,48 +521,66 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           description: string | null
+          featured_order: number | null
           form_schema: Json
+          icon_name: string | null
           id: string
           is_active: boolean
+          is_featured: boolean | null
           is_published: boolean
+          last_used_at: string | null
           name: string
           practice_area: string | null
           slug: string
           system_prompt: string | null
+          tags: string[] | null
           technology: string | null
           updated_at: string | null
+          usage_count: number | null
           wizard_type: string
         }
         Insert: {
           created_at?: string | null
           created_by?: string | null
           description?: string | null
+          featured_order?: number | null
           form_schema?: Json
+          icon_name?: string | null
           id?: string
           is_active?: boolean
+          is_featured?: boolean | null
           is_published?: boolean
+          last_used_at?: string | null
           name: string
           practice_area?: string | null
           slug: string
           system_prompt?: string | null
+          tags?: string[] | null
           technology?: string | null
           updated_at?: string | null
+          usage_count?: number | null
           wizard_type: string
         }
         Update: {
           created_at?: string | null
           created_by?: string | null
           description?: string | null
+          featured_order?: number | null
           form_schema?: Json
+          icon_name?: string | null
           id?: string
           is_active?: boolean
+          is_featured?: boolean | null
           is_published?: boolean
+          last_used_at?: string | null
           name?: string
           practice_area?: string | null
           slug?: string
           system_prompt?: string | null
+          tags?: string[] | null
           technology?: string | null
           updated_at?: string | null
+          usage_count?: number | null
           wizard_type?: string
         }
         Relationships: []

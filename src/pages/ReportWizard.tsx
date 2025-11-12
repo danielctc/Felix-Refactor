@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-import { DynamicWizardForm, MultiStepWizardForm } from "@/features/custom-wizards";
+import { DynamicWizardForm, MultiStepWizardForm, trackWizardUsage } from "@/features/custom-wizards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useReportBuilder } from "@/features/reports/useReportBuilder";
@@ -229,8 +229,11 @@ function ReportWizardContent() {
                         console.log('[ReportWizard] Custom wizard submission:', wizardData);
                         setProgressStage("validating");
                         
+                        // Track wizard usage
+                        await trackWizardUsage(customWizard.id);
+                        
                         // Extract report title from common field names
-                        const reportTitle = 
+                        const reportTitle =
                           wizardData.reportName || 
                           wizardData['report-name'] || 
                           wizardData['project-name'] ||
@@ -311,6 +314,9 @@ function ReportWizardContent() {
                       onSubmit={async (wizardData) => {
                       try {
                         setProgressStage("validating");
+                        
+                        // Track wizard usage
+                        await trackWizardUsage(customWizard.id);
                         
                         const report = await buildReport({
                           title: wizardData.reportName || customWizard.name,

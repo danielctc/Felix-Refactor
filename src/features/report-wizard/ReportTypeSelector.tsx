@@ -140,7 +140,7 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
                   description={template.description}
                   type="custom-wizard"
                   reportType={template.wizard_type}
-                  iconName={template.iconName}
+                  iconName={template.icon_name}
                   tags={template.tags}
                   isFeatured={template.is_featured}
                   isComingSoon={false}
