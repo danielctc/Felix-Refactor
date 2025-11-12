@@ -246,7 +246,7 @@ export default function ReportTemplates() {
               Start Blank Report
             </Button>
             <Button variant="ghost" asChild>
-              <a href="mailto:support@example.com">Request Custom Template</a>
+              <a href="mailto:success@comparethecloud.net">Request Custom Template</a>
             </Button>
           </div>
         </section>

@@ -149,7 +149,7 @@ export function ReportProgressModal({
           {isError && (
             <>
               <p className="text-sm text-destructive">
-                Please try again or contact support if the problem persists.
+                Please try again or contact <a href="mailto:success@comparethecloud.net" className="underline hover:text-destructive/80">success@comparethecloud.net</a> if the problem persists.
               </p>
               
               {requestId && (
