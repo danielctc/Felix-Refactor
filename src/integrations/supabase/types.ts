@@ -1052,6 +1052,7 @@ export type Database = {
           title: string
           type_label: string
           updated_at: string
+          wizard_id: string | null
         }
         Insert: {
           coming_soon?: boolean
@@ -1066,6 +1067,7 @@ export type Database = {
           title: string
           type_label: string
           updated_at?: string
+          wizard_id?: string | null
         }
         Update: {
           coming_soon?: boolean
@@ -1080,8 +1082,17 @@ export type Database = {
           title?: string
           type_label?: string
           updated_at?: string
+          wizard_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "quick_start_templates_wizard_id_fkey"
+            columns: ["wizard_id"]
+            isOneToOne: false
+            referencedRelation: "custom_wizards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reference_sources: {
         Row: {

@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { getSupabaseClient } from "@/lib/supabase-safe";
 import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
+import { DynamicWizardForm } from "@/features/custom-wizards";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
@@ -60,6 +62,10 @@ function ReportWizardContent() {
   const [requestId, setRequestId] = useState<string>();
   const [debugPayload, setDebugPayload] = useState<unknown>();
   const { isAdmin } = useDashboardAuth();
+  
+  // Custom wizard support
+  const [customWizard, setCustomWizard] = useState<any>(null);
+  const [isLoadingWizard, setIsLoadingWizard] = useState(false);
 
   console.log("[ReportWizard] Mounted", {
     step,
@@ -233,7 +239,33 @@ function ReportWizardContent() {
   // Auto-detect report type from URL - only run once on mount
   useEffect(() => {
     const typeParam = searchParams.get("type") as typeof reportType;
-    if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
+    const wizardId = searchParams.get("wizardId");
+    
+    // Handle custom wizard
+    if (wizardId) {
+      setIsLoadingWizard(true);
+      supabase
+        .from("custom_wizards")
+        .select("*")
+        .eq("id", wizardId)
+        .eq("is_active", true)
+        .single()
+        .then(({ data, error }) => {
+          if (error || !data) {
+            console.error("Error loading wizard:", error);
+            toast({
+              title: "Error",
+              description: "Failed to load custom wizard",
+              variant: "destructive",
+            });
+            navigate("/reports/build");
+          } else {
+            setCustomWizard(data);
+            setStep(1); // Skip type selection
+          }
+          setIsLoadingWizard(false);
+        });
+    } else if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
       setReportType(typeParam);
       setShowTemplates(true);
       setStep(0); // Show templates first
@@ -842,6 +874,71 @@ ${data.additionalContext || ""}
               }}
               className="space-y-6"
             >
+              {/* Custom Wizard Flow */}
+              {customWizard && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{customWizard.name}</CardTitle>
+                    <CardDescription>{customWizard.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <DynamicWizardForm
+                      schema={customWizard.form_schema}
+                      onSubmit={async (wizardData) => {
+                        try {
+                          setProgressStage("validating");
+                          
+                          const report = await buildReport({
+                            title: wizardData.reportName || customWizard.name,
+                            slug: `${customWizard.slug}-${Date.now()}`,
+                            subject: wizardData.reportName || customWizard.name,
+                            reportType: customWizard.wizard_type,
+                            brief: {
+                              entity: wizardData.reportName || customWizard.name,
+                              objective: customWizard.description,
+                              timeframe: "90",
+                              tone: 50,
+                              language: "English",
+                              comparisonTargets: [],
+                              keyQuestions: "",
+                              additionalContext: JSON.stringify(wizardData, null, 2),
+                              technicalityLevel: 50,
+                            },
+                            isConfidential: wizardData.isConfidential || false,
+                            meta: {
+                              wizard_id: customWizard.id,
+                              wizard_data: wizardData,
+                            },
+                            onProgressUpdate: setProgressStage,
+                            onError: (error, details) => {
+                              console.error("Build error:", error, details);
+                              setProgressStage("error");
+                              setProgressError(error.message);
+                            },
+                          });
+
+                          if (report) {
+                            setProgressStage("complete");
+                            toast({
+                              title: "Report generated!",
+                              description: "Your custom report has been created successfully.",
+                            });
+                            setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+                          }
+                        } catch (error: any) {
+                          console.error("Error:", error);
+                          setProgressStage("error");
+                          setProgressError(error.message || "Failed to generate report");
+                        }
+                      }}
+                    />
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Standard wizard flow */}
+              {!customWizard && (
+                <>
               {/* Step 0: Report Type Selection or Template Selection */}
               {step === 0 && !showTemplates && (
                 <Card>
@@ -952,6 +1049,8 @@ ${data.additionalContext || ""}
                     </div>
                   </CardContent>
                 </Card>
+              )}
+              </>
               )}
             </form>
           </Form>

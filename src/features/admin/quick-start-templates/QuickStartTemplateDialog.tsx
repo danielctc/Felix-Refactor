@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useCustomWizards } from "@/features/custom-wizards";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +39,7 @@ const templateSchema = z.object({
   type_label: z.string().min(1, "Type label is required"),
   icon_name: z.string().min(1, "Icon name is required"),
   params: z.string().min(1, "Parameters are required"),
+  wizard_id: z.string().nullable(),
   is_featured: z.boolean(),
   featured_order: z.coerce.number().nullable(),
   coming_soon: z.boolean(),
@@ -66,6 +68,7 @@ export function QuickStartTemplateDialog({
   const createTemplate = useCreateTemplate();
   const updateTemplate = useUpdateTemplate();
   const [paramsError, setParamsError] = useState<string>("");
+  const { data: wizards } = useCustomWizards();
 
   const form = useForm<TemplateFormValues>({
     resolver: zodResolver(templateSchema),
@@ -76,6 +79,7 @@ export function QuickStartTemplateDialog({
           type_label: template.type_label,
           icon_name: template.icon_name,
           params: JSON.stringify(template.params, null, 2),
+          wizard_id: template.wizard_id || null,
           is_featured: template.is_featured,
           featured_order: template.featured_order,
           coming_soon: template.coming_soon,
@@ -87,6 +91,7 @@ export function QuickStartTemplateDialog({
           type_label: "",
           icon_name: "Workflow",
           params: "{}",
+          wizard_id: null,
           is_featured: false,
           featured_order: null,
           coming_soon: false,
@@ -108,6 +113,7 @@ export function QuickStartTemplateDialog({
     const templateData = {
       ...values,
       params: parsedParams,
+      wizard_id: values.wizard_id || null,
     };
 
     if (template) {
@@ -212,6 +218,45 @@ export function QuickStartTemplateDialog({
 
             <FormField
               control={form.control}
+              name="wizard_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Custom Wizard (Optional)</FormLabel>
+                  <Select
+                    onValueChange={(value) => {
+                      field.onChange(value === "none" ? null : value);
+                      // Auto-populate params with wizardId when wizard is selected
+                      if (value !== "none") {
+                        const currentParams = JSON.parse(form.getValues("params") || "{}");
+                        form.setValue("params", JSON.stringify({ ...currentParams, wizardId: value }, null, 2));
+                      }
+                    }}
+                    value={field.value || "none"}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a wizard" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">No wizard (standard form)</SelectItem>
+                      {wizards?.filter(w => w.is_published).map((wizard) => (
+                        <SelectItem key={wizard.id} value={wizard.id}>
+                          {wizard.name} ({wizard.wizard_type})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Link this template to a custom wizard form
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="params"
               render={({ field }) => (
                 <FormItem>
@@ -220,7 +265,7 @@ export function QuickStartTemplateDialog({
                     <Textarea {...field} rows={6} className="font-mono text-sm" />
                   </FormControl>
                   <FormDescription>
-                    Report configuration as JSON object
+                    Report configuration as JSON object. If wizard is selected, include wizardId.
                   </FormDescription>
                   {paramsError && (
                     <p className="text-sm text-destructive">{paramsError}</p>
