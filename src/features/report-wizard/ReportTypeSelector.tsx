@@ -69,11 +69,12 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
   
   const handleReportTypeClick = (typeId: string) => {
     const wizardSlug = reportTypeWizardMap[typeId];
+    console.log('[ReportTypeSelector] Click handler triggered:', { typeId, wizardSlug, reportTypeWizardMap });
     if (wizardSlug) {
-      console.log('[ReportTypeSelector] Navigating to wizard:', wizardSlug);
+      console.log('[ReportTypeSelector] Navigating to wizard URL:', `/reports/new?wizardSlug=${wizardSlug}`);
       navigate(`/reports/new?wizardSlug=${wizardSlug}`);
     } else {
-      console.log('[ReportTypeSelector] Using legacy form for:', typeId);
+      console.log('[ReportTypeSelector] No wizard found, using legacy form for:', typeId);
       // Fallback to old behavior
       onSelect(typeId);
     }

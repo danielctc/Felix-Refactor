@@ -245,21 +245,32 @@ function ReportWizardContent() {
     // Handle custom wizard by ID or slug
     if (wizardId || wizardSlug) {
       setIsLoadingWizard(true);
+      console.log('[ReportWizard] Loading wizard via URL param:', { wizardId, wizardSlug });
       
       const queryBuilder = wizardId
-        ? supabase.from("custom_wizards").select("*").eq("is_active", true).eq("id", wizardId)
-        : supabase.from("custom_wizards").select("*").eq("is_active", true).eq("slug", wizardSlug);
+        ? supabase.from("custom_wizards").select("*").eq("is_active", true).eq("is_published", true).eq("id", wizardId)
+        : supabase.from("custom_wizards").select("*").eq("is_active", true).eq("is_published", true).eq("slug", wizardSlug);
       
       queryBuilder.maybeSingle().then(({ data, error }) => {
-        if (error || !data) {
-          console.error("Error loading wizard:", error);
+        console.log('[ReportWizard] Wizard query result:', { data, error, queriedSlug: wizardSlug, queriedId: wizardId });
+        if (error) {
+          console.error("[ReportWizard] Database error loading wizard:", error);
           toast({
             title: "Error",
-            description: "Failed to load custom wizard",
+            description: `Failed to load wizard: ${error.message}`,
+            variant: "destructive",
+          });
+          navigate("/reports/new");
+        } else if (!data) {
+          console.error(`[ReportWizard] No wizard found with slug/id:`, { wizardSlug, wizardId });
+          toast({
+            title: "Wizard not found",
+            description: `Could not find wizard: ${wizardSlug || wizardId}`,
             variant: "destructive",
           });
           navigate("/reports/new");
         } else {
+          console.log('[ReportWizard] Successfully loaded wizard:', data.name);
           setCustomWizard(data);
           setStep(1); // Skip type selection
         }
@@ -284,10 +295,11 @@ function ReportWizardContent() {
           .from("custom_wizards")
           .select("*")
           .eq("is_active", true)
+          .eq("is_published", true)
           .eq("slug", targetSlug)
           .maybeSingle()
           .then(({ data, error }) => {
-            console.log(`[ReportWizard] Query result for ${targetSlug}:`, { data, error });
+            console.log(`[ReportWizard] Query result for ${targetSlug}:`, { data, error, hasData: !!data });
             if (error || !data) {
               console.error(`No wizard found for ${typeParam}, falling back to legacy form`);
               // Fallback to legacy behavior
