@@ -174,9 +174,16 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
                 isFeatured: template.isFeatured,
               });
               return (
-                <div 
+                <ReportTemplateCard
                   key={template.id}
-                  className="cursor-pointer"
+                  title={template.title}
+                  description={template.description}
+                  type={template.type}
+                  reportType={template.reportType}
+                  iconName={template.iconName}
+                  tags={template.tags}
+                  isFeatured={false}
+                  isComingSoon={template.isComingSoon}
                   onClick={() => {
                     console.log('[ReportTypeSelector] Card clicked:', template.title);
                     if (template.wizardId) {
@@ -187,18 +194,7 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
                       onSelect(template.reportType);
                     }
                   }}
-                >
-                  <ReportTemplateCard
-                    title={template.title}
-                    description={template.description}
-                    type={template.type}
-                    reportType={template.reportType}
-                    iconName={template.iconName}
-                    tags={template.tags}
-                    isFeatured={false}
-                    isComingSoon={template.isComingSoon}
-                  />
-                </div>
+                />
               );
             })}
           </div>
