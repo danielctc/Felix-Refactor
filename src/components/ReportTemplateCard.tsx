@@ -36,7 +36,7 @@ export function ReportTemplateCard({
   const identity = reportType ? getReportTypeIdentity(reportType) : null;
   
   const cardClasses = cn(
-    "group relative h-full transition-all duration-300 cursor-pointer",
+    "group relative h-full transition-all duration-300",
     "hover:shadow-xl hover:scale-[1.02] hover:border-primary/50",
     isComingSoon && "opacity-60 cursor-not-allowed hover:scale-100",
     isFeatured && "border-primary/30 bg-gradient-to-br from-primary/5 to-background"
@@ -50,35 +50,28 @@ export function ReportTemplateCard({
     background: `linear-gradient(135deg, hsl(${identity.colors.dark.primary} / 0.15) 0%, hsl(${identity.colors.dark.secondary} / 0.15) 100%)`,
   } : undefined;
 
-  const handleClick = (e: React.MouseEvent) => {
-    console.log('[ReportTemplateCard] Click event triggered:', title);
+  const handleClick = () => {
+    console.log('[ReportTemplateCard] Button clicked:', title);
     if (isComingSoon) {
       console.log('[ReportTemplateCard] Blocked - Coming soon');
-      e.preventDefault();
-      e.stopPropagation();
       return;
     }
     if (onClick) {
       console.log('[ReportTemplateCard] Calling onClick handler');
       onClick();
     } else {
-      console.log('[ReportTemplateCard] No onClick handler provided');
+      console.log('[ReportTemplateCard] WARNING: No onClick handler provided');
     }
   };
 
   return (
-    <Card 
-      className={cardClasses}
+    <button
       onClick={handleClick}
-      role="button"
-      tabIndex={isComingSoon ? -1 : 0}
-      onKeyDown={(e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && !isComingSoon) {
-          e.preventDefault();
-          handleClick(e as any);
-        }
-      }}
+      disabled={isComingSoon}
+      className="w-full text-left focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg"
+      type="button"
     >
+      <Card className={cardClasses}>
       {isFeatured && (
         <div className="absolute -top-2 -right-2 z-10">
           <Badge variant="default" className="shadow-lg">
@@ -125,15 +118,16 @@ export function ReportTemplateCard({
         </CardDescription>
       </CardContent>
 
-      {/* Hover effect pattern */}
-      {identity && (
-        <div 
-          className="absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-300 pointer-events-none rounded-lg"
-          style={{
-            background: identity.gradients.dark.card,
-          }}
-        />
-      )}
-    </Card>
+        {/* Hover effect pattern */}
+        {identity && (
+          <div 
+            className="absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-300 pointer-events-none rounded-lg"
+            style={{
+              background: identity.gradients.dark.card,
+            }}
+          />
+        )}
+      </Card>
+    </button>
   );
 }
