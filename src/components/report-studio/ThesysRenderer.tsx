@@ -180,7 +180,15 @@ function inlineChartPlaceholders(content: any): any {
     
     if (typeof node !== 'object') return;
     
-    const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
+    // Support both V1 and V2 chart components
+    const chartTypes = [
+      'BarChart', 'BarChartV2',
+      'LineChart', 'LineChartV2',
+      'AreaChart', 'AreaChartV2',
+      'PieChart', 'PieChartV2',
+      'RadarChart', 'RadarChartV2',
+      'RadialChart', 'RadialChartV2'
+    ];
     if (node.component && chartTypes.includes(node.component)) {
       // Extract searchable keywords from chart data
       let allKeywords = '';
@@ -272,8 +280,9 @@ function inlineChartPlaceholders(content: any): any {
                 // Find matching chart by type and content
                 const titleLower = titlePattern.toLowerCase().trim();
                 
-                // Normalize chart type from placeholder (e.g., "RadarChart" → "RadarChartV2")
-                const normalizedType = chartType.includes('V2') ? chartType : `${chartType}V2`;
+                // Normalize chart type from placeholder to match both V1 and V2
+                const baseType = chartType.replace(/V2$/, ''); // Remove V2 suffix if present
+                const typeVariants = [baseType, `${baseType}V2`]; // Check both variants
                 
                 // Create search keywords from title
                 const titleKeywords = titleLower
@@ -281,11 +290,11 @@ function inlineChartPlaceholders(content: any): any {
                   .split(/[\s-]+/)
                   .filter(w => w.length > 2);
                 
-                console.log(`[ChartPlacement]   Looking for: type=${normalizedType}, keywords=${titleKeywords.join(',')}`);
+                console.log(`[ChartPlacement]   Looking for: type=${typeVariants.join(' or ')}, keywords=${titleKeywords.join(',')}`);
                 
                 const chartIndex = allCharts.findIndex(chart => {
-                  // Must match chart type
-                  if (chart.chartType !== normalizedType) return false;
+                  // Must match chart type (V1 or V2)
+                  if (!typeVariants.includes(chart.chartType)) return false;
                   
                   // Score based on keyword matches in data
                   const score = titleKeywords.reduce((acc, keyword) => {
