@@ -1544,6 +1544,57 @@ export type Database = {
         }
         Relationships: []
       }
+      seo_settings: {
+        Row: {
+          canonical_url: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          keywords: string[] | null
+          og_description: string | null
+          og_image: string | null
+          og_title: string | null
+          page_path: string
+          robots: string | null
+          title: string | null
+          twitter_card: string | null
+          twitter_site: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          canonical_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          keywords?: string[] | null
+          og_description?: string | null
+          og_image?: string | null
+          og_title?: string | null
+          page_path: string
+          robots?: string | null
+          title?: string | null
+          twitter_card?: string | null
+          twitter_site?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          canonical_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          keywords?: string[] | null
+          og_description?: string | null
+          og_image?: string | null
+          og_title?: string | null
+          page_path?: string
+          robots?: string | null
+          title?: string | null
+          twitter_card?: string | null
+          twitter_site?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       social_sentiment: {
         Row: {
           author: string | null

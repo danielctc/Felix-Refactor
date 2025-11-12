@@ -82,6 +82,7 @@ const mainItems: MainNavItem[] = [
 
 const adminItems = [
   { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
+  { title: "SEO Management", url: "/admin/seo", icon: Sparkles },
   { title: "Edge Function Errors", url: "/admin/edge-function-errors", icon: AlertTriangle },
   { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
   { title: "Control Frames", url: "/admin/control-frames", icon: Frame },

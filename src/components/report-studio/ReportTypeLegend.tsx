@@ -6,7 +6,7 @@ import { useTheme } from "next-themes";
 const REPORT_TYPES = [
   { id: "technology", label: "Technology Evaluation", description: "In-depth technical analysis" },
   { id: "practice", label: "Practice Assessment", description: "Methodology and process review" },
-  { id: "cost-security", label: "Cost & Security Analysis", description: "Financial and risk evaluation" },
+  { id: "vendor", label: "Vendor Assessment", description: "Comprehensive vendor evaluation including cost and security analysis" },
   { id: "comparison", label: "Comparative Study", description: "Side-by-side evaluation" },
 ] as const;
 
