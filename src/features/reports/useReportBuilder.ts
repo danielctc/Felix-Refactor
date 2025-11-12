@@ -117,14 +117,19 @@ export function useReportBuilder() {
         // Return partial or complete results if available (progressive display)
         if (data && data.content) {
           const reportContent = data.content as any;
-          const hasHero = reportContent?.hero;
-          const hasSections = reportContent?.sections?.length > 0;
-          const isComplete = hasHero && hasSections && reportContent?.meta?.generatedAt;
           
-          if (isComplete) {
-            console.log(`✅ Report generation complete: ${reportContent.sections.length} sections, ${reportContent.charts?.length || 0} charts`);
+          // Support both old format (hero + sections) and new format (component)
+          const hasOldFormat = reportContent?.hero && reportContent?.sections?.length > 0;
+          const hasNewFormat = reportContent?.component;
+          const isCompleteOld = hasOldFormat && reportContent?.meta?.generatedAt;
+          const isCompleteNew = hasNewFormat; // Component-based reports are complete when component exists
+          
+          if (isCompleteOld || isCompleteNew) {
+            const sections = reportContent?.sections?.length || 0;
+            const charts = reportContent?.charts?.length || 0;
+            console.log(`✅ Report generation complete: ${sections} sections, ${charts} charts (format: ${hasNewFormat ? 'component-based' : 'legacy'})`);
             return data.content;
-          } else if (hasSections) {
+          } else if (hasOldFormat) {
             console.log(`⏳ Partial report available: ${reportContent.sections.length} sections (still generating...)`);
           }
         }
