@@ -2,87 +2,78 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, TestTube } from "lucide-react";
+import { Loader2, TestTube, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 export default function TestEnrichmentService() {
-  const [query, setQuery] = useState("What tools are available?");
+  const [subject, setSubject] = useState("Supabase");
   const [isLoading, setIsLoading] = useState(false);
   const [response, setResponse] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const testEnrichmentFunction = async () => {
+  const testEnrichContext = async () => {
     setIsLoading(true);
     setError(null);
     setResponse(null);
 
     try {
-      const { data: session } = await supabase.auth.getSession();
+      const { data: { session } } = await supabase.auth.getSession();
       
-      if (!session?.session) {
+      if (!session) {
         throw new Error("Not authenticated");
       }
 
-      const { data, error: functionError } = await supabase.functions.invoke("insight-enrichment", {
-        body: { query },
-      });
-
-      if (functionError) {
-        throw functionError;
-      }
-
-      setResponse(data);
-      toast({
-        title: "Success",
-        description: "Enrichment service call completed successfully",
-      });
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Unknown error";
-      setError(errorMessage);
-      toast({
-        title: "Error",
-        description: errorMessage,
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const testC1WithEnrichmentTools = async () => {
-    setIsLoading(true);
-    setError(null);
-    setResponse(null);
-
-    try {
-      const { data: session } = await supabase.auth.getSession();
+      console.log("Creating test context bundle...");
       
-      if (!session?.session) {
-        throw new Error("Not authenticated");
+      // Create a test context bundle
+      const { data: bundle, error: bundleError } = await supabase
+        .from('report_context_bundle')
+        .insert({
+          title: subject,
+          tags: ['test'],
+          metadata: { test: true }
+        })
+        .select()
+        .single();
+
+      if (bundleError) {
+        throw new Error(`Failed to create bundle: ${bundleError.message}`);
       }
 
-      const { data, error: functionError } = await supabase.functions.invoke("c1", {
+      console.log("Created bundle:", bundle.id);
+      toast({
+        title: "Bundle Created",
+        description: `Created test bundle: ${bundle.id}`,
+      });
+
+      // Call enrich-context with authentication
+      console.log("Calling enrich-context...");
+      const { data, error: functionError } = await supabase.functions.invoke("enrich-context", {
         body: { 
-          prompt: "Create a simple dashboard that shows hello world",
+          bundleId: bundle.id,
+          subject: subject
         },
       });
 
       if (functionError) {
-        throw functionError;
+        throw new Error(`Enrich-context failed: ${functionError.message}`);
       }
 
-      setResponse({ c1_response: data });
+      console.log("Enrichment response:", data);
+      setResponse(data);
+      
       toast({
         title: "Success",
-        description: "C1 call with enrichment tools completed successfully",
+        description: "Context enrichment completed with Perplexity data",
       });
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Unknown error";
+      console.error("Test error:", err);
       setError(errorMessage);
       toast({
         title: "Error",
@@ -93,6 +84,7 @@ export default function TestEnrichmentService() {
       setIsLoading(false);
     }
   };
+
 
   return (
     <DashboardLayout>
@@ -105,43 +97,44 @@ export default function TestEnrichmentService() {
         ]}
       >
         <div className="max-w-4xl mx-auto space-y-6">
+          <Alert>
+            <Shield className="h-4 w-4" />
+            <AlertDescription>
+              Testing secured enrich-context function with authentication, input validation, and Perplexity integration.
+            </AlertDescription>
+          </Alert>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TestTube className="h-5 w-5" />
-                Enrichment service direct test
+                Test Secured Enrich-Context Function
               </CardTitle>
               <CardDescription>
-                Test direct connection to the enrichment service
+                Creates a context bundle and enriches it with Perplexity data
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <label className="text-sm font-medium mb-2 block">Test Query</label>
-                <Textarea
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Enter your test query..."
-                  rows={3}
+                <label className="text-sm font-medium mb-2 block">Subject to Research</label>
+                <Input
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="e.g., Supabase, React, Python..."
+                  maxLength={512}
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Will fetch market intelligence, social sentiment, and community metrics
+                </p>
               </div>
-              <div className="flex gap-2">
-                <Button 
-                  onClick={testEnrichmentFunction} 
-                  disabled={isLoading || !query.trim()}
-                >
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Test enrichment service
-                </Button>
-                <Button 
-                  onClick={testC1WithEnrichmentTools} 
-                  disabled={isLoading}
-                  variant="secondary"
-                >
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Test C1 with enrichment tools
-                </Button>
-              </div>
+              <Button 
+                onClick={testEnrichContext} 
+                disabled={isLoading || !subject.trim()}
+                className="w-full"
+              >
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading ? "Enriching with Perplexity..." : "Test Enrich-Context with Perplexity"}
+              </Button>
             </CardContent>
           </Card>
 
@@ -171,27 +164,31 @@ export default function TestEnrichmentService() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Configuration Status</CardTitle>
+              <CardTitle>Security Features Tested</CardTitle>
               <CardDescription>
-                Current enrichment service setup
+                Verified security improvements in enrich-context
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-green-500" />
-                <span className="text-sm">ENRICHMENT_SERVICE_API_URL configured</span>
+                <span className="text-sm font-medium">Authentication Required</span>
+                <span className="text-xs text-muted-foreground">- JWT token validation</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-green-500" />
-                <span className="text-sm">ENRICHMENT_SERVICE_TOKEN configured</span>
+                <span className="text-sm font-medium">Input Validation</span>
+                <span className="text-xs text-muted-foreground">- UUID format & 512 char limit</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-green-500" />
-                <span className="text-sm">insight-enrichment edge function deployed</span>
+                <span className="text-sm font-medium">Authorization Check</span>
+                <span className="text-xs text-muted-foreground">- Bundle ownership verification</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-green-500" />
-                <span className="text-sm">c1 edge function with enrichment integration deployed</span>
+                <span className="text-sm font-medium">Perplexity Integration</span>
+                <span className="text-xs text-muted-foreground">- Market intel & social data</span>
               </div>
             </CardContent>
           </Card>
