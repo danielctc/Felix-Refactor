@@ -224,6 +224,7 @@ Use real historical data where available. For technologies still in early adopti
     }
 
     console.log('AI response received, parsing...');
+    console.log('Raw content length:', content.length);
 
     // Try multiple extraction strategies
     let jsonStr = content;
@@ -231,15 +232,20 @@ Use real historical data where available. For technologies still in early adopti
     // Strategy 1: Extract from markdown code blocks
     const jsonMatch = content.match(/```json\s*([\s\S]*?)\s*```/);
     if (jsonMatch) {
+      console.log('Found JSON in code fence');
       jsonStr = jsonMatch[1];
     } else {
       // Strategy 2: Extract JSON object by finding first { and last }
       const firstBrace = content.indexOf('{');
       const lastBrace = content.lastIndexOf('}');
       if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        console.log(`Extracting JSON from braces: ${firstBrace} to ${lastBrace}`);
         jsonStr = content.substring(firstBrace, lastBrace + 1);
       }
     }
+
+    console.log('Extracted JSON length:', jsonStr.length);
+    console.log('JSON preview:', jsonStr.substring(0, 200));
 
     const result = JSON.parse(jsonStr);
 
