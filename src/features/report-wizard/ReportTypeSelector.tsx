@@ -62,6 +62,22 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
 
   return (
     <div className="space-y-8">
+      {/* Main Report Types - Now at the top */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {REPORT_TYPES.map((type) => (
+          <ReportTypeCard
+            key={type.id}
+            id={type.id}
+            name={type.name}
+            description={type.description}
+            examples={type.examples}
+            isSelected={selectedType === type.id}
+            isComingSoon={type.comingSoon}
+            onClick={() => onSelect(type.id)}
+          />
+        ))}
+      </div>
+
       {/* Featured Quick Start Templates */}
       {featuredTemplates.length > 0 && (
         <div className="space-y-4">
@@ -162,25 +178,6 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
           </div>
         </div>
       )}
-
-      {/* Traditional Report Types */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-semibold">Or Start from Scratch</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {REPORT_TYPES.map((type) => (
-            <ReportTypeCard
-              key={type.id}
-              id={type.id}
-              name={type.name}
-              description={type.description}
-              examples={type.examples}
-              isSelected={selectedType === type.id}
-              isComingSoon={type.comingSoon}
-              onClick={() => onSelect(type.id)}
-            />
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
