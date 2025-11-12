@@ -11,6 +11,95 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Handle DELETE requests for user deletion
+    if (req.method === 'DELETE') {
+      const authHeader = req.headers.get('Authorization');
+      if (!authHeader) {
+        return new Response(
+          JSON.stringify({ error: 'Missing authorization header' }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+      const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+      
+      const supabaseClient = createClient(
+        supabaseUrl,
+        supabaseServiceKey,
+        {
+          global: {
+            headers: {
+              Authorization: authHeader,
+            },
+          },
+        }
+      );
+
+      // Verify the user is authenticated
+      const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+      
+      if (userError || !user) {
+        return new Response(
+          JSON.stringify({ error: 'Unauthorized' }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Check if user has admin or superadmin role
+      const { data: roles, error: rolesError } = await supabaseClient
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .in('role', ['admin', 'superadmin']);
+
+      if (rolesError || !roles || roles.length === 0) {
+        console.error('[admin-users] Not an admin or superadmin:', user.id);
+        return new Response(
+          JSON.stringify({ error: 'Forbidden: Admin access required' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Get userId from request body
+      const body = await req.json() as { userId?: string };
+      const userId = body.userId;
+      
+      if (!userId) {
+        return new Response(
+          JSON.stringify({ error: 'Missing userId parameter' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Prevent self-deletion
+      if (userId === user.id) {
+        return new Response(
+          JSON.stringify({ error: 'Cannot delete your own account' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Use service role to delete the user
+      const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
+      const { error: deleteError } = await serviceClient.auth.admin.deleteUser(userId);
+
+      if (deleteError) {
+        console.error('[admin-users] Error deleting user:', deleteError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to delete user', details: deleteError.message }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      console.log('[admin-users] Successfully deleted user:', userId);
+      return new Response(
+        JSON.stringify({ success: true }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Handle GET requests for listing users
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(

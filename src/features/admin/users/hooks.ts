@@ -862,3 +862,52 @@ export const useResendConfirmationEmail = () => {
     },
   });
 };
+
+export const useDeleteUser = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    void,
+    Error,
+    { userId: string },
+    { previous?: AdminUserRecord[] }
+  >({
+    mutationFn: async ({ userId }) => {
+      const { data, error } = await supabase.functions.invoke("admin-users", {
+        method: "DELETE",
+        body: { userId },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+    },
+    onMutate: async ({ userId }) => {
+      await queryClient.cancelQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+
+      const previous = queryClient.getQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY);
+
+      queryClient.setQueryData<AdminUserRecord[]>(ADMIN_USERS_QUERY_KEY, (current) =>
+        (current ?? []).filter((record) => {
+          const recordId =
+            record.profile.user_id ?? (record.profile as { id?: string | null }).id ?? "";
+          return recordId !== userId;
+        }),
+      );
+
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ADMIN_USERS_QUERY_KEY, context.previous);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+    },
+  });
+};

@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { format } from "date-fns";
-import { AlertCircle, RefreshCw, Search, UserPlus, X, Mail } from "lucide-react";
+import { AlertCircle, RefreshCw, Search, UserPlus, X, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { capitalizeName } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -61,6 +61,7 @@ import {
   useUpdateUserTokens,
   useUpdateAdvancedBuilder,
   useResendConfirmationEmail,
+  useDeleteUser,
   type AdminUserActivityLog,
   type AdminUserRecord,
   type AdminUsersError,
@@ -502,12 +503,15 @@ export const AdminUsersTable = () => {
   const updateTokens = useUpdateUserTokens();
   const updateAdvancedBuilder = useUpdateAdvancedBuilder();
   const resendConfirmation = useResendConfirmationEmail();
+  const deleteUser = useDeleteUser();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [roleFilter, setRoleFilter] = useState<AppRole | "all">("all");
   const [tenantFilter, setTenantFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<{ userId: string; name: string } | null>(null);
 
   const knownTenants = useMemo(() => {
     const tenantSet = new Set<string>();
@@ -756,6 +760,28 @@ export const AdminUsersTable = () => {
     await Promise.all(promises);
   };
 
+  const handleDeleteClick = (userId: string, name: string) => {
+    setUserToDelete({ userId, name });
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!userToDelete) return;
+
+    try {
+      await deleteUser.mutateAsync({ userId: userToDelete.userId });
+      toast.success(`User ${userToDelete.name} has been deleted`);
+      setDeleteDialogOpen(false);
+      setUserToDelete(null);
+    } catch (mutationError) {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Failed to delete user";
+      toast.error(message);
+    }
+  };
+
   if (isError) {
     const missingTableMessage = resolveMissingTableMessage(error ?? null);
 
@@ -911,6 +937,7 @@ export const AdminUsersTable = () => {
                   <TableHead>Credits</TableHead>
                   <TableHead>Activity</TableHead>
                   <TableHead>Joined</TableHead>
+                  <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1075,6 +1102,17 @@ export const AdminUsersTable = () => {
                         />
                       </TableCell>
                       <TableCell>{formatDate(record.profile.created_at)}</TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteClick(getProfileId(record), displayName)}
+                          disabled={deleteUser.isPending}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -1090,6 +1128,32 @@ export const AdminUsersTable = () => {
         isLoading={inviteUser.isPending}
         knownTenants={knownTenants}
       />
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete user account</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to permanently delete {userToDelete?.name}? This action cannot be undone and will remove all associated data including profiles, roles, tokens, and activity logs.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={deleteUser.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteConfirm}
+              disabled={deleteUser.isPending}
+            >
+              {deleteUser.isPending ? "Deleting..." : "Delete user"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };
