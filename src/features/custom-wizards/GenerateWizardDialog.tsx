@@ -83,7 +83,7 @@ export function GenerateWizardDialog() {
             <Input
               id="name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e: any) => setName(e.currentTarget.value)}
               placeholder="e.g., Cloud Repatriation Planner"
             />
           </div>
@@ -93,7 +93,7 @@ export function GenerateWizardDialog() {
             <Textarea
               id="description"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e: any) => setDescription(e.currentTarget.value)}
               placeholder="Describe what this wizard should help users accomplish..."
               rows={4}
             />
@@ -119,7 +119,7 @@ export function GenerateWizardDialog() {
               <Input
                 id="technology"
                 value={technology}
-                onChange={(e) => setTechnology(e.target.value)}
+                onChange={(e: any) => setTechnology(e.currentTarget.value)}
                 placeholder="e.g., Kubernetes, PostgreSQL"
               />
             </div>
@@ -131,7 +131,7 @@ export function GenerateWizardDialog() {
               <Input
                 id="practiceArea"
                 value={practiceArea}
-                onChange={(e) => setPracticeArea(e.target.value)}
+                onChange={(e: any) => setPracticeArea(e.currentTarget.value)}
                 placeholder="e.g., DevOps, Cloud Migration"
               />
             </div>

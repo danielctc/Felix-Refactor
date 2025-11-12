@@ -77,7 +77,7 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
             <Input
               id="edit-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e: any) => setName(e.currentTarget.value)}
             />
           </div>
 
@@ -86,7 +86,7 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
             <Textarea
               id="edit-description"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e: any) => setDescription(e.currentTarget.value)}
               rows={3}
             />
           </div>
@@ -111,7 +111,7 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
               <Input
                 id="edit-technology"
                 value={technology}
-                onChange={(e) => setTechnology(e.target.value)}
+                onChange={(e: any) => setTechnology(e.currentTarget.value)}
               />
             </div>
           )}
@@ -122,7 +122,7 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
               <Input
                 id="edit-practice"
                 value={practiceArea}
-                onChange={(e) => setPracticeArea(e.target.value)}
+                onChange={(e: any) => setPracticeArea(e.currentTarget.value)}
               />
             </div>
           )}
@@ -132,7 +132,7 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
             <Textarea
               id="edit-system-prompt"
               value={systemPrompt}
-              onChange={(e) => setSystemPrompt(e.target.value)}
+              onChange={(e: any) => setSystemPrompt(e.currentTarget.value)}
               rows={4}
               className="font-mono text-sm"
             />
@@ -143,7 +143,7 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
             <Textarea
               id="edit-schema"
               value={formSchema}
-              onChange={(e) => setFormSchema(e.target.value)}
+              onChange={(e: any) => setFormSchema(e.currentTarget.value)}
               rows={12}
               className="font-mono text-sm"
             />

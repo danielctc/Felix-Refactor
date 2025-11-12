@@ -93,9 +93,9 @@ export function ComponentSelector({ components, onChange }: ComponentSelectorPro
             <Label>Field Mapping (JSON)</Label>
             <Textarea
               value={JSON.stringify(comp.field_mapping, null, 2)}
-              onChange={(e) => {
+              onChange={(e: any) => {
                 try {
-                  const parsed = JSON.parse(e.target.value);
+                  const parsed = JSON.parse(e.currentTarget.value);
                   updateComponent(index, "field_mapping", parsed);
                 } catch (e) {
                   // Invalid JSON, don't update
@@ -110,7 +110,7 @@ export function ComponentSelector({ components, onChange }: ComponentSelectorPro
             <Label>Render Condition (Optional)</Label>
             <Input
               value={comp.render_condition || ""}
-              onChange={(e) => updateComponent(index, "render_condition", e.target.value)}
+              onChange={(e: any) => updateComponent(index, "render_condition", e.currentTarget.value)}
               placeholder="e.g., show-timeline === true"
             />
           </div>
@@ -120,7 +120,7 @@ export function ComponentSelector({ components, onChange }: ComponentSelectorPro
             <Input
               type="number"
               value={comp.display_order}
-              onChange={(e) => updateComponent(index, "display_order", parseInt(e.target.value))}
+              onChange={(e: any) => updateComponent(index, "display_order", parseInt(e.currentTarget.value))}
             />
           </div>
         </Card>
