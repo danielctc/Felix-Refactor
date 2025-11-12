@@ -31,7 +31,7 @@ function DashboardsContent() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="secondary" className="w-full sm:w-auto">
-            <Link to="/reports/build">
+            <Link to="/reports/templates">
               <Plus className="mr-2 h-4 w-4" />
               New dashboard
             </Link>
@@ -74,7 +74,7 @@ function DashboardsContent() {
             </CardHeader>
             <CardContent>
               <Button asChild variant="outline" className="w-full">
-                <Link to="/reports/new">Launch Report Wizard</Link>
+                <Link to="/reports/templates">Browse Templates</Link>
               </Button>
             </CardContent>
           </Card>

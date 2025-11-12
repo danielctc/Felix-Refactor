@@ -85,8 +85,8 @@ function RecentReports({ className }: RecentReportsProps) {
             <CardTitle>No reports yet</CardTitle>
             <CardDescription>
               Get started by creating your first report from the{" "}
-              <Link to="/reports/build" className="underline text-primary">
-                report wizard
+              <Link to="/reports/templates" className="underline text-primary">
+                templates gallery
               </Link>
               .
             </CardDescription>

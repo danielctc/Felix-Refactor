@@ -68,11 +68,6 @@ const mainItems: MainNavItem[] = [
       pathname === "/dashboards" || pathname.startsWith("/d/"),
   },
   {
-    title: "Reports",
-    url: "/reports",
-    icon: FileText,
-  },
-  {
     title: "Partners",
     url: "/partners",
     icon: Building2,

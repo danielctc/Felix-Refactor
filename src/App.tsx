@@ -84,7 +84,6 @@ const App = () => {
             <Route path="/dashboards" element={<Dashboards />} />
             <Route path="/reports/templates" element={<ReportTemplates />} />
             <Route path="/reports/new" element={<ReportWizard />} />
-            <Route path="/reports/build" element={<ReportWizard />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/partners" element={<PartnersDirectory />} />
             <Route path="/settings" element={<Settings />} />
