@@ -104,7 +104,7 @@ export function DashboardQuickActions({
 
       {featuredTemplates.length > 0 && (
         <div>
-          <h2 className="text-2xl font-semibold mb-4">Featured Templates</h2>
+          <h2 className="text-2xl font-semibold mb-4">Featured Wizards</h2>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {featuredTemplates.map((template) => {
               const content = (
@@ -151,7 +151,7 @@ export function DashboardQuickActions({
 
       {regularTemplates.length > 0 && (
         <div>
-          <h2 className="text-2xl font-semibold mb-4">Quick Start Templates</h2>
+          <h2 className="text-2xl font-semibold mb-4">Quick Start Wizards</h2>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {regularTemplates.map((template) => {
               const content = (
