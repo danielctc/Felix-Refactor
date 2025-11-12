@@ -173,28 +173,44 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
                 type: template.type,
                 isFeatured: template.isFeatured,
               });
+              
+              const handleTemplateClick = () => {
+                console.log('[ReportTypeSelector] DIRECT CLICK HANDLER:', template.title);
+                alert(`Clicked: ${template.title}`); // Visual confirmation
+                if (template.wizardId) {
+                  console.log('[ReportTypeSelector] Navigating to:', `/reports/new?wizardId=${template.wizardId}`);
+                  navigate(`/reports/new?wizardId=${template.wizardId}`);
+                } else if (template.reportType) {
+                  console.log('[ReportTypeSelector] Selecting report type:', template.reportType);
+                  onSelect(template.reportType);
+                }
+              };
+              
               return (
-                <ReportTemplateCard
-                  key={template.id}
-                  title={template.title}
-                  description={template.description}
-                  type={template.type}
-                  reportType={template.reportType}
-                  iconName={template.iconName}
-                  tags={template.tags}
-                  isFeatured={false}
-                  isComingSoon={template.isComingSoon}
-                  onClick={() => {
-                    console.log('[ReportTypeSelector] Card clicked:', template.title);
-                    if (template.wizardId) {
-                      console.log('[ReportTypeSelector] Navigating to:', `/reports/new?wizardId=${template.wizardId}`);
-                      navigate(`/reports/new?wizardId=${template.wizardId}`);
-                    } else if (template.reportType) {
-                      console.log('[ReportTypeSelector] Selecting report type:', template.reportType);
-                      onSelect(template.reportType);
-                    }
-                  }}
-                />
+                <div key={template.id} className="relative">
+                  <ReportTemplateCard
+                    title={template.title}
+                    description={template.description}
+                    type={template.type}
+                    reportType={template.reportType}
+                    iconName={template.iconName}
+                    tags={template.tags}
+                    isFeatured={false}
+                    isComingSoon={template.isComingSoon}
+                    onClick={handleTemplateClick}
+                  />
+                  {/* Emergency backup clickable overlay */}
+                  <div
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleTemplateClick();
+                    }}
+                    className="absolute inset-0 cursor-pointer"
+                    style={{ zIndex: 10 }}
+                    title={`Click to open ${template.title}`}
+                  />
+                </div>
               );
             })}
           </div>
