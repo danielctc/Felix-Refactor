@@ -28,7 +28,7 @@ export async function importBuiltInWizards() {
       return { success: true, count: 0 };
     }
 
-    // Import new wizards
+    // Import/update wizards using upsert to handle both new and existing wizards
     const wizardsWithCreator = wizardsToImport.map(wizard => ({
       ...wizard,
       created_by: userData.user.id,
@@ -36,7 +36,10 @@ export async function importBuiltInWizards() {
 
     const { data, error } = await supabase
       .from("custom_wizards")
-      .insert(wizardsWithCreator)
+      .upsert(wizardsWithCreator, { 
+        onConflict: 'slug',
+        ignoreDuplicates: false 
+      })
       .select();
 
     if (error) {

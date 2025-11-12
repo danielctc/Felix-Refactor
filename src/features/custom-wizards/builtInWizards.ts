@@ -1,6 +1,7 @@
 /**
  * Built-in wizard schemas for import into custom wizards system
  */
+import { CLOUD_REPATRIATION_WIZARD } from "./wizards/cloudRepatriationWizard";
 
 export const builtInWizards = [
   {
@@ -566,5 +567,6 @@ export const builtInWizards = [
     system_prompt: "Generate a comprehensive Agile adoption strategy report including transformation roadmap, sprint structure, team composition, role definitions, training plan, and change management approach. Include Gantt chart for implementation phases and sprint planning templates if requested.",
     is_active: true,
     is_published: true
-  }
+  },
+  CLOUD_REPATRIATION_WIZARD
 ];
