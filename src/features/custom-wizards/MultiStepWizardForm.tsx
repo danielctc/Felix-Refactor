@@ -43,18 +43,30 @@ export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizar
   const progress = ((currentStepIndex + 1) / steps.length) * 100;
 
   const handleStepSubmit = form.handleSubmit((stepData) => {
+    console.log('[MultiStepWizardForm] Step submit:', {
+      currentStepIndex,
+      stepData,
+      formData,
+    });
+
     // Merge current step data with accumulated form data
     const updatedData = { ...formData, ...stepData };
     setFormData(updatedData);
 
     if (currentStepIndex < steps.length - 1) {
       // Move to next step
+      console.log(`[MultiStepWizardForm] Moving to step ${currentStepIndex + 1}`);
       setCurrentStepIndex(currentStepIndex + 1);
       // Reset form with updated data
       form.reset(updatedData);
     } else {
       // Final step - submit entire form
-      onSubmit(updatedData);
+      console.log('[MultiStepWizardForm] Final submission:', updatedData);
+      try {
+        onSubmit(updatedData);
+      } catch (error) {
+        console.error('[MultiStepWizardForm] Submission error:', error);
+      }
     }
   });
 
