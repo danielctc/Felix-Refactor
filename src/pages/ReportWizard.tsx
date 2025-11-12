@@ -240,31 +240,37 @@ function ReportWizardContent() {
   useEffect(() => {
     const typeParam = searchParams.get("type") as typeof reportType;
     const wizardId = searchParams.get("wizardId");
+    const wizardSlug = searchParams.get("wizardSlug");
     
-    // Handle custom wizard
-    if (wizardId) {
+    // Handle custom wizard by ID or slug
+    if (wizardId || wizardSlug) {
       setIsLoadingWizard(true);
-      supabase
+      let query = supabase
         .from("custom_wizards")
         .select("*")
-        .eq("id", wizardId)
-        .eq("is_active", true)
-        .single()
-        .then(({ data, error }) => {
-          if (error || !data) {
-            console.error("Error loading wizard:", error);
-            toast({
-              title: "Error",
-              description: "Failed to load custom wizard",
-              variant: "destructive",
-            });
-            navigate("/reports/build");
-          } else {
-            setCustomWizard(data);
-            setStep(1); // Skip type selection
-          }
-          setIsLoadingWizard(false);
-        });
+        .eq("is_active", true);
+      
+      if (wizardId) {
+        query = query.eq("id", wizardId);
+      } else if (wizardSlug) {
+        query = query.eq("slug", wizardSlug);
+      }
+      
+      query.single().then(({ data, error }) => {
+        if (error || !data) {
+          console.error("Error loading wizard:", error);
+          toast({
+            title: "Error",
+            description: "Failed to load custom wizard",
+            variant: "destructive",
+          });
+          navigate("/reports/build");
+        } else {
+          setCustomWizard(data);
+          setStep(1); // Skip type selection
+        }
+        setIsLoadingWizard(false);
+      });
     } else if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
       console.log('[ReportWizard] Auto-selecting report type:', typeParam);
       setReportType(typeParam);

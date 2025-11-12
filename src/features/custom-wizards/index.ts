@@ -11,3 +11,4 @@ export { COMPONENT_REGISTRY } from "./componentRegistry";
 export { evaluateCondition } from "./conditionEvaluator";
 export { mapFieldsToProps } from "./fieldMapper";
 export * from "./hooks";
+export { useWizardTemplates, type WizardTemplate } from "./useWizardTemplates";

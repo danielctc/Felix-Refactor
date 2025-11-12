@@ -1,6 +1,6 @@
 import { ReportTypeCard } from "@/components/report-studio/ReportTypeCard";
 import { ReportTemplateCard } from "@/components/ReportTemplateCard";
-import { useTemplateGallery } from "@/features/report-wizard/hooks/useTemplateGallery";
+import { useWizardTemplates } from "@/features/custom-wizards";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles } from "lucide-react";
@@ -48,19 +48,16 @@ interface ReportTypeSelectorProps {
 
 export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelectorProps) {
   const navigate = useNavigate();
-  const { data: templates = [], isLoading } = useTemplateGallery();
+  const { data: templates = [], isLoading } = useWizardTemplates({ includeBuiltIn: false });
   
   console.log('[ReportTypeSelector] All templates:', templates);
   
-  // Get all quick start templates (featured and non-featured)
-  const quickStartTemplates = templates
-    .filter(t => (t.type === 'quick-start' || t.type === 'custom-wizard') && !t.isComingSoon)
-    .sort((a, b) => {
-      // Featured first
-      if (a.isFeatured && !b.isFeatured) return -1;
-      if (!a.isFeatured && b.isFeatured) return 1;
-      return 0;
-    });
+  // Sort templates: featured first, then by created date
+  const sortedTemplates = templates.sort((a, b) => {
+    if (a.is_featured && !b.is_featured) return -1;
+    if (!a.is_featured && b.is_featured) return 1;
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
 
   return (
     <div className="space-y-8">
@@ -89,7 +86,7 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
       </div>
 
       {/* Quick Start Templates Section */}
-      {quickStartTemplates.length > 0 && (
+      {sortedTemplates.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -115,32 +112,18 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {quickStartTemplates.map((template) => (
+              {sortedTemplates.map((template) => (
                 <ReportTemplateCard
                   key={template.id}
-                  title={template.title}
+                  title={template.name}
                   description={template.description}
-                  type={template.type}
-                  reportType={template.reportType}
+                  type="custom-wizard"
+                  reportType={template.wizard_type}
                   iconName={template.iconName}
                   tags={template.tags}
-                  isFeatured={template.isFeatured}
-                  isComingSoon={template.isComingSoon}
-                  onClick={() => {
-                    if (template.wizardId) {
-                      navigate(`/reports/new?wizardId=${template.wizardId}`);
-                    } else if (template.type === 'quick-start' && template.params) {
-                      const params = new URLSearchParams(
-                        Object.entries(template.params).reduce((acc, [key, value]) => {
-                          acc[key] = typeof value === 'string' ? value : JSON.stringify(value);
-                          return acc;
-                        }, {} as Record<string, string>)
-                      );
-                      navigate(`/reports/build?${params.toString()}`);
-                    } else if (template.reportType) {
-                      onSelect(template.reportType);
-                    }
-                  }}
+                  isFeatured={template.is_featured}
+                  isComingSoon={false}
+                  onClick={() => navigate(`/reports/new?wizardSlug=${template.slug}`)}
                 />
               ))}
             </div>
