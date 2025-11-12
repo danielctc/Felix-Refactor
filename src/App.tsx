@@ -47,6 +47,7 @@ import PendingApproval from "./pages/PendingApproval";
 import GanttDemo from "./pages/GanttDemo";
 import TestAdoptionCurves from "./pages/TestAdoptionCurves";
 import ReportTemplates from "./pages/ReportTemplates";
+import TestEnrichmentService from "./pages/TestEnrichmentService";
 
 const queryClient = new QueryClient();
 
@@ -116,6 +117,7 @@ const App = () => {
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
             <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />
+            <Route path="/test-enrichment-service" element={<TestEnrichmentService />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
             </Routes>
