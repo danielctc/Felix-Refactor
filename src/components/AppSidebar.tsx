@@ -86,7 +86,6 @@ const adminItems = [
   { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
   { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
   { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
-  { title: "Report Type Assets", url: "/admin/report-type-assets", icon: ImageIcon },
   { title: "Generate Placeholders", url: "/admin/generate-placeholder-images", icon: Sparkles },
   { title: "Featured Content", url: "/admin/featured-content", icon: Star },
   { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },

@@ -21,26 +21,31 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Image as ImageIcon } from "lucide-react";
 import {
   useAllReportTypes,
   useCreateReportType,
   useUpdateReportType,
   useDeleteReportType,
+  useReportTypeAssets,
+  useGenerateReportTypeImage,
   type ReportType,
 } from "@/features/report-types";
 import { useToast } from "@/hooks/use-toast";
 
 export function ReportTypesTable() {
   const { data: reportTypes, isLoading } = useAllReportTypes();
+  const { data: assets } = useReportTypeAssets();
   const createMutation = useCreateReportType();
   const updateMutation = useUpdateReportType();
   const deleteMutation = useDeleteReportType();
+  const generateImageMutation = useGenerateReportTypeImage();
   const { toast } = useToast();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingType, setEditingType] = useState<ReportType | null>(null);
   const [formData, setFormData] = useState({ name: "", description: "" });
+  const [generatingFor, setGeneratingFor] = useState<string | null>(null);
 
   const handleCreate = async () => {
     try {
@@ -113,6 +118,26 @@ export function ReportTypesTable() {
     setEditingType(type);
     setFormData({ name: type.name, description: type.description || "" });
     setDialogOpen(true);
+  };
+
+  const handleGenerateImage = async (reportType: string) => {
+    setGeneratingFor(reportType);
+    try {
+      await generateImageMutation.mutateAsync(reportType);
+      toast({ title: "Image generated successfully" });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to generate image",
+        variant: "destructive",
+      });
+    } finally {
+      setGeneratingFor(null);
+    }
+  };
+
+  const getAssetForType = (typeName: string) => {
+    return assets?.find(asset => asset.report_type === typeName);
   };
 
   if (isLoading) {
@@ -197,51 +222,87 @@ export function ReportTypesTable() {
           <TableRow>
             <TableHead>Name</TableHead>
             <TableHead>Description</TableHead>
+            <TableHead>Asset</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {reportTypes?.map((type) => (
-            <TableRow key={type.id}>
-              <TableCell className="font-medium">{type.name}</TableCell>
-              <TableCell className="max-w-md">
-                {type.description || <span className="text-muted-foreground italic">No description</span>}
-              </TableCell>
-              <TableCell>
-                <Badge variant={type.is_active ? "default" : "secondary"}>
-                  {type.is_active ? "Active" : "Inactive"}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => openEditDialog(type)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleToggleActive(type)}
-                    disabled={updateMutation.isPending}
-                  >
-                    {type.is_active ? "Deactivate" : "Activate"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDelete(type.id)}
-                    disabled={deleteMutation.isPending}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
+          {reportTypes?.map((type) => {
+            const asset = getAssetForType(type.name);
+            return (
+              <TableRow key={type.id}>
+                <TableCell className="font-medium">{type.name}</TableCell>
+                <TableCell className="max-w-md">
+                  {type.description || <span className="text-muted-foreground italic">No description</span>}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    {asset?.image_url ? (
+                      <div className="relative w-12 h-12 rounded border overflow-hidden">
+                        <img
+                          src={asset.image_url}
+                          alt={type.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-12 h-12 rounded border bg-muted flex items-center justify-center">
+                        <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleGenerateImage(type.name)}
+                      disabled={generatingFor === type.name}
+                    >
+                      {generatingFor === type.name ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <ImageIcon className="h-3 w-3" />
+                      )}
+                      <span className="ml-1 text-xs">
+                        {asset?.image_url ? "Regen" : "Gen"}
+                      </span>
+                    </Button>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={type.is_active ? "default" : "secondary"}>
+                    {type.is_active ? "Active" : "Inactive"}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openEditDialog(type)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleToggleActive(type)}
+                      disabled={updateMutation.isPending}
+                    >
+                      {type.is_active ? "Deactivate" : "Activate"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDelete(type.id)}
+                      disabled={deleteMutation.isPending}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
           {(!reportTypes || reportTypes.length === 0) && (
             <TableRow>
               <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
