@@ -50,10 +50,34 @@ export function ReportTemplateCard({
     background: `linear-gradient(135deg, hsl(${identity.colors.dark.primary} / 0.15) 0%, hsl(${identity.colors.dark.secondary} / 0.15) 100%)`,
   } : undefined;
 
+  const handleClick = (e: React.MouseEvent) => {
+    console.log('[ReportTemplateCard] Click event triggered:', title);
+    if (isComingSoon) {
+      console.log('[ReportTemplateCard] Blocked - Coming soon');
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (onClick) {
+      console.log('[ReportTemplateCard] Calling onClick handler');
+      onClick();
+    } else {
+      console.log('[ReportTemplateCard] No onClick handler provided');
+    }
+  };
+
   return (
     <Card 
       className={cardClasses}
-      onClick={!isComingSoon ? onClick : undefined}
+      onClick={handleClick}
+      role="button"
+      tabIndex={isComingSoon ? -1 : 0}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !isComingSoon) {
+          e.preventDefault();
+          handleClick(e as any);
+        }
+      }}
     >
       {isFeatured && (
         <div className="absolute -top-2 -right-2 z-10">
