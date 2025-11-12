@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { CostBreakdownProps } from "../types";
+import type { CostBreakdownProps } from "@/features/dashboards/c1/types";
 
 export function CostBreakdownCard({ items, total, currency }: CostBreakdownProps) {
   return (

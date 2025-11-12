@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { ReportSummaryProps } from "../types";
+import type { ReportSummaryProps } from "@/features/dashboards/c1/types";
 
 export function ReportSummaryCard({ title, summary, sentimentScore }: ReportSummaryProps) {
   return (

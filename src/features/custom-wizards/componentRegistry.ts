@@ -1,7 +1,7 @@
 import { GanttChart } from "@/components/report-studio/GanttChart";
-import { CostBreakdownCard } from "@/features/dashboards/c1/components/CostBreakdownCard";
-import { SkillsRadarCard } from "@/features/dashboards/c1/components/SkillsRadarCard";
-import { ReportSummaryCard } from "@/features/dashboards/c1/components/ReportSummaryCard";
+import { CostBreakdownCard } from "@/components/report-studio/CostBreakdownCard";
+import { SkillsRadarCard } from "@/components/report-studio/SkillsRadarCard";
+import { ReportSummaryCard } from "@/components/report-studio/ReportSummaryCard";
 import { SupportingEvidenceCard } from "@/components/report-studio/SupportingEvidenceCard";
 import { AnalyticsSnapshot } from "@/components/report-studio/AnalyticsSnapshot";
 

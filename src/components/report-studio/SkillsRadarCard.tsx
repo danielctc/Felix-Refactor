@@ -8,7 +8,7 @@ import {
   Tooltip,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { SkillsRadarProps } from "../types";
+import type { SkillsRadarProps } from "@/features/dashboards/c1/types";
 
 export function SkillsRadarCard({ data }: SkillsRadarProps) {
   return (

@@ -1,12 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Award, Users } from "lucide-react";
-import { CostBreakdownCard } from "@/features/dashboards/c1/components/CostBreakdownCard";
+import { CostBreakdownCard } from "@/components/report-studio/CostBreakdownCard";
+import { ReportSummaryCard } from "@/components/report-studio/ReportSummaryCard";
+import { SkillsRadarCard } from "@/components/report-studio/SkillsRadarCard";
 import { DemoAvailabilityCard } from "@/features/dashboards/c1/components/DemoAvailabilityCard";
 import { PartnersCard } from "@/features/dashboards/c1/components/PartnersCard";
-import { ReportSummaryCard } from "@/features/dashboards/c1/components/ReportSummaryCard";
 import { SentimentQuotesCard } from "@/features/dashboards/c1/components/SentimentQuotesCard";
-import { SkillsRadarCard } from "@/features/dashboards/c1/components/SkillsRadarCard";
 import { SecurityResponseCard } from "@/features/dashboards/c1/components/SecurityResponseCard";
 import { preprocessPartners } from "@/features/dashboards/c1/partners";
 import type { C1ReportData, RiskAndRemedySummary } from "@/features/dashboards/c1/types";
