@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search, Filter, Sparkles, Zap, Heart, Clock } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -139,7 +140,15 @@ export default function ReportTemplates() {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto px-4 py-8 space-y-8">
+      <DashboardPage
+        title="Report Wizards"
+        description="Choose a wizard to generate your custom report"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/home" },
+          { label: "Templates" },
+        ]}
+      >
+      <div className="container mx-auto space-y-8">
         {/* Hero Section */}
         <div className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-primary/10 via-background to-secondary/10 p-8 md:p-12">
           <div className="relative z-10 max-w-3xl space-y-4">
@@ -216,6 +225,7 @@ export default function ReportTemplates() {
           </div>
         </section>
       </div>
+      </DashboardPage>
     </DashboardLayout>
   );
 }

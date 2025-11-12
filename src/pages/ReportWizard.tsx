@@ -131,8 +131,9 @@ function ReportWizardContent() {
         title="Create New Report"
         description="Loading wizard..."
         breadcrumbs={[
-          { label: "Reports", href: "/reports" },
-          { label: "New Report" },
+          { label: "Dashboard", href: "/home" },
+          { label: "Templates", href: "/reports/templates" },
+          { label: "Loading..." },
         ]}
       >
         <div className="flex items-center justify-center h-64">
@@ -155,11 +156,12 @@ function ReportWizardContent() {
       />
       
       <DashboardPage
-        title="Create New Report"
-        description="Generate a custom research report tailored to your needs"
+        title={customWizard ? customWizard.name : "Create New Report"}
+        description={customWizard ? customWizard.description : "Generate a custom research report tailored to your needs"}
         breadcrumbs={[
-          { label: "Reports", href: "/reports" },
-          { label: "New Report" },
+          { label: "Dashboard", href: "/home" },
+          { label: "Templates", href: "/reports/templates" },
+          { label: customWizard ? customWizard.name : "New Report" },
         ]}
         actions={
           <Button 
