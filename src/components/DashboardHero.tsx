@@ -71,13 +71,13 @@ export const DashboardHero = ({ className }: DashboardHeroProps) => {
         </div>
       </div>
 
-      <div className="space-y-3">
-        <Button size="lg" className="shadow-sm" onClick={() => setShowVideoGuide(true)}>
-          Watch video guide
+      <div className="flex gap-3">
+        <Button size="lg" className="shadow-sm" asChild>
+          <a href="/reports/templates">Browse Templates</a>
         </Button>
-        <p className="text-sm text-muted-foreground">
-          Learn how to build comparison, vendor, technology, and practice reports with structured prompts and weighting.
-        </p>
+        <Button size="lg" variant="outline" onClick={() => setShowVideoGuide(true)}>
+          Watch Guide
+        </Button>
       </div>
 
       <VideoGuideModal open={showVideoGuide} onOpenChange={setShowVideoGuide} videoUrl={videoGuideUrl} />

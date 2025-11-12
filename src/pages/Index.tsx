@@ -375,8 +375,8 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
             </div>
             <div className="mt-6 space-y-3">
               <Button variant="outline" className="w-full justify-start hover-scale" asChild>
-                <Link to="/reports/build">
-                  <span className="mr-2">📊</span> Launch Felix
+                <Link to="/reports/templates">
+                  <span className="mr-2">📊</span> Create Report
                 </Link>
               </Button>
               <Button variant="outline" className="w-full justify-start hover-scale" asChild>

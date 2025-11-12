@@ -1,0 +1,115 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import * as Icons from "lucide-react";
+import { cn } from "@/lib/utils";
+import { getReportTypeIdentity } from "@/features/report-types/visual-identity";
+
+interface ReportTemplateCardProps {
+  title: string;
+  description: string;
+  type: 'quick-start' | 'custom-wizard' | 'report-type';
+  reportType?: string;
+  iconName?: string;
+  tags: string[];
+  isFeatured?: boolean;
+  isComingSoon?: boolean;
+  onClick?: () => void;
+}
+
+const getIcon = (iconName?: string) => {
+  if (!iconName) return <Icons.FileText className="h-6 w-6" />;
+  const IconComponent = (Icons as any)[iconName];
+  return IconComponent ? <IconComponent className="h-6 w-6" /> : <Icons.FileText className="h-6 w-6" />;
+};
+
+export function ReportTemplateCard({
+  title,
+  description,
+  type,
+  reportType,
+  iconName,
+  tags,
+  isFeatured = false,
+  isComingSoon = false,
+  onClick,
+}: ReportTemplateCardProps) {
+  const identity = reportType ? getReportTypeIdentity(reportType) : null;
+  
+  const cardClasses = cn(
+    "group relative h-full transition-all duration-300 cursor-pointer",
+    "hover:shadow-xl hover:scale-[1.02] hover:border-primary/50",
+    isComingSoon && "opacity-60 cursor-not-allowed hover:scale-100",
+    isFeatured && "border-primary/30 bg-gradient-to-br from-primary/5 to-background"
+  );
+
+  const iconBgClasses = identity 
+    ? cn("p-3 rounded-xl transition-all duration-300 group-hover:scale-110")
+    : "p-3 bg-primary/10 rounded-xl transition-all duration-300 group-hover:scale-110";
+
+  const iconBgStyle = identity ? {
+    background: `linear-gradient(135deg, hsl(${identity.colors.dark.primary} / 0.15) 0%, hsl(${identity.colors.dark.secondary} / 0.15) 100%)`,
+  } : undefined;
+
+  return (
+    <Card 
+      className={cardClasses}
+      onClick={!isComingSoon ? onClick : undefined}
+    >
+      {isFeatured && (
+        <div className="absolute -top-2 -right-2 z-10">
+          <Badge variant="default" className="shadow-lg">
+            <Icons.Star className="h-3 w-3 mr-1 fill-current" />
+            Featured
+          </Badge>
+        </div>
+      )}
+      
+      <CardHeader className="space-y-4">
+        <div className="flex items-start gap-4">
+          <div className={iconBgClasses} style={iconBgStyle}>
+            {getIcon(iconName)}
+          </div>
+          <div className="flex-1 space-y-2 min-w-0">
+            <CardTitle className="text-lg line-clamp-1 group-hover:text-primary transition-colors">
+              {title}
+            </CardTitle>
+            <div className="flex flex-wrap gap-2">
+              {type === 'custom-wizard' && (
+                <Badge variant="secondary" className="text-xs">
+                  <Icons.Sparkles className="h-3 w-3 mr-1" />
+                  Custom Wizard
+                </Badge>
+              )}
+              {tags.slice(0, 2).map((tag, idx) => (
+                <Badge key={idx} variant="outline" className="text-xs">
+                  {tag}
+                </Badge>
+              ))}
+              {isComingSoon && (
+                <Badge variant="outline" className="text-xs border-muted">
+                  Coming Soon
+                </Badge>
+              )}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      
+      <CardContent>
+        <CardDescription className="line-clamp-2 text-sm">
+          {description}
+        </CardDescription>
+      </CardContent>
+
+      {/* Hover effect pattern */}
+      {identity && (
+        <div 
+          className="absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-300 pointer-events-none rounded-lg"
+          style={{
+            background: identity.gradients.dark.card,
+          }}
+        />
+      )}
+    </Card>
+  );
+}

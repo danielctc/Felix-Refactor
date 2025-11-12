@@ -49,6 +49,7 @@ import TestPhase15System from "./pages/TestPhase15System";
 import PendingApproval from "./pages/PendingApproval";
 import GanttDemo from "./pages/GanttDemo";
 import TestAdoptionCurves from "./pages/TestAdoptionCurves";
+import ReportTemplates from "./pages/ReportTemplates";
 
 const queryClient = new QueryClient();
 
@@ -84,6 +85,7 @@ const App = () => {
             <Route path="/pending-approval" element={<PendingApproval />} />
             <Route path="/d/:slug" element={<Dashboard />} />
             <Route path="/dashboards" element={<Dashboards />} />
+            <Route path="/reports/templates" element={<ReportTemplates />} />
             <Route path="/reports/new" element={<ReportWizard />} />
             <Route path="/reports/build" element={<ReportWizard />} />
             <Route path="/reports" element={<Reports />} />
