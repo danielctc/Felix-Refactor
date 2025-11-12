@@ -53,8 +53,8 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
   console.log('[ReportTypeSelector] All templates:', templates);
   
   // Wizard mapping for the 4 main report types
-  const reportTypeWizardMap: Record<string, string | null> = {
-    comparison: null, // Use legacy form for now
+  const reportTypeWizardMap: Record<string, string> = {
+    comparison: "comparison-report",
     vendor: "vendor-assessment-comprehensive",
     technology: "technology-evaluation",
     practice: "practice-assessment",

@@ -279,8 +279,8 @@ function ReportWizardContent() {
     } else if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
       console.log('[ReportWizard] Auto-selecting report type:', typeParam);
       // Load the corresponding wizard for this type
-      const wizardMapping: Record<string, string | null> = {
-        comparison: null, // Use legacy form
+      const wizardMapping: Record<string, string> = {
+        comparison: "comparison-report",
         vendor: "vendor-assessment-comprehensive",
         technology: "technology-evaluation",
         practice: "practice-assessment",
