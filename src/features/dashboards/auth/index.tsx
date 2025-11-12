@@ -92,6 +92,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
   useEffect(() => {
     let isActive = true;
     let redirectTimeout: ReturnType<typeof setTimeout> | null = null;
+    let isRefreshing = false;
 
     const resolveSession = async () => {
       console.log("[Auth] Starting session resolution...");
@@ -117,17 +118,33 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         }
 
         if (!currentSession) {
-          console.log("[Auth] No session, redirecting to /auth");
+          console.log("[Auth] No session found");
+          
+          // Try to recover session one more time before redirecting
+          console.log("[Auth] Attempting session recovery...");
+          const { data: { session: recoveredSession } } = await supabase.auth.getSession();
+          
+          if (recoveredSession) {
+            console.log("[Auth] Session recovered successfully");
+            await handleSessionChange(recoveredSession);
+            setLoading(false);
+            return;
+          }
+          
+          console.log("[Auth] Session recovery failed, will redirect to /auth");
           await handleSessionChange(null);
           setLoading(false);
           
-          // Only redirect if not already on auth page
+          // Only redirect if not already on auth page - increased timeout to allow token refresh
           const currentPath = location.pathname;
           if (currentPath !== "/auth" && currentPath !== "/pending-approval" && currentPath !== "/") {
-            // Debounce redirect to prevent loops
+            // Increased timeout to 500ms to allow for token refresh
             redirectTimeout = setTimeout(() => {
-              navigate("/auth");
-            }, 100);
+              if (!isRefreshing) {
+                console.log("[Auth] Redirecting to /auth after timeout");
+                navigate("/auth");
+              }
+            }, 500);
           }
           return;
         }
@@ -148,7 +165,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           if (location.pathname !== "/pending-approval") {
             redirectTimeout = setTimeout(() => {
               navigate("/pending-approval");
-            }, 100);
+            }, 500);
           }
           return;
         }
@@ -161,7 +178,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           if (location.pathname !== "/auth") {
             redirectTimeout = setTimeout(() => {
               navigate("/auth");
-            }, 100);
+            }, 500);
           }
           return;
         }
@@ -174,10 +191,12 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         console.error("[Auth] Error during session resolution:", error);
         setLoading(false);
         
+        // Don't redirect immediately on error - give time for recovery
         if (location.pathname !== "/auth") {
           redirectTimeout = setTimeout(() => {
+            console.log("[Auth] Redirecting to /auth after error");
             navigate("/auth");
-          }, 100);
+          }, 500);
         }
       }
     };
@@ -195,21 +214,56 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
       if (!isActive) return;
 
+      console.log("[Auth] Auth state changed:", event, nextSession ? "has session" : "no session");
+
+      // Don't redirect during token refresh events
+      if (event === "TOKEN_REFRESHED") {
+        console.log("[Auth] Token refreshed successfully");
+        isRefreshing = true;
+        if (nextSession) {
+          await handleSessionChange(nextSession);
+        }
+        // Clear the refresh flag after a short delay
+        setTimeout(() => {
+          isRefreshing = false;
+        }, 1000);
+        return;
+      }
+
+      // Handle SIGNED_OUT event
+      if (event === "SIGNED_OUT") {
+        console.log("[Auth] User signed out");
+        await handleSessionChange(null);
+        const currentPath = location.pathname;
+        if (currentPath !== "/auth" && currentPath !== "/") {
+          redirectTimeout = setTimeout(() => {
+            navigate("/auth");
+          }, 500);
+        }
+        return;
+      }
+
+      // Handle session changes
       if (!nextSession) {
+        console.log("[Auth] Session lost, preparing to redirect");
         await handleSessionChange(null);
         
         const currentPath = location.pathname;
         if (currentPath !== "/auth" && currentPath !== "/") {
           redirectTimeout = setTimeout(() => {
-            navigate("/auth");
-          }, 100);
+            if (!isRefreshing) {
+              console.log("[Auth] Redirecting to /auth");
+              navigate("/auth");
+            }
+          }, 500);
         }
         return;
       }
 
+      // Handle SIGNED_IN and other events with a session
       await handleSessionChange(nextSession);
     });
 
