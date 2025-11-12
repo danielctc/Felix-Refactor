@@ -93,7 +93,7 @@ async function tryOpenAI(systemPrompt: string, userPrompt: string): Promise<AIRe
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
