@@ -45,16 +45,15 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Check if user has admin role
+    // Check if user has admin or superadmin role
     const { data: roles, error: rolesError } = await supabaseClient
       .from('user_roles')
       .select('role')
       .eq('user_id', user.id)
-      .eq('role', 'admin')
-      .single();
+      .in('role', ['admin', 'superadmin']);
 
-    if (rolesError || !roles) {
-      console.error('[admin-users] Not an admin:', user.id);
+    if (rolesError || !roles || roles.length === 0) {
+      console.error('[admin-users] Not an admin or superadmin:', user.id);
       return new Response(
         JSON.stringify({ error: 'Forbidden: Admin access required' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

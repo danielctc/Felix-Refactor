@@ -221,7 +221,10 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
   }, [handleSessionChange, navigate, location.pathname]);
 
   const tenantIds = useMemo(() => extractTenantIds(session), [session]);
-  const isAdmin = useMemo(() => roles.includes("admin" as AppRole), [roles]);
+  const isAdmin = useMemo(() => 
+    roles.includes("admin" as AppRole) || roles.includes("superadmin" as AppRole), 
+    [roles]
+  );
 
   const contextValue = useMemo<DashboardAuthContextValue>(
     () => ({

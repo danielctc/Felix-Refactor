@@ -23,15 +23,14 @@ export function useRequireAdmin(options: UseRequireAdminOptions = {}) {
           return;
         }
 
-        // Check if user has admin role
+        // Check if user has admin or superadmin role
         const { data: roles } = await supabase
           .from("user_roles")
           .select("role")
           .eq("user_id", user.id)
-          .eq("role", "admin")
-          .single();
+          .in("role", ["admin", "superadmin"]);
 
-        setIsAdmin(!!roles);
+        setIsAdmin(!!roles && roles.length > 0);
         setLoading(false);
       } catch (error) {
         console.error("Error checking admin status:", error);
