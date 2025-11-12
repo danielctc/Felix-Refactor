@@ -52,16 +52,15 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
   
   console.log('[ReportTypeSelector] All templates:', templates);
   
-  // Get featured templates for quick access
-  const featuredTemplates = templates
-    .filter(t => t.isFeatured && !t.isComingSoon)
-    .slice(0, 4);
-
-  // Get ALL custom wizard templates (not just practice ones)
-  const customWizardTemplates = templates
-    .filter(t => t.type === 'custom-wizard' && !t.isFeatured && !t.isComingSoon);
-  
-  console.log('[ReportTypeSelector] Custom wizard templates:', customWizardTemplates);
+  // Get all quick start templates (featured and non-featured)
+  const quickStartTemplates = templates
+    .filter(t => (t.type === 'quick-start' || t.type === 'custom-wizard') && !t.isComingSoon)
+    .sort((a, b) => {
+      // Featured first
+      if (a.isFeatured && !b.isFeatured) return -1;
+      if (!a.isFeatured && b.isFeatured) return 1;
+      return 0;
+    });
 
   return (
     <div className="space-y-8">
@@ -89,8 +88,8 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
         </div>
       </div>
 
-      {/* Featured Quick Start Templates */}
-      {featuredTemplates.length > 0 && (
+      {/* Quick Start Templates Section */}
+      {quickStartTemplates.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -109,14 +108,14 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
           </div>
           
           {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[1, 2, 3, 4].map((i) => (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
                 <Skeleton key={i} className="h-48 rounded-xl" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {featuredTemplates.map((template) => (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {quickStartTemplates.map((template) => (
                 <ReportTemplateCard
                   key={template.id}
                   title={template.title}
@@ -148,56 +147,6 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
           )}
         </div>
       )}
-
-      {/* Predefined Report Templates Section */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-2xl font-bold mb-2">Predefined Report Templates</h2>
-          <p className="text-muted-foreground">
-            Specialized templates for specific scenarios and industries
-          </p>
-        </div>
-        
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-48 rounded-xl" />
-            ))}
-          </div>
-        ) : customWizardTemplates.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {customWizardTemplates.map((template) => {
-              const handleTemplateClick = () => {
-                console.log('[ReportTypeSelector] Template clicked:', template.title);
-                if (template.wizardId) {
-                  navigate(`/reports/new?wizardId=${template.wizardId}`);
-                } else if (template.reportType) {
-                  onSelect(template.reportType);
-                }
-              };
-              
-              return (
-                <ReportTemplateCard
-                  key={template.id}
-                  title={template.title}
-                  description={template.description}
-                  type={template.type}
-                  reportType={template.reportType}
-                  iconName={template.iconName}
-                  tags={template.tags}
-                  isFeatured={false}
-                  isComingSoon={template.isComingSoon}
-                  onClick={handleTemplateClick}
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <div className="text-center p-8 border border-dashed rounded-lg">
-            <p className="text-muted-foreground">No custom wizard templates available yet.</p>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
