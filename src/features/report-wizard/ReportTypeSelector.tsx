@@ -177,7 +177,7 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
               };
               
               return (
-                <div key={template.id} className="relative">
+                <div key={template.id} className="relative" style={{ isolation: 'isolate' }}>
                   <ReportTemplateCard
                     title={template.title}
                     description={template.description}
@@ -190,15 +190,17 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
                     onClick={handleTemplateClick}
                   />
                   {/* Clickable overlay to ensure clicks work inside forms */}
-                  <div
+                  <button
+                    type="button"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
+                      console.log('[Overlay] Clicked:', template.title);
                       handleTemplateClick();
                     }}
-                    className="absolute inset-0 cursor-pointer"
-                    style={{ zIndex: 10 }}
-                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full cursor-pointer bg-transparent border-0 p-0 m-0"
+                    style={{ zIndex: 999 }}
+                    aria-label={`Select ${template.title}`}
                   />
                 </div>
               );
