@@ -901,204 +901,193 @@ ${data.additionalContext || ""}
             </div>
           )}
 
-          <Form {...(form as any)}>
-            <form 
-              onSubmit={form.handleSubmit(onSubmit)} 
-              onKeyDown={(e) => {
-                // Prevent Enter key from submitting the form from input fields
-                if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') {
-                  e.preventDefault();
-                }
-              }}
-              className="space-y-6"
-            >
-              {/* Custom Wizard Flow */}
-              {customWizard && (() => {
-                // Convert section-based schema to multi-step format if needed
-                const convertSectionSchemaToSteps = (schema: any) => {
-                  if (!schema || schema.steps) {
-                    console.log('[ReportWizard] Schema already has steps or is invalid');
-                    return schema;
-                  }
-                  
-                  const { fields = [], sections = [] } = schema;
-                  
-                  // Check if this is a section-based schema (fields reference sections)
-                  const hasSectionReferences = fields.some((f: any) => f.section);
-                  
-                  if (!hasSectionReferences || sections.length === 0) {
-                    console.log('[ReportWizard] Not a section-based schema, keeping original');
-                    return schema;
-                  }
-                  
-                  // Convert sections to steps
-                  console.log('[ReportWizard] Converting section-based schema to multi-step format');
-                  const steps = sections.map((section: any) => ({
-                    id: section.id,
-                    title: section.title,
-                    description: section.description,
-                    fields: fields.filter((f: any) => f.section === section.id),
-                  })).filter((step: any) => step.fields.length > 0);
-                  
-                  console.log(`[ReportWizard] Converted ${sections.length} sections to ${steps.length} steps`);
-                  return { ...schema, steps };
-                };
-                
-                const processedSchema = convertSectionSchemaToSteps(customWizard.form_schema);
-                
-                return (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>{customWizard.name}</CardTitle>
-                      <CardDescription>{customWizard.description}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      {processedSchema?.steps ? (
-                        <MultiStepWizardForm
-                          steps={processedSchema.steps}
-                          onSubmit={async (wizardData) => {
-                          try {
-                            console.log('[ReportWizard] Custom wizard submission:', wizardData);
-                            setProgressStage("validating");
-                            
-                            // Extract report title from common field names
-                            const reportTitle = 
-                              wizardData.reportName || 
-                              wizardData['report-name'] || 
-                              wizardData['project-name'] ||
-                              wizardData.projectName ||
-                              wizardData.name ||
-                              customWizard.name;
+          {/* Custom Wizard Flow - standalone (has its own form) */}
+          {customWizard && (() => {
+            // Convert section-based schema to multi-step format if needed
+            const convertSectionSchemaToSteps = (schema: any) => {
+              if (!schema || schema.steps) {
+                console.log('[ReportWizard] Schema already has steps or is invalid');
+                return schema;
+              }
+              
+              const { fields = [], sections = [] } = schema;
+              
+              // Check if this is a section-based schema (fields reference sections)
+              const hasSectionReferences = fields.some((f: any) => f.section);
+              
+              if (!hasSectionReferences || sections.length === 0) {
+                console.log('[ReportWizard] Not a section-based schema, keeping original');
+                return schema;
+              }
+              
+              // Convert sections to steps
+              console.log('[ReportWizard] Converting section-based schema to multi-step format');
+              const steps = sections.map((section: any) => ({
+                id: section.id,
+                title: section.title,
+                description: section.description,
+                fields: fields.filter((f: any) => f.section === section.id),
+              })).filter((step: any) => step.fields.length > 0);
+              
+              console.log(`[ReportWizard] Converted ${sections.length} sections to ${steps.length} steps`);
+              return { ...schema, steps };
+            };
+            
+            const processedSchema = convertSectionSchemaToSteps(customWizard.form_schema);
+            
+            return (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{customWizard.name}</CardTitle>
+                  <CardDescription>{customWizard.description}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {processedSchema?.steps ? (
+                    <MultiStepWizardForm
+                      steps={processedSchema.steps}
+                      onSubmit={async (wizardData) => {
+                      try {
+                        console.log('[ReportWizard] Custom wizard submission:', wizardData);
+                        setProgressStage("validating");
+                        
+                        // Extract report title from common field names
+                        const reportTitle = 
+                          wizardData.reportName || 
+                          wizardData['report-name'] || 
+                          wizardData['project-name'] ||
+                          wizardData.projectName ||
+                          wizardData.name ||
+                          customWizard.name;
 
-                            console.log('[ReportWizard] Building report with title:', reportTitle);
+                        console.log('[ReportWizard] Building report with title:', reportTitle);
 
-                            const report = await buildReport({
-                              title: reportTitle,
-                              slug: `${customWizard.slug}-${Date.now()}`,
-                              subject: reportTitle,
-                              reportType: customWizard.wizard_type,
-                              brief: {
-                                entity: reportTitle,
-                                objective: customWizard.description,
-                                timeframe: "90",
-                                tone: 50,
-                                language: "English",
-                                comparisonTargets: [],
-                                keyQuestions: "",
-                                additionalContext: JSON.stringify(wizardData, null, 2),
-                                technicalityLevel: 50,
-                              },
-                              isConfidential: wizardData.isConfidential || false,
-                              meta: {
-                                wizard_id: customWizard.id,
-                                wizard_data: wizardData,
-                              },
-                              onProgressUpdate: setProgressStage,
-                              onError: (error, details) => {
-                                console.error("[ReportWizard] Build error:", error, details);
-                                setProgressStage("error");
-                                setProgressError(error.message);
-                                toast({
-                                  title: "Report generation failed",
-                                  description: error.message,
-                                  variant: "destructive",
-                                });
-                              },
-                            });
-
-                            if (report) {
-                              console.log('[ReportWizard] Report generated successfully:', report);
-                              setProgressStage("complete");
-                              toast({
-                                title: "Report generated!",
-                                description: "Your custom report has been created successfully.",
-                              });
-                              setTimeout(() => navigate(`/d/${report.slug}`), 1000);
-                            } else {
-                              console.error('[ReportWizard] buildReport returned null');
-                              setProgressStage("error");
-                              setProgressError("Failed to generate report. Please try again.");
-                              toast({
-                                title: "Report generation failed",
-                                description: "Please check your inputs and try again.",
-                                variant: "destructive",
-                              });
-                            }
-                          } catch (error: any) {
-                            console.error("[ReportWizard] Submission error:", error);
+                        const report = await buildReport({
+                          title: reportTitle,
+                          slug: `${customWizard.slug}-${Date.now()}`,
+                          subject: reportTitle,
+                          reportType: customWizard.wizard_type,
+                          brief: {
+                            entity: reportTitle,
+                            objective: customWizard.description,
+                            timeframe: "90",
+                            tone: 50,
+                            language: "English",
+                            comparisonTargets: [],
+                            keyQuestions: "",
+                            additionalContext: JSON.stringify(wizardData, null, 2),
+                            technicalityLevel: 50,
+                          },
+                          isConfidential: wizardData.isConfidential || false,
+                          meta: {
+                            wizard_id: customWizard.id,
+                            wizard_data: wizardData,
+                          },
+                          onProgressUpdate: setProgressStage,
+                          onError: (error, details) => {
+                            console.error("[ReportWizard] Build error:", error, details);
                             setProgressStage("error");
-                            setProgressError(error.message || "Failed to generate report");
+                            setProgressError(error.message);
                             toast({
-                              title: "Error",
-                              description: error.message || "An unexpected error occurred",
+                              title: "Report generation failed",
+                              description: error.message,
                               variant: "destructive",
                             });
-                          }
-                        }}
-                          preview={false}
-                        />
-                      ) : (
-                        <DynamicWizardForm
-                          schema={processedSchema}
-                          onSubmit={async (wizardData) => {
-                          try {
-                            setProgressStage("validating");
-                            
-                            const report = await buildReport({
-                              title: wizardData.reportName || customWizard.name,
-                              slug: `${customWizard.slug}-${Date.now()}`,
-                              subject: wizardData.reportName || customWizard.name,
-                              reportType: customWizard.wizard_type,
-                              brief: {
-                                entity: wizardData.reportName || customWizard.name,
-                                objective: customWizard.description,
-                                timeframe: "90",
-                                tone: 50,
-                                language: "English",
-                                comparisonTargets: [],
-                                keyQuestions: "",
-                                additionalContext: JSON.stringify(wizardData, null, 2),
-                                technicalityLevel: 50,
-                              },
-                              isConfidential: wizardData.isConfidential || false,
-                              meta: {
-                                wizard_id: customWizard.id,
-                                wizard_data: wizardData,
-                              },
-                              onProgressUpdate: setProgressStage,
-                              onError: (error, details) => {
-                                console.error("Build error:", error, details);
-                                setProgressStage("error");
-                                setProgressError(error.message);
-                              },
-                            });
+                          },
+                        });
 
-                            if (report) {
-                              setProgressStage("complete");
-                              toast({
-                                title: "Report generated!",
-                                description: "Your custom report has been created successfully.",
-                              });
-                              setTimeout(() => navigate(`/d/${report.slug}`), 1000);
-                            }
-                          } catch (error: any) {
-                            console.error("Error:", error);
+                        if (report) {
+                          console.log('[ReportWizard] Report generated successfully:', report);
+                          setProgressStage("complete");
+                          toast({
+                            title: "Report generated!",
+                            description: "Your custom report has been created successfully.",
+                          });
+                          setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+                        } else {
+                          console.error('[ReportWizard] buildReport returned null');
+                          setProgressStage("error");
+                          setProgressError("Failed to generate report. Please try again.");
+                          toast({
+                            title: "Report generation failed",
+                            description: "Please check your inputs and try again.",
+                            variant: "destructive",
+                          });
+                        }
+                      } catch (error: any) {
+                        console.error("[ReportWizard] Submission error:", error);
+                        setProgressStage("error");
+                        setProgressError(error.message || "Failed to generate report");
+                        toast({
+                          title: "Error",
+                          description: error.message || "An unexpected error occurred",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                      preview={false}
+                    />
+                  ) : (
+                    <DynamicWizardForm
+                      schema={processedSchema}
+                      onSubmit={async (wizardData) => {
+                      try {
+                        setProgressStage("validating");
+                        
+                        const report = await buildReport({
+                          title: wizardData.reportName || customWizard.name,
+                          slug: `${customWizard.slug}-${Date.now()}`,
+                          subject: wizardData.reportName || customWizard.name,
+                          reportType: customWizard.wizard_type,
+                          brief: {
+                            entity: wizardData.reportName || customWizard.name,
+                            objective: customWizard.description,
+                            timeframe: "90",
+                            tone: 50,
+                            language: "English",
+                            comparisonTargets: [],
+                            keyQuestions: "",
+                            additionalContext: JSON.stringify(wizardData, null, 2),
+                            technicalityLevel: 50,
+                          },
+                          isConfidential: wizardData.isConfidential || false,
+                          meta: {
+                            wizard_id: customWizard.id,
+                            wizard_data: wizardData,
+                          },
+                          onProgressUpdate: setProgressStage,
+                          onError: (error, details) => {
+                            console.error("Build error:", error, details);
                             setProgressStage("error");
-                            setProgressError(error.message || "Failed to generate report");
-                          }
-                        }}
-                          preview={false}
-                        />
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })()}
+                            setProgressError(error.message);
+                          },
+                        });
 
-              {/* Standard wizard flow */}
-              {!customWizard && (
-                <>
-              {/* Step 0: Report Type Selection or Template Selection */}
+                        if (report) {
+                          setProgressStage("complete");
+                          toast({
+                            title: "Report generated!",
+                            description: "Your custom report has been created successfully.",
+                          });
+                          setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+                        }
+                      } catch (error: any) {
+                        console.error("Error:", error);
+                        setProgressStage("error");
+                        setProgressError(error.message || "Failed to generate report");
+                      }
+                    }}
+                      preview={false}
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })()}
+
+          {/* Standard wizard flow */}
+          {!customWizard && (
+            <>
+              {/* Step 0: Report Type Selection or Template Selection - NO FORM WRAPPER */}
               {step === 0 && !showTemplates && (
                 <div className="space-y-6">
                   <div className="text-center space-y-2">
@@ -1108,117 +1097,129 @@ ${data.additionalContext || ""}
                     </p>
                   </div>
                   
-      <ReportTypeSelector
-        selectedType={reportType || undefined}
-        onSelect={(type) => {
-          // Reset ALL forms before switching to prevent state leakage
-          comparisonForm.reset();
-          vendorForm.reset();
-          technologyForm.reset();
-          practiceForm.reset();
-          
-          // Clear any persisted data
-          comparisonPersistence.clearSaved();
-          vendorPersistence.clearSaved();
-          technologyPersistence.clearSaved();
-          practicePersistence.clearSaved();
-          
-          console.log(`[ReportWizard] Switched to report type: ${type}, all forms reset`);
-          
-          setReportType(type as "comparison" | "vendor" | "technology" | "practice");
-          setShowTemplates(true);
-        }}
-      />
+                  <ReportTypeSelector
+                    selectedType={reportType || undefined}
+                    onSelect={(type) => {
+                      // Reset ALL forms before switching to prevent state leakage
+                      comparisonForm.reset();
+                      vendorForm.reset();
+                      technologyForm.reset();
+                      practiceForm.reset();
+                      
+                      // Clear any persisted data
+                      comparisonPersistence.clearSaved();
+                      vendorPersistence.clearSaved();
+                      technologyPersistence.clearSaved();
+                      practicePersistence.clearSaved();
+                      
+                      console.log(`[ReportWizard] Switched to report type: ${type}, all forms reset`);
+                      
+                      setReportType(type as "comparison" | "vendor" | "technology" | "practice");
+                      setShowTemplates(true);
+                    }}
+                  />
                 </div>
               )}
 
-              {/* Template Selection */}
+              {/* Template Selection - NO FORM WRAPPER */}
               {step === 0 && showTemplates && reportType && (
                 <TemplateSelector
                   onSelect={handleTemplateSelect}
                 />
               )}
 
-              {/* Steps 1-3: Type-specific forms (except practice-agile) */}
-              {reportType === "comparison" && step > 0 && step < 4 && !showTemplates && (
-                <ComparisonReportForm form={comparisonForm as any} currentStep={step} />
-              )}
-
-              {reportType === "vendor" && step > 0 && step < 4 && !showTemplates && (
-                <VendorReportForm form={vendorForm as any} currentStep={step} />
-              )}
-
-              {reportType === "technology" && step > 0 && step < 4 && !showTemplates && (
-                <TechnologyReportForm form={technologyForm as any} currentStep={step} />
-              )}
-
-              {reportType === "practice" && step > 0 && step < 4 && !showTemplates && (
-                <PracticeReportForm form={practiceForm as any} currentStep={step} />
-              )}
-
-              {/* Review Step */}
-              {reportType && step === 4 && !showTemplates && (
-                <ReviewStep
-                  reportType={reportType}
-                  formValues={form.getValues()}
-                  onEdit={(stepNumber) => setStep(stepNumber)}
-                />
-              )}
-
-              {/* Navigation buttons */}
+              {/* Steps 1-4: Wrap ONLY this section in Form context */}
               {reportType && step > 0 && !showTemplates && (
-                <div className="flex justify-between">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleBack}
-                    disabled={step === 0 || isBuilding}
+                <Form {...(form as any)}>
+                  <form 
+                    onSubmit={form.handleSubmit(onSubmit)} 
+                    onKeyDown={(e) => {
+                      // Prevent Enter key from submitting the form from input fields
+                      if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') {
+                        e.preventDefault();
+                      }
+                    }}
+                    className="space-y-6"
                   >
-                    Back
-                  </Button>
+                    {/* Steps 1-3: Type-specific forms */}
+                    {reportType === "comparison" && step < 4 && (
+                      <ComparisonReportForm form={comparisonForm as any} currentStep={step} />
+                    )}
 
-                  {/* Show Next or Generate button based on step */}
-                  {step < 4 ? (
-                    <Button
-                      type="button"
-                      onClick={handleNext}
-                      disabled={isBuilding}
-                    >
-                      Next
-                    </Button>
-                  ) : (
-                    <Button 
-                      type="submit" 
-                      disabled={isBuilding}
-                      className="submit-button"
-                    >
-                      {isBuilding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      {isBuilding ? "Generating..." : "Generate Report"}
-                    </Button>
-                  )}
-                </div>
-              )}
+                    {reportType === "vendor" && step < 4 && (
+                      <VendorReportForm form={vendorForm as any} currentStep={step} />
+                    )}
 
-              {/* Generation progress */}
-              {isBuilding && (
-                <Card className="border-primary">
-                  <CardContent className="pt-6">
-                    <div className="flex items-center gap-3">
-                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                      <div>
-                        <p className="font-medium">Generating your report...</p>
-                        <p className="text-sm text-muted-foreground">
-                          This may take up to 5 minutes. Please don't close this page.
-                        </p>
-                      </div>
+                    {reportType === "technology" && step < 4 && (
+                      <TechnologyReportForm form={technologyForm as any} currentStep={step} />
+                    )}
+
+                    {reportType === "practice" && step < 4 && (
+                      <PracticeReportForm form={practiceForm as any} currentStep={step} />
+                    )}
+
+                    {/* Review Step */}
+                    {step === 4 && (
+                      <ReviewStep
+                        reportType={reportType}
+                        formValues={form.getValues()}
+                        onEdit={(stepNumber) => setStep(stepNumber)}
+                      />
+                    )}
+
+                    {/* Navigation buttons */}
+                    <div className="flex justify-between">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleBack}
+                        disabled={step === 0 || isBuilding}
+                      >
+                        Back
+                      </Button>
+
+                      {/* Show Next or Generate button based on step */}
+                      {step < 4 ? (
+                        <Button
+                          type="button"
+                          onClick={handleNext}
+                          disabled={isBuilding}
+                        >
+                          Next
+                        </Button>
+                      ) : (
+                        <Button 
+                          type="submit" 
+                          disabled={isBuilding}
+                          className="submit-button"
+                        >
+                          {isBuilding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          {isBuilding ? "Generating..." : "Generate Report"}
+                        </Button>
+                      )}
                     </div>
-                  </CardContent>
-                </Card>
+
+                    {/* Generation progress */}
+                    {isBuilding && (
+                      <Card className="border-primary">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center gap-3">
+                            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                            <div>
+                              <p className="font-medium">Generating your report...</p>
+                              <p className="text-sm text-muted-foreground">
+                                This may take up to 5 minutes. Please don't close this page.
+                              </p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </form>
+                </Form>
               )}
-              </>
-              )}
-            </form>
-          </Form>
+            </>
+          )}
         </div>
       </DashboardPage>
     </>

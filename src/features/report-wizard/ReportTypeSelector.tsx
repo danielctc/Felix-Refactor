@@ -177,32 +177,18 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
               };
               
               return (
-                <div key={template.id} className="relative" style={{ isolation: 'isolate' }}>
-                  <ReportTemplateCard
-                    title={template.title}
-                    description={template.description}
-                    type={template.type}
-                    reportType={template.reportType}
-                    iconName={template.iconName}
-                    tags={template.tags}
-                    isFeatured={false}
-                    isComingSoon={template.isComingSoon}
-                    onClick={handleTemplateClick}
-                  />
-                  {/* Clickable overlay to ensure clicks work inside forms */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      console.log('[Overlay] Clicked:', template.title);
-                      handleTemplateClick();
-                    }}
-                    className="absolute inset-0 w-full h-full cursor-pointer bg-transparent border-0 p-0 m-0"
-                    style={{ zIndex: 999 }}
-                    aria-label={`Select ${template.title}`}
-                  />
-                </div>
+                <ReportTemplateCard
+                  key={template.id}
+                  title={template.title}
+                  description={template.description}
+                  type={template.type}
+                  reportType={template.reportType}
+                  iconName={template.iconName}
+                  tags={template.tags}
+                  isFeatured={false}
+                  isComingSoon={template.isComingSoon}
+                  onClick={handleTemplateClick}
+                />
               );
             })}
           </div>
