@@ -1,4 +1,4 @@
-declare function createClient(url: string, key: string, options?: any): any;
+import { createClient } from "@supabase/supabase-js";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
