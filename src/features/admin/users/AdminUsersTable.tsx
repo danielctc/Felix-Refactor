@@ -70,6 +70,7 @@ import {
 
 import { CreditsManager } from "./CreditsManager";
 import { UserActivityDialog } from "./UserActivityDialog";
+import { BulkUserOperations } from "./BulkUserOperations";
 
 const STATUS_OPTIONS: ProfileStatus[] = ["pending", "active", "disabled"];
 const STATUS_BADGE_VARIANT: Record<ProfileStatus, "default" | "secondary" | "outline" | "destructive"> = {
@@ -737,6 +738,24 @@ export const AdminUsersTable = () => {
     }
   };
 
+  const handleBulkApprove = async (userIds: string[]) => {
+    const promises = userIds.map((userId) =>
+      updateStatus.mutateAsync({ userId, status: "active" })
+    );
+    await Promise.all(promises);
+  };
+
+  const handleBulkUpload = async (userData: Array<{ email: string; company_name?: string; job_title?: string }>) => {
+    const promises = userData.map((user) =>
+      inviteUser.mutateAsync({
+        email: user.email,
+        roles: [],
+        tenants: [],
+      })
+    );
+    await Promise.all(promises);
+  };
+
   if (isError) {
     const missingTableMessage = resolveMissingTableMessage(error ?? null);
 
@@ -761,6 +780,11 @@ export const AdminUsersTable = () => {
           </CardDescription>
         </div>
         <div className="flex flex-wrap gap-2">
+          <BulkUserOperations
+            users={filteredUsers}
+            onBulkApprove={handleBulkApprove}
+            onBulkUpload={handleBulkUpload}
+          />
           <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
             <RefreshCw className={`mr-2 h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
             Refresh
