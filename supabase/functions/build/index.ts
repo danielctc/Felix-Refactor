@@ -2105,8 +2105,10 @@ Deno.serve(async (req: Request) => {
       theme_mode,
       included_sections,
       customization,
-      rebuild = false
-    } = parsedRequest;
+      rebuild = false,
+      wizard_id,
+      form_data
+    } = parsedRequest as any;
     
     console.log(`[${requestId}] Build handler started`, {
       slug,
@@ -2136,6 +2138,40 @@ Deno.serve(async (req: Request) => {
     
     // Initialize control frame template variable
     let selectedControlFrameTemplate: any = null;
+    
+    // Wizard support: fetch wizard configuration if wizard_id provided
+    let wizardSystemPrompt: string | null = null;
+    let wizardComponentMappings: any[] = [];
+    if (wizard_id && form_data) {
+      console.log(`[${requestId}] Fetching wizard configuration: ${wizard_id}`);
+      try {
+        const { data: wizard, error: wizardError } = await adminSupabase
+          .from('custom_wizards')
+          .select('form_schema, system_prompt')
+          .eq('id', wizard_id)
+          .single();
+        
+        if (wizardError) {
+          console.error(`[${requestId}] Error fetching wizard:`, wizardError);
+        } else if (wizard) {
+          console.log(`[${requestId}] Wizard loaded successfully`);
+          
+          // Extract component mappings from form_schema
+          if (wizard.form_schema?.components) {
+            wizardComponentMappings = wizard.form_schema.components;
+            console.log(`[${requestId}] Found ${wizardComponentMappings.length} component mappings`);
+          }
+          
+          // Use wizard system prompt if not overridden
+          if (wizard.system_prompt && !system_prompt_override) {
+            wizardSystemPrompt = wizard.system_prompt;
+            console.log(`[${requestId}] Using wizard system prompt`);
+          }
+        }
+      } catch (wizardFetchError) {
+        console.error(`[${requestId}] Unexpected error fetching wizard:`, wizardFetchError);
+      }
+    }
     
     // Fetch and include reference sources if there's room in context
     const referenceSourcesAdded = { count: 0, sources: [] as string[] };
@@ -2547,7 +2583,16 @@ Deno.serve(async (req: Request) => {
     }
 
     // Apply placeholder substitutions
-    let systemPrompt = system_prompt_override || activePrompt.content;
+    let systemPrompt = system_prompt_override || wizardSystemPrompt || activePrompt.content;
+    
+    // Replace {{variables}} in wizard system prompt with form data
+    if (wizardSystemPrompt && form_data) {
+      console.log(`[${requestId}] Replacing wizard variables with form data`);
+      systemPrompt = systemPrompt.replace(/\{\{([^}]+)\}\}/g, (match, fieldId) => {
+        const value = form_data[fieldId];
+        return value !== undefined ? String(value) : match;
+      });
+    }
     let resolvedControlFrameTemplate = controlFrameTemplateContent;
     const LOGIN_URL = Deno.env.get("LOGIN_URL") || "https://example.com/login";
     const HERO_IMAGE_URL = Deno.env.get("HERO_IMAGE_URL") || "https://placehold.co/600x400";
@@ -3552,6 +3597,24 @@ If you need to show configuration options or settings, use a Table or List compo
           link_url: ad.link_url,
           placement: ad.placement,
         }));
+      }
+    }
+    
+    // Inject wizard component mappings if present
+    if (wizardComponentMappings.length > 0 && form_data) {
+      console.log(`[${requestId}] Injecting wizard component mappings`);
+      if (typeof processedC1Data === 'object' && processedC1Data !== null) {
+        // Initialize meta object if it doesn't exist
+        if (!processedC1Data.meta) {
+          processedC1Data.meta = {};
+        }
+        
+        // Store wizard metadata
+        processedC1Data.meta.wizard_id = wizard_id;
+        processedC1Data.meta.form_data = form_data;
+        processedC1Data.meta.components = wizardComponentMappings;
+        
+        console.log(`[${requestId}] Added ${wizardComponentMappings.length} wizard components to report metadata`);
       }
     }
 

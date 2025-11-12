@@ -22,6 +22,7 @@ import C1Component, { type C1ReportData } from "@/components/C1Component";
 import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { ReportThemeProvider } from "@/components/report-studio/ReportThemeProvider";
 import { ReportProgressIndicator } from "@/components/ReportProgressIndicator";
+import { WizardComponentRenderer } from "@/features/custom-wizards";
 import { C1_THEMES } from "@/features/dashboards/c1/themes";
 import { getSupabaseClient } from "@/lib/supabase-safe";
 import {
@@ -436,7 +437,25 @@ export default function Dashboard() {
                 <ThesysRenderer data={dashboard.c1_response as any} />
               </ReportThemeProvider>
             ) : (
-              <C1Component data={parsedResponse} featuredType={dashboard.featured_type} />
+              <>
+                <C1Component data={parsedResponse} featuredType={dashboard.featured_type} />
+                {/* Render wizard components if present */}
+                {typeof dashboard.c1_response === 'object' && 
+                 dashboard.c1_response !== null && 
+                 !Array.isArray(dashboard.c1_response) &&
+                 'meta' in dashboard.c1_response &&
+                 dashboard.c1_response.meta &&
+                 typeof dashboard.c1_response.meta === 'object' &&
+                 'components' in dashboard.c1_response.meta &&
+                 'form_data' in dashboard.c1_response.meta && (
+                  <div className="mt-6">
+                    <WizardComponentRenderer 
+                      components={(dashboard.c1_response.meta as any).components}
+                      formData={(dashboard.c1_response.meta as any).form_data}
+                    />
+                  </div>
+                )}
+              </>
             )}
           </>
         ) : (

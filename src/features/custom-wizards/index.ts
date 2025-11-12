@@ -5,4 +5,8 @@ export { EditWizardDialog } from "./EditWizardDialog";
 export { ImportWizardDialog, exportWizard } from "./ImportWizardDialog";
 export { ComponentSelector } from "./ComponentSelector";
 export { importBuiltInWizards, checkBuiltInWizardsStatus } from "./importBuiltInWizards";
+export { WizardComponentRenderer } from "./WizardComponentRenderer";
+export { COMPONENT_REGISTRY } from "./componentRegistry";
+export { evaluateCondition } from "./conditionEvaluator";
+export { mapFieldsToProps } from "./fieldMapper";
 export * from "./hooks";
