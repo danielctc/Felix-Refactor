@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { format } from "date-fns";
-import { AlertCircle, RefreshCw, Search, UserPlus, X } from "lucide-react";
+import { AlertCircle, RefreshCw, Search, UserPlus, X, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { capitalizeName } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -60,6 +60,7 @@ import {
   useUpdateUserTenants,
   useUpdateUserTokens,
   useUpdateAdvancedBuilder,
+  useResendConfirmationEmail,
   type AdminUserActivityLog,
   type AdminUserRecord,
   type AdminUsersError,
@@ -499,6 +500,7 @@ export const AdminUsersTable = () => {
   const inviteUser = useInviteUser();
   const updateTokens = useUpdateUserTokens();
   const updateAdvancedBuilder = useUpdateAdvancedBuilder();
+  const resendConfirmation = useResendConfirmationEmail();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [roleFilter, setRoleFilter] = useState<AppRole | "all">("all");
@@ -722,6 +724,19 @@ export const AdminUsersTable = () => {
     }
   };
 
+  const handleResendConfirmation = async (email: string) => {
+    try {
+      await resendConfirmation.mutateAsync({ email });
+      toast.success(`Confirmation email resent to ${email}`);
+    } catch (mutationError) {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Failed to resend confirmation email";
+      toast.error(message);
+    }
+  };
+
   if (isError) {
     const missingTableMessage = resolveMissingTableMessage(error ?? null);
 
@@ -897,18 +912,32 @@ export const AdminUsersTable = () => {
                   return (
                     <TableRow key={getProfileId(record)}>
                       <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-medium leading-tight">{displayName}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {record.profile.email ?? record.authUser?.email ?? "—"}
-                          </span>
-                          {record.pendingInvite ? (
-                            <span className="mt-1 inline-flex items-center text-xs text-muted-foreground">
-                              <Badge variant="outline" className="mr-2 border-dashed">
-                                invited
-                              </Badge>
-                              Sent {formatDateTime(record.invitedAt ?? null)}
-                            </span>
+                        <div className="flex flex-col gap-2">
+                          <div>
+                            <span className="font-medium leading-tight">{displayName}</span>
+                            <div className="text-sm text-muted-foreground">
+                              {record.profile.email ?? record.authUser?.email ?? "—"}
+                            </div>
+                          </div>
+                          {record.pendingInvite || !record.authUser?.email_confirmed_at ? (
+                            <div className="flex flex-col gap-1">
+                              <span className="inline-flex items-center text-xs text-muted-foreground">
+                                <Badge variant="outline" className="mr-2 border-dashed">
+                                  {record.pendingInvite ? "invited" : "unconfirmed"}
+                                </Badge>
+                                {record.invitedAt && `Sent ${formatDateTime(record.invitedAt)}`}
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-fit text-xs"
+                                onClick={() => handleResendConfirmation(record.profile.email ?? record.authUser?.email ?? "")}
+                                disabled={resendConfirmation.isPending || !record.profile.email && !record.authUser?.email}
+                              >
+                                <Mail className="mr-1 h-3 w-3" />
+                                Resend confirmation
+                              </Button>
+                            </div>
                           ) : null}
                         </div>
                       </TableCell>

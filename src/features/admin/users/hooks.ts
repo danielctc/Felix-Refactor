@@ -847,3 +847,18 @@ export const useUpdateAdvancedBuilder = () => {
     },
   });
 };
+
+export const useResendConfirmationEmail = () => {
+  return useMutation<void, Error, { email: string }>({
+    mutationFn: async ({ email }) => {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+      });
+
+      if (error) {
+        throw error;
+      }
+    },
+  });
+};
