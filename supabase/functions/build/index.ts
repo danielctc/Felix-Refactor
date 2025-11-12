@@ -2241,9 +2241,26 @@ Deno.serve(async (req: Request) => {
     }
 
     const normalizedReportType = report_type?.trim().toLowerCase() ?? null;
-    const resolvedReportType = normalizedReportType && normalizedReportType.length > 0
+    let resolvedReportType = normalizedReportType && normalizedReportType.length > 0
       ? normalizedReportType
       : null;
+
+    // CRITICAL VALIDATION: Ensure slug prefix matches report_type
+    if (slug && resolvedReportType) {
+      const slugPrefix = slug.split('-')[0];
+      const expectedType = slugPrefix === 'vendor' ? 'vendor' :
+                          slugPrefix === 'technology' ? 'technology' :
+                          slugPrefix === 'practice' ? 'practice' :
+                          slugPrefix === 'comparison' ? 'comparison' :
+                          null;
+
+      if (expectedType && expectedType !== resolvedReportType) {
+        console.error(`[${requestId}] CRITICAL: report_type mismatch! Slug prefix: ${slugPrefix}, reported type: ${resolvedReportType}`);
+        // Override with slug-derived type to prevent data corruption
+        resolvedReportType = expectedType;
+        console.warn(`[${requestId}] Overriding report_type to ${expectedType} based on slug`);
+      }
+    }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // PHASE 1: REAL-TIME TOOL INTEGRATION & PROGRESS TRACKING

@@ -224,6 +224,29 @@ export function useReportBuilder() {
         meta: options.meta,
       };
 
+      console.log(`📋 [useReportBuilder:${requestId}] VALIDATION CHECK:`, {
+        slug,
+        slugPrefix: slug.split('-')[0],
+        reportType: options.reportType,
+        subject: options.subject,
+        match: slug.split('-')[0] === options.reportType || slug.startsWith(options.reportType || ''),
+      });
+
+      // CRITICAL VALIDATION: Ensure slug prefix matches reportType
+      if (slug && options.reportType) {
+        const slugPrefix = slug.split('-')[0];
+        if (slugPrefix !== options.reportType) {
+          console.error(`❌ [useReportBuilder:${requestId}] CRITICAL MISMATCH DETECTED:`, {
+            slugPrefix,
+            reportType: options.reportType,
+            slug,
+            subject: options.subject,
+          });
+          
+          throw new Error(`Report type mismatch: slug starts with '${slugPrefix}' but reportType is '${options.reportType}'`);
+        }
+      }
+
       console.log(`📋 [useReportBuilder:${requestId}] Payload:`, publishPayload);
 
       const result = await publishDesign(publishPayload);
