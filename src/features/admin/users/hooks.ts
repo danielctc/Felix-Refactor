@@ -191,7 +191,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
 
   const adminSet = new Set(
     (rolesResult.data ?? [])
-      .filter((role) => role.role === "admin")
+      .filter((role) => role.role === "admin" || role.role === "superadmin")
       .map((role) => role.user_id),
   );
 
