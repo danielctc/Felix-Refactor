@@ -166,11 +166,19 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         }
 
         // Check user approval status
-        const { data: profile } = await supabase
+        const { data: profile, error: profileError } = await supabase
           .from("user_profiles")
           .select("status")
           .eq("user_id", currentSession.user.id)
           .single();
+
+        // Handle missing profile - user might not have completed registration
+        if (profileError || !profile) {
+          console.log("[Auth] No user profile found, user may need to complete registration");
+          await handleSessionChange(currentSession);
+          setLoading(false);
+          return;
+        }
 
         if (profile?.status === "pending") {
           console.log("[Auth] User pending approval, redirecting");
