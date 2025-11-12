@@ -913,17 +913,50 @@ ${data.additionalContext || ""}
               className="space-y-6"
             >
               {/* Custom Wizard Flow */}
-              {customWizard && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>{customWizard.name}</CardTitle>
-                    <CardDescription>{customWizard.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {customWizard.form_schema?.steps ? (
-                      <MultiStepWizardForm
-                        steps={customWizard.form_schema.steps}
-                        onSubmit={async (wizardData) => {
+              {customWizard && (() => {
+                // Convert section-based schema to multi-step format if needed
+                const convertSectionSchemaToSteps = (schema: any) => {
+                  if (!schema || schema.steps) {
+                    console.log('[ReportWizard] Schema already has steps or is invalid');
+                    return schema;
+                  }
+                  
+                  const { fields = [], sections = [] } = schema;
+                  
+                  // Check if this is a section-based schema (fields reference sections)
+                  const hasSectionReferences = fields.some((f: any) => f.section);
+                  
+                  if (!hasSectionReferences || sections.length === 0) {
+                    console.log('[ReportWizard] Not a section-based schema, keeping original');
+                    return schema;
+                  }
+                  
+                  // Convert sections to steps
+                  console.log('[ReportWizard] Converting section-based schema to multi-step format');
+                  const steps = sections.map((section: any) => ({
+                    id: section.id,
+                    title: section.title,
+                    description: section.description,
+                    fields: fields.filter((f: any) => f.section === section.id),
+                  })).filter((step: any) => step.fields.length > 0);
+                  
+                  console.log(`[ReportWizard] Converted ${sections.length} sections to ${steps.length} steps`);
+                  return { ...schema, steps };
+                };
+                
+                const processedSchema = convertSectionSchemaToSteps(customWizard.form_schema);
+                
+                return (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{customWizard.name}</CardTitle>
+                      <CardDescription>{customWizard.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {processedSchema?.steps ? (
+                        <MultiStepWizardForm
+                          steps={processedSchema.steps}
+                          onSubmit={async (wizardData) => {
                           try {
                             console.log('[ReportWizard] Custom wizard submission:', wizardData);
                             setProgressStage("validating");
@@ -1002,12 +1035,12 @@ ${data.additionalContext || ""}
                             });
                           }
                         }}
-                        preview={false}
-                      />
-                    ) : (
-                      <DynamicWizardForm
-                        schema={customWizard.form_schema}
-                        onSubmit={async (wizardData) => {
+                          preview={false}
+                        />
+                      ) : (
+                        <DynamicWizardForm
+                          schema={processedSchema}
+                          onSubmit={async (wizardData) => {
                           try {
                             setProgressStage("validating");
                             
@@ -1054,12 +1087,13 @@ ${data.additionalContext || ""}
                             setProgressError(error.message || "Failed to generate report");
                           }
                         }}
-                        preview={false}
-                      />
-                    )}
-                  </CardContent>
-                </Card>
-              )}
+                          preview={false}
+                        />
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })()}
 
               {/* Standard wizard flow */}
               {!customWizard && (
