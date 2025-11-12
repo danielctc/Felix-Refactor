@@ -205,15 +205,16 @@ function buildEnrichedPromptSection(toolResults: ToolResult[], subject: string, 
       prompt += `Strategic Implications: ${benchmarkResult.data.insights?.strategicImplications}\n\n`;
     }
     
-    prompt += `⚠️ **CRITICAL**: You MUST include the AdoptionCurves component with BOTH adoption and benchmark data:\n\n`;
+    prompt += `⚠️ **CRITICAL**: You MUST include the AdoptionCurves component with adoption data:\n\n`;
     
+    // Always include adoption data, benchmark data is optional
     const adoptionCurvesData = {
       analysis: adoptionResult.data,
       ...(benchmarkResult?.data && { benchmarkAnalysis: benchmarkResult.data })
     };
     
     prompt += `\`\`\`json\n${JSON.stringify(adoptionCurvesData, null, 2)}\n\`\`\`\n\n`;
-    prompt += `Use this EXACT structure in your response to render adoption curves with benchmarks.\n\n`;
+    prompt += `Use this EXACT structure in your response to render adoption curves${benchmarkResult?.data ? ' with benchmarks' : ''}.\n\n`;
   }
 
   prompt += `⚡ **Instructions**: Use this intelligence to:\n`;
