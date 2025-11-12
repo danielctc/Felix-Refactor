@@ -1099,7 +1099,12 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
       const result: any[] = [];
       obj.forEach(item => {
         const processed = replacePlaceholdersInContent(item);
-        result.push(processed);
+        // Flatten arrays (when TextContent is split into multiple components)
+        if (Array.isArray(processed)) {
+          result.push(...processed);
+        } else {
+          result.push(processed);
+        }
       });
       return result;
     }
