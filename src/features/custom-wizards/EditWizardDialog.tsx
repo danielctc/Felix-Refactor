@@ -76,7 +76,7 @@ export const EditWizardDialog = ({ wizard, open, onOpenChange }: EditWizardDialo
               <Input
                 id="name"
                 value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, name: e.currentTarget.value })}
               />
             </div>
 
@@ -85,7 +85,7 @@ export const EditWizardDialog = ({ wizard, open, onOpenChange }: EditWizardDialo
               <Textarea
                 id="description"
                 value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, description: e.currentTarget.value })}
                 rows={3}
               />
             </div>
@@ -115,7 +115,7 @@ export const EditWizardDialog = ({ wizard, open, onOpenChange }: EditWizardDialo
                 <Input
                   id="practice"
                   value={formData.practice_area}
-                  onChange={(e) => setFormData({ ...formData, practice_area: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, practice_area: e.currentTarget.value })}
                   placeholder="e.g., agile, devops"
                 />
               </div>
@@ -126,7 +126,7 @@ export const EditWizardDialog = ({ wizard, open, onOpenChange }: EditWizardDialo
               <Input
                 id="technology"
                 value={formData.technology}
-                onChange={(e) => setFormData({ ...formData, technology: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, technology: e.currentTarget.value })}
                 placeholder="e.g., kubernetes, react"
               />
             </div>
@@ -147,7 +147,7 @@ export const EditWizardDialog = ({ wizard, open, onOpenChange }: EditWizardDialo
               <Textarea
                 id="schema"
                 value={formData.form_schema}
-                onChange={(e) => setFormData({ ...formData, form_schema: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, form_schema: e.currentTarget.value })}
                 rows={20}
                 className="font-mono text-sm"
               />
@@ -163,7 +163,7 @@ export const EditWizardDialog = ({ wizard, open, onOpenChange }: EditWizardDialo
               <Textarea
                 id="prompt"
                 value={formData.system_prompt}
-                onChange={(e) => setFormData({ ...formData, system_prompt: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, system_prompt: e.currentTarget.value })}
                 rows={20}
                 placeholder="Instructions for AI report generation based on wizard data..."
               />

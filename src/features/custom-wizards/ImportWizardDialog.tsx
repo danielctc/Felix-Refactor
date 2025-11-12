@@ -39,11 +39,16 @@ export const ImportWizardDialog = ({ open, onOpenChange }: ImportWizardDialogPro
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const file = e.currentTarget.files?.[0];
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setJsonData(event.target?.result as string);
+        try {
+          const json = JSON.parse(event.target?.result as string);
+          setJsonData(JSON.stringify(json, null, 2));
+        } catch (err) {
+          toast.error("Invalid JSON file");
+        }
       };
       reader.readAsText(file);
     }
@@ -92,7 +97,7 @@ export const ImportWizardDialog = ({ open, onOpenChange }: ImportWizardDialogPro
             <Textarea
               id="json"
               value={jsonData}
-              onChange={(e) => setJsonData(e.target.value)}
+              onChange={(e) => setJsonData(e.currentTarget.value)}
               rows={20}
               className="font-mono text-sm"
               placeholder='{"name": "My Wizard", "wizard_type": "technology", "form_schema": {...}}'

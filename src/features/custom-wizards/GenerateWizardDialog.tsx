@@ -340,7 +340,7 @@ export const GenerateWizardDialog = () => {
                   <h4 className="text-sm font-medium">Form Schema (JSON)</h4>
                   <Textarea
                     value={editedJson}
-                    onChange={(e) => setEditedJson(e.target.value)}
+                    onChange={(e) => setEditedJson(e.currentTarget.value)}
                     className="font-mono text-sm min-h-[400px]"
                   />
                 </div>
@@ -349,7 +349,7 @@ export const GenerateWizardDialog = () => {
                   <h4 className="text-sm font-medium">System Prompt</h4>
                   <Textarea
                     value={systemPrompt}
-                    onChange={(e) => setSystemPrompt(e.target.value)}
+                    onChange={(e) => setSystemPrompt(e.currentTarget.value)}
                     className="text-sm min-h-[400px]"
                     placeholder="System prompt for AI report generation..."
                   />

@@ -136,7 +136,7 @@ export const ComponentSelector = ({ wizardId }: ComponentSelectorProps) => {
             <Label>Field Mapping (JSON)</Label>
             <Textarea
               value={fieldMapping}
-              onChange={(e) => setFieldMapping(e.target.value)}
+              onChange={(e) => setFieldMapping(e.currentTarget.value)}
               rows={4}
               className="font-mono text-sm"
               placeholder='{"componentProp": "wizardField"}'
@@ -150,7 +150,7 @@ export const ComponentSelector = ({ wizardId }: ComponentSelectorProps) => {
             <Label>Render Condition (JSON)</Label>
             <Textarea
               value={renderCondition}
-              onChange={(e) => setRenderCondition(e.target.value)}
+              onChange={(e) => setRenderCondition(e.currentTarget.value)}
               rows={4}
               className="font-mono text-sm"
               placeholder='{"field": "includeGantt", "operator": "equals", "value": true}'
