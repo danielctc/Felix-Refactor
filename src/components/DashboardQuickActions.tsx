@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import * as Icons from "lucide-react";
-import { useQuickStartTemplates } from "@/features/admin/quick-start-templates";
+import { useWizardTemplates } from "@/features/custom-wizards";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,7 +35,7 @@ export function DashboardQuickActions({
   maxFeatured,
   maxQuickStart,
 }: DashboardQuickActionsProps) {
-  const { data: templates, isLoading } = useQuickStartTemplates();
+  const { data: wizards, isLoading } = useWizardTemplates();
   
   const { data: profile } = useQuery({
     queryKey: ["user-profile"],
@@ -55,11 +55,10 @@ export function DashboardQuickActions({
 
   const showAdvancedBuilder = profile?.advanced_builder_enabled === true;
 
-  const featuredSource = templates?.filter(t => t.is_featured) || [];
-  const regularSource = templates?.filter(t => !t.is_featured) || [];
-
-  const featuredTemplates = typeof maxFeatured === "number" ? featuredSource.slice(0, maxFeatured) : featuredSource;
-  const regularTemplates = typeof maxQuickStart === "number" ? regularSource.slice(0, maxQuickStart) : regularSource;
+  // Filter wizards - custom_wizards don't have is_featured, so we'll show all for now
+  // You can add a featured flag to custom_wizards table if needed
+  const featuredWizards = wizards?.slice(0, maxFeatured) || [];
+  const regularWizards = typeof maxQuickStart === "number" ? wizards?.slice(0, maxQuickStart) || [] : wizards || [];
 
   if (isLoading) {
     return (
@@ -102,45 +101,38 @@ export function DashboardQuickActions({
         </div>
       )}
 
-      {featuredTemplates.length > 0 && (
+      {featuredWizards.length > 0 && (
         <div>
           <h2 className="text-2xl font-semibold mb-4">Featured Wizards</h2>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {featuredTemplates.map((template) => {
+            {featuredWizards.map((wizard) => {
               const content = (
-                <Card className={`h-full transition-shadow ${template.coming_soon ? 'opacity-60 cursor-not-allowed' : 'hover:shadow-md cursor-pointer'}`}>
+                <Card className="h-full transition-shadow hover:shadow-md cursor-pointer">
                   <CardHeader>
                     <div className="flex items-start gap-4">
                       <div className="p-2 bg-primary/10 rounded-lg">
-                        {getIcon(template.icon_name)}
+                        <Icons.Wand2 className="h-6 w-6" />
                       </div>
                       <div className="flex-1 space-y-1">
                         <div className="flex items-center gap-2">
-                          <CardTitle className="text-lg">{template.title}</CardTitle>
+                          <CardTitle className="text-lg">{wizard.name}</CardTitle>
                         </div>
                         <div className="flex gap-2">
                           <Badge variant="secondary" className="text-xs">
-                            {template.type_label}
+                            {wizard.wizard_type}
                           </Badge>
-                          {template.coming_soon && (
-                            <Badge variant="outline" className="text-xs">
-                              Coming Soon
-                            </Badge>
-                          )}
                         </div>
                       </div>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <CardDescription>{template.description}</CardDescription>
+                    <CardDescription>{wizard.description}</CardDescription>
                   </CardContent>
                 </Card>
               );
 
-              return template.coming_soon ? (
-                <div key={template.id}>{content}</div>
-              ) : (
-                <Link key={template.id} to={buildHref(template.params as Record<string, any>)}>
+              return (
+                <Link key={wizard.id} to={`/reports/build?wizardSlug=${wizard.slug}`}>
                   {content}
                 </Link>
               );
@@ -149,45 +141,38 @@ export function DashboardQuickActions({
         </div>
       )}
 
-      {regularTemplates.length > 0 && (
+      {regularWizards.length > 0 && (
         <div>
           <h2 className="text-2xl font-semibold mb-4">Quick Start Wizards</h2>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {regularTemplates.map((template) => {
+            {regularWizards.map((wizard) => {
               const content = (
-                <Card className={`h-full transition-shadow ${template.coming_soon ? 'opacity-60 cursor-not-allowed' : 'hover:shadow-md cursor-pointer'}`}>
+                <Card className="h-full transition-shadow hover:shadow-md cursor-pointer">
                   <CardHeader>
                     <div className="flex items-start gap-4">
                       <div className="p-2 bg-primary/10 rounded-lg">
-                        {getIcon(template.icon_name)}
+                        <Icons.Wand2 className="h-6 w-6" />
                       </div>
                       <div className="flex-1 space-y-1">
                         <div className="flex items-center gap-2">
-                          <CardTitle className="text-lg">{template.title}</CardTitle>
+                          <CardTitle className="text-lg">{wizard.name}</CardTitle>
                         </div>
                         <div className="flex gap-2">
                           <Badge variant="secondary" className="text-xs">
-                            {template.type_label}
+                            {wizard.wizard_type}
                           </Badge>
-                          {template.coming_soon && (
-                            <Badge variant="outline" className="text-xs">
-                              Coming Soon
-                            </Badge>
-                          )}
                         </div>
                       </div>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <CardDescription>{template.description}</CardDescription>
+                    <CardDescription>{wizard.description}</CardDescription>
                   </CardContent>
                 </Card>
               );
 
-              return template.coming_soon ? (
-                <div key={template.id}>{content}</div>
-              ) : (
-                <Link key={template.id} to={buildHref(template.params as Record<string, any>)}>
+              return (
+                <Link key={wizard.id} to={`/reports/build?wizardSlug=${wizard.slug}`}>
                   {content}
                 </Link>
               );

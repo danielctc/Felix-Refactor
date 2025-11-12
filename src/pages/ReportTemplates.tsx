@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ReportTemplateCard } from "@/components/ReportTemplateCard";
-import { useTemplateGallery, TemplateItem } from "@/features/report-wizard/hooks/useTemplateGallery";
+import { useWizardTemplates } from "@/features/custom-wizards";
 import { cn } from "@/lib/utils";
 
 export default function ReportTemplates() {
@@ -18,17 +18,33 @@ export default function ReportTemplates() {
   const [activeCategory, setActiveCategory] = useState<string>(
     searchParams.get("category") || "all"
   );
-  const { data: templates = [], isLoading } = useTemplateGallery();
+  const { data: wizards = [], isLoading } = useWizardTemplates();
+
+  // Convert wizards to template format for display
+  const templates = useMemo(() => {
+    return wizards.map(wizard => ({
+      id: wizard.id,
+      title: wizard.name,
+      description: wizard.description || '',
+      type: 'custom-wizard' as const,
+      reportType: wizard.wizard_type,
+      iconName: 'Wand2',
+      tags: [wizard.wizard_type, wizard.practice_area, wizard.technology].filter(Boolean) as string[],
+      isFeatured: false, // custom_wizards table doesn't have is_featured yet
+      isComingSoon: false,
+      wizardId: wizard.id,
+      params: null,
+      usageCount: 0,
+    }));
+  }, [wizards]);
 
   const categories = [
-    { id: "all", label: "All Templates", count: templates.length },
-    { id: "featured", label: "Featured", count: templates.filter(t => t.isFeatured).length },
-    { id: "quick-start", label: "Quick Start", count: templates.filter(t => t.type === 'quick-start').length },
-    { id: "custom-wizard", label: "Custom Wizards", count: templates.filter(t => t.type === 'custom-wizard').length },
+    { id: "all", label: "All Wizards", count: templates.length },
     { id: "comparison", label: "Comparison", count: templates.filter(t => t.reportType === 'comparison').length },
     { id: "vendor", label: "Vendor", count: templates.filter(t => t.reportType === 'vendor').length },
     { id: "technology", label: "Technology", count: templates.filter(t => t.reportType === 'technology').length },
     { id: "practice", label: "Practice", count: templates.filter(t => t.reportType === 'practice').length },
+    { id: "custom", label: "Custom", count: templates.filter(t => t.reportType === 'custom').length },
   ];
 
   const filteredTemplates = useMemo(() => {
@@ -45,15 +61,9 @@ export default function ReportTemplates() {
       );
     }
 
-    // Apply category filter
+    // Apply category filter by report type
     if (activeCategory !== "all") {
-      if (activeCategory === "featured") {
-        filtered = filtered.filter((t) => t.isFeatured);
-      } else if (activeCategory === "quick-start" || activeCategory === "custom-wizard") {
-        filtered = filtered.filter((t) => t.type === activeCategory);
-      } else {
-        filtered = filtered.filter((t) => t.reportType === activeCategory);
-      }
+      filtered = filtered.filter((t) => t.reportType === activeCategory);
     }
 
     // Sort: featured first, then by usage
@@ -69,21 +79,13 @@ export default function ReportTemplates() {
     [templates]
   );
 
-  const handleTemplateClick = (template: TemplateItem) => {
+  const handleTemplateClick = (template: typeof templates[0]) => {
     if (template.isComingSoon) return;
 
     if (template.wizardId) {
-      navigate(`/reports/new?wizardId=${template.wizardId}`);
-    } else if (template.type === 'quick-start' && template.params) {
-      const params = new URLSearchParams(
-        Object.entries(template.params).reduce((acc, [key, value]) => {
-          acc[key] = typeof value === 'string' ? value : JSON.stringify(value);
-          return acc;
-        }, {} as Record<string, string>)
-      );
-      navigate(`/reports/build?${params.toString()}`);
+      navigate(`/reports/build?wizardId=${template.wizardId}`);
     } else if (template.reportType) {
-      navigate(`/reports/new?type=${template.reportType}`);
+      navigate(`/reports/build?type=${template.reportType}`);
     }
   };
 
@@ -95,13 +97,13 @@ export default function ReportTemplates() {
           <div className="relative z-10 max-w-3xl space-y-4">
             <div className="flex items-center gap-2">
               <Sparkles className="h-6 w-6 text-primary" />
-              <Badge variant="secondary">Report Templates</Badge>
+              <Badge variant="secondary">Report Wizards</Badge>
             </div>
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
-              Choose Your Starting Point
+              Choose Your Wizard
             </h1>
             <p className="text-xl text-muted-foreground">
-              Launch pre-configured report templates with expert prompts, or start from scratch with custom wizards.
+              Launch pre-configured report wizards with expert prompts to generate comprehensive reports quickly.
             </p>
           </div>
           
@@ -149,7 +151,7 @@ export default function ReportTemplates() {
           <section className="space-y-4">
             <div className="flex items-center gap-2">
               <Zap className="h-5 w-5 text-primary" />
-              <h2 className="text-2xl font-bold">Featured Templates</h2>
+              <h2 className="text-2xl font-bold">Featured Wizards</h2>
             </div>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {isLoading ? (
@@ -179,11 +181,11 @@ export default function ReportTemplates() {
         {/* All Templates Section */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold">
-              {activeCategory === "all" ? "All Templates" : categories.find(c => c.id === activeCategory)?.label}
-            </h2>
+          <h2 className="text-2xl font-bold">
+            {activeCategory === "all" ? "All Wizards" : categories.find(c => c.id === activeCategory)?.label}
+          </h2>
             <p className="text-sm text-muted-foreground">
-              {filteredTemplates.length} {filteredTemplates.length === 1 ? "template" : "templates"}
+              {filteredTemplates.length} {filteredTemplates.length === 1 ? "wizard" : "wizards"}
             </p>
           </div>
 
@@ -196,11 +198,11 @@ export default function ReportTemplates() {
           ) : filteredTemplates.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
               <Filter className="h-16 w-16 text-muted-foreground/50 mb-4" />
-              <h3 className="text-xl font-semibold mb-2">No templates found</h3>
+              <h3 className="text-xl font-semibold mb-2">No wizards found</h3>
               <p className="text-muted-foreground max-w-md">
                 {searchQuery
                   ? "Try adjusting your search query or filters"
-                  : "No templates available in this category yet"}
+                  : "No wizards available in this category yet"}
               </p>
               {(searchQuery || activeCategory !== "all") && (
                 <Button
@@ -239,14 +241,14 @@ export default function ReportTemplates() {
         <section className="rounded-2xl border-2 border-dashed border-muted-foreground/25 p-8 text-center space-y-4 bg-muted/20">
           <h3 className="text-xl font-semibold">Don't see what you need?</h3>
           <p className="text-muted-foreground">
-            Start from scratch with a blank report or contact support to create a custom template.
+            Start from scratch with a blank report or contact support to create a custom wizard.
           </p>
           <div className="flex gap-4 justify-center">
             <Button variant="outline" onClick={() => navigate("/reports/new")}>
               Start Blank Report
             </Button>
             <Button variant="ghost" asChild>
-              <a href="mailto:success@comparethecloud.net">Request Custom Template</a>
+              <a href="mailto:success@comparethecloud.net">Request Custom Wizard</a>
             </Button>
           </div>
         </section>

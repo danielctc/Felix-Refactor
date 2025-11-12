@@ -1038,62 +1038,6 @@ export type Database = {
         }
         Relationships: []
       }
-      quick_start_templates: {
-        Row: {
-          coming_soon: boolean
-          created_at: string
-          description: string
-          featured_order: number | null
-          icon_name: string
-          id: string
-          is_active: boolean
-          is_featured: boolean
-          params: Json
-          title: string
-          type_label: string
-          updated_at: string
-          wizard_id: string | null
-        }
-        Insert: {
-          coming_soon?: boolean
-          created_at?: string
-          description: string
-          featured_order?: number | null
-          icon_name: string
-          id?: string
-          is_active?: boolean
-          is_featured?: boolean
-          params?: Json
-          title: string
-          type_label: string
-          updated_at?: string
-          wizard_id?: string | null
-        }
-        Update: {
-          coming_soon?: boolean
-          created_at?: string
-          description?: string
-          featured_order?: number | null
-          icon_name?: string
-          id?: string
-          is_active?: boolean
-          is_featured?: boolean
-          params?: Json
-          title?: string
-          type_label?: string
-          updated_at?: string
-          wizard_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "quick_start_templates_wizard_id_fkey"
-            columns: ["wizard_id"]
-            isOneToOne: false
-            referencedRelation: "custom_wizards"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       reference_sources: {
         Row: {
           auto_include: boolean | null
@@ -1403,51 +1347,6 @@ export type Database = {
           updated_at?: string | null
           visualization_score?: number | null
           word_count?: number | null
-        }
-        Relationships: []
-      }
-      report_templates: {
-        Row: {
-          created_at: string | null
-          created_by: string | null
-          description: string | null
-          id: string
-          is_active: boolean | null
-          is_default: boolean | null
-          is_public: boolean | null
-          name: string
-          practice_area: string | null
-          report_type: string
-          template_data: Json
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          created_by?: string | null
-          description?: string | null
-          id?: string
-          is_active?: boolean | null
-          is_default?: boolean | null
-          is_public?: boolean | null
-          name: string
-          practice_area?: string | null
-          report_type: string
-          template_data: Json
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          created_by?: string | null
-          description?: string | null
-          id?: string
-          is_active?: boolean | null
-          is_default?: boolean | null
-          is_public?: boolean | null
-          name?: string
-          practice_area?: string | null
-          report_type?: string
-          template_data?: Json
-          updated_at?: string | null
         }
         Relationships: []
       }
