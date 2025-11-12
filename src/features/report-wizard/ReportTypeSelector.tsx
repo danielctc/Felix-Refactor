@@ -167,21 +167,11 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
         ) : customWizardTemplates.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {customWizardTemplates.map((template) => {
-              console.log('[ReportTypeSelector] Rendering custom wizard template:', {
-                title: template.title,
-                wizardId: template.wizardId,
-                type: template.type,
-                isFeatured: template.isFeatured,
-              });
-              
               const handleTemplateClick = () => {
-                console.log('[ReportTypeSelector] DIRECT CLICK HANDLER:', template.title);
-                alert(`Clicked: ${template.title}`); // Visual confirmation
+                console.log('[ReportTypeSelector] Template clicked:', template.title);
                 if (template.wizardId) {
-                  console.log('[ReportTypeSelector] Navigating to:', `/reports/new?wizardId=${template.wizardId}`);
                   navigate(`/reports/new?wizardId=${template.wizardId}`);
                 } else if (template.reportType) {
-                  console.log('[ReportTypeSelector] Selecting report type:', template.reportType);
                   onSelect(template.reportType);
                 }
               };
@@ -199,7 +189,7 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
                     isComingSoon={template.isComingSoon}
                     onClick={handleTemplateClick}
                   />
-                  {/* Emergency backup clickable overlay */}
+                  {/* Clickable overlay to ensure clicks work inside forms */}
                   <div
                     onClick={(e) => {
                       e.preventDefault();
@@ -208,7 +198,7 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
                     }}
                     className="absolute inset-0 cursor-pointer"
                     style={{ zIndex: 10 }}
-                    title={`Click to open ${template.title}`}
+                    aria-hidden="true"
                   />
                 </div>
               );
