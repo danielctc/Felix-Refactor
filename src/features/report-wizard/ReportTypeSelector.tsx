@@ -52,12 +52,32 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
   
   console.log('[ReportTypeSelector] All templates:', templates);
   
+  // Wizard mapping for the 4 main report types
+  const reportTypeWizardMap: Record<string, string | null> = {
+    comparison: null, // Use legacy form for now
+    vendor: "vendor-assessment-comprehensive",
+    technology: "technology-evaluation-comprehensive",
+    practice: "practice-report-comprehensive",
+  };
+  
   // Sort templates: featured first, then by created date
   const sortedTemplates = templates.sort((a, b) => {
     if (a.is_featured && !b.is_featured) return -1;
     if (!a.is_featured && b.is_featured) return 1;
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
+  
+  const handleReportTypeClick = (typeId: string) => {
+    const wizardSlug = reportTypeWizardMap[typeId];
+    if (wizardSlug) {
+      console.log('[ReportTypeSelector] Navigating to wizard:', wizardSlug);
+      navigate(`/reports/new?wizardSlug=${wizardSlug}`);
+    } else {
+      console.log('[ReportTypeSelector] Using legacy form for:', typeId);
+      // Fallback to old behavior
+      onSelect(typeId);
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -79,7 +99,7 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
               examples={type.examples}
               isSelected={selectedType === type.id}
               isComingSoon={type.comingSoon}
-              onClick={() => onSelect(type.id)}
+              onClick={() => handleReportTypeClick(type.id)}
             />
           ))}
         </div>

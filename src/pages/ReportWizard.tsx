@@ -273,16 +273,44 @@ function ReportWizardContent() {
       });
     } else if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
       console.log('[ReportWizard] Auto-selecting report type:', typeParam);
-      setReportType(typeParam);
-      // Auto-select comprehensive template and skip to form
-      const comprehensiveTemplate: ReportTemplate = {
-        id: "comprehensive",
-        name: "Comprehensive Report",
-        description: "Detailed analysis with extensive charts and research",
-        tone: 50,
-        theme: "default",
+      // Load the corresponding wizard for this type
+      const wizardMapping: Record<string, string | null> = {
+        comparison: null, // Use legacy form
+        vendor: "vendor-assessment-comprehensive",
+        technology: "technology-evaluation-comprehensive",
+        practice: "practice-report-comprehensive",
       };
-      handleTemplateSelect(comprehensiveTemplate);
+      
+      const targetSlug = wizardMapping[typeParam];
+      if (targetSlug) {
+        setIsLoadingWizard(true);
+        supabase
+          .from("custom_wizards")
+          .select("*")
+          .eq("slug", targetSlug)
+          .eq("is_active", true)
+          .single()
+          .then(({ data, error }) => {
+            if (error || !data) {
+              console.error(`No wizard found for ${typeParam}, falling back to legacy form`);
+              // Fallback to legacy behavior
+              setReportType(typeParam);
+              const comprehensiveTemplate: ReportTemplate = {
+                id: "comprehensive",
+                name: "Comprehensive Report",
+                description: "Detailed analysis with extensive charts and research",
+                tone: 50,
+                theme: "default",
+              };
+              handleTemplateSelect(comprehensiveTemplate);
+            } else {
+              console.log(`[ReportWizard] Loaded wizard for ${typeParam}:`, data.name);
+              setCustomWizard(data);
+              setStep(1); // Skip type selection
+            }
+            setIsLoadingWizard(false);
+          });
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Run once on mount, URL params are already loaded
