@@ -1,10 +1,5 @@
-// Supabase client available at runtime in Deno
-declare const Deno: {
-  serve: (handler: (req: Request) => Promise<Response> | Response) => void;
-  env: { get(key: string): string | undefined };
-};
-
-declare function createClient(url: string, key: string, options?: any): any;
+// @ts-nocheck
+import { createClient } from "@supabase/supabase-js";
 
 // Simple validation helpers (Zod-like but lightweight for Deno)
 interface ValidationError {
