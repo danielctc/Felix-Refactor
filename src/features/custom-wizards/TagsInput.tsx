@@ -55,7 +55,10 @@ export function TagsInput({ value = [], onChange, suggestions = [] }: TagsInputP
           ))}
           <Input
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+              const value = (e.currentTarget as any).value;
+              setInputValue(value);
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Type and press Enter..."
             className="flex-1 min-w-[120px] border-0 shadow-none focus-visible:ring-0 p-0 h-6"

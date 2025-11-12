@@ -188,7 +188,10 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
                   id="featured-order"
                   type="number"
                   value={featuredOrder}
-                  onChange={(e) => setFeaturedOrder(parseInt(e.target.value) || 0)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    const value = (e.currentTarget as any).value;
+                    setFeaturedOrder(parseInt(value) || 0);
+                  }}
                   placeholder="0"
                 />
                 <p className="text-sm text-muted-foreground mt-1">

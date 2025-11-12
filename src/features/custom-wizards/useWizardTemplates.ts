@@ -104,6 +104,12 @@ export const useWizardTemplates = (options?: UseWizardTemplatesOptions) => {
           const identity = getReportTypeIdentity(wizard.wizard_type);
           templates.push({
             ...wizard,
+            description: wizard.description || '',
+            practice_area: wizard.practice_area || undefined,
+            technology: wizard.technology || undefined,
+            system_prompt: wizard.system_prompt || undefined,
+            created_at: wizard.created_at || new Date().toISOString(),
+            updated_at: wizard.updated_at || new Date().toISOString(),
             form_schema: wizard.form_schema as any,
             icon_name: wizard.icon_name || identity.icon.name,
             tags: wizard.tags || [

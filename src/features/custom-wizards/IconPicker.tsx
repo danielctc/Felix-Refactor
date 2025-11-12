@@ -44,7 +44,10 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
             <Input
               placeholder="Search icons..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                const value = (e.currentTarget as any).value;
+                setSearch(value);
+              }}
             />
           </div>
           <ScrollArea className="h-64">
