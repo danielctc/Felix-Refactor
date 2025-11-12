@@ -873,15 +873,32 @@ export const useDeleteUser = () => {
     { previous?: AdminUserRecord[] }
   >({
     mutationFn: async ({ userId }) => {
-      const { data, error } = await supabase.functions.invoke("admin-users", {
-        method: "DELETE",
-        body: { userId },
-      });
-
-      if (error) {
-        throw error;
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error("Not authenticated");
       }
 
+      const supabaseUrl = (import.meta as any).env.VITE_SUPABASE_URL;
+      const supabaseAnonKey = (import.meta as any).env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/admin-users`, {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${session.access_token}`,
+          "apikey": supabaseAnonKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ userId }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to delete user");
+      }
+
+      const data = await response.json();
+      
       if (data?.error) {
         throw new Error(data.error);
       }
