@@ -234,12 +234,6 @@ function inlineChartPlaceholders(content: any): any {
     
     if (typeof node !== 'object') return node;
     
-    // Remove standalone chart nodes (they'll be placed inline)
-    const chartTypes = ['BarChartV2', 'LineChartV2', 'AreaChartV2', 'PieChartV2', 'RadarChartV2', 'RadialChartV2'];
-    if (node.component && chartTypes.includes(node.component)) {
-      return null; // Remove from tree
-    }
-    
     // Check all string props for placeholders
     const placeholderRegex = /\{\{CHART_PLACEHOLDER:([^:]+):([^}]+)\}\}/g;
     
