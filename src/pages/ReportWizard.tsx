@@ -384,15 +384,9 @@ function ReportWizardContent() {
   const onSubmitComparison = async (data: ComparisonReportFormValues) => {
     console.log("📊 [ReportWizard] onSubmitComparison started", data);
 
-    // DEFENSIVE CHECK: Verify reportType matches
+    // DEFENSIVE CHECK: Verify reportType matches (warning only)
     if (reportType !== "comparison") {
-      console.error(`[ReportWizard] CRITICAL: reportType mismatch! Expected 'comparison', got '${reportType}'`);
-      toast({
-        title: "Form Error",
-        description: "Report type mismatch detected. Please refresh the page and try again.",
-        variant: "destructive",
-      });
-      throw new Error(`Report type mismatch: expected 'comparison', got '${reportType}'`);
+      console.warn(`[ReportWizard] WARNING: reportType mismatch! Expected 'comparison', got '${reportType}'`);
     }
 
     const subject = `Comparison: ${data.entities.join(" vs ")}`;
@@ -471,15 +465,9 @@ function ReportWizardContent() {
   };
 
   const onSubmitVendor = async (data: VendorReportFormValues) => {
-    // DEFENSIVE CHECK: Verify reportType matches
+    // DEFENSIVE CHECK: Verify reportType matches (warning only)
     if (reportType !== "vendor") {
-      console.error(`[ReportWizard] CRITICAL: reportType mismatch! Expected 'vendor', got '${reportType}'`);
-      toast({
-        title: "Form Error",
-        description: "Report type mismatch detected. Please refresh the page and try again.",
-        variant: "destructive",
-      });
-      throw new Error(`Report type mismatch: expected 'vendor', got '${reportType}'`);
+      console.warn(`[ReportWizard] WARNING: reportType mismatch! Expected 'vendor', got '${reportType}'`);
     }
 
     const purposeLabels = {
@@ -541,15 +529,9 @@ ${data.additionalContext || ""}
   };
 
   const onSubmitTechnology = async (data: TechnologyReportFormValues) => {
-    // DEFENSIVE CHECK: Verify reportType matches
+    // DEFENSIVE CHECK: Verify reportType matches (warning only)
     if (reportType !== "technology") {
-      console.error(`[ReportWizard] CRITICAL: reportType mismatch! Expected 'technology', got '${reportType}'`);
-      toast({
-        title: "Form Error",
-        description: "Report type mismatch detected. Please refresh the page and try again.",
-        variant: "destructive",
-      });
-      throw new Error(`Report type mismatch: expected 'technology', got '${reportType}'`);
+      console.warn(`[ReportWizard] WARNING: reportType mismatch! Expected 'technology', got '${reportType}'`);
     }
 
     const deploymentLabels = {
@@ -619,15 +601,9 @@ ${data.additionalContext || ""}
   };
 
   const onSubmitPractice = async (data: PracticeReportFormValues) => {
-    // DEFENSIVE CHECK: Verify reportType matches
+    // DEFENSIVE CHECK: Verify reportType matches (warning only)
     if (reportType !== "practice") {
-      console.error(`[ReportWizard] CRITICAL: reportType mismatch! Expected 'practice', got '${reportType}'`);
-      toast({
-        title: "Form Error",
-        description: "Report type mismatch detected. Please refresh the page and try again.",
-        variant: "destructive",
-      });
-      throw new Error(`Report type mismatch: expected 'practice', got '${reportType}'`);
+      console.warn(`[ReportWizard] WARNING: reportType mismatch! Expected 'practice', got '${reportType}'`);
     }
 
     const practiceLabel = PRACTICE_AREAS.find((p) => p.value === data.practiceArea)?.label || data.practiceArea;

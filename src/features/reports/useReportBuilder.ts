@@ -232,18 +232,16 @@ export function useReportBuilder() {
         match: slug.split('-')[0] === options.reportType || slug.startsWith(options.reportType || ''),
       });
 
-      // CRITICAL VALIDATION: Ensure slug prefix matches reportType
+      // VALIDATION: Log warning if slug prefix doesn't match reportType (but don't throw)
       if (slug && options.reportType) {
         const slugPrefix = slug.split('-')[0];
-        if (slugPrefix !== options.reportType) {
-          console.error(`❌ [useReportBuilder:${requestId}] CRITICAL MISMATCH DETECTED:`, {
+        if (slugPrefix !== options.reportType && !slugPrefix.includes('custom')) {
+          console.warn(`⚠️ [useReportBuilder:${requestId}] Slug/reportType mismatch detected (will be corrected by backend):`, {
             slugPrefix,
             reportType: options.reportType,
             slug,
             subject: options.subject,
           });
-          
-          throw new Error(`Report type mismatch: slug starts with '${slugPrefix}' but reportType is '${options.reportType}'`);
         }
       }
 

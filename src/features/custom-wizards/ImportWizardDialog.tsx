@@ -60,12 +60,13 @@ export function ImportWizardDialog({ open, onOpenChange }: ImportWizardDialogPro
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFileUpload = (e: any) => {
+    const files = e.currentTarget.files;
+    const file = files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
+    const reader = new (globalThis as any).FileReader();
+    reader.onload = (event: any) => {
       const content = event.target?.result as string;
       setJsonContent(content);
     };
@@ -99,7 +100,7 @@ export function ImportWizardDialog({ open, onOpenChange }: ImportWizardDialogPro
             <Textarea
               id="json-content"
               value={jsonContent}
-              onChange={(e) => setJsonContent(e.target.value)}
+              onChange={(e: any) => setJsonContent(e.currentTarget.value)}
               placeholder="Paste wizard JSON here..."
               rows={12}
               className="font-mono text-sm"
@@ -142,12 +143,12 @@ export function exportWizard(wizard: any) {
 
   const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
+  const a = (globalThis as any).document.createElement("a");
   a.href = url;
   a.download = `${wizard.slug || "wizard"}.json`;
-  document.body.appendChild(a);
+  (globalThis as any).document.body.appendChild(a);
   a.click();
-  document.body.removeChild(a);
+  (globalThis as any).document.body.removeChild(a);
   URL.revokeObjectURL(url);
   
   toast.success("Wizard exported successfully!");
