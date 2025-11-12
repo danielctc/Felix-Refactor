@@ -5,8 +5,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { useUpdateCustomWizard } from "./hooks";
+import { IconPicker } from "./IconPicker";
+import { TagsInput } from "./TagsInput";
 
 interface EditWizardDialogProps {
   wizard: any;
@@ -22,6 +26,10 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
   const [practiceArea, setPracticeArea] = useState(wizard?.practice_area || "");
   const [systemPrompt, setSystemPrompt] = useState(wizard?.system_prompt || "");
   const [formSchema, setFormSchema] = useState(JSON.stringify(wizard?.form_schema || {}, null, 2));
+  const [isFeatured, setIsFeatured] = useState(wizard?.is_featured || false);
+  const [featuredOrder, setFeaturedOrder] = useState(wizard?.featured_order || 0);
+  const [iconName, setIconName] = useState(wizard?.icon_name || "Wand2");
+  const [tags, setTags] = useState<string[]>(wizard?.tags || []);
   const updateMutation = useUpdateCustomWizard();
 
   useEffect(() => {
@@ -33,6 +41,10 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
       setPracticeArea(wizard.practice_area || "");
       setSystemPrompt(wizard.system_prompt || "");
       setFormSchema(JSON.stringify(wizard.form_schema || {}, null, 2));
+      setIsFeatured(wizard.is_featured || false);
+      setFeaturedOrder(wizard.featured_order || 0);
+      setIconName(wizard.icon_name || "Wand2");
+      setTags(wizard.tags || []);
     }
   }, [wizard]);
 
@@ -55,6 +67,10 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
         practice_area: practiceArea || null,
         system_prompt: systemPrompt,
         form_schema: parsedSchema,
+        is_featured: isFeatured,
+        featured_order: isFeatured ? featuredOrder : null,
+        icon_name: iconName,
+        tags,
       },
     }, {
       onSuccess: () => {
@@ -146,6 +162,47 @@ export function EditWizardDialog({ wizard, open, onOpenChange }: EditWizardDialo
               onChange={(e: any) => setFormSchema(e.currentTarget.value)}
               rows={12}
               className="font-mono text-sm"
+            />
+          </div>
+
+          <Separator className="my-4" />
+
+          <div className="space-y-4 pt-2">
+            <h4 className="font-medium text-sm">Featured & Discovery</h4>
+            
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="is-featured"
+                checked={isFeatured}
+                onCheckedChange={(checked) => setIsFeatured(checked as boolean)}
+              />
+              <Label htmlFor="is-featured" className="font-normal cursor-pointer">
+                Mark as featured wizard
+              </Label>
+            </div>
+
+            {isFeatured && (
+              <div>
+                <Label htmlFor="featured-order">Featured Display Order</Label>
+                <Input
+                  id="featured-order"
+                  type="number"
+                  value={featuredOrder}
+                  onChange={(e) => setFeaturedOrder(parseInt(e.target.value) || 0)}
+                  placeholder="0"
+                />
+                <p className="text-sm text-muted-foreground mt-1">
+                  Lower numbers appear first (0 = highest priority)
+                </p>
+              </div>
+            )}
+
+            <IconPicker value={iconName} onChange={setIconName} />
+
+            <TagsInput
+              value={tags}
+              onChange={setTags}
+              suggestions={["popular", "recommended", "agile", "cloud", "security", "devops"]}
             />
           </div>
 

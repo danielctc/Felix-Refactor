@@ -211,6 +211,8 @@ export default function AdminCustomWizards() {
                     <TableHead>Name</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Practice/Technology</TableHead>
+                    <TableHead>Featured</TableHead>
+                    <TableHead>Usage</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -242,6 +244,25 @@ export default function AdminCustomWizards() {
                           )}
                           {!wizard.technology && !wizard.practice_area && (
                             <span className="text-sm text-muted-foreground">—</span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {wizard.is_featured ? (
+                          <Badge variant="default" className="gap-1">
+                            ⭐ {wizard.featured_order !== null ? `#${wizard.featured_order}` : "Featured"}
+                          </Badge>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm">
+                          <div>{wizard.usage_count || 0} uses</div>
+                          {wizard.last_used_at && (
+                            <div className="text-muted-foreground text-xs">
+                              {format(new Date(wizard.last_used_at), "MMM d")}
+                            </div>
                           )}
                         </div>
                       </TableCell>
