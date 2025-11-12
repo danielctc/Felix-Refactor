@@ -271,8 +271,8 @@ function ReportWizardContent() {
       const wizardMapping: Record<string, string | null> = {
         comparison: null, // Use legacy form
         vendor: "vendor-assessment-comprehensive",
-        technology: "technology-evaluation-comprehensive",
-        practice: "practice-report-comprehensive",
+        technology: "technology-evaluation",
+        practice: "practice-assessment",
       };
       
       const targetSlug = wizardMapping[typeParam];

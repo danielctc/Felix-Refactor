@@ -56,8 +56,8 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
   const reportTypeWizardMap: Record<string, string | null> = {
     comparison: null, // Use legacy form for now
     vendor: "vendor-assessment-comprehensive",
-    technology: "technology-evaluation-comprehensive",
-    practice: "practice-report-comprehensive",
+    technology: "technology-evaluation",
+    practice: "practice-assessment",
   };
   
   // Sort templates: featured first, then by created date

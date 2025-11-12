@@ -5,8 +5,8 @@
 export const REPORT_TYPE_WIZARD_MAPPING: Record<string, string> = {
   comparison: "comparison-report",
   vendor: "vendor-assessment-comprehensive",
-  technology: "technology-evaluation-comprehensive",
-  practice: "practice-report-comprehensive",
+  technology: "technology-evaluation",
+  practice: "practice-assessment",
 };
 
 /**
