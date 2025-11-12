@@ -225,11 +225,20 @@ Use real historical data where available. For technologies still in early adopti
 
     console.log('AI response received, parsing...');
 
-    // Try to extract JSON from markdown code blocks
+    // Try multiple extraction strategies
     let jsonStr = content;
+    
+    // Strategy 1: Extract from markdown code blocks
     const jsonMatch = content.match(/```json\s*([\s\S]*?)\s*```/);
     if (jsonMatch) {
       jsonStr = jsonMatch[1];
+    } else {
+      // Strategy 2: Extract JSON object by finding first { and last }
+      const firstBrace = content.indexOf('{');
+      const lastBrace = content.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        jsonStr = content.substring(firstBrace, lastBrace + 1);
+      }
     }
 
     const result = JSON.parse(jsonStr);

@@ -1061,13 +1061,17 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
       }
     });
     
-  // Lower threshold from 50 to 20 to be more lenient
-    if (bestMatch >= 0 && bestScore >= 20) {
+    // CRITICAL FIX: Require both type match (40 points) AND keyword match (20+ points)
+    // This prevents matching RadarChart to LineChart just because they share keywords
+    const hasTypeMatch = bestScore >= 40; // Type match gives 40 points minimum
+    const meetsThreshold = bestScore >= 60; // Need at least type (40) + some title overlap (20+)
+    
+    if (bestMatch >= 0 && hasTypeMatch && meetsThreshold) {
       usedCharts.add(bestMatch);
       replacements.set(placeholder.placeholder, charts[bestMatch]);
       console.log(`[Build] ✓ Matched "${placeholder.title}" to chart ${bestMatch + 1} (score: ${bestScore})`);
     } else {
-      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore}, threshold: 20)`);
+      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore}, needs: type match + 60 points)`);
     }
   });
   

@@ -68,9 +68,13 @@ Before modifying this system:
 4. Confirm adoption curves render correctly
 
 ## Last Stable Version
-Date: 2025-01-11
+Date: 2025-01-12 (00:06 UTC)
 Commit: Auto-synced via Lovable GitHub integration
 Tested: ✅ Charts appearing, Adoption data rendering
+Recent Fixes:
+- Fixed chart matching to require type match (RadarChart won't match LineChart)
+- Fixed adoption benchmarks JSON parsing to handle Perplexity commentary
+- Raised matching threshold to 60 points (type match 40 + keyword overlap 20+)
 
 ## Support
 For issues or questions about this integration, check:
