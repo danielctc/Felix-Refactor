@@ -55,7 +55,7 @@ function ReportWizardContent() {
   const { toast } = useToast();
   const { buildReport, isBuilding } = useReportBuilder();
   const [step, setStep] = useState(0);
-  const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | "practice-agile" | "practice-devops" | "practice-security" | "practice-cloud" | "practice-data" | null>(null);
+  const [reportType, setReportType] = useState<"comparison" | "vendor" | "technology" | "practice" | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
   const [progressStage, setProgressStage] = useState<"validating" | "working" | "combining" | "saving" | "complete" | "error" | null>(null);
   const [progressError, setProgressError] = useState<string>();
@@ -149,7 +149,7 @@ function ReportWizardContent() {
   const form = 
     reportType === "vendor" ? vendorForm :
     reportType === "technology" ? technologyForm :
-    reportType === "practice" || reportType === "practice-agile" ? practiceForm :
+    reportType === "practice" ? practiceForm :
     comparisonForm;
 
   // Pre-fill from URL
@@ -686,7 +686,7 @@ ${data.additionalContext || ""}
         console.log(`🔄 [ReportWizard:${reqId}] Processing technology report...`);
         report = await onSubmitTechnology(data);
         technologyPersistence.clearSaved();
-      } else if (reportType === "practice" || reportType.startsWith("practice-")) {
+      } else if (reportType === "practice") {
         console.log(`🔄 [ReportWizard:${reqId}] Processing practice report (type: ${reportType})...`);
         console.log(`📊 [ReportWizard:${reqId}] Practice form data:`, data);
         report = await onSubmitPractice(data);
@@ -936,15 +936,8 @@ ${data.additionalContext || ""}
                     <ReportTypeSelector
                       selectedType={reportType || undefined}
                       onSelect={(type) => {
-                        setReportType(type as "comparison" | "vendor" | "technology" | "practice" | "practice-agile" | "practice-devops" | "practice-security" | "practice-cloud" | "practice-data");
-                        // For practice-agile, skip templates and set practiceArea
-                        if (type === "practice-agile") {
-                          practiceForm.setValue("practiceArea", "agile");
-                          setShowTemplates(false);
-                          setStep(1);
-                        } else {
-                          setShowTemplates(true);
-                        }
+                        setReportType(type as "comparison" | "vendor" | "technology" | "practice");
+                        setShowTemplates(true);
                       }}
                     />
                   </CardContent>
@@ -984,8 +977,8 @@ ${data.additionalContext || ""}
                 />
               )}
 
-              {/* Navigation buttons - hide for practice-agile since it has its own submit button */}
-              {reportType && step > 0 && !showTemplates && reportType !== "practice-agile" && (
+              {/* Navigation buttons */}
+              {reportType && step > 0 && !showTemplates && (
                 <div className="flex justify-between">
                   <Button
                     type="button"
@@ -1038,42 +1031,6 @@ ${data.additionalContext || ""}
               )}
             </form>
           </Form>
-
-          {/* Agile Wizard Form - rendered outside main form to avoid nesting */}
-          {reportType === "practice-agile" && step > 0 && step < 3 && !showTemplates && (
-            <AgileWizardForm 
-              onSubmit={(values) => {
-                console.log('[ReportWizard] AgileWizardForm onSubmit called with values:', values);
-                
-                try {
-                  // Merge agile wizard values into practice form
-                  practiceForm.setValue("practiceArea", "agile");
-                  practiceForm.setValue("reportName", values.reportName);
-                  practiceForm.setValue("organizationSize", values.organizationSize);
-                  practiceForm.setValue("maturityLevel", values.maturityLevel);
-                  practiceForm.setValue("implementationTimeline", values.implementationTimeline);
-                  practiceForm.setValue("primaryChallenges", values.primaryChallenges);
-                  practiceForm.setValue("additionalContext", values.additionalContext || "");
-                  practiceForm.setValue("theme", values.theme as any);
-                  practiceForm.setValue("tone", values.tone || 50);
-                  
-                  console.log('[ReportWizard] Practice form values after merge:', practiceForm.getValues());
-                  
-                  // Trigger the main form submission
-                  console.log('[ReportWizard] Triggering report generation...');
-                  onSubmit(practiceForm.getValues());
-                } catch (error) {
-                  console.error('[ReportWizard] Error in AgileWizardForm onSubmit handler:', error);
-                  toast({
-                    title: "Error",
-                    description: "Failed to process form data. Please try again.",
-                    variant: "destructive"
-                  });
-                }
-              }}
-              defaultValues={practiceForm.getValues() as any}
-            />
-          )}
         </div>
       </DashboardPage>
     </>

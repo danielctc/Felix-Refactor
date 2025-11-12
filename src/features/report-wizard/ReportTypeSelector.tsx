@@ -34,38 +34,10 @@ const REPORT_TYPES: ReportType[] = [
     examples: ["CRM platform analysis", "CI/CD tools review", "Cloud infrastructure"],
   },
   {
-    id: "practice-agile",
-    name: "Agile Transformation",
-    description: "Agile transformation, sprint planning, and team practices",
-    examples: ["Agile adoption roadmap", "Scrum implementation", "Sprint optimisation"],
-  },
-  {
-    id: "practice-devops",
-    name: "DevOps & CI/CD",
-    description: "DevOps practices, automation, and continuous delivery",
-    examples: ["CI/CD pipeline setup", "DevOps maturity", "Automation strategy"],
-    comingSoon: true,
-  },
-  {
-    id: "practice-security",
-    name: "Security & Compliance",
-    description: "Security frameworks, compliance requirements, and risk management",
-    examples: ["Security audit", "NIST framework", "Compliance roadmap"],
-    comingSoon: true,
-  },
-  {
-    id: "practice-cloud",
-    name: "Cloud Strategy",
-    description: "Cloud migration, architecture, and optimisation strategies",
-    examples: ["Cloud migration plan", "Multi-cloud strategy", "Cost optimisation"],
-    comingSoon: true,
-  },
-  {
-    id: "practice-data",
-    name: "Data & Analytics",
-    description: "Data governance, analytics platforms, and BI strategies",
-    examples: ["Data strategy", "BI implementation", "Analytics maturity"],
-    comingSoon: true,
+    id: "practice",
+    name: "Practice Report",
+    description: "Evaluate and improve your operational practices and methodologies",
+    examples: ["DevOps maturity", "Agile transformation", "Security compliance"],
   },
 ];
 
