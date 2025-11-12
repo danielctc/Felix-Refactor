@@ -34,12 +34,19 @@ export const useTemplateGallery = () => {
       if (quickStartData) {
         quickStartData.forEach((template) => {
           const params = template.params as Record<string, any> || {};
+          // Extract base report type from params.type or params.reportType
+          const rawReportType = params.type || params.reportType;
+          // Handle practice subtypes (e.g., 'practice-agile' -> 'practice')
+          const reportType = rawReportType?.startsWith('practice-') 
+            ? 'practice' 
+            : rawReportType;
+          
           templates.push({
             id: template.id,
             title: template.title,
             description: template.description || "",
             type: params.wizardId ? 'custom-wizard' : 'quick-start',
-            reportType: params.type || undefined,
+            reportType: reportType || undefined,
             iconName: template.icon_name,
             tags: [template.type_label || "Template"],
             isFeatured: template.is_featured || false,
