@@ -202,22 +202,50 @@ export const DynamicWizardForm = ({ schema, onSubmit, preview }: DynamicWizardFo
     );
   }
 
+  // Group fields by section if sections exist but don't have fields array
+  const renderContent = () => {
+    if (sections && sections.length > 0) {
+      // Check if sections have fields arrays
+      const hasFieldArrays = sections.some(s => s.fields && s.fields.length > 0);
+      
+      if (hasFieldArrays) {
+        // Standard structure: sections with fields arrays
+        return sections.map((section) => (
+          <div key={section.id} className="space-y-4">
+            <h3 className="text-lg font-semibold">{section.title}</h3>
+            {(section.fields || []).map((fieldId) => {
+              const field = fields.find((f) => f.id === fieldId);
+              return field ? renderField(field) : null;
+            })}
+          </div>
+        ));
+      } else {
+        // Alternative structure: fields reference section via property
+        console.log('[DynamicWizardForm] Grouping fields by section property');
+        return sections.map((section) => {
+          const sectionFields = fields.filter((f: any) => f.section === section.id);
+          console.log(`[DynamicWizardForm] Section ${section.id} has ${sectionFields.length} fields`);
+          
+          if (sectionFields.length === 0) return null;
+          
+          return (
+            <div key={section.id} className="space-y-4">
+              <h3 className="text-lg font-semibold">{section.title}</h3>
+              {sectionFields.map((field) => renderField(field))}
+            </div>
+          );
+        }).filter(Boolean);
+      }
+    }
+    
+    // No sections - render all fields
+    return fields.map((field) => renderField(field));
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {sections && sections.length > 0 ? (
-          sections.map((section) => (
-            <div key={section.id} className="space-y-4">
-              <h3 className="text-lg font-semibold">{section.title}</h3>
-              {(section.fields || []).map((fieldId) => {
-                const field = fields.find((f) => f.id === fieldId);
-                return field ? renderField(field) : null;
-              })}
-            </div>
-          ))
-        ) : (
-          fields.map((field) => renderField(field))
-        )}
+        {renderContent()}
 
         <div className="flex justify-end">
           <Button type="submit">
