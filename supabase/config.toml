@@ -1,5 +1,8 @@
 project_id = "awltjnhkkqamuvhommxk"
 
+[functions."admin-users"]
+verify_jwt = true
+
 [functions.build]
 verify_jwt = true
 
