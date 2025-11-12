@@ -49,6 +49,8 @@ export interface BuildReportOptions {
   practiceEnhancement?: PracticeEnhancementConfig;
   // Agile rollout specific fields
   agileRolloutConfig?: AgileRolloutConfig;
+  // Custom wizard metadata
+  meta?: Record<string, unknown>;
   onProgressUpdate?: (stage: 'validating' | 'working' | 'combining' | 'saving') => void;
   onError?: (error: Error, details?: { requestId?: string; payload?: unknown; response?: unknown }) => void;
 }
@@ -219,6 +221,7 @@ export function useReportBuilder() {
         theme: options.theme,
         themeMode: options.themeMode,
         includedSections: options.includedSections,
+        meta: options.meta,
       };
 
       console.log(`📋 [useReportBuilder:${requestId}] Payload:`, publishPayload);

@@ -20,6 +20,7 @@ export interface PublishDesignOptions {
   readonly theme?: 'default' | 'professional' | 'vibrant';
   readonly themeMode?: 'light' | 'dark';
   readonly includedSections?: string[];
+  readonly meta?: Record<string, unknown>;
 }
 
 export interface PublishDesignResult {
@@ -115,6 +116,10 @@ export async function publishDesign(
 
   if (options.theme) {
     payload.theme = options.theme;
+  }
+
+  if (options.meta) {
+    payload.meta = options.meta;
   }
 
   console.log("📤 [publishDesign] Invoking build function with payload:", payload);
