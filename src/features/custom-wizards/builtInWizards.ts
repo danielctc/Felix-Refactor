@@ -27,6 +27,11 @@ export const builtInWizards = [
           id: "goals",
           title: "Goals & Success Metrics",
           description: "Define what success looks like for this initiative"
+        },
+        {
+          id: "depth",
+          title: "Report Depth & Analysis",
+          description: "Control the depth and focus areas for this evaluation"
         }
       ],
       fields: [
@@ -136,6 +141,35 @@ export const builtInWizards = [
           ]
         },
         {
+          id: "reportDepth",
+          section: "depth",
+          type: "select",
+          label: "Report Depth",
+          required: true,
+          options: [
+            { value: "brief", label: "Brief - Quick overview and key insights (lighter analysis)" },
+            { value: "in_depth", label: "In-Depth - Comprehensive analysis with detailed insights (recommended)" }
+          ]
+        },
+        {
+          id: "includeMaturityModel",
+          section: "depth",
+          type: "checkbox",
+          label: "Maturity Model Analysis",
+          options: [
+            { value: "true", label: "Include detailed maturity assessment, gap analysis, and progression roadmap" }
+          ]
+        },
+        {
+          id: "includeIndustryBenchmarks",
+          section: "depth",
+          type: "checkbox",
+          label: "Industry Benchmarks",
+          options: [
+            { value: "true", label: "Include industry benchmarks and comparative analysis" }
+          ]
+        },
+        {
           id: "additionalContext",
           section: "goals",
           type: "textarea",
@@ -152,7 +186,22 @@ export const builtInWizards = [
         }
       ]
     },
-    system_prompt: "Generate a comprehensive practice report analyzing the selected practice area, current maturity level, organizational context, and implementation roadmap. Include detailed analysis of challenges, recommended practices, implementation timeline, and success metrics.",
+    system_prompt: `Generate a practice report with depth and quality prioritized over chart quantity.
+
+## Depth Configuration
+- Report Depth: {{reportDepth}} - If "in_depth", provide comprehensive analysis with detailed implementation guidance, nuanced trade-offs, and strategic recommendations. If "brief", focus on key insights and actionable next steps.
+- Maturity Model: {{includeMaturityModel}} - If enabled, provide detailed maturity assessment, capability gaps, and progression roadmap from current to target state.
+- Industry Benchmarks: {{includeIndustryBenchmarks}} - If enabled, compare against industry standards and peer organizations.
+
+## Key Principles
+1. **Quality over Quantity**: Generate charts only when they add meaningful insight. Each visualization should reveal patterns, gaps, or progress that supports decision-making.
+2. **Depth of Analysis**: For in-depth reports, provide detailed reasoning, implementation considerations, and strategic context. Don't just list best practices—explain their organizational fit and change management implications.
+3. **Flexible Visualization**: Use the appropriate number of charts based on the data richness and insights available. Don't force charts where narrative or frameworks are more effective.
+
+## Core Analysis Areas
+Analyze: practice area ({{practiceArea}}), current maturity ({{maturityLevel}}), organization size ({{organizationSize}}), current state ({{currentState}}), primary challenges ({{primaryChallenges}}), implementation timeline ({{implementationTimeline}}), and success metrics ({{successMetrics}}).
+
+Include: detailed analysis of challenges, recommended practices, implementation roadmap, change management considerations, and success metrics tracking.`,
     is_active: true,
     is_published: true
   },
@@ -179,6 +228,11 @@ export const builtInWizards = [
           id: "evaluation",
           title: "Evaluation Criteria",
           description: "What factors matter most for your decision?"
+        },
+        {
+          id: "depth",
+          title: "Report Depth & Analysis",
+          description: "Control the depth and focus areas for this evaluation"
         }
       ],
       fields: [
@@ -283,6 +337,44 @@ export const builtInWizards = [
           ]
         },
         {
+          id: "reportDepth",
+          section: "depth",
+          type: "select",
+          label: "Report Depth",
+          required: true,
+          options: [
+            { value: "brief", label: "Brief - Quick overview and key insights (lighter analysis)" },
+            { value: "in_depth", label: "In-Depth - Comprehensive analysis with detailed insights (recommended)" }
+          ]
+        },
+        {
+          id: "includeInnovation",
+          section: "depth",
+          type: "checkbox",
+          label: "Innovation Analysis",
+          options: [
+            { value: "true", label: "Include innovation roadmap, R&D trends, and emerging capabilities" }
+          ]
+        },
+        {
+          id: "includeBenchmarking",
+          section: "depth",
+          type: "checkbox",
+          label: "Competitive Benchmarking",
+          options: [
+            { value: "true", label: "Include detailed competitive comparison and market positioning" }
+          ]
+        },
+        {
+          id: "includeRealtime",
+          section: "depth",
+          type: "checkbox",
+          label: "Real-time Intelligence",
+          options: [
+            { value: "true", label: "Enrich with live social sentiment, GitHub activity, and community insights" }
+          ]
+        },
+        {
           id: "additionalContext",
           section: "evaluation",
           type: "textarea",
@@ -299,7 +391,23 @@ export const builtInWizards = [
         }
       ]
     },
-    system_prompt: "Generate a comprehensive technology evaluation report analyzing the selected technology, its features, strengths, weaknesses, integration capabilities, compliance considerations, and total cost of ownership. Include vendor comparison, implementation roadmap, and risk assessment.",
+    system_prompt: `Generate a technology evaluation report with depth and quality prioritized over chart quantity.
+
+## Depth Configuration
+- Report Depth: {{reportDepth}} - If "in_depth", provide comprehensive analysis with rich insights, detailed reasoning, and nuanced trade-offs. If "brief", focus on key insights and actionable recommendations.
+- Innovation Analysis: {{includeInnovation}} - If enabled, analyze R&D trajectory, innovation velocity, and emerging capabilities.
+- Competitive Benchmarking: {{includeBenchmarking}} - If enabled, provide side-by-side comparisons with 2-4 alternatives, feature matrices, and market positioning.
+- Real-time Intelligence: {{includeRealtime}} - If enabled, incorporate social sentiment, GitHub stars/contributors, community momentum.
+
+## Key Principles
+1. **Quality over Quantity**: Generate charts only when they add meaningful insight. Each visualization should reveal patterns, comparisons, or trends that support decision-making.
+2. **Depth of Analysis**: For in-depth reports, provide detailed reasoning, trade-offs, and context. Don't just list features—explain their business implications.
+3. **Flexible Visualization**: Use the appropriate number of charts based on the data richness and insights available. Don't force charts where narrative is more effective.
+
+## Core Analysis Areas
+Analyze: features, strengths, weaknesses, integration capabilities, compliance ({{complianceRequirements}}), deployment model ({{deploymentModel}}), data volume considerations ({{dataVolume}}), evaluation criteria ({{evaluationCriteria}}), and total cost of ownership.
+
+Include: vendor comparison (if benchmarking enabled), implementation roadmap, risk assessment, and strategic recommendations.`,
     is_active: true,
     is_published: true
   },
