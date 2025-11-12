@@ -30,13 +30,14 @@ export default function TestEnrichmentService() {
 
       console.log("Creating test context bundle...");
       
-      // Create a test context bundle
+      // Create a test context bundle with created_by
       const { data: bundle, error: bundleError } = await supabase
         .from('report_context_bundle')
         .insert({
           title: subject,
           tags: ['test'],
-          metadata: { test: true }
+          metadata: { test: true },
+          created_by: session.user.id
         })
         .select()
         .single();

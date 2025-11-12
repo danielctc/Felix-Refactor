@@ -1180,6 +1180,7 @@ export type Database = {
         Row: {
           captured_at: string | null
           created_at: string
+          created_by: string | null
           enriched_data: Json | null
           excerpt: string | null
           id: string
@@ -1193,6 +1194,7 @@ export type Database = {
         Insert: {
           captured_at?: string | null
           created_at?: string
+          created_by?: string | null
           enriched_data?: Json | null
           excerpt?: string | null
           id?: string
@@ -1206,6 +1208,7 @@ export type Database = {
         Update: {
           captured_at?: string | null
           created_at?: string
+          created_by?: string | null
           enriched_data?: Json | null
           excerpt?: string | null
           id?: string
