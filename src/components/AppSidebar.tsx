@@ -93,7 +93,6 @@ const adminItems = [
   { title: "Wizard Management", url: "/admin/custom-wizards", icon: Wand2 },
   { title: "Component Library", url: "/admin/component-library", icon: Package },
   { title: "Wizard Marketplace", url: "/admin/wizard-marketplace", icon: Store },
-  { title: "Report Type Wizards", url: "/admin/report-type-wizards", icon: Settings },
   { title: "Tools", url: "/admin/tools", icon: Wrench },
   { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
   { title: "Report Cache", url: "/admin/report-cache", icon: Database },

@@ -40,7 +40,6 @@ import AdminBentoImageManager from "./pages/AdminBentoImageManager";
 import AdminCustomWizards from "./pages/AdminCustomWizards";
 import AdminComponentLibrary from "./pages/AdminComponentLibrary";
 import AdminWizardMarketplace from "./pages/AdminWizardMarketplace";
-import AdminReportTypeWizards from "./pages/AdminReportTypeWizards";
 import AdminFeaturedContent from "./pages/AdminFeaturedContent";
 import AdminDashboardCustomizer from "./pages/AdminDashboardCustomizer";
 import TestPhase15System from "./pages/TestPhase15System";
@@ -113,7 +112,6 @@ const App = () => {
           <Route path="/admin/custom-wizards" element={<AdminCustomWizards />} />
           <Route path="/admin/component-library" element={<AdminComponentLibrary />} />
           <Route path="/admin/wizard-marketplace" element={<AdminWizardMarketplace />} />
-          <Route path="/admin/report-type-wizards" element={<AdminReportTypeWizards />} />
             <Route path="/admin/dashboard-customizer" element={<AdminDashboardCustomizer />} />
             <Route path="/admin/featured-content" element={<AdminFeaturedContent />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
