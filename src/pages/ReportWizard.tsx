@@ -835,23 +835,7 @@ ${data.additionalContext || ""}
             </Alert>
           )}
 
-          {/* Progress indicator with report type theming */}
-          {reportType && step > 0 && (
-            <div className="mb-8">
-              <WizardProgressIndicator
-                steps={[
-                  { title: "Select Type" },
-                  { title: "Basic Info", description: "Report details" },
-                  { title: "Customize", description: "Advanced options" },
-                  { title: "Review", description: "Final check" },
-                ]}
-                currentStep={step}
-                reportType={reportType}
-              />
-            </div>
-          )}
-
-          {/* Traditional wizard progress */}
+          {/* Wizard progress */}
           {reportType && (
             <div className="mb-8">
               <WizardProgress 
