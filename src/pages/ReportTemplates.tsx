@@ -1,14 +1,15 @@
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Search, Filter, Sparkles, Zap } from "lucide-react";
+import { Search, Filter, Sparkles, Zap, Heart, Clock } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ReportTemplateCard } from "@/components/ReportTemplateCard";
-import { useWizardTemplates } from "@/features/custom-wizards";
+import { useWizardTemplates, useWizardFavorites, useRecentWizards } from "@/features/custom-wizards";
 import { cn } from "@/lib/utils";
 
 export default function ReportTemplates() {
@@ -19,6 +20,8 @@ export default function ReportTemplates() {
     searchParams.get("category") || "all"
   );
   const { data: wizards = [], isLoading } = useWizardTemplates();
+  const { favorites, isLoading: favoritesLoading } = useWizardFavorites();
+  const { data: recentWizards = [], isLoading: recentLoading } = useRecentWizards(10);
 
   // Convert wizards to template format for display
   const templates = useMemo(() => {
@@ -81,12 +84,57 @@ export default function ReportTemplates() {
 
   const handleTemplateClick = (template: typeof templates[0]) => {
     if (template.isComingSoon) return;
-
-    if (template.wizardId) {
-      navigate(`/reports/build?wizardId=${template.wizardId}`);
-    } else if (template.reportType) {
-      navigate(`/reports/build?type=${template.reportType}`);
+    const wizard = wizards.find(w => w.id === template.wizardId);
+    if (wizard?.slug) {
+      navigate(`/reports/new?wizardSlug=${wizard.slug}`);
     }
+  };
+
+  // Render helper for template grids
+  const renderTemplateGrid = (templatesList: typeof templates) => {
+    if (isLoading) {
+      return (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <Skeleton key={i} className="h-64 rounded-xl" />
+          ))}
+        </div>
+      );
+    }
+
+    if (templatesList.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+          <Filter className="h-16 w-16 text-muted-foreground/50 mb-4" />
+          <h3 className="text-xl font-semibold mb-2">No wizards found</h3>
+          <p className="text-muted-foreground max-w-md">
+            {searchQuery
+              ? "Try adjusting your search query or category"
+              : "No wizards available in this category yet"}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {templatesList.map((template) => (
+          <ReportTemplateCard
+            key={template.id}
+            title={template.title}
+            description={template.description}
+            type={template.type}
+            reportType={template.reportType}
+            iconName={template.iconName}
+            tags={template.tags}
+            isFeatured={template.isFeatured}
+            isComingSoon={template.isComingSoon}
+            onClick={() => handleTemplateClick(template)}
+            template={wizards.find(w => w.id === template.wizardId)}
+          />
+        ))}
+      </div>
+    );
   };
 
   return (
@@ -123,119 +171,34 @@ export default function ReportTemplates() {
             />
           </div>
 
-          <Tabs value={activeCategory} onValueChange={setActiveCategory} className="w-full">
-            <TabsList className="w-full justify-start overflow-x-auto flex-wrap h-auto gap-2 bg-transparent p-0">
-              {categories.map((category) => (
-                <TabsTrigger
-                  key={category.id}
-                  value={category.id}
-                  className={cn(
-                    "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground",
-                    "rounded-full px-4 py-2"
-                  )}
-                >
-                  {category.label}
-                  {category.count > 0 && (
-                    <Badge variant="secondary" className="ml-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs">
-                      {category.count}
-                    </Badge>
-                  )}
-                </TabsTrigger>
-              ))}
+          <Tabs value={activeCategory} onValueChange={setActiveCategory}>
+            <TabsList>
+              <TabsTrigger value="all"><Sparkles className="h-4 w-4 mr-2" />All</TabsTrigger>
+              <TabsTrigger value="favorites"><Heart className="h-4 w-4 mr-2" />Favorites</TabsTrigger>
+              <TabsTrigger value="recent"><Clock className="h-4 w-4 mr-2" />Recent</TabsTrigger>
             </TabsList>
+
+            <TabsContent value="all">{renderTemplateGrid(filteredTemplates)}</TabsContent>
+            <TabsContent value="favorites">
+              {favoritesLoading ? <Skeleton className="h-64" /> : favorites.length === 0 ? (
+                <Card><CardHeader><CardTitle>No Favorites Yet</CardTitle></CardHeader></Card>
+              ) : renderTemplateGrid(favorites.map(w => ({
+                id: w.id, title: w.name, description: w.description || '', type: 'custom-wizard' as const,
+                reportType: w.wizard_type, iconName: w.icon_name || 'Wand2', tags: w.tags || [],
+                isFeatured: w.is_featured || false, isComingSoon: false, wizardId: w.id, params: null, usageCount: 0
+              })))}
+            </TabsContent>
+            <TabsContent value="recent">
+              {recentLoading ? <Skeleton className="h-64" /> : recentWizards.length === 0 ? (
+                <Card><CardHeader><CardTitle>No Recent Wizards</CardTitle></CardHeader></Card>
+              ) : renderTemplateGrid(recentWizards.map(w => ({
+                id: w.id, title: w.name, description: w.description || '', type: 'custom-wizard' as const,
+                reportType: w.wizard_type, iconName: w.icon_name || 'Wand2', tags: w.tags || [],
+                isFeatured: w.is_featured || false, isComingSoon: false, wizardId: w.id, params: null, usageCount: 0
+              })))}
+            </TabsContent>
           </Tabs>
         </div>
-
-        {/* Featured Templates Section */}
-        {activeCategory === "all" && featuredTemplates.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Zap className="h-5 w-5 text-primary" />
-              <h2 className="text-2xl font-bold">Featured Wizards</h2>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {isLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-64 rounded-xl" />
-                ))
-              ) : (
-                featuredTemplates.map((template) => (
-                  <ReportTemplateCard
-                    key={template.id}
-                    title={template.title}
-                    description={template.description}
-                    type={template.type}
-                    reportType={template.reportType}
-                    iconName={template.iconName}
-                    tags={template.tags}
-                    isFeatured={template.isFeatured}
-                    isComingSoon={template.isComingSoon}
-                    onClick={() => handleTemplateClick(template)}
-                  />
-                ))
-              )}
-            </div>
-          </section>
-        )}
-
-        {/* All Templates Section */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">
-            {activeCategory === "all" ? "All Wizards" : categories.find(c => c.id === activeCategory)?.label}
-          </h2>
-            <p className="text-sm text-muted-foreground">
-              {filteredTemplates.length} {filteredTemplates.length === 1 ? "wizard" : "wizards"}
-            </p>
-          </div>
-
-          {isLoading ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 9 }).map((_, i) => (
-                <Skeleton key={i} className="h-64 rounded-xl" />
-              ))}
-            </div>
-          ) : filteredTemplates.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-              <Filter className="h-16 w-16 text-muted-foreground/50 mb-4" />
-              <h3 className="text-xl font-semibold mb-2">No wizards found</h3>
-              <p className="text-muted-foreground max-w-md">
-                {searchQuery
-                  ? "Try adjusting your search query or filters"
-                  : "No wizards available in this category yet"}
-              </p>
-              {(searchQuery || activeCategory !== "all") && (
-                <Button
-                  variant="outline"
-                  className="mt-4"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setActiveCategory("all");
-                  }}
-                >
-                  Clear Filters
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredTemplates.map((template) => (
-                <ReportTemplateCard
-                  key={template.id}
-                  title={template.title}
-                  description={template.description}
-                  type={template.type}
-                  reportType={template.reportType}
-                  iconName={template.iconName}
-                  tags={template.tags}
-                  isFeatured={template.isFeatured}
-                  isComingSoon={template.isComingSoon}
-                  onClick={() => handleTemplateClick(template)}
-                />
-              ))}
-            </div>
-          )}
-        </section>
 
         {/* Start from Scratch CTA */}
         <section className="rounded-2xl border-2 border-dashed border-muted-foreground/25 p-8 text-center space-y-4 bg-muted/20">

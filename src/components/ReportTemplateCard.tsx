@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import * as Icons from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getReportTypeIdentity } from "@/features/report-types/visual-identity";
+import { WizardFavoriteButton } from "@/features/custom-wizards";
 
 interface ReportTemplateCardProps {
   title: string;
@@ -14,6 +15,7 @@ interface ReportTemplateCardProps {
   isFeatured?: boolean;
   isComingSoon?: boolean;
   onClick?: () => void;
+  template?: any; // Add template prop for wizard ID
 }
 
 const getIcon = (iconName?: string) => {
@@ -32,6 +34,7 @@ export function ReportTemplateCard({
   isFeatured = false,
   isComingSoon = false,
   onClick,
+  template,
 }: ReportTemplateCardProps) {
   const identity = reportType ? getReportTypeIdentity(reportType) : null;
   
@@ -89,9 +92,14 @@ export function ReportTemplateCard({
             {getIcon(iconName)}
           </div>
           <div className="flex-1 space-y-2 min-w-0">
-            <CardTitle className="text-lg line-clamp-1 group-hover:text-primary transition-colors">
-              {title}
-            </CardTitle>
+            <div className="flex items-start justify-between gap-2">
+              <CardTitle className="text-lg line-clamp-1 group-hover:text-primary transition-colors">
+                {title}
+              </CardTitle>
+              {template && type === 'custom-wizard' && (
+                <WizardFavoriteButton wizardId={template.id} className="shrink-0" />
+              )}
+            </div>
             <div className="flex flex-wrap gap-2">
               {type === 'custom-wizard' && (
                 <Badge variant="secondary" className="text-xs">

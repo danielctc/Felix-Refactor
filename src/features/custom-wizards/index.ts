@@ -13,5 +13,7 @@ export { mapFieldsToProps } from "./fieldMapper";
 export { trackWizardUsage } from "./trackWizardUsage";
 export { IconPicker } from "./IconPicker";
 export { TagsInput } from "./TagsInput";
+export { WizardFavoriteButton } from "./WizardFavoriteButton";
 export * from "./hooks";
 export { useWizardTemplates, type WizardTemplate } from "./useWizardTemplates";
+export { useWizardFavorites, useRecentWizards } from "./useWizardFavorites";

@@ -1714,6 +1714,44 @@ export type Database = {
         }
         Relationships: []
       }
+      user_wizard_interactions: {
+        Row: {
+          created_at: string
+          id: string
+          is_favorite: boolean
+          last_used_at: string | null
+          updated_at: string
+          user_id: string
+          wizard_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_favorite?: boolean
+          last_used_at?: string | null
+          updated_at?: string
+          user_id: string
+          wizard_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_favorite?: boolean
+          last_used_at?: string | null
+          updated_at?: string
+          user_id?: string
+          wizard_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_wizard_interactions_wizard_id_fkey"
+            columns: ["wizard_id"]
+            isOneToOne: false
+            referencedRelation: "custom_wizards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wizard_components: {
         Row: {
           component_id: string | null

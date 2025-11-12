@@ -1,9 +1,9 @@
 import { ReportTypeCard } from "@/components/report-studio/ReportTypeCard";
 import { ReportTemplateCard } from "@/components/ReportTemplateCard";
-import { useWizardTemplates } from "@/features/custom-wizards";
+import { useWizardTemplates, useWizardFavorites, useRecentWizards } from "@/features/custom-wizards";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles, Heart, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface ReportType {
@@ -49,6 +49,8 @@ interface ReportTypeSelectorProps {
 export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelectorProps) {
   const navigate = useNavigate();
   const { data: templates = [], isLoading } = useWizardTemplates({ includeBuiltIn: false });
+  const { favorites, isLoading: favoritesLoading } = useWizardFavorites();
+  const { data: recentWizards = [], isLoading: recentLoading } = useRecentWizards(3);
   
   console.log('[ReportTypeSelector] All templates:', templates);
   
@@ -82,6 +84,58 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
 
   return (
     <div className="space-y-8">
+      {/* Favorites Section */}
+      {!favoritesLoading && favorites.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Heart className="h-5 w-5 fill-red-500 text-red-500" />
+            <h2 className="text-2xl font-bold">Your Favorites</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {favorites.slice(0, 3).map((wizard) => (
+              <ReportTemplateCard
+                key={wizard.id}
+                title={wizard.name}
+                description={wizard.description}
+                type="custom-wizard"
+                reportType={wizard.wizard_type}
+                iconName={wizard.icon_name}
+                tags={wizard.tags}
+                isFeatured={wizard.is_featured}
+                onClick={() => navigate(`/reports/new?wizardSlug=${wizard.slug}`)}
+                template={wizard}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Recently Used Section */}
+      {!recentLoading && recentWizards.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Clock className="h-5 w-5 text-muted-foreground" />
+            <h2 className="text-2xl font-bold">Recently Used</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {recentWizards.map((wizard) => (
+              <ReportTemplateCard
+                key={wizard.id}
+                title={wizard.name}
+                description={wizard.description}
+                type="custom-wizard"
+                reportType={wizard.wizard_type}
+                iconName={wizard.icon_name}
+                tags={wizard.tags}
+                isFeatured={wizard.is_featured}
+                onClick={() => navigate(`/reports/new?wizardSlug=${wizard.slug}`)}
+                template={wizard}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Main Report Types Section */}
       <div className="space-y-4">
         <div>
@@ -145,6 +199,7 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
                   isFeatured={template.is_featured}
                   isComingSoon={false}
                   onClick={() => navigate(`/reports/new?wizardSlug=${template.slug}`)}
+                  template={template}
                 />
               ))}
             </div>
