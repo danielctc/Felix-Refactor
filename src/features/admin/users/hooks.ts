@@ -253,7 +253,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       search_credits_refresh_at:
         baseProfile.search_credits_refresh_at ?? new Date().toISOString(),
       updated_at: baseProfile.updated_at ?? profile.updated_at,
-      status: (userProfile?.status ?? DEFAULT_STATUS) as ProfileStatus,
+      status: baseProfile.status as ProfileStatus,
     };
 
     const roles = rolesByUser.get(userId) ?? DEFAULT_ROLES;
@@ -288,7 +288,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       profile: {
         ...normalizedProfile,
         id: userId,
-        status: (userProfile.status ?? DEFAULT_STATUS) as ProfileStatus,
+        status: normalizedProfile.status as ProfileStatus,
         email: userProfile.email ?? null,
         first_name: null,
         last_name: null,
