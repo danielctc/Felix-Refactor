@@ -70,6 +70,12 @@ export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizar
     }
   });
 
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleStepSubmit(e);
+  };
+
   const handleBack = () => {
     if (currentStepIndex > 0) {
       setCurrentStepIndex(currentStepIndex - 1);
@@ -253,7 +259,7 @@ export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizar
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={handleStepSubmit} className="space-y-6">
+            <form onSubmit={handleFormSubmit} className="space-y-6">
               {currentStep.fields.map((field) => renderField(field))}
 
               {/* Navigation buttons */}
