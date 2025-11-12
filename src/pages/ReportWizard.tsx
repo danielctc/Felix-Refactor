@@ -245,18 +245,12 @@ function ReportWizardContent() {
     // Handle custom wizard by ID or slug
     if (wizardId || wizardSlug) {
       setIsLoadingWizard(true);
-      let query = supabase
-        .from("custom_wizards")
-        .select("*")
-        .eq("is_active", true);
       
-      if (wizardId) {
-        query = query.eq("id", wizardId);
-      } else if (wizardSlug) {
-        query = query.eq("slug", wizardSlug);
-      }
+      const queryBuilder = wizardId
+        ? supabase.from("custom_wizards").select("*").eq("is_active", true).eq("id", wizardId)
+        : supabase.from("custom_wizards").select("*").eq("is_active", true).eq("slug", wizardSlug);
       
-      query.single().then(({ data, error }) => {
+      queryBuilder.maybeSingle().then(({ data, error }) => {
         if (error || !data) {
           console.error("Error loading wizard:", error);
           toast({
@@ -264,7 +258,7 @@ function ReportWizardContent() {
             description: "Failed to load custom wizard",
             variant: "destructive",
           });
-          navigate("/reports/build");
+          navigate("/reports/new");
         } else {
           setCustomWizard(data);
           setStep(1); // Skip type selection
@@ -284,13 +278,16 @@ function ReportWizardContent() {
       const targetSlug = wizardMapping[typeParam];
       if (targetSlug) {
         setIsLoadingWizard(true);
+        console.log(`[ReportWizard] Loading wizard with slug: ${targetSlug}`);
+        
         supabase
           .from("custom_wizards")
           .select("*")
-          .eq("slug", targetSlug)
           .eq("is_active", true)
-          .single()
+          .eq("slug", targetSlug)
+          .maybeSingle()
           .then(({ data, error }) => {
+            console.log(`[ReportWizard] Query result for ${targetSlug}:`, { data, error });
             if (error || !data) {
               console.error(`No wizard found for ${typeParam}, falling back to legacy form`);
               // Fallback to legacy behavior
