@@ -266,9 +266,17 @@ function ReportWizardContent() {
           setIsLoadingWizard(false);
         });
     } else if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
+      console.log('[ReportWizard] Auto-selecting report type:', typeParam);
       setReportType(typeParam);
-      setShowTemplates(true);
-      setStep(0); // Show templates first
+      // Auto-select comprehensive template and skip to form
+      const comprehensiveTemplate: ReportTemplate = {
+        id: "comprehensive",
+        name: "Comprehensive Report",
+        description: "Detailed analysis with extensive charts and research",
+        tone: 50,
+        theme: "default",
+      };
+      handleTemplateSelect(comprehensiveTemplate);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Run once on mount, URL params are already loaded
@@ -871,15 +879,27 @@ ${data.additionalContext || ""}
                         steps={customWizard.form_schema.steps}
                         onSubmit={async (wizardData) => {
                           try {
+                            console.log('[ReportWizard] Custom wizard submission:', wizardData);
                             setProgressStage("validating");
                             
+                            // Extract report title from common field names
+                            const reportTitle = 
+                              wizardData.reportName || 
+                              wizardData['report-name'] || 
+                              wizardData['project-name'] ||
+                              wizardData.projectName ||
+                              wizardData.name ||
+                              customWizard.name;
+
+                            console.log('[ReportWizard] Building report with title:', reportTitle);
+
                             const report = await buildReport({
-                              title: wizardData.reportName || customWizard.name,
+                              title: reportTitle,
                               slug: `${customWizard.slug}-${Date.now()}`,
-                              subject: wizardData.reportName || customWizard.name,
+                              subject: reportTitle,
                               reportType: customWizard.wizard_type,
                               brief: {
-                                entity: wizardData.reportName || customWizard.name,
+                                entity: reportTitle,
                                 objective: customWizard.description,
                                 timeframe: "90",
                                 tone: 50,
@@ -896,24 +916,44 @@ ${data.additionalContext || ""}
                               },
                               onProgressUpdate: setProgressStage,
                               onError: (error, details) => {
-                                console.error("Build error:", error, details);
+                                console.error("[ReportWizard] Build error:", error, details);
                                 setProgressStage("error");
                                 setProgressError(error.message);
+                                toast({
+                                  title: "Report generation failed",
+                                  description: error.message,
+                                  variant: "destructive",
+                                });
                               },
                             });
 
                             if (report) {
+                              console.log('[ReportWizard] Report generated successfully:', report);
                               setProgressStage("complete");
                               toast({
                                 title: "Report generated!",
                                 description: "Your custom report has been created successfully.",
                               });
                               setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+                            } else {
+                              console.error('[ReportWizard] buildReport returned null');
+                              setProgressStage("error");
+                              setProgressError("Failed to generate report. Please try again.");
+                              toast({
+                                title: "Report generation failed",
+                                description: "Please check your inputs and try again.",
+                                variant: "destructive",
+                              });
                             }
                           } catch (error: any) {
-                            console.error("Error:", error);
+                            console.error("[ReportWizard] Submission error:", error);
                             setProgressStage("error");
                             setProgressError(error.message || "Failed to generate report");
+                            toast({
+                              title: "Error",
+                              description: error.message || "An unexpected error occurred",
+                              variant: "destructive",
+                            });
                           }
                         }}
                         preview={false}

@@ -55,27 +55,34 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
     .filter(t => t.isFeatured && !t.isComingSoon)
     .slice(0, 4);
 
-  // Get practice templates for the Practice Builder section
-  const practiceTemplates = templates
-    .filter(t => t.reportType === 'practice' || t.reportType?.startsWith('practice-'))
-    .slice(0, 3);
+  // Get ALL custom wizard templates (not just practice ones)
+  const customWizardTemplates = templates
+    .filter(t => t.type === 'custom-wizard' && !t.isFeatured && !t.isComingSoon);
 
   return (
     <div className="space-y-8">
-      {/* Main Report Types - Now at the top */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {REPORT_TYPES.map((type) => (
-          <ReportTypeCard
-            key={type.id}
-            id={type.id}
-            name={type.name}
-            description={type.description}
-            examples={type.examples}
-            isSelected={selectedType === type.id}
-            isComingSoon={type.comingSoon}
-            onClick={() => onSelect(type.id)}
-          />
-        ))}
+      {/* Main Report Types Section */}
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-2xl font-bold mb-2">Guided Report Builds</h2>
+          <p className="text-muted-foreground">
+            Step-by-step guided reports for common scenarios
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {REPORT_TYPES.map((type) => (
+            <ReportTypeCard
+              key={type.id}
+              id={type.id}
+              name={type.name}
+              description={type.description}
+              examples={type.examples}
+              isSelected={selectedType === type.id}
+              isComingSoon={type.comingSoon}
+              onClick={() => onSelect(type.id)}
+            />
+          ))}
+        </div>
       </div>
 
       {/* Featured Quick Start Templates */}
@@ -138,44 +145,46 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
         </div>
       )}
 
-      {/* Practice Builder Section */}
-      {practiceTemplates.length > 0 && (
+      {/* Predefined Report Templates Section */}
+      {customWizardTemplates.length > 0 && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Practice Builder</h3>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/reports/templates?category=practice')}
-              className="group"
-            >
-              View All Practice Reports
-              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Button>
+          <div>
+            <h2 className="text-2xl font-bold mb-2">Predefined Report Templates</h2>
+            <p className="text-muted-foreground">
+              Specialized templates for specific scenarios and industries
+            </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {practiceTemplates.map((template) => (
-              <ReportTemplateCard
-                key={template.id}
-                title={template.title}
-                description={template.description}
-                type={template.type}
-                reportType={template.reportType}
-                iconName={template.iconName}
-                tags={template.tags}
-                isFeatured={false}
-                isComingSoon={template.isComingSoon}
-                onClick={() => {
-                  if (template.wizardId) {
-                    navigate(`/reports/new?wizardId=${template.wizardId}`);
-                  } else if (template.reportType) {
-                    onSelect(template.reportType);
-                  }
-                }}
-              />
-            ))}
-          </div>
+          {isLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-48 rounded-xl" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {customWizardTemplates.map((template) => (
+                <ReportTemplateCard
+                  key={template.id}
+                  title={template.title}
+                  description={template.description}
+                  type={template.type}
+                  reportType={template.reportType}
+                  iconName={template.iconName}
+                  tags={template.tags}
+                  isFeatured={false}
+                  isComingSoon={template.isComingSoon}
+                  onClick={() => {
+                    if (template.wizardId) {
+                      navigate(`/reports/new?wizardId=${template.wizardId}`);
+                    } else if (template.reportType) {
+                      onSelect(template.reportType);
+                    }
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
