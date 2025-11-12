@@ -384,10 +384,26 @@ function ReportWizardContent() {
   const onSubmitComparison = async (data: ComparisonReportFormValues) => {
     console.log("📊 [ReportWizard] onSubmitComparison started", data);
 
+    // DEFENSIVE CHECK: Verify reportType matches
+    if (reportType !== "comparison") {
+      console.error(`[ReportWizard] CRITICAL: reportType mismatch! Expected 'comparison', got '${reportType}'`);
+      toast({
+        title: "Form Error",
+        description: "Report type mismatch detected. Please refresh the page and try again.",
+        variant: "destructive",
+      });
+      throw new Error(`Report type mismatch: expected 'comparison', got '${reportType}'`);
+    }
+
     const subject = `Comparison: ${data.entities.join(" vs ")}`;
     const slug = `comparison-${data.entities.join("-").toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
 
-    console.log("📊 [ReportWizard] Comparison report config:", { subject, slug });
+    console.log("📊 [ReportWizard] Comparison report validation:", {
+      reportType: "comparison",
+      entities: data.entities,
+      slug,
+      subject,
+    });
 
     // Fetch comparison-specific control frame template
     let controlFrameId: string | undefined;
@@ -455,6 +471,17 @@ function ReportWizardContent() {
   };
 
   const onSubmitVendor = async (data: VendorReportFormValues) => {
+    // DEFENSIVE CHECK: Verify reportType matches
+    if (reportType !== "vendor") {
+      console.error(`[ReportWizard] CRITICAL: reportType mismatch! Expected 'vendor', got '${reportType}'`);
+      toast({
+        title: "Form Error",
+        description: "Report type mismatch detected. Please refresh the page and try again.",
+        variant: "destructive",
+      });
+      throw new Error(`Report type mismatch: expected 'vendor', got '${reportType}'`);
+    }
+
     const purposeLabels = {
       new_purchase: "New Purchase",
       renewal: "Renewal Decision",
@@ -464,6 +491,13 @@ function ReportWizardContent() {
 
     const subject = `Vendor Evaluation: ${data.vendorName}`;
     const slug = `vendor-${data.vendorName.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
+
+    console.log("📊 [ReportWizard] Vendor report validation:", {
+      reportType: "vendor",
+      vendorName: data.vendorName,
+      slug,
+      subject,
+    });
 
     const report = await buildReport({
       title: data.reportName,
@@ -507,6 +541,17 @@ ${data.additionalContext || ""}
   };
 
   const onSubmitTechnology = async (data: TechnologyReportFormValues) => {
+    // DEFENSIVE CHECK: Verify reportType matches
+    if (reportType !== "technology") {
+      console.error(`[ReportWizard] CRITICAL: reportType mismatch! Expected 'technology', got '${reportType}'`);
+      toast({
+        title: "Form Error",
+        description: "Report type mismatch detected. Please refresh the page and try again.",
+        variant: "destructive",
+      });
+      throw new Error(`Report type mismatch: expected 'technology', got '${reportType}'`);
+    }
+
     const deploymentLabels = {
       saas: "SaaS",
       on_premise: "On-Premise",
@@ -516,6 +561,13 @@ ${data.additionalContext || ""}
 
     const subject = `Technology Evaluation: ${data.technologyName}`;
     const slug = `technology-${data.technologyName.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
+
+    console.log("📊 [ReportWizard] Technology report validation:", {
+      reportType: "technology",
+      technologyName: data.technologyName,
+      slug,
+      subject,
+    });
 
     const categoryLabel = TECHNOLOGY_CATEGORIES.find((c) => c.value === data.category)?.label || data.category;
 
@@ -567,12 +619,30 @@ ${data.additionalContext || ""}
   };
 
   const onSubmitPractice = async (data: PracticeReportFormValues) => {
+    // DEFENSIVE CHECK: Verify reportType matches
+    if (reportType !== "practice") {
+      console.error(`[ReportWizard] CRITICAL: reportType mismatch! Expected 'practice', got '${reportType}'`);
+      toast({
+        title: "Form Error",
+        description: "Report type mismatch detected. Please refresh the page and try again.",
+        variant: "destructive",
+      });
+      throw new Error(`Report type mismatch: expected 'practice', got '${reportType}'`);
+    }
+
     const practiceLabel = PRACTICE_AREAS.find((p) => p.value === data.practiceArea)?.label || data.practiceArea;
     const maturityLabel = MATURITY_LEVELS.find((m) => m.value === data.maturityLevel)?.label || data.maturityLevel;
     const timelineLabel = IMPLEMENTATION_TIMELINES.find((t) => t.value === data.implementationTimeline)?.label || data.implementationTimeline;
 
     const subject = `${practiceLabel} Implementation Guide`;
     const slug = `practice-${data.practiceArea.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${Date.now()}`;
+
+    console.log("📊 [ReportWizard] Practice report validation:", {
+      reportType: "practice",
+      practiceArea: data.practiceArea,
+      slug,
+      subject,
+    });
 
     // === BUILD PRACTICE ENHANCEMENT CONFIG ===
     const practiceEnhancement: PracticeEnhancementConfig = {
@@ -1028,13 +1098,27 @@ ${data.additionalContext || ""}
                     </p>
                   </div>
                   
-                  <ReportTypeSelector
-                    selectedType={reportType || undefined}
-                    onSelect={(type) => {
-                      setReportType(type as "comparison" | "vendor" | "technology" | "practice");
-                      setShowTemplates(true);
-                    }}
-                  />
+      <ReportTypeSelector
+        selectedType={reportType || undefined}
+        onSelect={(type) => {
+          // Reset ALL forms before switching to prevent state leakage
+          comparisonForm.reset();
+          vendorForm.reset();
+          technologyForm.reset();
+          practiceForm.reset();
+          
+          // Clear any persisted data
+          comparisonPersistence.clearSaved();
+          vendorPersistence.clearSaved();
+          technologyPersistence.clearSaved();
+          practicePersistence.clearSaved();
+          
+          console.log(`[ReportWizard] Switched to report type: ${type}, all forms reset`);
+          
+          setReportType(type as "comparison" | "vendor" | "technology" | "practice");
+          setShowTemplates(true);
+        }}
+      />
                 </div>
               )}
 
