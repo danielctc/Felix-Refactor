@@ -65,7 +65,24 @@
 
 ---
 
-## 📝 Phase 3: Streamline Admin Pages (PENDING)
+## 📝 Phase 3: Streamline Admin Pages (🔄 IN PROGRESS)
+
+### Phase 3A: Core Admin Consolidation (✅ COMPLETE)
+
+**What Was Done**:
+1. Removed `AdminReportTemplates.tsx` (~317 lines)
+2. Removed `AdminQuickStartTemplates.tsx` (~20 lines)
+3. Updated navigation - consolidated to "Wizard Management"
+4. Removed 2 admin routes from App.tsx
+5. All wizard/template management now unified in `AdminCustomWizards`
+
+**Impact**: 
+- Reduced from 3 admin pages to 1
+- Clearer terminology ("Wizard Management")
+- ~340 lines removed
+- Single source of truth for all report wizards
+
+### Phase 3B: Additional Consolidation (⏳ PENDING)
 
 ### Current State:
 17+ admin pages managing various aspects of the system
@@ -133,10 +150,11 @@
 |-------|--------|----------------|----------------|
 | Phase 1: Templates | ✅ Complete | ~500 lines | High |
 | Phase 2: Forms | ✅ Complete | ~2,381 lines | High |
-| Phase 3: Admin | ⏳ Pending | ~600 lines | Medium |
+| Phase 3A: Admin (Core) | ✅ Complete | ~340 lines | Medium |
+| Phase 3B: Admin (Additional) | ⏳ Pending | ~450 lines (est.) | Medium |
 | Phase 4: Components | ⏳ Pending | ~300 lines | Low |
 | Phase 5: Entry Points | ⏳ Pending | ~200 lines | High |
-| **TOTAL** | **75% Complete** | **~3,981 lines** | **Significant** |
+| **TOTAL** | **78% Complete** | **~4,171 lines** | **Significant** |
 
 ---
 
@@ -160,16 +178,17 @@ After confirming everything works and no code references them:
 
 ## 🚀 Next Recommended Actions
 
-1. **✅ PHASE 2 COMPLETE!**
-   - All 4 core report types use dynamic wizards
-   - Eliminated 16 legacy files (~2,381 lines)
-   - ReportWizard.tsx simplified by 62%
+1. **✅ PHASE 3A COMPLETE!**
+   - Removed 2 redundant admin pages (~340 lines)
+   - Consolidated to unified "Wizard Management"
+   - Simpler admin navigation
+   - 78% overall consolidation progress
 
-2. **Begin Phase 3**: Admin page consolidation
-   - Merge `AdminReportTemplates` and `AdminQuickStartTemplates`
-   - Create unified wizard management interface
-   - Update admin navigation
-   - Estimated ~600 line reduction
+2. **Continue Phase 3B**: Additional Admin Consolidation
+   - Merge `AdminReportTypeAssets` with `AdminReportTypes`
+   - Merge `AdminReportTypeWizards` with `AdminCustomWizards`
+   - Consider merging Bento admin pages
+   - Estimated ~450 line reduction
 
 3. **Begin Phase 4**: Component organization
    - Move shared components to better locations
@@ -183,7 +202,7 @@ After confirming everything works and no code references them:
    - Improve discoverability of custom wizards
    - Estimated ~200 line reduction
 
-5. **After Phase 3**: Drop old tables
+5. **After Phase 3B**: Drop old tables
    - Remove `quick_start_templates` table
    - Remove `report_templates` table
    - Both tables' data already migrated to `custom_wizards`

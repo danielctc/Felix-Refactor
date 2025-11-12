@@ -32,13 +32,11 @@ import AdminReferenceSources from "./pages/AdminReferenceSources";
 import AdminReportTypes from "./pages/AdminReportTypes";
 import AdminReportCosts from "./pages/AdminReportCosts";
 import AdminSettings from "./pages/AdminSettings";
-import AdminQuickStartTemplates from "./pages/AdminQuickStartTemplates";
 import AdminTools from "./pages/AdminTools";
 import AdminPromptExperiments from "./pages/AdminPromptExperiments";
 import AdminReportCache from "./pages/AdminReportCache";
 import AdminBentoManagement from "./pages/AdminBentoManagement";
 import AdminBentoImageManager from "./pages/AdminBentoImageManager";
-import AdminReportTemplates from "./pages/AdminReportTemplates";
 import AdminCustomWizards from "./pages/AdminCustomWizards";
 import AdminComponentLibrary from "./pages/AdminComponentLibrary";
 import AdminWizardMarketplace from "./pages/AdminWizardMarketplace";
@@ -108,13 +106,11 @@ const App = () => {
             <Route path="/admin/reference-sources" element={<AdminReferenceSources />} />
             <Route path="/admin/report-costs" element={<AdminReportCosts />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
-            <Route path="/admin/quick-start-templates" element={<AdminQuickStartTemplates />} />
             <Route path="/admin/tools" element={<AdminTools />} />
             <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
             <Route path="/admin/report-cache" element={<AdminReportCache />} />
             <Route path="/admin/bento-management" element={<AdminBentoManagement />} />
             <Route path="/admin/bento-images" element={<AdminBentoImageManager />} />
-            <Route path="/admin/report-templates" element={<AdminReportTemplates />} />
           <Route path="/admin/custom-wizards" element={<AdminCustomWizards />} />
           <Route path="/admin/component-library" element={<AdminComponentLibrary />} />
           <Route path="/admin/wizard-marketplace" element={<AdminWizardMarketplace />} />
