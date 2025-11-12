@@ -58,6 +58,11 @@ export const useUpdateBentoOrder = () => {
       
       const errors = results.filter(r => r.error);
       if (errors.length > 0) {
+        // Check for RLS policy violations
+        const rlsErrors = errors.filter(r => r.error?.code === '42501');
+        if (rlsErrors.length > 0) {
+          throw new Error("Permission denied: You don't have access to update the layout. Please check your admin privileges.");
+        }
         throw new Error("Failed to update some components");
       }
 
@@ -69,7 +74,8 @@ export const useUpdateBentoOrder = () => {
     },
     onError: (error) => {
       console.error("Error updating bento layout:", error);
-      toast.error("Failed to save bento layout order");
+      const errorMessage = error instanceof Error ? error.message : "Failed to save bento layout order";
+      toast.error(errorMessage);
     },
   });
 };
@@ -99,6 +105,10 @@ export const useUpdateBentoImage = () => {
         .upload(filePath, file, { upsert: true });
 
       if (uploadError) {
+        // Check for storage permission errors
+        if (uploadError.message.includes('policy')) {
+          throw new Error("Permission denied: You don't have access to upload images. Please check your admin privileges.");
+        }
         throw new Error(`Upload failed: ${uploadError.message}`);
       }
 
@@ -118,6 +128,10 @@ export const useUpdateBentoImage = () => {
         .eq("component_id", componentId);
 
       if (updateError) {
+        // Check for RLS policy violations
+        if (updateError.code === '42501') {
+          throw new Error("Permission denied: You don't have access to update the layout. Please check your admin privileges.");
+        }
         throw new Error(`Database update failed: ${updateError.message}`);
       }
 
@@ -128,6 +142,8 @@ export const useUpdateBentoImage = () => {
     },
     onError: (error) => {
       console.error("Error uploading bento image:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to upload image";
+      toast.error(errorMessage);
     },
   });
 };

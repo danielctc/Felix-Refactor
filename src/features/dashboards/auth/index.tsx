@@ -250,6 +250,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         if (nextSession) {
           await handleSessionChange(nextSession);
         }
+        setLoading(false); // Ensure loading screen clears
         // Clear the refresh flag after a short delay
         setTimeout(() => {
           isRefreshing = false;
@@ -261,6 +262,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       if (event === "SIGNED_OUT") {
         console.log("[Auth] User signed out");
         await handleSessionChange(null);
+        setLoading(false); // Ensure loading screen clears
         const currentPath = location.pathname;
         if (currentPath !== "/auth" && currentPath !== "/") {
           redirectTimeout = setTimeout(() => {
@@ -274,6 +276,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       if (!nextSession) {
         console.log("[Auth] Session lost, preparing to redirect");
         await handleSessionChange(null);
+        setLoading(false); // Ensure loading screen clears
         
         const currentPath = location.pathname;
         if (currentPath !== "/auth" && currentPath !== "/") {
@@ -289,6 +292,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
 
       // Handle SIGNED_IN and other events with a session
       await handleSessionChange(nextSession);
+      setLoading(false); // Ensure loading screen clears
     });
 
     return () => {

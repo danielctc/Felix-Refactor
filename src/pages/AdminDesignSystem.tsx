@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import {
   Button,
@@ -445,16 +445,63 @@ const DesignPreview = () => {
 export default function AdminDesignSystem() {
   const { loading, saving, error, hasChanges, resetToDefaults, saveTokens, refreshTokens } =
     useDesignSystem();
+  const { roles, loading: authLoading } = useDashboardAuth();
   const [activeThemeTab, setActiveThemeTab] = useState<ThemeMode>("light");
 
-  const handleSave = async () => {
-    try {
-      await saveTokens();
-      toast.success("Design system updated");
-    } catch (err) {
-      console.error(err);
-      toast.error("Saving failed. Please try again.");
+  const hasAdminAccess = useMemo(
+    () => roles.includes('admin') || roles.includes('superadmin'),
+    [roles]
+  );
+
+  const handleSaveWithRetry = async () => {
+    const maxRetries = 3;
+    let attempt = 0;
+    
+    while (attempt < maxRetries) {
+      try {
+        // Check if roles are loaded
+        if (roles.length === 0 && attempt < maxRetries - 1) {
+          console.log(`[AdminDesignSystem] Roles not loaded yet, attempt ${attempt + 1}/${maxRetries}`);
+          // Roles might still be loading, wait and retry
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          attempt++;
+          continue;
+        }
+        
+        // Verify admin access
+        if (!hasAdminAccess && roles.length > 0) {
+          toast.error("Admin privileges required to save design changes. Please contact support.");
+          return;
+        }
+        
+        await saveTokens();
+        toast.success("Design system updated successfully");
+        return;
+      } catch (err) {
+        attempt++;
+        console.error(`[AdminDesignSystem] Save attempt ${attempt} failed:`, err);
+        
+        if (attempt >= maxRetries) {
+          const errorMsg = err instanceof Error ? err.message : "Unknown error";
+          toast.error(`Failed to save changes after ${maxRetries} attempts. ${errorMsg}`);
+        }
+      }
     }
+  };
+
+  const handleSave = async () => {
+    // Pre-flight check for admin access
+    if (authLoading) {
+      toast.error("Please wait for authentication to complete before saving.");
+      return;
+    }
+    
+    if (!hasAdminAccess) {
+      toast.error("Admin privileges required to save design changes. Please contact support.");
+      return;
+    }
+
+    await handleSaveWithRetry();
   };
 
   const handleReset = async () => {
@@ -501,7 +548,11 @@ export default function AdminDesignSystem() {
             >
               Reset to defaults
             </Button>
-            <Button type="button" onClick={handleSave} disabled={!hasChanges || saving}>
+            <Button 
+              type="button" 
+              onClick={handleSave} 
+              disabled={!hasChanges || saving || authLoading || !hasAdminAccess}
+            >
               {saving ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving
@@ -514,6 +565,29 @@ export default function AdminDesignSystem() {
         }
         headerContent={
           <div className="space-y-2">
+            {authLoading && (
+              <Alert className="border-warning/50 bg-warning/10">
+                <Loader2 className="h-4 w-4 animate-spin text-warning" />
+                <AlertTitle className="text-sm font-semibold">Authenticating...</AlertTitle>
+                <AlertDescription className="text-xs">
+                  Please wait for authentication to complete before saving changes.
+                </AlertDescription>
+              </Alert>
+            )}
+            {!authLoading && !hasAdminAccess && roles.length > 0 && (
+              <Alert className="border-destructive/50 bg-destructive/10">
+                <AlertTitle className="text-sm font-semibold">Access Denied</AlertTitle>
+                <AlertDescription className="text-xs">
+                  You don't have admin privileges. Contact support to request access.
+                </AlertDescription>
+              </Alert>
+            )}
+            {error && (
+              <Alert className="border-destructive/50 bg-destructive/10">
+                <AlertTitle className="text-sm font-semibold">Error</AlertTitle>
+                <AlertDescription className="text-xs">{error}</AlertDescription>
+              </Alert>
+            )}
             {loading && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
