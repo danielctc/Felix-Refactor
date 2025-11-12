@@ -925,23 +925,22 @@ ${data.additionalContext || ""}
                 <>
               {/* Step 0: Report Type Selection or Template Selection */}
               {step === 0 && !showTemplates && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Choose Report Type</CardTitle>
-                    <CardDescription>
+                <div className="space-y-6">
+                  <div className="text-center space-y-2">
+                    <h2 className="text-3xl font-bold tracking-tight">Guided Report Builds</h2>
+                    <p className="text-muted-foreground">
                       Select the type of report you want to create
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <ReportTypeSelector
-                      selectedType={reportType || undefined}
-                      onSelect={(type) => {
-                        setReportType(type as "comparison" | "vendor" | "technology" | "practice");
-                        setShowTemplates(true);
-                      }}
-                    />
-                  </CardContent>
-                </Card>
+                    </p>
+                  </div>
+                  
+                  <ReportTypeSelector
+                    selectedType={reportType || undefined}
+                    onSelect={(type) => {
+                      setReportType(type as "comparison" | "vendor" | "technology" | "practice");
+                      setShowTemplates(true);
+                    }}
+                  />
+                </div>
               )}
 
               {/* Template Selection */}
