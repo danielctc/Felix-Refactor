@@ -1,6 +1,35 @@
 // Supabase client will be available at runtime via Deno
 declare function createClient(url: string, key: string, options?: any): any;
 
+// Simple validation helpers (Zod-like but lightweight for Deno)
+interface ValidationError {
+  field: string;
+  message: string;
+}
+
+function validateUUID(value: string): boolean {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return uuidRegex.test(value);
+}
+
+function validateInput(bundleId: unknown, subject: unknown): { valid: boolean; errors: ValidationError[] } {
+  const errors: ValidationError[] = [];
+
+  if (typeof bundleId !== 'string' || !bundleId.trim()) {
+    errors.push({ field: 'bundleId', message: 'bundleId is required' });
+  } else if (!validateUUID(bundleId)) {
+    errors.push({ field: 'bundleId', message: 'bundleId must be a valid UUID' });
+  }
+
+  if (typeof subject !== 'string' || !subject.trim()) {
+    errors.push({ field: 'subject', message: 'subject is required' });
+  } else if (subject.length > 512) {
+    errors.push({ field: 'subject', message: 'subject must be less than 512 characters' });
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -12,18 +41,80 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    // ========== AUTHENTICATION CHECK ==========
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      console.warn('⚠️ enrich-context called without Authorization header');
+      return new Response(
+        JSON.stringify({ error: 'Missing authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+    const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+    // Verify user authentication
+    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } }
+    });
+
+    const { data: { user }, error: userError } = await userClient.auth.getUser();
+    if (userError || !user) {
+      console.warn('⚠️ enrich-context authentication failed:', userError?.message);
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized - invalid or expired token' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log(`✅ Authenticated user: ${user.id}`);
+
+    // ========== INPUT VALIDATION ==========
+    const body = await req.json() as any;
+    const validation = validateInput(body?.bundleId, body?.subject);
     
+    if (!validation.valid) {
+      console.warn('⚠️ Invalid input:', validation.errors);
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid input', 
+          details: validation.errors 
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { bundleId, subject } = body as { bundleId: string; subject: string };
+
+    // ========== AUTHORIZATION CHECK ==========
+    // Verify the user owns or has access to this bundle
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     
-    const body = await req.json() as { bundleId: string; subject: string };
-    const { bundleId, subject } = body;
-    
-    if (!bundleId || !subject) {
+    const { data: bundle, error: bundleError } = await supabase
+      .from('report_context_bundle')
+      .select('id, created_by, tenant_id')
+      .eq('id', bundleId)
+      .single();
+
+    if (bundleError || !bundle) {
+      console.warn(`⚠️ Bundle not found: ${bundleId}`);
       return new Response(
-        JSON.stringify({ error: 'bundleId and subject are required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: 'Context bundle not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if user has access (owns it or same tenant)
+    const hasAccess = bundle.created_by === user.id || 
+                      (bundle.tenant_id && user.user_metadata?.tenant_id === bundle.tenant_id);
+    
+    if (!hasAccess) {
+      console.warn(`⚠️ User ${user.id} denied access to bundle ${bundleId}`);
+      return new Response(
+        JSON.stringify({ error: 'Access denied to this context bundle' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
