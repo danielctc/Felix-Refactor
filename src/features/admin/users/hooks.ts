@@ -152,8 +152,6 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
     supabase.from("user_tokens").select("user_id, tokens_remaining"),
   ]);
 
-  console.log('[AdminUsers] user_profiles data:', userProfilesResult.data);
-
   if (profilesResult.error) {
     throw Object.assign(profilesResult.error, {
       context: "profiles" as AdminUsersErrorContext,
@@ -222,13 +220,10 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
   }
 
   const userProfilesById = new Map(
-    (userProfilesResult.data ?? []).map((userProfile) => {
-      console.log('[AdminUsers] Processing user profile:', userProfile.email, 'status:', userProfile.status);
-      return [
-        userProfile.user_id,
-        createUserProfileDefaults({ ...userProfile, user_id: userProfile.user_id }),
-      ];
-    }),
+    (userProfilesResult.data ?? []).map((userProfile) => [
+      userProfile.user_id,
+      createUserProfileDefaults({ ...userProfile, user_id: userProfile.user_id }),
+    ]),
   );
 
   const combinedProfiles: AdminUserRecord[] = (profilesResult.data ?? []).map((profile) => {
@@ -247,8 +242,6 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
           updated_at: profile.updated_at,
         });
 
-    console.log('[AdminUsers] Merging profile for:', profile.email, 'baseProfile status:', baseProfile.status, 'userProfile status:', userProfile?.status);
-
     const mergedProfile: ProfileRow = {
       ...baseProfile,
       ...profile,
@@ -262,8 +255,6 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
       updated_at: baseProfile.updated_at ?? profile.updated_at,
       status: baseProfile.status as ProfileStatus,
     };
-
-    console.log('[AdminUsers] Final merged profile status:', mergedProfile.status);
 
     const roles = rolesByUser.get(userId) ?? DEFAULT_ROLES;
     const tenants = extractTenantList(authUser);
