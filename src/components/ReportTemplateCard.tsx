@@ -50,7 +50,9 @@ export function ReportTemplateCard({
     background: `linear-gradient(135deg, hsl(${identity.colors.dark.primary} / 0.15) 0%, hsl(${identity.colors.dark.secondary} / 0.15) 100%)`,
   } : undefined;
 
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault(); // Prevent form submission
+    e.stopPropagation(); // Stop event bubbling
     console.log('[ReportTemplateCard] Button clicked:', title);
     if (isComingSoon) {
       console.log('[ReportTemplateCard] Blocked - Coming soon');
