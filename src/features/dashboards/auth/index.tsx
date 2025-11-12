@@ -15,6 +15,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { extractTenantIds } from "@/features/reports/tenant-utils";
 import { MatrixRain } from "@/components/MatrixRain";
 import ctcLogo from "@/assets/ctc-logo.png";
+import { retryWithBackoff, requestCache } from "@/lib/retry-helper";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -32,30 +33,45 @@ const DashboardAuthContext = createContext<DashboardAuthContextValue | null>(nul
 async function fetchUserRoles(userId: string): Promise<AppRole[]> {
   console.log("[Auth] Fetching roles for user:", userId);
   
-  const supabase = getSupabaseClient();
-  if (!supabase) {
-    console.error("[Auth] Supabase client not available");
-    return [];
-  }
-  
-  try {
-    const { data, error } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId);
-
-    if (error) {
-      console.error("[Auth] Failed to load user roles:", error);
+  // Use request cache to prevent duplicate simultaneous requests
+  return requestCache.get<AppRole[]>(`user-roles-${userId}`, async () => {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      console.error("[Auth] Supabase client not available");
       return [];
     }
+    
+    try {
+      // Wrap the query in retry logic
+      const result = await retryWithBackoff(
+        async () => {
+          const { data, error } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", userId);
 
-    const roles = (data ?? []).map((row) => row.role as AppRole);
-    console.log("[Auth] Roles fetched successfully:", roles);
-    return Array.from(new Set(roles));
-  } catch (error) {
-    console.error("[Auth] Exception fetching roles:", error);
-    return [];
-  }
+          if (error) {
+            throw error;
+          }
+
+          return data;
+        },
+        {
+          maxRetries: 3,
+          initialDelayMs: 100,
+          maxDelayMs: 1600,
+          timeoutMs: 10000,
+        }
+      );
+
+      const roles = (result ?? []).map((row) => row.role as AppRole);
+      console.log("[Auth] Roles fetched successfully:", roles);
+      return Array.from(new Set(roles));
+    } catch (error) {
+      console.error("[Auth] Failed to load user roles after retries:", error);
+      return [];
+    }
+  });
 }
 
 interface DashboardAuthProviderProps {
