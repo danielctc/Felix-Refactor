@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { getSupabaseClient } from "@/lib/supabase-safe";
 import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-import { DynamicWizardForm } from "@/features/custom-wizards";
+import { DynamicWizardForm, MultiStepWizardForm } from "@/features/custom-wizards";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -866,56 +866,111 @@ ${data.additionalContext || ""}
                     <CardDescription>{customWizard.description}</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <DynamicWizardForm
-                      schema={customWizard.form_schema}
-                      onSubmit={async (wizardData) => {
-                        try {
-                          setProgressStage("validating");
-                          
-                          const report = await buildReport({
-                            title: wizardData.reportName || customWizard.name,
-                            slug: `${customWizard.slug}-${Date.now()}`,
-                            subject: wizardData.reportName || customWizard.name,
-                            reportType: customWizard.wizard_type,
-                            brief: {
-                              entity: wizardData.reportName || customWizard.name,
-                              objective: customWizard.description,
-                              timeframe: "90",
-                              tone: 50,
-                              language: "English",
-                              comparisonTargets: [],
-                              keyQuestions: "",
-                              additionalContext: JSON.stringify(wizardData, null, 2),
-                              technicalityLevel: 50,
-                            },
-                            isConfidential: wizardData.isConfidential || false,
-                            meta: {
-                              wizard_id: customWizard.id,
-                              wizard_data: wizardData,
-                            },
-                            onProgressUpdate: setProgressStage,
-                            onError: (error, details) => {
-                              console.error("Build error:", error, details);
-                              setProgressStage("error");
-                              setProgressError(error.message);
-                            },
-                          });
-
-                          if (report) {
-                            setProgressStage("complete");
-                            toast({
-                              title: "Report generated!",
-                              description: "Your custom report has been created successfully.",
+                    {customWizard.form_schema?.steps ? (
+                      <MultiStepWizardForm
+                        steps={customWizard.form_schema.steps}
+                        onSubmit={async (wizardData) => {
+                          try {
+                            setProgressStage("validating");
+                            
+                            const report = await buildReport({
+                              title: wizardData.reportName || customWizard.name,
+                              slug: `${customWizard.slug}-${Date.now()}`,
+                              subject: wizardData.reportName || customWizard.name,
+                              reportType: customWizard.wizard_type,
+                              brief: {
+                                entity: wizardData.reportName || customWizard.name,
+                                objective: customWizard.description,
+                                timeframe: "90",
+                                tone: 50,
+                                language: "English",
+                                comparisonTargets: [],
+                                keyQuestions: "",
+                                additionalContext: JSON.stringify(wizardData, null, 2),
+                                technicalityLevel: 50,
+                              },
+                              isConfidential: wizardData.isConfidential || false,
+                              meta: {
+                                wizard_id: customWizard.id,
+                                wizard_data: wizardData,
+                              },
+                              onProgressUpdate: setProgressStage,
+                              onError: (error, details) => {
+                                console.error("Build error:", error, details);
+                                setProgressStage("error");
+                                setProgressError(error.message);
+                              },
                             });
-                            setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+
+                            if (report) {
+                              setProgressStage("complete");
+                              toast({
+                                title: "Report generated!",
+                                description: "Your custom report has been created successfully.",
+                              });
+                              setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+                            }
+                          } catch (error: any) {
+                            console.error("Error:", error);
+                            setProgressStage("error");
+                            setProgressError(error.message || "Failed to generate report");
                           }
-                        } catch (error: any) {
-                          console.error("Error:", error);
-                          setProgressStage("error");
-                          setProgressError(error.message || "Failed to generate report");
-                        }
-                      }}
-                    />
+                        }}
+                        preview={false}
+                      />
+                    ) : (
+                      <DynamicWizardForm
+                        schema={customWizard.form_schema}
+                        onSubmit={async (wizardData) => {
+                          try {
+                            setProgressStage("validating");
+                            
+                            const report = await buildReport({
+                              title: wizardData.reportName || customWizard.name,
+                              slug: `${customWizard.slug}-${Date.now()}`,
+                              subject: wizardData.reportName || customWizard.name,
+                              reportType: customWizard.wizard_type,
+                              brief: {
+                                entity: wizardData.reportName || customWizard.name,
+                                objective: customWizard.description,
+                                timeframe: "90",
+                                tone: 50,
+                                language: "English",
+                                comparisonTargets: [],
+                                keyQuestions: "",
+                                additionalContext: JSON.stringify(wizardData, null, 2),
+                                technicalityLevel: 50,
+                              },
+                              isConfidential: wizardData.isConfidential || false,
+                              meta: {
+                                wizard_id: customWizard.id,
+                                wizard_data: wizardData,
+                              },
+                              onProgressUpdate: setProgressStage,
+                              onError: (error, details) => {
+                                console.error("Build error:", error, details);
+                                setProgressStage("error");
+                                setProgressError(error.message);
+                              },
+                            });
+
+                            if (report) {
+                              setProgressStage("complete");
+                              toast({
+                                title: "Report generated!",
+                                description: "Your custom report has been created successfully.",
+                              });
+                              setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+                            }
+                          } catch (error: any) {
+                            console.error("Error:", error);
+                            setProgressStage("error");
+                            setProgressError(error.message || "Failed to generate report");
+                          }
+                        }}
+                        preview={false}
+                      />
+                    )}
                   </CardContent>
                 </Card>
               )}
