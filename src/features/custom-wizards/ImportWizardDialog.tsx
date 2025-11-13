@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { Upload, CheckCircle2 } from "lucide-react";
+import { WizardValidator } from "./WizardValidator";
 
 interface ImportWizardDialogProps {
   open: boolean;
@@ -16,7 +17,34 @@ interface ImportWizardDialogProps {
 export function ImportWizardDialog({ open, onOpenChange }: ImportWizardDialogProps) {
   const [jsonContent, setJsonContent] = useState("");
   const [isImporting, setIsImporting] = useState(false);
+  const [parsedData, setParsedData] = useState<any>(null);
+  const [showValidation, setShowValidation] = useState(false);
   const queryClient = useQueryClient();
+
+  const handleContentChange = (content: string) => {
+    setJsonContent(content);
+    setShowValidation(false);
+    setParsedData(null);
+    
+    // Clean up common AI formatting issues
+    let cleanedContent = content.trim();
+    
+    // Remove markdown code blocks
+    if (cleanedContent.startsWith('```json') || cleanedContent.startsWith('```')) {
+      cleanedContent = cleanedContent.replace(/^```json?\n?/, '').replace(/\n?```$/, '');
+    }
+    
+    // Try to parse
+    if (cleanedContent) {
+      try {
+        const parsed = JSON.parse(cleanedContent);
+        setParsedData(parsed);
+        setShowValidation(true);
+      } catch {
+        // Invalid JSON, will show error when user tries to import
+      }
+    }
+  };
 
   const handleImport = async () => {
     if (!jsonContent.trim()) {
@@ -27,7 +55,15 @@ export function ImportWizardDialog({ open, onOpenChange }: ImportWizardDialogPro
     setIsImporting(true);
 
     try {
-      const wizardData = JSON.parse(jsonContent);
+      // Clean up common AI formatting issues before parsing
+      let cleanedContent = jsonContent.trim();
+      
+      // Remove markdown code blocks
+      if (cleanedContent.startsWith('```json') || cleanedContent.startsWith('```')) {
+        cleanedContent = cleanedContent.replace(/^```json?\n?/, '').replace(/\n?```$/, '');
+      }
+      
+      const wizardData = JSON.parse(cleanedContent);
 
       const { error } = await supabase.from("custom_wizards").insert({
         name: wizardData.name,
@@ -68,7 +104,7 @@ export function ImportWizardDialog({ open, onOpenChange }: ImportWizardDialogPro
     const reader = new (globalThis as any).FileReader();
     reader.onload = (event: any) => {
       const content = event.target?.result as string;
-      setJsonContent(content);
+      handleContentChange(content);
     };
     reader.readAsText(file);
   };
@@ -79,7 +115,14 @@ export function ImportWizardDialog({ open, onOpenChange }: ImportWizardDialogPro
         <DialogHeader>
           <DialogTitle>Import Wizard from JSON</DialogTitle>
           <DialogDescription>
-            Upload a JSON file or paste the wizard configuration
+            Upload a JSON file or paste wizard configuration from ChatGPT or other AI tools.
+            <a 
+              href="/docs/chatgpt-wizard-generator-prompt.md" 
+              target="_blank"
+              className="text-primary hover:underline ml-1"
+            >
+              View ChatGPT prompt template →
+            </a>
           </DialogDescription>
         </DialogHeader>
 
@@ -100,12 +143,16 @@ export function ImportWizardDialog({ open, onOpenChange }: ImportWizardDialogPro
             <Textarea
               id="json-content"
               value={jsonContent}
-              onChange={(e: any) => setJsonContent(e.currentTarget.value)}
-              placeholder="Paste wizard JSON here..."
+              onChange={(e: any) => handleContentChange(e.currentTarget.value)}
+              placeholder="Paste wizard JSON here (from ChatGPT, Gemini, or manually created)..."
               rows={12}
               className="font-mono text-sm"
             />
           </div>
+
+          {showValidation && parsedData && (
+            <WizardValidator wizardData={parsedData} />
+          )}
 
           <div className="flex justify-end gap-2 pt-4">
             <Button

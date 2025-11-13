@@ -21,7 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Plus, Pencil, Trash2, Loader2, Image as ImageIcon } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Image as ImageIcon, FileJson } from "lucide-react";
 import {
   useAllReportTypes,
   useCreateReportType,
@@ -29,6 +29,7 @@ import {
   useDeleteReportType,
   useReportTypeAssets,
   useGenerateReportTypeImage,
+  ReportOutputPreview,
   type ReportType,
 } from "@/features/report-types";
 import { useToast } from "@/hooks/use-toast";
@@ -275,6 +276,20 @@ export function ReportTypesTable() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button size="sm" variant="outline">
+                          <FileJson className="h-4 w-4 mr-1" />
+                          Output
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle>{type.name} - Output Structure</DialogTitle>
+                        </DialogHeader>
+                        <ReportOutputPreview reportType={type} />
+                      </DialogContent>
+                    </Dialog>
                     <Button
                       variant="ghost"
                       size="sm"
