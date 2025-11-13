@@ -12,7 +12,8 @@
   "nodeModulesDir": "auto",
   "importMap": "./import_map.json",
   "imports": {
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2"
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2",
+    "resend": "npm:resend@^4.0.0"
   },
   "lint": {
     "exclude": ["**/*.ts"]

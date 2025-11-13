@@ -114,6 +114,11 @@ export function useReportNotifications({
         <DialogHeader>
           <DialogTitle>Generating {reportTitle || "Report"}</DialogTitle>
         </DialogHeader>
+        <div className="mb-4 rounded-lg bg-muted/50 p-3">
+          <p className="text-sm text-muted-foreground">
+            💡 Feel free to close this and continue working. We'll notify you when your report is ready!
+          </p>
+        </div>
         <ReportProgressTracker 
           reportSlug={reportSlug}
           onComplete={() => {
@@ -121,20 +126,15 @@ export function useReportNotifications({
             notificationShownRef.current = true;
           }}
         />
-        {showManualClose && (
-          <div className="mt-4 flex flex-col gap-2 border-t pt-4">
-            <p className="text-sm text-muted-foreground">
-              Taking longer than expected? You can view the report now or wait for it to complete.
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => setShowProgressModal(false)}
-              className="w-full"
-            >
-              Close and View Report
-            </Button>
-          </div>
-        )}
+        <div className="mt-4 flex flex-col gap-2 border-t pt-4">
+          <Button
+            variant="outline"
+            onClick={() => setShowProgressModal(false)}
+            className="w-full"
+          >
+            Continue Working - I'll Check Back Later
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   ) : null;
