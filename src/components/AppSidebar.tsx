@@ -124,6 +124,7 @@ const adminSections = [
     label: "System & Tools",
     items: [
       { title: "SEO Management", url: "/admin/seo", icon: Sparkles },
+      { title: "Perplexity Testing", url: "/admin/perplexity-test", icon: FlaskConical },
       { title: "App Settings", url: "/admin/settings", icon: Settings },
       { title: "Tools", url: "/admin/tools", icon: Wrench },
       { title: "Report Cache", url: "/admin/report-cache", icon: Database },
