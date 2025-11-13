@@ -72,6 +72,8 @@ const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   is_confidential: false,
   is_public: false,
   shared_at: null,
+  original_slug: null,
+  generation_count: 1,
   featured_type: null,
   is_sticky: false,
   sticky_order: null,

@@ -447,6 +447,12 @@ export const ReportsGrid = () => {
                         {scopeLabel}
                       </Badge>
                       <Badge variant={ttlBadge.variant}>{ttlBadge.label}</Badge>
+                      {report.generation_count && report.generation_count > 1 && (
+                        <Badge variant="secondary" className="gap-1">
+                          <RefreshCw className="h-3 w-3" />
+                          v{report.generation_count}
+                        </Badge>
+                      )}
                       {report.prompt_version && <Badge variant="outline">Prompt v{report.prompt_version}</Badge>}
                     </div>
                     <div className="mt-auto space-y-1 text-xs text-muted-foreground">
