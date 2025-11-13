@@ -15,7 +15,7 @@ interface TechFitMapProps {
 export function TechFitMap({ 
   data, 
   xLabel = "Customer proof", 
-  yLabel = "Execution strength",
+  yLabel = "Execution",
   title = "TechFit Map"
 }: TechFitMapProps) {
   return (
@@ -29,7 +29,7 @@ export function TechFitMap({
             {xLabel} vs {yLabel}
           </h3>
           <p className="text-xs text-muted-foreground mt-1 leading-snug">
-            Vendors placed on a 2×2 grid using axis labels and region meanings.
+            Vendors placed on a 2×2 grid using axis labels and region definitions.
           </p>
         </div>
         <div className="w-full overflow-x-auto">
