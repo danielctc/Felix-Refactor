@@ -2306,6 +2306,23 @@ Deno.serve(async (req: Request) => {
         return respond(400, { error: "Subject is required" });
       }
       console.log(`[${requestId}] ✓ Subject validated: "${parsedRequest.subject}"`);
+      
+      // Validate admin role for rebuild
+      if (parsedRequest.rebuild) {
+        console.log(`[${requestId}] Rebuild requested, checking admin role...`);
+        const { data: roles } = await adminSupabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", userId)
+          .in("role", ["admin", "superadmin"]);
+
+        const isAdmin = roles && roles.length > 0;
+        if (!isAdmin) {
+          console.warn(`[${requestId}] Non-admin user ${userId} attempted to rebuild report`);
+          return respond(403, { error: "Only admins can regenerate reports" });
+        }
+        console.log(`[${requestId}] ✓ Admin role verified for rebuild`);
+      }
     } catch (parseError) {
       console.error(`[${requestId}] JSON parse error:`, parseError);
       return respond(400, { error: "Invalid JSON body" });

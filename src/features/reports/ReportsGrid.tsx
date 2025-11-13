@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, differenceInDays } from "date-fns";
 import { Award, Loader2, MoreHorizontal, Pin, RefreshCw, Users, Share2, Lock, Globe } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
@@ -88,29 +88,37 @@ const isWithinTtl = (report: ReportRow, nowMs: number) => {
   if (Number.isNaN(createdAt)) return false;
   return nowMs - createdAt <= REPORT_CACHE_TTL_SECONDS * 1000;
 };
-const getTtlBadge = (report: ReportRow, nowMs: number) => {
-  if (!report.created_at) {
+const getExpiryBadge = (report: ReportRow) => {
+  const expiresAt = (report as { expires_at?: string | null }).expires_at;
+  if (!expiresAt) {
     return {
-      label: "TTL unknown",
+      label: "No expiry",
       variant: "outline" as const
     };
   }
-  const createdAt = new Date(report.created_at).getTime();
-  if (Number.isNaN(createdAt)) {
+  const daysRemaining = differenceInDays(new Date(expiresAt), new Date());
+  
+  if (daysRemaining <= 0) {
     return {
-      label: "TTL unknown",
+      label: "Expired",
+      variant: "destructive" as const
+    };
+  }
+  if (daysRemaining <= 7) {
+    return {
+      label: `Expires in ${daysRemaining}d`,
+      variant: "destructive" as const
+    };
+  }
+  if (daysRemaining <= 30) {
+    return {
+      label: `Expires in ${daysRemaining}d`,
       variant: "outline" as const
     };
   }
-  const expiresAt = createdAt + REPORT_CACHE_TTL_SECONDS * 1000;
-  const secondsRemaining = Math.max(0, Math.floor((expiresAt - nowMs) / 1000));
-  const variant = secondsRemaining < REPORT_CACHE_TTL_SECONDS * 0.1 ? "destructive" as const : secondsRemaining < REPORT_CACHE_TTL_SECONDS * 0.5 ? "outline" as const : "secondary" as const;
-  const humanExpiry = formatDistanceToNow(expiresAt, {
-    addSuffix: true
-  });
   return {
-    label: `Fresh · expires ${humanExpiry}`,
-    variant
+    label: `Expires in ${daysRemaining}d`,
+    variant: "secondary" as const
   };
 };
 const getSummary = (report: ReportRow) => {
@@ -349,7 +357,7 @@ export const ReportsGrid = () => {
           const colors = isDark ? identity.colors.dark : identity.colors.light;
           const typeGradient = isDark ? identity.gradients.dark.card : identity.gradients.light.card;
           
-          const ttlBadge = getTtlBadge(report, nowMs);
+          const ttlBadge = getExpiryBadge(report);
           const scopeLabel = getScopeLabel(report);
           const featuredType = (report as any).featured_type;
           const updatedAt = report.updated_at ?? report.created_at ?? null;

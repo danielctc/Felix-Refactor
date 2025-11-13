@@ -52,6 +52,7 @@ describe("Dashboard page", () => {
     prompt_sha256: null,
     created_at: null,
     updated_at: null,
+    expires_at: "2024-12-31T23:59:59Z",
     is_stale: false,
     is_confidential: false,
     featured_type: null,
