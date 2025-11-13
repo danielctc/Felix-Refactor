@@ -1135,8 +1135,15 @@ function findAllPlaceholders(obj: any, path: string[] = []): Array<{ placeholder
 
 // Helper: Normalize chart type names
 function normalizeChartType(type: string): string {
-  const normalized = type.toLowerCase().replace(/chart/gi, '').trim();
-  // Map common variants
+  if (!type) return '';
+  
+  // More aggressive normalization to handle V2 variants
+  const normalized = type.toLowerCase()
+    .replace(/chartv2$/i, '')  // Remove V2 suffix first: RadarChartV2 -> Radar
+    .replace(/chart$/i, '')    // Then remove Chart: Radar
+    .trim();
+    
+  // Map common variants to canonical forms
   const typeMap: Record<string, string> = {
     'radar': 'radar',
     'bar': 'bar',
@@ -1145,6 +1152,7 @@ function normalizeChartType(type: string): string {
     'area': 'area',
     'scatter': 'scatter',
   };
+  
   return typeMap[normalized] || normalized;
 }
 
@@ -1188,14 +1196,14 @@ function matchChartToPlaceholder(
   
   console.log(`[Build] Matching placeholder "${placeholder.type}:${placeholder.title}" to chart "${chartType}:${chartTitle}"`);
   
-  // Type matching (40 points)
+  // Type matching - Give 60 points for exact or family match (radar = radarv2)
   const normalizedPlaceholderType = normalizeChartType(placeholder.type);
   const normalizedChartType = normalizeChartType(chartType);
   
-  if (normalizedChartType.includes(normalizedPlaceholderType) || 
-      normalizedPlaceholderType.includes(normalizedChartType)) {
-    score += 40;
-    console.log(`[Build]   Type match: +40 (${normalizedPlaceholderType} ≈ ${normalizedChartType})`);
+  if (normalizedPlaceholderType && normalizedChartType && 
+      normalizedPlaceholderType === normalizedChartType) {
+    score += 60;
+    console.log(`[Build]   Type match: +60 (${placeholder.type} = ${chartType})`);
   }
   
   // Title exact match (60 points)
@@ -1269,10 +1277,10 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
       }
     });
     
-    // CRITICAL FIX: Require both type match (40 points) AND keyword match (20+ points)
-    // This prevents matching RadarChart to LineChart just because they share keywords
-    const hasTypeMatch = bestScore >= 40; // Type match gives 40 points minimum
-    const meetsThreshold = bestScore >= 60; // Need at least type (40) + some title overlap (20+)
+    // Lowered threshold: type match (60 points) is sufficient
+    // Additional keyword matches will boost confidence
+    const hasTypeMatch = bestScore >= 60; // Type match is now more lenient (includes variants)
+    const meetsThreshold = bestScore >= 60; // Lower threshold since we improved type matching
     
     if (bestMatch >= 0 && hasTypeMatch && meetsThreshold) {
       usedCharts.add(bestMatch);
@@ -2938,6 +2946,42 @@ Before completing, verify ALL -ize/-ization/-or/-er/-ense endings are UK spellin
       customization
     );
     
+    // Add vendor-specific instructions for vendor reports
+    let vendorInstructions = '';
+    if (resolvedReportType === 'vendor' && selectedPartners.length > 0) {
+      const vendorNames = selectedPartners.map(p => p.name).join(', ');
+      vendorInstructions = `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VENDOR REPORT REQUIREMENTS (CRITICAL)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚠️ This is a VENDOR COMPARISON report. You MUST:
+
+1. NAME SPECIFIC VENDORS/PRODUCTS throughout the report
+   - Use actual product names: ${vendorNames}
+   - NEVER use generic terms like "SME Cloud Suite" or "Mid-Market ERP"
+   - Example: "Xero" not "Cloud Accounting Platform"
+   - Example: "Sage Business Cloud" not "Finance Management System"
+
+2. COMPARE NAMED VENDORS in all sections:
+   - Market Position: Compare specific vendors by name
+   - Capabilities: Show features per named vendor
+   - Pricing: Show costs for named vendors
+   - Implementation: Discuss vendor-specific approaches
+
+3. USE VENDOR NAMES IN CHARTS:
+   - Chart series MUST use vendor names: ["Xero", "Sage", "QuickBooks"]
+   - Chart titles MUST reference vendors: "Feature Comparison: Xero vs Sage vs QuickBooks"
+   - NEVER use placeholders like "Product A", "Solution B", "Vendor 1"
+
+Available vendors for this report: ${vendorNames}
+
+If the subject mentions a specific vendor (e.g., "Accountancy Systems"), treat that as the category and compare the specific products listed above.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+`;
+    }
+    
     // Add strict UK English enforcement - MUST BE FIRST IN SYSTEM PROMPT
     const ukEnglishInstructions = `
 
@@ -2983,6 +3027,7 @@ This is a UK-based publication for UK readers. Any US spelling is a critical err
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 COMPONENT RESTRICTIONS (CRITICAL - NON-NEGOTIABLE)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${vendorInstructions}
 
 FORBIDDEN INTERACTIVE COMPONENTS - NEVER USE THESE:
 ❌ Form - No form wrappers or form submission handlers
