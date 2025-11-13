@@ -20,6 +20,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardHero } from "@/components/DashboardHero";
 import { DashboardQuickActions } from "@/components/DashboardQuickActions";
 import { HeroArtwork } from "@/components/HeroArtwork";
+import { ReportsInProgress } from "@/components/ReportsInProgress";
 import { useAppSettings } from "@/components/useAppSettings";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -405,6 +406,13 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
             <div className="mt-6">
               <RecentReports />
             </div>
+          </section>
+        );
+
+      case 'reports-in-progress':
+        return (
+          <section className={`${baseClasses} ${gridSpan} rounded-3xl`} style={style} data-bento={componentId}>
+            <ReportsInProgress />
           </section>
         );
 
