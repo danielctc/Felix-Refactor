@@ -40,7 +40,7 @@ export function useReportAudit() {
       }
 
       // Call the database function to log the action
-      const { error } = await supabase.rpc('log_report_action', {
+      const { error } = await (supabase.rpc as any)('log_report_action', {
         _report_id: reportId,
         _report_slug: reportSlug,
         _user_id: user.id,

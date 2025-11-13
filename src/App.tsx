@@ -28,6 +28,7 @@ import AdminReports from "./pages/AdminReports";
 import GeneratePlaceholderImages from "./pages/GeneratePlaceholderImages";
 import ReportStudio from "./pages/ReportStudio";
 import AdminPrompts from "./pages/AdminPrompts";
+import AdminPromptAnalytics from "./pages/AdminPromptAnalytics";
 import AdminControlFrames from "./pages/AdminControlFrames";
 import AdminReferenceSources from "./pages/AdminReferenceSources";
 import AdminReportTypes from "./pages/AdminReportTypes";
@@ -102,6 +103,7 @@ const App = () => {
             <Route path="/admin/reports" element={<AdminReports />} />
             <Route path="/admin/partners" element={<AdminPartners />} />
             <Route path="/admin/prompts" element={<AdminPrompts />} />
+            <Route path="/admin/prompt-analytics" element={<AdminPromptAnalytics />} />
             <Route path="/admin/control-frames" element={<AdminControlFrames />} />
             <Route path="/admin/reference-sources" element={<AdminReferenceSources />} />
             <Route path="/admin/report-costs" element={<AdminReportCosts />} />
