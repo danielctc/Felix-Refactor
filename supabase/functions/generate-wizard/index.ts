@@ -1,5 +1,4 @@
-// Supabase client will be available at runtime via Deno
-declare function createClient(url: string, key: string, options?: any): any;
+import { createClient } from "@supabase/supabase-js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,17 +12,25 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json() as {
+      name: string;
       wizardType: string;
       technology?: string;
       practiceArea?: string;
       focusAreas: string;
       description: string;
     };
-    const { wizardType, technology, practiceArea, focusAreas, description } = body;
+    const { name, wizardType, technology, practiceArea, focusAreas, description } = body;
     
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY not configured");
+    }
+
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error("Supabase credentials not configured");
     }
 
     const systemPrompt = `You are an expert form designer. Generate a comprehensive wizard form schema in JSON format.
@@ -141,10 +148,37 @@ ${description}
 
 Provide comprehensive, actionable insights with specific recommendations. Include relevant data, examples, and best practices.`;
 
+    // Save to database
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    
+    const { data: wizardData, error: dbError } = await supabase
+      .from("custom_wizards")
+      .insert({
+        name,
+        slug,
+        description,
+        wizard_type: wizardType,
+        practice_area: practiceArea || null,
+        technology: technology || null,
+        form_schema: formSchema,
+        system_prompt: systemPromptText,
+        is_active: true,
+        is_published: false,
+      })
+      .select()
+      .single();
+
+    if (dbError) {
+      console.error("Database error:", dbError);
+      throw new Error("Failed to save wizard: " + dbError.message);
+    }
+
     return new Response(
       JSON.stringify({ 
-        formSchema,
-        systemPrompt: systemPromptText
+        success: true,
+        wizard: wizardData
       }), 
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

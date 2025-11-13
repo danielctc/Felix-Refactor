@@ -18,10 +18,11 @@ export function GenerateWizardDialog() {
   const [wizardType, setWizardType] = useState<"practice" | "technology" | "vendor">("practice");
   const [technology, setTechnology] = useState("");
   const [practiceArea, setPracticeArea] = useState("");
+  const [focusAreas, setFocusAreas] = useState("");
   const queryClient = useQueryClient();
 
   const handleGenerate = async () => {
-    if (!name || !description) {
+    if (!name || !description || !focusAreas) {
       toast.error("Please fill in all required fields");
       return;
     }
@@ -33,13 +34,15 @@ export function GenerateWizardDialog() {
         body: {
           name,
           description,
-          wizard_type: wizardType,
+          wizardType,
           technology: technology || undefined,
-          practice_area: practiceArea || undefined,
+          practiceArea: practiceArea || undefined,
+          focusAreas,
         },
       });
 
       if (response.error) throw response.error;
+      if (response.data?.error) throw new Error(response.data.error);
 
       toast.success("Wizard generated successfully!");
       queryClient.invalidateQueries({ queryKey: ["customWizards"] });
@@ -58,6 +61,7 @@ export function GenerateWizardDialog() {
     setDescription("");
     setTechnology("");
     setPracticeArea("");
+    setFocusAreas("");
     setWizardType("practice");
   };
 
@@ -95,8 +99,22 @@ export function GenerateWizardDialog() {
               value={description}
               onChange={(e: any) => setDescription(e.currentTarget.value)}
               placeholder="Describe what this wizard should help users accomplish..."
-              rows={4}
+              rows={3}
             />
+          </div>
+
+          <div>
+            <Label htmlFor="focusAreas">Focus Areas *</Label>
+            <Textarea
+              id="focusAreas"
+              value={focusAreas}
+              onChange={(e: any) => setFocusAreas(e.currentTarget.value)}
+              placeholder="e.g., Cost analysis, Timeline planning, Risk assessment, Resource requirements"
+              rows={2}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Key aspects the wizard should focus on gathering information about
+            </p>
           </div>
 
           <div>
