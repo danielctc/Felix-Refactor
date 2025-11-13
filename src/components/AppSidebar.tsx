@@ -79,6 +79,7 @@ const adminSections = [
     label: "User & Content",
     items: [
       { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
+      { title: "Reports Management", url: "/admin/reports", icon: FileText },
       { title: "Featured Content", url: "/admin/featured-content", icon: Star },
       { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
       { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },

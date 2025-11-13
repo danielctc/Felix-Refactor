@@ -4,12 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 
 interface UseRequireAdminOptions {
   redirectTo?: string | null;
+  requireSuperadmin?: boolean;
 }
 
 export function useRequireAdmin(options: UseRequireAdminOptions = {}) {
-  const { redirectTo = "/home" } = options;
+  const { redirectTo = "/home", requireSuperadmin = false } = options;
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSuperadmin, setIsSuperadmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -30,7 +32,11 @@ export function useRequireAdmin(options: UseRequireAdminOptions = {}) {
           .eq("user_id", user.id)
           .in("role", ["admin", "superadmin"]);
 
-        setIsAdmin(!!roles && roles.length > 0);
+        const hasSuperadmin = roles?.some(r => r.role === "superadmin");
+        const hasAdmin = roles?.some(r => r.role === "admin" || r.role === "superadmin");
+        
+        setIsSuperadmin(!!hasSuperadmin);
+        setIsAdmin(!!hasAdmin);
         setLoading(false);
       } catch (error) {
         console.error("Error checking admin status:", error);
@@ -43,10 +49,14 @@ export function useRequireAdmin(options: UseRequireAdminOptions = {}) {
   }, []);
 
   useEffect(() => {
-    if (!loading && !isAdmin && redirectTo) {
-      navigate(redirectTo, { replace: true });
+    if (!loading && redirectTo) {
+      if (requireSuperadmin && !isSuperadmin) {
+        navigate(redirectTo, { replace: true });
+      } else if (!requireSuperadmin && !isAdmin) {
+        navigate(redirectTo, { replace: true });
+      }
     }
-  }, [isAdmin, loading, navigate, redirectTo]);
+  }, [isAdmin, isSuperadmin, loading, navigate, redirectTo, requireSuperadmin]);
 
-  return { isAdmin, loading };
+  return { isAdmin, isSuperadmin, loading };
 }
