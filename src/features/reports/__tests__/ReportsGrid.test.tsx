@@ -84,6 +84,8 @@ const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   retry_count: 0,
   last_retry_at: null,
   error_message: null,
+  prompt_id: null,
+  wizard_id: null,
   ...overrides,
 });
 

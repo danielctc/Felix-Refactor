@@ -432,7 +432,7 @@ export const ReportsGrid = () => {
                           />
                         )}
                       </div>
-                      {report.is_public ? (
+                      {(report as any).is_public ? (
                         <Badge variant="outline" className="gap-1">
                           <Globe className="h-3 w-3" />
                           Public
@@ -447,10 +447,10 @@ export const ReportsGrid = () => {
                         {scopeLabel}
                       </Badge>
                       <Badge variant={ttlBadge.variant}>{ttlBadge.label}</Badge>
-                      {report.generation_count && report.generation_count > 1 && (
+                      {(report as any).generation_count && (report as any).generation_count > 1 && (
                         <Badge variant="secondary" className="gap-1">
                           <RefreshCw className="h-3 w-3" />
-                          v{report.generation_count}
+                          v{(report as any).generation_count}
                         </Badge>
                       )}
                       {report.prompt_version && <Badge variant="outline">Prompt v{report.prompt_version}</Badge>}

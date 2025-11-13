@@ -55,7 +55,7 @@ export function ReportPrivacyToggle({
 
     const { error } = await supabase
       .from("report")
-      .update(updateData)
+      .update(updateData as any)
       .eq("id", reportId);
 
     if (error) {

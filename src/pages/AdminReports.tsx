@@ -36,7 +36,7 @@ export default function AdminReports() {
     queryFn: async () => {
       if (!selectedReport) return [];
       
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("report_audit_log")
         .select("*")
         .eq("report_slug", selectedReport)
@@ -118,7 +118,7 @@ export default function AdminReports() {
                     <div className="space-y-1 flex-1">
                       <CardTitle className="flex items-center gap-2">
                         {report.title || report.slug}
-                        {report.is_public ? (
+                        {(report as any).is_public ? (
                           <Badge variant="secondary" className="gap-1">
                             <Globe className="h-3 w-3" />
                             Public
@@ -129,10 +129,10 @@ export default function AdminReports() {
                             Private
                           </Badge>
                         )}
-                        {report.generation_count > 1 && (
+                        {(report as any).generation_count > 1 && (
                           <Badge variant="outline" className="gap-1">
                             <RefreshCw className="h-3 w-3" />
-                            v{report.generation_count}
+                            v{(report as any).generation_count}
                           </Badge>
                         )}
                       </CardTitle>
