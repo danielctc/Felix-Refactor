@@ -74,32 +74,57 @@ const mainItems: MainNavItem[] = [
   },
 ];
 
-const adminItems = [
-  { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
-  { title: "SEO Management", url: "/admin/seo", icon: Sparkles },
-  { title: "Edge Function Errors", url: "/admin/edge-function-errors", icon: AlertTriangle },
-  { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
-  { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
-  { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
-  { title: "Generate Placeholders", url: "/admin/generate-placeholder-images", icon: Sparkles },
-  { title: "Featured Content", url: "/admin/featured-content", icon: Star },
-  { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
-  { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
-  { title: "Wizard Management", url: "/admin/custom-wizards", icon: Wand2 },
-  { title: "Component Library", url: "/admin/component-library", icon: Package },
-  { title: "Wizard Marketplace", url: "/admin/wizard-marketplace", icon: Store },
-  { title: "Tools", url: "/admin/tools", icon: Wrench },
-  { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
-  { title: "Report Cache", url: "/admin/report-cache", icon: Database },
-  { title: "Bento Management", url: "/admin/bento-management", icon: LayoutGrid },
-  { title: "Bento Images", url: "/admin/bento-images", icon: ImageIcon },
-  { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
-  { title: "Design system", url: "/admin/design-system", icon: Palette },
-  { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
-  { title: "Partner Management", url: "/admin/partners", icon: Building2 },
-  { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
-  { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
-  { title: "App Settings", url: "/admin/settings", icon: Settings },
+const adminSections = [
+  {
+    label: "User & Content",
+    items: [
+      { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
+      { title: "Featured Content", url: "/admin/featured-content", icon: Star },
+      { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
+      { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Reports & Wizards",
+    items: [
+      { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
+      { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
+      { title: "Wizard Management", url: "/admin/custom-wizards", icon: Wand2 },
+      { title: "Wizard Marketplace", url: "/admin/wizard-marketplace", icon: Store },
+      { title: "Component Library", url: "/admin/component-library", icon: Package },
+    ],
+  },
+  {
+    label: "Content Configuration",
+    items: [
+      { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
+      { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
+      { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
+      { title: "Partner Management", url: "/admin/partners", icon: Building2 },
+    ],
+  },
+  {
+    label: "Design & Layout",
+    items: [
+      { title: "Design system", url: "/admin/design-system", icon: Palette },
+      { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
+      { title: "Bento Management", url: "/admin/bento-management", icon: LayoutGrid },
+      { title: "Bento Images", url: "/admin/bento-images", icon: ImageIcon },
+      { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
+    ],
+  },
+  {
+    label: "System & Tools",
+    items: [
+      { title: "SEO Management", url: "/admin/seo", icon: Sparkles },
+      { title: "App Settings", url: "/admin/settings", icon: Settings },
+      { title: "Tools", url: "/admin/tools", icon: Wrench },
+      { title: "Report Cache", url: "/admin/report-cache", icon: Database },
+      { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
+      { title: "Edge Function Errors", url: "/admin/edge-function-errors", icon: AlertTriangle },
+      { title: "Generate Placeholders", url: "/admin/generate-placeholder-images", icon: Sparkles },
+    ],
+  },
 ];
 
 export function AppSidebar() {
@@ -160,12 +185,12 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        {hasAdminAccess && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+        {hasAdminAccess && adminSections.map((section) => (
+          <SidebarGroup key={section.label}>
+            <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {adminItems.map((item) => (
+                {section.items.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton asChild>
                       <NavLink to={item.url} className={getNavCls}>
@@ -178,7 +203,7 @@ export function AppSidebar() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-        )}
+        ))}
       </SidebarContent>
 
       <SidebarFooter>
