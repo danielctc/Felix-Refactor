@@ -95,8 +95,12 @@ export function ImportWizardDialog({ open, onOpenChange }: ImportWizardDialogPro
         sanitizationResult.error.snippet ? `\nSnippet:\n${sanitizationResult.error.snippet}` : null,
       ].filter(Boolean).join('\n');
       
-      navigator.clipboard.writeText(errorText);
-      toast.success("Error details copied to clipboard");
+      if (typeof globalThis !== 'undefined' && (globalThis as any).navigator?.clipboard) {
+        (globalThis as any).navigator.clipboard.writeText(errorText);
+        toast.success("Error details copied to clipboard");
+      } else {
+        toast.error("Clipboard not available");
+      }
     }
   };
 

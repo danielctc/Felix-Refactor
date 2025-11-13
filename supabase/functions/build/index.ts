@@ -3635,6 +3635,89 @@ If you need to show configuration options or settings, use a Table or List compo
       }
     }
 
+    // CRITICAL: Validate processedC1Data before saving
+    if (!processedC1Data || typeof processedC1Data !== 'object') {
+      const errorMsg = 'Report generation failed: AI returned null or invalid data structure';
+      console.error(`[${requestId}] ${errorMsg}`);
+      
+      // Save failed status to report table
+      await adminSupabase
+        .from("report")
+        .upsert(
+          {
+            slug,
+            user_id: user.id,
+            tenant_id,
+            title: subject + " (Failed)",
+            content: null,
+            is_confidential,
+            status: 'failed',
+            error_message: errorMsg,
+            report_type: resolvedReportType || 'other',
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "slug" }
+        );
+      
+      throw new Error(errorMsg);
+    }
+    
+    // Check for error structure in AI response
+    if ('error' in processedC1Data && typeof processedC1Data.error === 'string') {
+      const errorMsg = `Report generation failed: ${processedC1Data.error}`;
+      console.error(`[${requestId}] ${errorMsg}`);
+      
+      // Save failed status
+      await adminSupabase
+        .from("report")
+        .upsert(
+          {
+            slug,
+            user_id: user.id,
+            tenant_id,
+            title: subject + " (Failed)",
+            content: null,
+            is_confidential,
+            status: 'failed',
+            error_message: processedC1Data.error,
+            report_type: resolvedReportType || 'other',
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "slug" }
+        );
+      
+      throw new Error(errorMsg);
+    }
+    
+    // Validate has proper Thesys component structure
+    if (!processedC1Data.component || typeof processedC1Data.component !== 'string') {
+      const errorMsg = 'Report generation failed: Invalid Thesys component structure';
+      console.error(`[${requestId}] ${errorMsg}. Got:`, Object.keys(processedC1Data));
+      
+      // Save failed status
+      await adminSupabase
+        .from("report")
+        .upsert(
+          {
+            slug,
+            user_id: user.id,
+            tenant_id,
+            title: subject + " (Failed)",
+            content: null,
+            is_confidential,
+            status: 'failed',
+            error_message: errorMsg,
+            report_type: resolvedReportType || 'other',
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "slug" }
+        );
+      
+      throw new Error(errorMsg);
+    }
+
+    console.log(`[${requestId}] ✅ Content validation passed`);
+
     // Calculate credits used
     const baseCredits = 1;
     const totalCreditsUsed = Math.ceil(baseCredits);
