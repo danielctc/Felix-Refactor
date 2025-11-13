@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import type { ReportBentoComponent } from "./types";
+import { ChangeEvent } from "react";
 
 interface ComponentConfigPanelProps {
   component: ReportBentoComponent | null;
@@ -64,7 +65,9 @@ export function ComponentConfigPanel({
             <Label>Title</Label>
             <Input
               value={component.component_config.title || ""}
-              onChange={(e) => updateConfig("title", (e.target as HTMLInputElement).value)}
+              onChange={(e) => {
+                updateConfig("title", (e.target as any).value);
+              }}
               placeholder="Component title"
             />
           </div>
@@ -73,7 +76,9 @@ export function ComponentConfigPanel({
             <Label>Description</Label>
             <Textarea
               value={component.component_config.description || ""}
-              onChange={(e) => updateConfig("description", (e.target as HTMLTextAreaElement).value)}
+              onChange={(e) => {
+                updateConfig("description", (e.target as any).value);
+              }}
               placeholder="Component description"
               rows={3}
             />
@@ -136,7 +141,9 @@ export function ComponentConfigPanel({
               <Label>Color Scheme</Label>
             <Input
               value={component.component_config.colorScheme || "default"}
-              onChange={(e) => updateConfig("colorScheme", (e.target as HTMLInputElement).value)}
+              onChange={(e) => {
+                updateConfig("colorScheme", (e.target as any).value);
+              }}
               placeholder="default"
             />
             </div>
@@ -151,14 +158,14 @@ export function ComponentConfigPanel({
             <Label>Background Color</Label>
             <Input
               value={component.styling.backgroundColor || ""}
-              onChange={(e) =>
+              onChange={(e) => {
                 onUpdate({
                   styling: {
                     ...component.styling,
-                    backgroundColor: (e.target as HTMLInputElement).value,
+                    backgroundColor: (e.target as any).value,
                   },
-                })
-              }
+                });
+              }}
               placeholder="transparent"
             />
           </div>
@@ -167,14 +174,14 @@ export function ComponentConfigPanel({
             <Label>Border Radius</Label>
             <Input
               value={component.styling.borderRadius || ""}
-              onChange={(e) =>
+              onChange={(e) => {
                 onUpdate({
                   styling: {
                     ...component.styling,
-                    borderRadius: (e.target as HTMLInputElement).value,
+                    borderRadius: (e.target as any).value,
                   },
-                })
-              }
+                });
+              }}
               placeholder="8px"
             />
           </div>

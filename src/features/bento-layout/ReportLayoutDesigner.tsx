@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { useState, ChangeEvent } from "react";
 import { DndContext, DragEndEvent, DragOverlay } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { ComponentLibrary } from "./ComponentLibrary";
 import { DesignCanvas } from "./DesignCanvas";
 import { ComponentConfigPanel } from "./ComponentConfigPanel";
+import { DataSourceBrowser } from "./DataSourceBrowser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Save, Eye } from "lucide-react";
+import { Save, Eye, BarChart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import type { ReportBentoComponent, ComponentLibraryItem } from "./types";
+import type { ReportBentoComponent, ComponentLibraryItem, DataSource } from "./types";
 
 interface ReportLayoutDesignerProps {
   layoutId?: string;
@@ -27,6 +28,7 @@ export function ReportLayoutDesigner({
     null
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [showDataBrowser, setShowDataBrowser] = useState(false);
 
   const selectedComponent = components.find((c) => c.id === selectedComponentId);
 
@@ -81,6 +83,13 @@ export function ReportLayoutDesigner({
     );
   };
 
+  const handleDataSourceSelect = (dataSource: DataSource) => {
+    if (selectedComponentId) {
+      handleUpdateComponent(selectedComponentId, { data_source: dataSource });
+      setShowDataBrowser(false);
+    }
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -98,26 +107,31 @@ export function ReportLayoutDesigner({
       }
 
       // Save layout
-      const { data: layout, error: layoutError } = await supabase
-        .from("report_layouts")
-        .upsert({
-          id: layoutId,
-          name: layoutName,
-          page_structure: {
-            columns: 12,
-            components: components.map((c) => c.id),
-          },
-          created_by: user.id,
-          is_active: true,
-        })
+      const layoutData: any = {
+        name: layoutName,
+        page_structure: {
+          columns: 12,
+          components: components.map((c) => c.id),
+        },
+        created_by: user.id,
+        is_active: true,
+      };
+
+      if (layoutId) {
+        layoutData.id = layoutId;
+      }
+
+      const { data: layout, error: layoutError } = (await supabase
+        .from("report_layouts" as any)
+        .upsert(layoutData)
         .select()
-        .single();
+        .single()) as { data: any; error: any };
 
       if (layoutError) throw layoutError;
 
       // Save components
       const { error: componentsError } = await supabase
-        .from("report_components")
+        .from("report_components" as any)
         .upsert(
           components.map((c) => ({
             id: c.id,
@@ -157,11 +171,17 @@ export function ReportLayoutDesigner({
       <div className="border-b p-4 flex items-center gap-4">
         <Input
           value={layoutName}
-          onChange={(e) => setLayoutName((e.target as HTMLInputElement).value)}
+          onChange={(e) => {
+            setLayoutName((e.target as any).value);
+          }}
           className="max-w-xs"
           placeholder="Layout name"
         />
         <div className="flex-1" />
+        <Button variant="outline" size="sm" onClick={() => setShowDataBrowser(!showDataBrowser)}>
+          <BarChart className="h-4 w-4 mr-2" />
+          Data Sources
+        </Button>
         <Button variant="outline" size="sm">
           <Eye className="h-4 w-4 mr-2" />
           Preview
@@ -190,17 +210,24 @@ export function ReportLayoutDesigner({
             />
           </div>
 
-          {/* Right: Config Panel */}
+          {/* Right: Config Panel or Data Browser */}
           <div className="w-80 border-l overflow-hidden">
-            <ComponentConfigPanel
-              component={selectedComponent || null}
-              onUpdate={(updates) => {
-                if (selectedComponentId) {
-                  handleUpdateComponent(selectedComponentId, updates);
-                }
-              }}
-              onClose={() => setSelectedComponentId(null)}
-            />
+            {showDataBrowser ? (
+              <DataSourceBrowser
+                onSelect={handleDataSourceSelect}
+                selectedSource={selectedComponent?.data_source || null}
+              />
+            ) : (
+              <ComponentConfigPanel
+                component={selectedComponent || null}
+                onUpdate={(updates) => {
+                  if (selectedComponentId) {
+                    handleUpdateComponent(selectedComponentId, updates);
+                  }
+                }}
+                onClose={() => setSelectedComponentId(null)}
+              />
+            )}
           </div>
 
           <DragOverlay>{null}</DragOverlay>

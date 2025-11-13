@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useState, ChangeEvent } from "react";
 import type { ComponentLibraryItem, ComponentType } from "./types";
 
 const COMPONENT_LIBRARY: ComponentLibraryItem[] = [
@@ -152,7 +152,9 @@ export function ComponentLibrary({ onComponentSelect }: ComponentLibraryProps) {
         <Input
           placeholder="Search components..."
           value={searchQuery}
-          onChange={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
+          onChange={(e) => {
+            setSearchQuery((e.target as any).value);
+          }}
           className="w-full"
         />
       </div>
