@@ -55,6 +55,7 @@ import TestAdoptionCurves from "./pages/TestAdoptionCurves";
 import ReportTemplates from "./pages/ReportTemplates";
 import TestEnrichmentService from "./pages/TestEnrichmentService";
 import TechChartsDemo from "./pages/TechChartsDemo";
+import AdminPerplexityTest from "./pages/AdminPerplexityTest";
 
 const queryClient = new QueryClient();
 
@@ -127,6 +128,7 @@ const App = () => {
           <Route path="/admin/wizard-marketplace" element={<AdminWizardMarketplace />} />
             <Route path="/admin/dashboard-customizer" element={<AdminDashboardCustomizer />} />
             <Route path="/admin/featured-content" element={<AdminFeaturedContent />} />
+            <Route path="/admin/perplexity-test" element={<AdminPerplexityTest />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
             <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />
