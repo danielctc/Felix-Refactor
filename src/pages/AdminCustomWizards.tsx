@@ -22,10 +22,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Eye, Trash2, Edit, Download, Upload, FileInput, AlertCircle, Plus } from "lucide-react";
+import { MoreHorizontal, Eye, Trash2, Edit, Download, Upload, FileInput, AlertCircle, Plus, Sparkles } from "lucide-react";
 import { GenerateWizardDialog, WizardPreview, EditWizardDialog, ImportWizardDialog, exportWizard } from "@/features/custom-wizards";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function AdminCustomWizards() {
   const queryClient = useQueryClient();
@@ -168,10 +169,19 @@ export default function AdminCustomWizards() {
                 {isImporting ? "Importing..." : `Import Built-in Wizards (${builtInStatus.missing})`}
               </Button>
             )}
-            <Button onClick={() => setImportDialogOpen(true)} variant="outline">
-              <Upload className="w-4 h-4 mr-2" />
-              Import JSON
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button onClick={() => setImportDialogOpen(true)}>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Import Wizard
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Import wizard JSON from ChatGPT or other AI tools</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <GenerateWizardDialog />
           </div>
         }
@@ -201,8 +211,21 @@ export default function AdminCustomWizards() {
                 ))}
               </div>
             ) : !wizards?.length ? (
-              <div className="text-center py-10 text-muted-foreground">
-                No custom wizards yet. Generate one to get started!
+              <div className="text-center py-12 space-y-4">
+                <Sparkles className="w-12 h-12 mx-auto text-muted-foreground/50" />
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold">No custom wizards yet</h3>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                    Get started by generating a wizard with AI or importing one from ChatGPT.
+                  </p>
+                </div>
+                <div className="flex gap-3 justify-center pt-2">
+                  <Button onClick={() => setImportDialogOpen(true)} variant="outline">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Import from ChatGPT
+                  </Button>
+                  <GenerateWizardDialog />
+                </div>
               </div>
             ) : (
               <Table>
