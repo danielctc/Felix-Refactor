@@ -21,13 +21,6 @@ export function PromptNavigationHelper() {
             - manage AI instructions and templates
           </li>
           <li>
-            <strong>Queue Analytics:</strong>{" "}
-            <Link to="/admin/queue-analytics" className="text-primary hover:underline">
-              Monitor report generation queue
-            </Link>{" "}
-            - track queue performance and capacity
-          </li>
-          <li>
             <strong>Control Frames:</strong>{" "}
             <Link to="/admin/control-frames" className="text-primary hover:underline">
               View structural templates

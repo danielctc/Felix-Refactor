@@ -50,3 +50,12 @@ verify_jwt = false
 
 [functions."process-queue"]
 verify_jwt = false
+
+[functions."analyze-techfit"]
+verify_jwt = false
+
+[functions."analyze-signal-curve"]
+verify_jwt = false
+
+[functions."analyze-value-map"]
+verify_jwt = false
