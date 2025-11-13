@@ -46,15 +46,24 @@ export function useEmailPasswordAuth() {
   const handleSignIn = useCallback(async (values: SignInValues): Promise<AuthResult> => {
     setLoading("signIn");
     try {
-      const { error} = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: values.email,
         password: values.password,
       });
 
       if (error) {
+        console.error("Sign in error:", error.message);
         const message = error.message.includes("Invalid login credentials")
           ? "Invalid email or password"
+          : error.message.includes("Email not confirmed")
+          ? "Please confirm your email address before signing in"
           : error.message;
+        toast.error(message);
+        return { success: false, error: message };
+      }
+
+      if (!data.session) {
+        const message = "Failed to create session. Please try again.";
         toast.error(message);
         return { success: false, error: message };
       }
@@ -62,8 +71,8 @@ export function useEmailPasswordAuth() {
       toast.success("Signed in successfully!");
       return { success: true };
     } catch (error) {
-      console.error(error);
-      const message = "An unexpected error occurred";
+      console.error("Unexpected sign in error:", error);
+      const message = "An unexpected error occurred during sign in";
       toast.error(message);
       return { success: false, error: message };
     } finally {
