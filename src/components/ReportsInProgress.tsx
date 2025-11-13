@@ -12,19 +12,15 @@ interface ReportProgress {
   slug: string;
   stage: string;
   progress: number;
-  current_section: string | null;
+  current_section: string;
   sections_complete: number;
   sections_total: number;
   charts_generated: number;
   charts_target: number;
-  estimated_time_remaining: number | null;
+  estimated_time_remaining: number;
   tool_calls_completed: number;
   tool_calls_total: number;
-  updated_at: string;
-  report: {
-    slug: string;
-    title: string;
-  } | null;
+  report_title: string;
 }
 
 export function ReportsInProgress() {
@@ -82,12 +78,22 @@ export function ReportsInProgress() {
       if (reportError) console.error('Error fetching report titles:', reportError);
 
       // Merge the data
-      const reportsWithTitles = progressData.map(progress => ({
-        ...progress,
-        report: reportData?.find(r => r.slug === progress.slug) || null
+      const progressReports = progressData.map((p: any) => ({
+        slug: p.slug,
+        stage: p.stage,
+        progress: p.progress,
+        estimated_time_remaining: p.estimated_time_remaining || 0,
+        current_section: p.current_section || '',
+        sections_complete: p.sections_complete || 0,
+        sections_total: p.sections_total || 0,
+        charts_generated: p.charts_generated || 0,
+        charts_target: p.charts_target || 0,
+        tool_calls_completed: p.tool_calls_completed || 0,
+        tool_calls_total: p.tool_calls_total || 0,
+        report_title: reportData?.find(r => r.slug === p.slug)?.title || "Untitled Report",
       }));
 
-      setReports(reportsWithTitles);
+      setReports(progressReports);
     } catch (error) {
       console.error('Error fetching progress reports:', error);
     } finally {
@@ -151,11 +157,11 @@ export function ReportsInProgress() {
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
                 <h4 className="font-medium truncate">
-                  {report.report?.title || `Report ${report.slug.slice(0, 8)}`}
+                  {report.report_title}
                 </h4>
                 <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                   <Clock className="h-3 w-3" />
-                  {formatDistanceToNow(new Date(report.updated_at), { addSuffix: true })}
+                  Just now
                 </div>
               </div>
               <Button
