@@ -33,44 +33,78 @@ Deno.serve(async (req) => {
     // Find reports stuck in processing for > TIMEOUT_MINUTES
     const timeoutThreshold = new Date(Date.now() - TIMEOUT_MINUTES * 60 * 1000).toISOString();
 
-    const { data: stuckReports, error: queryError } = await supabase
+    // Query report_progress for stuck reports
+    const { data: progressReports, error: progressError } = await supabase
       .from('report_progress')
-      .select(`
-        slug,
-        started_at,
-        stage,
-        progress,
-        report:report!inner(
-          title,
-          user_id,
-          user:user_profiles!inner(email)
-        )
-      `)
+      .select('slug, started_at, stage, progress, updated_at')
       .neq('stage', 'complete')
-      .lt('started_at', timeoutThreshold);
+      .lt('updated_at', timeoutThreshold);
 
-    if (queryError) {
-      console.error('Error querying stuck reports:', queryError);
-      throw queryError;
+    if (progressError) {
+      console.error('Error querying stuck progress:', progressError);
+      throw progressError;
     }
 
-    const stuck = (stuckReports || []) as any[];
-    console.log(`Found ${stuck.length} stuck reports`);
+    // Also check dashboards stuck in processing
+    const { data: stuckDashboards, error: dashError } = await supabase
+      .from('dashboard')
+      .select('slug, updated_at, processing_status')
+      .eq('processing_status', 'processing')
+      .lt('updated_at', timeoutThreshold);
 
-    if (stuck.length === 0) {
+    if (dashError) {
+      console.error('Error querying stuck dashboards:', dashError);
+      throw dashError;
+    }
+
+    // Combine unique slugs from both sources
+    const progressSlugs = new Set((progressReports || []).map(r => r.slug));
+    const dashSlugs = new Set((stuckDashboards || []).map(d => d.slug));
+    const allStuckSlugs = [...new Set([...progressSlugs, ...dashSlugs])];
+
+    console.log(`Found ${allStuckSlugs.length} stuck reports (${progressSlugs.size} from progress, ${dashSlugs.size} from dashboard)`);
+
+    if (allStuckSlugs.length === 0) {
       return new Response(
         JSON.stringify({ message: 'No stuck reports found', count: 0 }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
+    // Fetch report details for all stuck slugs
+    const { data: reports, error: reportsError } = await supabase
+      .from('report')
+      .select('slug, title, user_id')
+      .in('slug', allStuckSlugs);
+
+    if (reportsError) {
+      console.error('Error fetching report details:', reportsError);
+    }
+
+    // Create a map of slug to report details
+    const reportMap = new Map((reports || []).map(r => [r.slug, r]));
+
+    // Fetch user emails for all user IDs
+    const userIds = [...new Set((reports || []).map(r => r.user_id).filter(Boolean))];
+    const { data: profiles, error: profilesError } = await supabase
+      .from('user_profiles')
+      .select('user_id, email')
+      .in('user_id', userIds);
+
+    if (profilesError) {
+      console.error('Error fetching user profiles:', profilesError);
+    }
+
+    // Create a map of user_id to email
+    const userMap = new Map((profiles || []).map(p => [p.user_id, p.email]));
+
     // Process each stuck report
     const results = await Promise.all(
-      stuck.map(async (item) => {
-        const slug = item.slug;
-        const reportTitle = item.report?.title || 'Unknown Report';
-        const userId = item.report?.user_id;
-        const userEmail = item.report?.user?.email || 'unknown@example.com';
+      allStuckSlugs.map(async (slug) => {
+        const report = reportMap.get(slug);
+        const reportTitle = report?.title || 'Unknown Report';
+        const userId = report?.user_id;
+        const userEmail = userId ? (userMap.get(userId) || 'unknown@example.com') : 'unknown@example.com';
 
         console.log(`⚠️ Marking report as failed: ${slug} (stuck for ${TIMEOUT_MINUTES}+ minutes)`);
 
