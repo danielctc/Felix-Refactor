@@ -3659,6 +3659,29 @@ If you need to show configuration options or settings, use a Table or List compo
           { onConflict: "slug" }
         );
       
+      // Send admin alert
+      try {
+        const { data: profile } = await adminSupabase
+          .from('user_profiles')
+          .select('company_name')
+          .eq('user_id', user.id)
+          .single();
+        
+        await adminSupabase.functions.invoke('send-admin-alert', {
+          body: {
+            reportSlug: slug,
+            userEmail: user.email,
+            userName: profile?.company_name || user.email,
+            reportTitle: subject,
+            errorMessage: errorMsg,
+            reportType: resolvedReportType,
+            requestId
+          }
+        });
+      } catch (alertError) {
+        console.error(`[${requestId}] Failed to send admin alert:`, alertError);
+      }
+      
       throw new Error(errorMsg);
     }
     
@@ -3823,6 +3846,22 @@ If you need to show configuration options or settings, use a Table or List compo
 
     console.log(`[${requestId}] Background processing complete!`);
     
+    // Send success notification to user
+    try {
+      console.log(`[${requestId}] Sending completion notification to user: ${user.email}`);
+      await adminSupabase.functions.invoke('send-report-notification', {
+        body: {
+          reportSlug: slug,
+          userEmail: user.email,
+          reportTitle,
+          reportType: resolvedReportType
+        }
+      });
+    } catch (notifError) {
+      console.error(`[${requestId}] Failed to send notification (non-critical):`, notifError);
+      // Don't fail the build if notification fails
+    }
+    
   } catch (bgError) {
     const duration = Date.now() - requestStart;
     console.error(`[${requestId}] ========== BACKGROUND BUILD FAILED after ${duration}ms ==========`);
@@ -3850,6 +3889,34 @@ If you need to show configuration options or settings, use a Table or List compo
         processing_error: bgError instanceof Error ? bgError.message : 'Unknown error',
       })
       .eq('slug', slug);
+    
+    // Send admin alert for failure
+    try {
+      const errorMessage = bgError instanceof Error ? bgError.message : 'Unknown error';
+      console.error(`[${requestId}] Sending admin alert for failure`);
+      
+      // Get user profile for name
+      const { data: profile } = await adminSupabase
+        .from('user_profiles')
+        .select('company_name')
+        .eq('user_id', user?.id)
+        .single();
+      
+      await adminSupabase.functions.invoke('send-admin-alert', {
+        body: {
+          reportSlug: slug,
+          userEmail: user?.email || 'unknown',
+          userName: profile?.company_name || user?.email,
+          reportTitle: subject,
+          errorMessage,
+          reportType,
+          requestId
+        }
+      });
+    } catch (alertError) {
+      console.error(`[${requestId}] Failed to send admin alert (non-critical):`, alertError);
+      // Don't fail - this is just alerting
+    }
   }
 })(); // End of background processing
 
