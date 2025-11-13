@@ -113,7 +113,7 @@ function getBackoffMs(statusCode: number | null, isTimeout: boolean, attempt: nu
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
-  timeoutMs: number = 480000, // 8 minutes default
+  timeoutMs: number = 180000, // 3 minutes default (reduced to stay under edge function limit)
   requestId: string = 'unknown',
   retries: number = 2
 ): Promise<Response> {
@@ -581,7 +581,7 @@ Your output should focus on comprehensive TEXT content with complete component d
         },
         body: JSON.stringify(contentPayload),
       },
-      480000, // 8 minute timeout
+      180000, // 3 minute timeout (reduced from 8min to stay under 15min edge function limit)
       requestId,
       2 // 2 retries = 3 total attempts
     );
@@ -3237,6 +3237,17 @@ If you need to show configuration options or settings, use a Table or List compo
     const backgroundWork = (async () => {
       try {
 
+    // Monitor execution time to prevent hitting edge function timeout
+    const checkExecutionTime = () => {
+      const elapsed = Date.now() - requestStart;
+      if (elapsed > 780000) { // 13 minutes - warn
+        console.warn(`[${requestId}] ⚠️ Approaching edge function timeout: ${(elapsed / 1000).toFixed(1)}s elapsed`);
+      }
+      if (elapsed > 840000) { // 14 minutes - critical
+        throw new Error('Edge function timeout approaching - generation aborted to prevent hanging');
+      }
+    };
+    
     // Check user credits before generating new report
     const { data: userTokens, error: tokensError } = await adminSupabase
       .from("user_tokens")
@@ -3549,6 +3560,9 @@ If you need to show configuration options or settings, use a Table or List compo
       currentSection: 'Generating report content',
       estimatedTimeRemaining: 90
     }, supabaseUrl, serviceRoleKey);
+    
+    const generationStartTime = Date.now();
+    console.log(`[${requestId}] ⏱️ AI generation phase started at ${new Date().toISOString()}`);
 
     const requestedModel =
       typeof model === "string" && model.trim().length > 0 ? model.trim() : undefined;
@@ -3576,6 +3590,9 @@ If you need to show configuration options or settings, use a Table or List compo
     if (isMaximumDetail) {
       console.log(`[${requestId}] 📝 Using chunked generation for Maximum Detail report (${sections.length} sections)`);
       
+      // Check execution time before expensive operation
+      checkExecutionTime();
+      
       processedC1Data = await generateReportInChunks({
         requestId,
         slug,
@@ -3598,6 +3615,9 @@ If you need to show configuration options or settings, use a Table or List compo
     } else if (resolvedReportType === 'technology' || resolvedReportType === 'vendor' || resolvedReportType === 'comparison') {
       // Hybrid AI: GPT-5 content + Claude charts (no explanations)
       console.log(`[${requestId}] 🚀 Using HYBRID AI for ${resolvedReportType} report (GPT-5 + Claude)`);
+      
+      // Check execution time before expensive operation
+      checkExecutionTime();
       
       processedC1Data = await generateWithHybridAI({
         requestId,
@@ -3815,6 +3835,10 @@ If you need to show configuration options or settings, use a Table or List compo
     } else {
       console.log("Thesys format detected, skipping C1 validation");
     }
+    
+    // Log generation completion time
+    const generationDuration = Date.now() - generationStartTime;
+    console.log(`[${requestId}] ✅ AI generation completed in ${(generationDuration / 1000).toFixed(1)}s`);
     
     // Sanitize the final response to remove any banned analyst firm names (except when they're the subject)
     const { sanitizeObject } = await import('./banned-terms.ts');
@@ -4249,7 +4273,24 @@ If you need to show configuration options or settings, use a Table or List compo
     console.error(`[${requestId}] ========== BACKGROUND BUILD FAILED after ${duration}ms ==========`);
     console.error(`[${requestId}] Error:`, bgError);
     
-    // Log error to database
+    // Check if this is a timeout-related error
+    const isTimeoutError = 
+      bgError instanceof Error && (
+        bgError.message?.includes('timeout') ||
+        bgError.message?.includes('timed out') ||
+        bgError.message?.includes('aborted') ||
+        bgError.name === 'AbortError' ||
+        duration > 840000 // 14 minutes - approaching edge function limit
+      );
+    
+    const errorMessage = isTimeoutError
+      ? 'AI generation timed out. Try reducing Maximum Detail settings or Chart Density in the report wizard.'
+      : (bgError instanceof Error ? bgError.message : 'Unknown error');
+    
+    console.error(`[${requestId}] Error type: ${isTimeoutError ? 'TIMEOUT' : 'OTHER'}`);
+    console.error(`[${requestId}] Duration: ${(duration / 1000).toFixed(1)}s`);
+    
+    // Log error to database with timeout flag
     await logEdgeFunctionError({
       functionName: 'build',
       error: bgError,
@@ -4260,15 +4301,29 @@ If you need to show configuration options or settings, use a Table or List compo
         subject,
         duration_ms: duration,
         report_type: reportType,
+        is_timeout: isTimeoutError,
+        approaching_limit: duration > 780000, // 13+ minutes
       }
     });
+    
+    // Delete progress entry to prevent stuck state
+    await adminSupabase
+      .from("report_progress")
+      .delete()
+      .eq('slug', slug);
     
     // Update dashboard with error
     await adminSupabase
       .from("dashboard")
       .update({
         processing_status: 'failed',
-        processing_error: bgError instanceof Error ? bgError.message : 'Unknown error',
+        processing_error: errorMessage,
+        c1_response: {
+          status: 'failed',
+          error: errorMessage,
+          is_timeout: isTimeoutError,
+          duration_seconds: Math.round(duration / 1000),
+        },
       })
       .eq('slug', slug);
     
