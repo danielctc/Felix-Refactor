@@ -208,3 +208,51 @@ export async function logAnalyticsEvent(payload: TablesInsert<"analytics_event">
   const { error } = await supabase.from("analytics_event").insert(payload);
   if (error) throw error;
 }
+
+export async function fetchReportVersions(reportId: string) {
+  const { data, error } = await supabase
+    .from("report_versions" as any)
+    .select("*")
+    .eq("report_id", reportId)
+    .order("version_number", { ascending: false });
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function restoreReportVersion(reportId: string, versionId: string) {
+  // Get the version to restore
+  const { data: version, error: versionError } = await (supabase as any)
+    .from("report_versions")
+    .select("*")
+    .eq("id", versionId)
+    .single();
+
+  if (versionError) throw versionError;
+  if (!version) throw new Error("Version not found");
+
+  // Update the report with the version data
+  const { error: updateError } = await supabase
+    .from("report")
+    .update({
+      title: version.title,
+      content: version.content,
+      report_type: version.report_type,
+      detail_level: version.detail_level,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", reportId);
+
+  if (updateError) throw updateError;
+
+  // Also update dashboard table if it exists
+  await supabase
+    .from("dashboard")
+    .update({
+      c1_response: version.content,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("slug", version.report_slug);
+
+  return version;
+}

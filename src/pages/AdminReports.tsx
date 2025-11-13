@@ -9,14 +9,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Search, Eye, Trash2, Lock, Globe, RefreshCw, FileText, Activity } from "lucide-react";
+import { Search, Eye, Trash2, Lock, Globe, RefreshCw, FileText, Activity, History } from "lucide-react";
 import { toast } from "sonner";
+import { ReportVersionHistory } from "@/features/reports/ReportVersionHistory";
 
 export default function AdminReports() {
   const { loading } = useRequireAdmin();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedReport, setSelectedReport] = useState<string | null>(null);
+  const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
+  const [selectedReportForVersions, setSelectedReportForVersions] = useState<{id: string, slug: string} | null>(null);
 
   const { data: reports, refetch: refetchReports } = useQuery({
     queryKey: ["admin-reports"],
@@ -159,6 +162,17 @@ export default function AdminReports() {
                         <Eye className="h-4 w-4" />
                       </Button>
                       <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedReportForVersions({ id: report.id, slug: report.slug });
+                          setVersionHistoryOpen(true);
+                        }}
+                        title="View version history"
+                      >
+                        <History className="h-4 w-4" />
+                      </Button>
+                      <Button
                         variant="destructive"
                         size="sm"
                         onClick={() => handleDeleteReport(report.id)}
@@ -217,6 +231,19 @@ export default function AdminReports() {
           )}
         </TabsContent>
       </Tabs>
+
+      {selectedReportForVersions && (
+        <ReportVersionHistory
+          open={versionHistoryOpen}
+          onOpenChange={setVersionHistoryOpen}
+          reportId={selectedReportForVersions.id}
+          reportSlug={selectedReportForVersions.slug}
+          onRestore={() => {
+            refetchReports();
+            toast.success("Report restored from version history");
+          }}
+        />
+      )}
     </div>
   );
 }
