@@ -1,8 +1,38 @@
-import type { Database } from "@/integrations/supabase/types";
+// Manual type definitions for bento layout system
+export interface ReportLayout {
+  id: string;
+  name: string;
+  description: string | null;
+  page_structure: any;
+  is_template: boolean | null;
+  created_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  is_active: boolean | null;
+}
 
-export type ReportLayout = Database["public"]["Tables"]["report_layouts"]["Row"];
-export type ReportLayoutComponent = Database["public"]["Tables"]["report_components"]["Row"];
-export type ModelStrategy = Database["public"]["Tables"]["model_strategies"]["Row"];
+export interface ReportLayoutComponent {
+  id: string;
+  layout_id: string | null;
+  component_type: string;
+  component_config: any;
+  data_source: any;
+  grid_position: any;
+  styling: any;
+  is_active: boolean | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface ModelStrategy {
+  id: string;
+  report_type: string;
+  strategy: string;
+  is_default: boolean | null;
+  performance_score: number | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
 
 export interface GridPosition {
   col_span: number;
