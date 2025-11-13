@@ -28,6 +28,7 @@ import {
   Package,
   Store,
   AlertTriangle,
+  ArrowLeftRight,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -100,6 +101,8 @@ const adminSections = [
     items: [
       { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
       { title: "Prompt Analytics", url: "/admin/prompt-analytics", icon: BarChart3 },
+      { title: "A/B Testing", url: "/admin/prompt-experiments", icon: FlaskConical },
+      { title: "Compare Versions", url: "/admin/prompt-comparison", icon: ArrowLeftRight },
       { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
       { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
       { title: "Partner Management", url: "/admin/partners", icon: Building2 },
@@ -122,7 +125,6 @@ const adminSections = [
       { title: "App Settings", url: "/admin/settings", icon: Settings },
       { title: "Tools", url: "/admin/tools", icon: Wrench },
       { title: "Report Cache", url: "/admin/report-cache", icon: Database },
-      { title: "Prompt Experiments", url: "/admin/prompt-experiments", icon: FlaskConical },
       { title: "Edge Function Errors", url: "/admin/edge-function-errors", icon: AlertTriangle },
       { title: "Generate Placeholders", url: "/admin/generate-placeholder-images", icon: Sparkles },
     ],
