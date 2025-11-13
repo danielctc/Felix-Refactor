@@ -70,11 +70,18 @@ const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   summary: "Alpha summary",
   content: { meta: { report_type: "vendor" } },
   is_confidential: false,
+  is_public: false,
+  shared_at: null,
   featured_type: null,
   is_sticky: false,
   sticky_order: null,
   display_type: null,
   report_type: "vendor",
+  chart_generation_failed: false,
+  has_charts: true,
+  retry_count: 0,
+  last_retry_at: null,
+  error_message: null,
   ...overrides,
 });
 

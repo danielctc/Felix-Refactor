@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Award, Loader2, MoreHorizontal, Pin, RefreshCw, Users, Share2 } from "lucide-react";
+import { Award, Loader2, MoreHorizontal, Pin, RefreshCw, Users, Share2, Lock, Globe } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import ctcLogo from "@/assets/ctc-logo.png";
@@ -432,6 +432,17 @@ export const ReportsGrid = () => {
                           />
                         )}
                       </div>
+                      {report.is_public ? (
+                        <Badge variant="outline" className="gap-1">
+                          <Globe className="h-3 w-3" />
+                          Public
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary" className="gap-1">
+                          <Lock className="h-3 w-3" />
+                          Private
+                        </Badge>
+                      )}
                       <Badge variant="outline" className="capitalize">
                         {scopeLabel}
                       </Badge>

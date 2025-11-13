@@ -11,10 +11,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
 import type { ReportRow } from "./hooks";
+import { ReportPrivacyToggle } from "./ReportPrivacyToggle";
 
 interface ReportShareDialogProps {
   report: ReportRow;
@@ -22,11 +23,20 @@ interface ReportShareDialogProps {
 
 export function ReportShareDialog({ report }: ReportShareDialogProps) {
   const [copied, setCopied] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
   const { toast } = useToast();
 
   const shareUrl = `${window.location.origin}/reports/${report.slug}`;
-  const isPublic = !report.is_confidential;
+
+  // Get current user to check ownership
+  const { data: currentUser } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      return user;
+    },
+  });
+
+  const isOwner = currentUser?.id === report.user_id;
 
   const handleCopy = async () => {
     try {
@@ -46,34 +56,6 @@ export function ReportShareDialog({ report }: ReportShareDialogProps) {
     }
   };
 
-  const handleTogglePublic = async (checked: boolean) => {
-    setIsUpdating(true);
-    try {
-      const { error } = await supabase
-        .from("report")
-        .update({ is_confidential: !checked })
-        .eq("id", report.id);
-
-      if (error) throw error;
-
-      toast({
-        title: checked ? "Report is now public" : "Report is now private",
-        description: checked 
-          ? "Anyone with the link can view this report" 
-          : "Only you and admins can view this report",
-      });
-    } catch (err) {
-      console.error("Failed to update report visibility:", err);
-      toast({
-        title: "Update failed",
-        description: err instanceof Error ? err.message : "Failed to update report visibility",
-        variant: "destructive",
-      });
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -85,24 +67,17 @@ export function ReportShareDialog({ report }: ReportShareDialogProps) {
         <DialogHeader>
           <DialogTitle>Share Report</DialogTitle>
           <DialogDescription>
-            Share this report with others via a link
+            Control who can access this report
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          {/* Public/Private Toggle */}
-          <div className="flex items-center justify-between space-y-0 rounded-lg border p-4">
-            <div className="space-y-0.5">
-              <Label className="text-base">Public Access</Label>
-              <p className="text-sm text-muted-foreground">
-                {isPublic ? "Anyone with the link can view" : "Only you and admins can view"}
-              </p>
-            </div>
-            <Switch
-              checked={isPublic}
-              onCheckedChange={handleTogglePublic}
-              disabled={isUpdating}
-            />
-          </div>
+          {/* Privacy Toggle - only shown to owner */}
+          <ReportPrivacyToggle
+            reportId={report.id}
+            reportSlug={report.slug}
+            isPublic={report.is_public}
+            isOwner={isOwner}
+          />
 
           {/* Share Link */}
           <div className="space-y-2">
@@ -128,7 +103,7 @@ export function ReportShareDialog({ report }: ReportShareDialogProps) {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {isPublic 
+              {report.is_public 
                 ? "This link is public and can be shared with anyone"
                 : "This link only works for you and admins"}
             </p>
