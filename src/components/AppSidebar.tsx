@@ -103,6 +103,7 @@ const adminSections = [
       { title: "Prompt Analytics", url: "/admin/prompt-analytics", icon: BarChart3 },
       { title: "A/B Testing", url: "/admin/prompt-experiments", icon: FlaskConical },
       { title: "Compare Versions", url: "/admin/prompt-comparison", icon: ArrowLeftRight },
+      { title: "Report Health", url: "/admin/report-health", icon: AlertTriangle },
       { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
       { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
       { title: "Partner Management", url: "/admin/partners", icon: Building2 },

@@ -61,49 +61,47 @@ export default function AdminPromptComparison() {
   });
 
   // Fetch usage stats for prompt A
-  const { data: statsA } = useQuery({
+  const statsAQuery = useQuery({
     queryKey: ["prompt-stats", promptA],
-    queryFn: async () => {
+    queryFn: async (): Promise<{ totalReports: number; avgQuality: string } | null> => {
       if (!promptA) return null;
-      const { data, error } = await supabase
+      const result: any = await (supabase as any)
         .from("report")
-        .select("quality_score, created_at")
+        .select("id")
         .eq("prompt_id", promptA)
-        .order("created_at", { ascending: false })
         .limit(100);
 
-      if (error) throw error;
+      if (result.error) throw result.error;
       
-      const avgQuality = data.reduce((sum: number, r: any) => sum + (r.quality_score || 0), 0) / (data.length || 1);
       return {
-        totalReports: data.length,
-        avgQuality: avgQuality.toFixed(2),
+        totalReports: result.data?.length || 0,
+        avgQuality: "N/A",
       };
     },
     enabled: !!promptA,
   });
+  const statsA = statsAQuery.data;
 
-  const { data: statsB } = useQuery({
+  const statsBQuery = useQuery({
     queryKey: ["prompt-stats", promptB],
-    queryFn: async () => {
+    queryFn: async (): Promise<{ totalReports: number; avgQuality: string } | null> => {
       if (!promptB) return null;
-      const { data, error } = await supabase
+      const result: any = await (supabase as any)
         .from("report")
-        .select("quality_score, created_at")
+        .select("id")
         .eq("prompt_id", promptB)
-        .order("created_at", { ascending: false })
         .limit(100);
 
-      if (error) throw error;
+      if (result.error) throw result.error;
       
-      const avgQuality = data.reduce((sum: number, r: any) => sum + (r.quality_score || 0), 0) / (data.length || 1);
       return {
-        totalReports: data.length,
-        avgQuality: avgQuality.toFixed(2),
+        totalReports: result.data?.length || 0,
+        avgQuality: "N/A",
       };
     },
     enabled: !!promptB,
   });
+  const statsB = statsBQuery.data;
 
   const calculateDifference = (a: number, b: number) => {
     const diff = ((a - b) / b) * 100;

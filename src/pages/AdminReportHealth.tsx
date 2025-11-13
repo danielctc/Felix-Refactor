@@ -31,25 +31,26 @@ export default function AdminReportHealth() {
   const { data: mismatches, isLoading: loadingMismatches } = useQuery({
     queryKey: ["report-type-mismatches"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("detect_report_type_mismatches");
+      const { data, error } = await supabase.rpc("detect_report_type_mismatches" as any);
       if (error) throw error;
       return data as ReportMismatch[];
     },
   });
 
   // Fetch reports marked for regeneration
-  const { data: needsRegeneration } = useQuery({
+  const needsRegenerationQuery = useQuery({
     queryKey: ["reports-needs-regeneration"],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    queryFn: async (): Promise<any[]> => {
+      const result: any = await (supabase as any)
         .from("report")
-        .select("*")
+        .select("id, slug, report_type, updated_at")
         .eq("needs_regeneration", true)
         .order("updated_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      if (result.error) throw result.error;
+      return result.data || [];
     },
   });
+  const needsRegeneration = needsRegenerationQuery.data;
 
   // Fetch reports with contamination
   const { data: contaminated } = useQuery({
@@ -58,7 +59,7 @@ export default function AdminReportHealth() {
       const { data, error } = await supabase
         .from("report")
         .select("*")
-        .not("contamination_detected", "is", null)
+        .not("contamination_detected" as any, "is", null)
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -96,7 +97,7 @@ export default function AdminReportHealth() {
   // Fix single mismatch
   const fixMismatch = useMutation({
     mutationFn: async (reportId: string) => {
-      const { data, error } = await supabase.rpc("fix_report_type_mismatch", {
+      const { data, error } = await supabase.rpc("fix_report_type_mismatch" as any, {
         p_report_id: reportId,
       });
       if (error) throw error;
@@ -122,7 +123,7 @@ export default function AdminReportHealth() {
   // Bulk fix all mismatches
   const bulkFixMismatches = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("bulk_fix_report_type_mismatches");
+      const { data, error } = await supabase.rpc("bulk_fix_report_type_mismatches" as any);
       if (error) throw error;
       return data;
     },
@@ -150,7 +151,7 @@ export default function AdminReportHealth() {
     mutationFn: async (reportId: string) => {
       const { error } = await supabase
         .from("report")
-        .update({ needs_regeneration: false })
+        .update({ needs_regeneration: false } as any)
         .eq("id", reportId);
       if (error) throw error;
     },
@@ -344,9 +345,9 @@ export default function AdminReportHealth() {
                       {contaminated.map((report) => (
                         <div key={report.id} className="border-b pb-4 last:border-0">
                           <code className="text-sm">{report.slug}</code>
-                          <div className="text-sm text-muted-foreground mt-1">
-                            Contaminants: {report.contamination_detected?.join(', ')}
-                          </div>
+                      <div className="text-sm text-muted-foreground mt-1">
+                        Contaminants: {(report as any).contamination_detected?.join(', ')}
+                      </div>
                         </div>
                       ))}
                     </div>
