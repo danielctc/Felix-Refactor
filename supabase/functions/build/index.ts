@@ -3861,6 +3861,7 @@ If you need to show configuration options or settings, use a Table or List compo
           title: reportTitle,
           content: processedC1Data,
           is_confidential,
+          is_public: false, // 🔒 PRIVATE BY DEFAULT
           credits_used: totalCreditsUsed,
           detail_level: detail_level || null,
           control_frame_version: selectedControlFrameTemplate?.version || null,
