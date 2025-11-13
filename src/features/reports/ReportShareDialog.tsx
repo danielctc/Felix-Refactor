@@ -75,7 +75,7 @@ export function ReportShareDialog({ report }: ReportShareDialogProps) {
           <ReportPrivacyToggle
             reportId={report.id}
             reportSlug={report.slug}
-            isPublic={report.is_public}
+            isPublic={(report as any).is_public}
             isOwner={isOwner}
           />
 
@@ -103,7 +103,7 @@ export function ReportShareDialog({ report }: ReportShareDialogProps) {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {report.is_public 
+              {(report as any).is_public 
                 ? "This link is public and can be shared with anyone"
                 : "This link only works for you and admins"}
             </p>

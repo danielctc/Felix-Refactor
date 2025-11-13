@@ -122,7 +122,7 @@ export function usePrompts() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as Prompt[];
+      return data as unknown as Prompt[];
     },
   });
 }
@@ -152,7 +152,7 @@ export function usePromptsByFilter(scope?: string, type?: string) {
       const { data, error } = await query.order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as Prompt[];
+      return data as unknown as Prompt[];
     },
     enabled: scope !== undefined,
   });
