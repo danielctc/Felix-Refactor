@@ -10,12 +10,38 @@ export interface AuthResult {
   error?: string;
 }
 
-type AuthMode = "signIn" | "signUp" | null;
+type AuthMode = "signIn" | "signUp" | "resetPassword" | null;
 
 declare const window: any;
 
 export function useEmailPasswordAuth() {
   const [loading, setLoading] = useState<AuthMode>(null);
+
+  const resetPassword = async (email: string): Promise<AuthResult> => {
+    setLoading("resetPassword");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth?reset=true`,
+      });
+
+      if (error) {
+        console.error("Password reset error:", error);
+        const message = error.message || "Failed to send password reset email";
+        toast.error(message);
+        return { success: false, error: message };
+      }
+
+      toast.success("Password reset email sent! Check your inbox.");
+      return { success: true };
+    } catch (error) {
+      console.error("Unexpected error during password reset:", error);
+      const message = "An unexpected error occurred";
+      toast.error(message);
+      return { success: false, error: message };
+    } finally {
+      setLoading(null);
+    }
+  };
 
   const handleSignIn = useCallback(async (values: SignInValues): Promise<AuthResult> => {
     setLoading("signIn");
@@ -88,5 +114,6 @@ export function useEmailPasswordAuth() {
     loading,
     signIn: handleSignIn,
     signUp: handleSignUp,
+    resetPassword,
   };
 }

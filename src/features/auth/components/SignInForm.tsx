@@ -88,3 +88,94 @@ export function SignInForm({ onSubmit, loading }: SignInFormProps) {
     </Form>
   );
 }
+
+interface SignInFormWithForgotProps extends SignInFormProps {
+  onForgotPassword?: () => void;
+}
+
+export function SignInFormWithForgot({ onSubmit, loading, onForgotPassword }: SignInFormWithForgotProps) {
+  const [formError, setFormError] = useState<string | null>(null);
+  const form = useForm<SignInValues>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setFormError(null);
+    const result = await onSubmit(values);
+
+    if (result.success) {
+      form.reset();
+      return;
+    }
+
+    if (result.error) {
+      setFormError(result.error);
+    }
+  });
+
+  const isPending = Boolean(loading);
+
+  return (
+    <Form {...form}>
+      <form onSubmit={handleSubmit} className="space-y-4" aria-busy={isPending}>
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Email</FormLabel>
+              <FormControl>
+                <Input
+                  type="email"
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  disabled={isPending}
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <div className="flex items-center justify-between">
+                <FormLabel>Password</FormLabel>
+                {onForgotPassword && (
+                  <button
+                    type="button"
+                    onClick={onForgotPassword}
+                    className="text-xs text-primary hover:underline"
+                    disabled={isPending}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <FormControl>
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  disabled={isPending}
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}
+        <Button type="submit" className="w-full" disabled={isPending}>
+          {isPending ? "Signing in..." : "Sign In"}
+        </Button>
+      </form>
+    </Form>
+  );
+}

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { getSupabaseClient } from "@/lib/supabase-safe";
@@ -7,14 +7,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import ctcLogo from "@/assets/ctc-logo.png";
-import { SignInForm } from "@/features/auth/components/SignInForm";
+import { SignInFormWithForgot } from "@/features/auth/components/SignInForm";
 import { SignUpForm } from "@/features/auth/components/SignUpForm";
+import { ForgotPasswordForm } from "@/features/auth/components/ForgotPasswordForm";
 import { useEmailPasswordAuth } from "@/features/auth/hooks/useEmailPasswordAuth";
 
 const Auth = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { loading, signIn, signUp } = useEmailPasswordAuth();
+  const { loading, signIn, signUp, resetPassword } = useEmailPasswordAuth();
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -75,20 +77,32 @@ const Auth = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="signin" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="signin">Sign In</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
-            </TabsList>
+          {showForgotPassword ? (
+            <ForgotPasswordForm 
+              onSubmit={resetPassword} 
+              loading={loading === "resetPassword"}
+              onBackToSignIn={() => setShowForgotPassword(false)}
+            />
+          ) : (
+            <Tabs defaultValue="signin" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="signin">Sign In</TabsTrigger>
+                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+              </TabsList>
 
-            <TabsContent value="signin">
-              <SignInForm onSubmit={signIn} loading={loading === "signIn"} />
-            </TabsContent>
+              <TabsContent value="signin">
+                <SignInFormWithForgot 
+                  onSubmit={signIn} 
+                  loading={loading === "signIn"}
+                  onForgotPassword={() => setShowForgotPassword(true)}
+                />
+              </TabsContent>
 
-            <TabsContent value="signup">
-              <SignUpForm onSubmit={signUp} loading={loading === "signUp"} />
-            </TabsContent>
-          </Tabs>
+              <TabsContent value="signup">
+                <SignUpForm onSubmit={signUp} loading={loading === "signUp"} />
+              </TabsContent>
+            </Tabs>
+          )}
         </CardContent>
       </Card>
     </div>
