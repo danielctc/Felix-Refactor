@@ -1,5 +1,4 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,19 +21,28 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Initialize Supabase client
+    // Fetch the prompt using REST API
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Fetch the prompt
-    const { data: prompt, error: promptError } = await supabase
-      .from("prompt")
-      .select("*")
-      .eq("id", prompt_id)
-      .single();
+    const promptResponse = await fetch(`${supabaseUrl}/rest/v1/prompt?id=eq.${prompt_id}`, {
+      headers: {
+        "apikey": supabaseKey,
+        "Authorization": `Bearer ${supabaseKey}`,
+      },
+    });
 
-    if (promptError || !prompt) {
+    if (!promptResponse.ok) {
+      return new Response(
+        JSON.stringify({ error: "Prompt not found" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const prompts = await promptResponse.json() as any[];
+    const prompt = prompts[0];
+
+    if (!prompt) {
       return new Response(
         JSON.stringify({ error: "Prompt not found" }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }

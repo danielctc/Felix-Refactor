@@ -99,6 +99,7 @@ const adminSections = [
     label: "Content Configuration",
     items: [
       { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
+      { title: "Prompt Analytics", url: "/admin/prompt-analytics", icon: BarChart3 },
       { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
       { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
       { title: "Partner Management", url: "/admin/partners", icon: Building2 },

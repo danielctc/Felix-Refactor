@@ -89,7 +89,7 @@ export function PromptTester({ promptId, promptVersion, scope }: PromptTesterPro
             <Input
               id="test-subject"
               value={testSubject}
-              onChange={(e) => setTestSubject(e.target.value)}
+              onChange={(e: any) => setTestSubject(e.target.value)}
               placeholder={
                 scope === "technology"
                   ? "e.g., AWS Lambda vs Azure Functions"

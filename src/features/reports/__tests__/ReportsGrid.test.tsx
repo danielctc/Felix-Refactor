@@ -48,7 +48,7 @@ const createBaseQueryResult = (
     ...overrides,
   } as unknown as UseQueryResult<ReportRow[], Error>);
 
-const createReport = (overrides: Partial<ReportRow> = {}): ReportRow => ({
+const createReport = (overrides: Partial<ReportRow> = {}): any => ({
   id: "report-id",
   slug: "alpha",
   stored_path: "reports/alpha.json",
