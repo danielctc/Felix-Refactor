@@ -11,13 +11,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { BentoComponent } from "./hooks";
 
 interface SaveTemplateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (name: string, description: string) => void;
-  currentLayout: BentoComponent[];
+  currentLayout: any;
 }
 
 export function SaveTemplateDialog({

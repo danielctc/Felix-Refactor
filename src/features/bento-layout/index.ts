@@ -12,6 +12,7 @@ export { ComponentLibrary } from "./ComponentLibrary";
 export { DesignCanvas } from "./DesignCanvas";
 export { ComponentConfigPanel } from "./ComponentConfigPanel";
 export { DataSourceBrowser } from "./DataSourceBrowser";
+export { BentoReportRenderer } from "./BentoReportRenderer";
 export type {
   ReportLayout,
   ReportLayoutComponent,
