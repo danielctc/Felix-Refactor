@@ -117,29 +117,116 @@ export async function updateReportType(
 }
 
 /**
+ * Detects content contamination from other products/technologies
+ */
+export function detectContentContamination(
+  content: any,
+  expectedSubject: string
+): {
+  isContaminated: boolean;
+  contaminants: string[];
+  confidence: 'high' | 'medium' | 'low';
+  details: string;
+} {
+  const contentStr = JSON.stringify(content).toLowerCase();
+  const subjectLower = expectedSubject.toLowerCase();
+  
+  // List of common contaminant products/technologies
+  const forbiddenTerms = [
+    { term: 'ibm power', variants: ['power10', 'power11', 'ibm i', 'as/400', 'power systems'] },
+    { term: 'ip fabric', variants: ['ipf', 'ip fabric topology'] },
+    { term: 'cisco dna center', variants: ['cisco dna', 'dna center'] },
+    { term: 'vmware vsphere', variants: ['vsphere', 'vmware esxi'] },
+    { term: 'sap hana', variants: ['sap s/4hana'] },
+    { term: 'oracle database', variants: ['oracle db', 'oracle rac'] }
+  ];
+  
+  const detected: string[] = [];
+  let totalMatches = 0;
+  
+  for (const { term, variants } of forbiddenTerms) {
+    // Skip if this term is actually the subject we're generating for
+    if (subjectLower.includes(term) || term.includes(subjectLower)) {
+      continue;
+    }
+    
+    // Check main term
+    if (contentStr.includes(term)) {
+      detected.push(term);
+      totalMatches += (contentStr.match(new RegExp(term, 'g')) || []).length;
+    }
+    
+    // Check variants
+    for (const variant of variants) {
+      if (contentStr.includes(variant.toLowerCase())) {
+        if (!detected.includes(term)) {
+          detected.push(term);
+        }
+        totalMatches += (contentStr.match(new RegExp(variant.toLowerCase(), 'g')) || []).length;
+      }
+    }
+  }
+  
+  // Determine confidence level based on number of matches
+  let confidence: 'high' | 'medium' | 'low' = 'low';
+  if (totalMatches >= 5) {
+    confidence = 'high';
+  } else if (totalMatches >= 2) {
+    confidence = 'medium';
+  }
+  
+  return {
+    isContaminated: detected.length > 0,
+    contaminants: detected,
+    confidence,
+    details: detected.length > 0 
+      ? `Found ${totalMatches} references to: ${detected.join(', ')}. Expected only: ${expectedSubject}`
+      : 'No contamination detected'
+  };
+}
+
+/**
  * Generates isolation instructions to prevent cross-contamination
  */
 export function generateContentIsolationInstructions(subject: string): string {
   return `
-CRITICAL CONTENT ISOLATION RULES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚠️ CRITICAL CONTENT ISOLATION REQUIREMENT ⚠️
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-1. Generate content EXCLUSIVELY about: ${subject}
-2. DO NOT reference, mention, or include examples from other products/technologies
-3. DO NOT reuse content from previous reports  
-4. Start fresh with dedicated research about ${subject}
-5. If you don't have specific information about ${subject}, say so rather than using generic examples
+EXCLUSIVE SUBJECT: "${subject}"
 
-STRICTLY FORBIDDEN CONTENT:
-- IBM Power, IBM i, AS/400
-- IP Fabric, IPF
-- Cisco DNA Center
-- VMware vSphere
-- Any other technology or product not explicitly related to ${subject}
+YOU MUST generate content EXCLUSIVELY about "${subject}".
 
-VALIDATION: Before completing, verify that:
-✓ All content is specifically about ${subject}
-✓ No references to unrelated products appear anywhere
-✓ Examples and case studies are relevant to ${subject}
-✓ Technical details match ${subject}'s actual capabilities
+ABSOLUTELY FORBIDDEN - DO NOT MENTION:
+❌ IBM Power, IBM i, IBM AS/400, Power10, Power11
+❌ IP Fabric, IPF, Cisco DNA Center
+❌ VMware vSphere, HPE, Dell EMC
+❌ SAP HANA, Oracle Database
+❌ Any other product, vendor, or technology UNLESS it directly relates to "${subject}"
+
+REQUIREMENTS:
+✅ All examples must be specific to "${subject}"
+✅ All case studies must involve "${subject}"
+✅ All technical details must match "${subject}"'s actual capabilities
+✅ All comparisons must be in the context of "${subject}"
+✅ Include SocialSentimentCard with Reddit/HackerNews/forum comments (min 3 per sentiment)
+✅ Include minimum 2000 words of detailed analysis
+✅ Include specific data points, statistics, metrics with citations [1], [2]
+✅ Include at least 1 detailed case study or implementation example
+✅ Include cost breakdowns with specific GBP amounts
+✅ Include skills/team requirements and implementation timeline
+
+If you don't have specific information about "${subject}", clearly state "Information not available" rather than using examples from other technologies.
+
+VALIDATION CHECK: Before completing, verify that:
+1. The report title contains "${subject}" (not any other product)
+2. All content is specifically about "${subject}"
+3. No forbidden products are mentioned anywhere
+4. All examples are relevant to "${subject}"
+5. Social sentiment data is included
+6. Report meets quality minimums (2000+ words, citations, case studies)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `;
 }
