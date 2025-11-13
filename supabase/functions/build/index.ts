@@ -503,16 +503,59 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
 ${isolationInstructions}
 
 CONTENT GENERATION PHASE:
-You are generating TEXT CONTENT with chart placeholders.
+You are generating TEXT CONTENT with structured data for components.
+
+CRITICAL: When including specialized components, provide COMPLETE data structures, NOT placeholder text:
+
+1. **AdoptionCurves** - Generate full adoption analysis data:
+   {
+     "analysis": {
+       "technology": "Technology Name",
+       "currentStage": "early_adopters",
+       "stageConfidence": 75,
+       "maturityScore": 68,
+       "adoptionVelocity": "moderate",
+       "marketPenetration": 12,
+       "indicators": {
+         "innovationSignals": ["Signal 1", "Signal 2"],
+         "marketSignals": ["Signal 1", "Signal 2"],
+         "competitiveSignals": ["Signal 1", "Signal 2"]
+       },
+       "reasoning": "Detailed reasoning...",
+       "dataPoints": {
+         "sCurve": [{"stage": "Innovators", "value": 2.5, "year": 2022}],
+         "bellCurve": [{"stage": "Innovators", "value": 2.5}]
+       }
+     }
+   }
+
+2. **CostBreakdownCard** - Generate realistic cost data:
+   {
+     "items": [
+       {"label": "Licences", "amount": 25000, "period": "Annual"},
+       {"label": "Implementation", "amount": 45000, "period": "One-time"}
+     ],
+     "total": 135000,
+     "currency": "£"
+   }
+
+3. **SocialSentimentCard** - Generate realistic social media data:
+   {
+     "social_sentiment": {
+       "positive": [{"text": "User feedback", "upvotes": 47, "subreddit": "r/technology", "permalink": "https://reddit.com/...", "sentiment": "positive"}],
+       "negative": [{"text": "User concern", "upvotes": 23, "subreddit": "r/sysadmin", "permalink": "https://reddit.com/...", "sentiment": "negative"}]
+     }
+   }
+
 - Include detailed analysis, insights, and recommendations
 - Include tables, lists, and structured data  
 - Include MiniCards for KPIs and metrics
-- Include SocialSentimentCard with Reddit/HackerNews/forum comments (minimum 3 per sentiment: positive, negative, neutral)
-- DO NOT generate large standalone visual charts (RadarChart, BarChart, LineChart, PieChart)
-- Instead, place simple chart placeholders: {{CHART_PLACEHOLDER:RadarChart:Capability Comparison}}
+- NEVER output placeholder text like "This placeholder will render..."
+- ALWAYS generate complete data structures with realistic values
+- For large visual charts (RadarChart, BarChart, LineChart, PieChart), place placeholders: {{CHART_PLACEHOLDER:RadarChart:Title}}
 - Visual charts will be generated separately by Claude and inserted at placeholders
 
-Your output should focus on comprehensive TEXT content with strategically placed chart placeholders.`;
+Your output should focus on comprehensive TEXT content with complete component data and strategically placed chart placeholders.`;
 
     const contentMessages = buildThesysMessages(
       contentSystemPrompt,
@@ -3470,11 +3513,11 @@ If you need to show configuration options or settings, use a Table or List compo
 
     console.log(`Using Thesys model: ${modelToUse}`);
 
-    // Apply banned terms filter to all text before sending to Thesys
-    const sanitizedSubject = replaceBannedTerms(subject);
-    const sanitizedSystemPrompt = replaceBannedTerms(systemPrompt);
-    const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessageWithTools);
-    console.log(`[${requestId}] 🔒 Applied banned terms filter (subject: "${subject}" → "${sanitizedSubject}")`);
+    // Apply banned terms filter to all text before sending to Thesys (but allow terms matching the subject)
+    const sanitizedSubject = subject; // Never sanitize the subject itself
+    const sanitizedSystemPrompt = replaceBannedTerms(systemPrompt, subject);
+    const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessageWithTools, subject);
+    console.log(`[${requestId}] 🔒 Applied banned terms filter (preserving subject: "${subject}")`);
 
     // Extract prompt components for potential chunked generation
     const detailPromptInstructions = systemPrompt; // Full system prompt contains detail instructions
@@ -3727,6 +3770,11 @@ If you need to show configuration options or settings, use a Table or List compo
     } else {
       console.log("Thesys format detected, skipping C1 validation");
     }
+    
+    // Sanitize the final response to remove any banned analyst firm names (except when they're the subject)
+    const { sanitizeObject } = await import('./banned-terms.ts');
+    processedC1Data = sanitizeObject(processedC1Data, subject);
+    console.log(`[${requestId}] ✅ Sanitized output (preserving subject: "${subject}")`);
 
     // Update final progress
     await adminSupabase
