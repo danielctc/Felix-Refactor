@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { ReportRow } from "./hooks";
+import { useReportAudit } from "./useReportAudit";
 
 const REPORTS_QUERY_KEY = ["reports"] as const;
 
@@ -34,6 +35,7 @@ const trackReportEvent = async (
 export const useReportActions = () => {
   const queryClient = useQueryClient();
   const [pendingReportIds, setPendingReportIds] = useState<Set<string>>(new Set());
+  const { logDeleted } = useReportAudit();
 
   // Check if user is admin to enable/disable export PDF
   const { data: userRoles } = useQuery({
@@ -135,6 +137,9 @@ export const useReportActions = () => {
 
   const deleteReportMutation = useMutation({
     mutationFn: async (report: ReportRow) => {
+      // Log deletion to audit trail before deleting
+      await logDeleted(report.id, report.slug);
+
       const { error } = await supabase.from("report").delete().eq("id", report.id);
 
       if (error) {

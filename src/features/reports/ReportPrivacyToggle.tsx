@@ -14,6 +14,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { useReportAudit } from "./useReportAudit";
 
 interface ReportPrivacyToggleProps {
   reportId: string;
@@ -32,6 +33,7 @@ export function ReportPrivacyToggle({
   const [isUpdating, setIsUpdating] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { logShared, logUnshared } = useReportAudit();
 
   const handleToggle = async (newValue: boolean) => {
     if (newValue && !isPublic) {
@@ -63,6 +65,13 @@ export function ReportPrivacyToggle({
         variant: "destructive",
       });
     } else {
+      // Log audit trail
+      if (makePublic) {
+        await logShared(reportId, reportSlug);
+      } else {
+        await logUnshared(reportId, reportSlug);
+      }
+
       toast({
         title: makePublic ? "Report shared" : "Report made private",
         description: makePublic 
