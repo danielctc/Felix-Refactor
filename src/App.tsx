@@ -29,6 +29,7 @@ import GeneratePlaceholderImages from "./pages/GeneratePlaceholderImages";
 import ReportStudio from "./pages/ReportStudio";
 import AdminPrompts from "./pages/AdminPrompts";
 import AdminPromptAnalytics from "./pages/AdminPromptAnalytics";
+import AdminPromptComparison from "./pages/AdminPromptComparison";
 import AdminControlFrames from "./pages/AdminControlFrames";
 import AdminReferenceSources from "./pages/AdminReferenceSources";
 import AdminReportTypes from "./pages/AdminReportTypes";
@@ -104,12 +105,13 @@ const App = () => {
             <Route path="/admin/partners" element={<AdminPartners />} />
             <Route path="/admin/prompts" element={<AdminPrompts />} />
             <Route path="/admin/prompt-analytics" element={<AdminPromptAnalytics />} />
+            <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
+            <Route path="/admin/prompt-comparison" element={<AdminPromptComparison />} />
             <Route path="/admin/control-frames" element={<AdminControlFrames />} />
             <Route path="/admin/reference-sources" element={<AdminReferenceSources />} />
             <Route path="/admin/report-costs" element={<AdminReportCosts />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
             <Route path="/admin/tools" element={<AdminTools />} />
-            <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
             <Route path="/admin/report-cache" element={<AdminReportCache />} />
             <Route path="/admin/bento-management" element={<AdminBentoManagement />} />
             <Route path="/admin/bento-images" element={<AdminBentoImageManager />} />
