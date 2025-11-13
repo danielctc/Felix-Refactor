@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
@@ -92,7 +93,8 @@ const normalizeContext = (context: ReportContextItem[] | undefined) =>
 export function useReportBuilder() {
   const [isBuilding, setIsBuilding] = useState(false);
   const [reportData, setReportData] = useState<Tables<"report"> | null>(null);
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
+  const queryClient = useQueryClient();
 
   const pollForCompletion = async (slug: string, maxAttempts = 240): Promise<any> => {
     // Extended to 20 minutes (240 attempts * 5 seconds) for Maximum Detail reports
@@ -336,6 +338,16 @@ export function useReportBuilder() {
 
       console.log(`✅ [useReportBuilder:${requestId}] Report saved to database:`, report);
       setReportData(report);
+      
+      // Dismiss all toasts (including the generating toast)
+      dismiss();
+      console.log('[ReportBuilder] Dismissed all toasts');
+      
+      // Invalidate queries to refresh UI
+      queryClient.invalidateQueries({ queryKey: ['reports'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard', slug] });
+      console.log(`[ReportBuilder] Invalidated caches for slug: ${slug}`);
+      
       toast({
         title: finalResult.cached ? "Report cache reused" : "Report generated",
         description: finalResult.cached

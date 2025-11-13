@@ -2299,6 +2299,13 @@ Deno.serve(async (req: Request) => {
       }
       parsedRequest = validation.data;
       console.log(`[${requestId}] Request validated - slug: ${parsedRequest.slug}, subject: ${parsedRequest.subject}`);
+      
+      // Validate subject is not empty
+      if (!parsedRequest.subject || parsedRequest.subject.trim().length === 0) {
+        console.error(`[${requestId}] Invalid subject: empty or missing`);
+        return respond(400, { error: "Subject is required" });
+      }
+      console.log(`[${requestId}] ✓ Subject validated: "${parsedRequest.subject}"`);
     } catch (parseError) {
       console.error(`[${requestId}] JSON parse error:`, parseError);
       return respond(400, { error: "Invalid JSON body" });
@@ -3644,6 +3651,10 @@ If you need to show configuration options or settings, use a Table or List compo
         messages,
         response_format: { type: "json_object" }
       };
+      
+      // Log subject before AI call for debugging
+      console.log(`[${requestId}] 🎯 Calling AI with subject: "${subject}"`);
+      console.log(`[${requestId}] 📝 User message preview: ${extendedUserMessageWithTools.substring(0, 300)}...`);
 
       const analysisEndpoints = [
         Deno.env.get("THESYS_ANALYSIS_URL")?.trim(),
@@ -3738,6 +3749,64 @@ If you need to show configuration options or settings, use a Table or List compo
           try {
             c1Data = JSON.parse(content);
             console.log("Successfully parsed C1 data");
+            
+            // Validate generated content matches requested subject
+            try {
+              const generatedTitle = (c1Data as any)?.component?.props?.children?.find?.((child: any) => 
+                child?.component === 'Header'
+              )?.props?.title || '';
+              
+              console.log(`[${requestId}] Generated title: "${generatedTitle}"`);
+              console.log(`[${requestId}] Requested subject: "${subject}"`);
+              
+              // Check if generated content matches requested subject
+              const subjectWords = subject.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+              const titleWords = generatedTitle.toLowerCase();
+              const hasMatchingWords = subjectWords.some(word => titleWords.includes(word));
+              
+              if (!hasMatchingWords && subjectWords.length > 0 && generatedTitle.length > 0) {
+                const errorMsg = `AI generated content about "${generatedTitle}" instead of "${subject}". This indicates an AI hallucination or prompt corruption.`;
+                console.error(`[${requestId}] ⚠️ CONTENT MISMATCH: ${errorMsg}`);
+                
+                // Save failed status to dashboard
+                await adminSupabase
+                  .from("dashboard")
+                  .update({
+                    processing_status: "failed",
+                    processing_error: errorMsg,
+                  })
+                  .eq("slug", slug);
+                
+                // Save failed status to report
+                await adminSupabase
+                  .from("report")
+                  .upsert(
+                    {
+                      slug,
+                      user_id: user.id,
+                      tenant_id,
+                      title: subject + " (Failed - Content Mismatch)",
+                      content: null,
+                      is_confidential,
+                      status: 'failed',
+                      error_message: errorMsg,
+                      report_type: resolvedReportType || 'other',
+                      updated_at: new Date().toISOString()
+                    },
+                    { onConflict: "slug" }
+                  );
+                
+                throw new Error(errorMsg);
+              } else {
+                console.log(`[${requestId}] ✅ Content validation passed: title matches subject`);
+              }
+            } catch (validationError) {
+              // If validation itself fails, log but don't stop the process
+              if (validationError instanceof Error && validationError.message.includes('AI generated content about')) {
+                throw validationError; // Re-throw content mismatch errors
+              }
+              console.warn(`[${requestId}] Content validation check failed (non-critical):`, validationError);
+            }
           } catch (jsonError) {
             const error = jsonError as Error;
             console.error("Failed to parse content as JSON:", error.message);
@@ -4170,6 +4239,7 @@ If you need to show configuration options or settings, use a Table or List compo
           content: processedC1Data,
           is_confidential,
           is_public: false, // 🔒 PRIVATE BY DEFAULT
+          status: 'published', // ✅ Mark as published when content exists
           original_slug: originalSlug,
           generation_count: generationCount,
           credits_used: totalCreditsUsed,
@@ -4180,6 +4250,8 @@ If you need to show configuration options or settings, use a Table or List compo
         },
         { onConflict: "slug" }
       );
+    
+    console.log(`[${requestId}] ✓ Report status set to 'published'`);
 
     if (reportError) {
       console.error(`[${requestId}] Failed to save to report table:`, reportError);

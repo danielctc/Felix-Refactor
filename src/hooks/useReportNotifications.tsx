@@ -45,12 +45,31 @@ export function useReportNotifications({
 
   // Show progress modal when report is processing
   useEffect(() => {
-    if (processingStatus === "processing" && reportSlug) {
-      setShowProgressModal(true);
-    } else if (processingStatus === "completed" || processingStatus === null) {
+    console.log('[ReportNotifications] Processing status changed:', processingStatus);
+    
+    if (processingStatus === "completed" || processingStatus === null || processingStatus === "failed") {
+      console.log('[ReportNotifications] Status changed to completed/null/failed, closing modal');
       setShowProgressModal(false);
+      setTimeElapsed(0);
+      setShowManualClose(false);
+    } else if (processingStatus === "processing" && reportSlug) {
+      console.log('[ReportNotifications] Status changed to processing, showing modal');
+      setShowProgressModal(true);
     }
   }, [processingStatus, reportSlug]);
+  
+  // Safety: auto-close modal after 20 minutes even if status didn't update
+  useEffect(() => {
+    if (!showProgressModal) return;
+    
+    console.log('[ReportNotifications] Starting safety timeout (20 minutes)');
+    const safetyTimeout = setTimeout(() => {
+      console.warn('[ReportNotifications] Safety timeout reached, force-closing modal');
+      setShowProgressModal(false);
+    }, 1200000); // 20 minutes
+    
+    return () => clearTimeout(safetyTimeout);
+  }, [showProgressModal]);
 
   useEffect(() => {
     // Request notification permission on mount
