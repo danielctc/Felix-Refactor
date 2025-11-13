@@ -26,6 +26,7 @@ import {
 import { Plus, Edit, Trash2, Eye, Info, PlayCircle, Loader2, Copy } from "lucide-react";
 import { seedAgileRolloutPrompts } from "@/features/admin/prompts/seed-agile-prompts";
 import { PromptNavigationHelper } from "@/features/admin/prompt-navigation";
+import { PromptTester } from "@/features/admin/prompts";
 import {
   Dialog,
   DialogContent,
@@ -497,6 +498,11 @@ function AdminPromptsContent() {
                           </div>
                         </DialogContent>
                       </Dialog>
+                      <PromptTester
+                        promptId={prompt.id}
+                        promptVersion={prompt.version}
+                        scope={prompt.scope}
+                      />
                       <Button
                         variant="ghost"
                         size="sm"
