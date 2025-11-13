@@ -64,10 +64,11 @@ export default function AdminPromptComparison() {
   const { data: statsA } = useQuery({
     queryKey: ["prompt-stats", promptA],
     queryFn: async () => {
+      if (!promptA) return null;
       const { data, error } = await supabase
         .from("report")
         .select("quality_score, created_at")
-        .eq("prompt_id", promptA as any)
+        .eq("prompt_id", promptA)
         .order("created_at", { ascending: false })
         .limit(100);
 
@@ -85,10 +86,11 @@ export default function AdminPromptComparison() {
   const { data: statsB } = useQuery({
     queryKey: ["prompt-stats", promptB],
     queryFn: async () => {
+      if (!promptB) return null;
       const { data, error } = await supabase
         .from("report")
         .select("quality_score, created_at")
-        .eq("prompt_id", promptB as any)
+        .eq("prompt_id", promptB)
         .order("created_at", { ascending: false })
         .limit(100);
 
