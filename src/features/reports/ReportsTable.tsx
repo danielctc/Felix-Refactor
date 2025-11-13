@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { format } from "date-fns";
+import { format, differenceInDays } from "date-fns";
 import { RefreshCw } from "lucide-react";
 import {
   Table,
@@ -164,6 +164,7 @@ export const ReportsTable = () => {
                   <TableHead>Status</TableHead>
                   <TableHead>Storage path</TableHead>
                   <TableHead>Checksum</TableHead>
+                  <TableHead>Expires</TableHead>
                   {isAdmin && <TableHead>Sticky</TableHead>}
                   <TableHead className="text-right">Created</TableHead>
                   {isAdmin && <TableHead className="text-right">Actions</TableHead>}
@@ -185,6 +186,19 @@ export const ReportsTable = () => {
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {report.file_sha256 ?? "—"}
+                    </TableCell>
+                    <TableCell>
+                      {(() => {
+                        const expiresAt = (report as { expires_at?: string | null }).expires_at;
+                        if (!expiresAt) return <span className="text-xs text-muted-foreground">-</span>;
+                        const daysRemaining = differenceInDays(new Date(expiresAt), new Date());
+                        const variant = daysRemaining <= 7 ? "destructive" : daysRemaining <= 30 ? "outline" : "secondary";
+                        return (
+                          <Badge variant={variant} className="text-xs">
+                            {daysRemaining <= 0 ? "Expired" : `${daysRemaining}d`}
+                          </Badge>
+                        );
+                      })()}
                     </TableCell>
                     {isAdmin && (
                       <TableCell>

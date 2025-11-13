@@ -36,6 +36,7 @@ import { useReportCosts } from "@/features/admin/report-costs/hooks";
 import { useReportNotifications } from "@/hooks/useReportNotifications";
 import { AdSlot } from "@/features/advertisements";
 import { ReportEditDialog } from "@/features/reports/ReportEditDialog";
+import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 
 const DASHBOARD_QUERY_KEY = "dashboard";
 
@@ -44,6 +45,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { isAdmin, isSuperadmin } = useRequireAdmin({ redirectTo: null });
 
   const exportRecord = useSyncExternalStore<DashboardExportRecord | undefined>(
     (listener) => {
@@ -283,17 +285,27 @@ export default function Dashboard() {
             </Button>
             <Dialog open={showToneDialog} onOpenChange={setShowToneDialog}>
               <DialogTrigger asChild>
-                <Button
-                  variant="secondary"
-                  disabled={!slug || rebuildMutation.isPending}
-                >
-                  {rebuildMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
+                {(isAdmin || isSuperadmin) ? (
+                  <Button
+                    variant="secondary"
+                    disabled={!slug || rebuildMutation.isPending}
+                  >
+                    {rebuildMutation.isPending ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="mr-2 h-4 w-4" />
+                    )}
+                    Refresh report
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    disabled
+                  >
                     <RefreshCw className="mr-2 h-4 w-4" />
-                  )}
-                  Refresh report
-                </Button>
+                    Refresh report (Coming Soon)
+                  </Button>
+                )}
               </DialogTrigger>
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
