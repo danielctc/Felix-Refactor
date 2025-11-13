@@ -7,6 +7,7 @@ import { enrichReportWithTools, updateReportProgress } from "./tool-integration.
 import { calculateQualityScore, selectExperiment, updateExperimentStats } from "./quality-scoring.ts";
 import { generateReportInChunks } from "./chunked-generation.ts";
 import { logEdgeFunctionError } from "../_shared/error-logger.ts";
+import { validateAndCorrectReportType, updateReportType, generateContentIsolationInstructions } from "./report-type-validator.ts";
 
 // Control frame toggle (defaults to true for backward compatibility)
 const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !== "false";

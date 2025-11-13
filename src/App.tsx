@@ -105,8 +105,9 @@ const App = () => {
             <Route path="/admin/partners" element={<AdminPartners />} />
             <Route path="/admin/prompts" element={<AdminPrompts />} />
             <Route path="/admin/prompt-analytics" element={<AdminPromptAnalytics />} />
-            <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
-            <Route path="/admin/prompt-comparison" element={<AdminPromptComparison />} />
+        <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
+        <Route path="/admin/prompt-comparison" element={<AdminPromptComparison />} />
+        <Route path="/admin/report-health" element={<AdminReportHealth />} />
             <Route path="/admin/control-frames" element={<AdminControlFrames />} />
             <Route path="/admin/reference-sources" element={<AdminReferenceSources />} />
             <Route path="/admin/report-costs" element={<AdminReportCosts />} />
