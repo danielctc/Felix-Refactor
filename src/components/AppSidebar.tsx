@@ -121,10 +121,18 @@ const adminSections = [
     ],
   },
   {
+    label: "Testing & Development",
+    items: [
+      { title: "Perplexity Charts", url: "/admin/perplexity-test", icon: FlaskConical },
+      { title: "Adoption Curves", url: "/test-adoption-curves", icon: FlaskConical },
+      { title: "Enrichment Service", url: "/test-enrichment-service", icon: FlaskConical },
+      { title: "Phase 15 System", url: "/test-phase15-system", icon: FlaskConical },
+    ],
+  },
+  {
     label: "System & Tools",
     items: [
       { title: "SEO Management", url: "/admin/seo", icon: Sparkles },
-      { title: "Perplexity Testing", url: "/admin/perplexity-test", icon: FlaskConical },
       { title: "App Settings", url: "/admin/settings", icon: Settings },
       { title: "Tools", url: "/admin/tools", icon: Wrench },
       { title: "Report Cache", url: "/admin/report-cache", icon: Database },

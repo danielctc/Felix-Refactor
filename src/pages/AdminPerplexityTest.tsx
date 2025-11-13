@@ -367,12 +367,12 @@ export default function AdminPerplexityTest() {
                     <div className="mt-4">
                       <TechFitMap
                         data={techFitResults.vendors.map((v: any) => ({
-                          vendor: v.vendor,
-                          x: v.customerProof,
-                          y: v.executionStrength,
+                          vendor: v.name,
+                          x: v.customer_proof,
+                          y: v.execution_strength,
                         }))}
-                        xLabel={techFitResults.xLabel}
-                        yLabel={techFitResults.yLabel}
+                        xLabel={techFitResults.axis.x_label}
+                        yLabel={techFitResults.axis.y_label}
                         title="TechFit Analysis Results"
                       />
                     </div>
@@ -764,7 +764,12 @@ export default function AdminPerplexityTest() {
 
                     <div className="mt-4">
                       <SignalHorizon
-                        data={horizonResults.signals}
+                        data={horizonResults.signals.map((s: any) => ({
+                          name: s.signal,
+                          socialMomentum: s.momentum,
+                          llmCuriosity: s.curiosity,
+                          confidence: 80, // Default confidence value
+                        }))}
                       />
                     </div>
                   </>
