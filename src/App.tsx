@@ -38,6 +38,7 @@ import AdminSettings from "./pages/AdminSettings";
 import AdminTools from "./pages/AdminTools";
 import AdminPromptExperiments from "./pages/AdminPromptExperiments";
 import AdminReportCache from "./pages/AdminReportCache";
+import AdminReportHealth from "./pages/AdminReportHealth";
 import AdminBentoManagement from "./pages/AdminBentoManagement";
 import AdminBentoImageManager from "./pages/AdminBentoImageManager";
 import AdminCustomWizards from "./pages/AdminCustomWizards";
