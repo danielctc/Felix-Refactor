@@ -49,7 +49,42 @@ function calculateSmartChartCount(
   return Math.max(10, Math.min(50, totalCharts));
 }
 
-// Timeout wrapper for API calls with retry logic
+// Smart retry logic helper
+function shouldRetryError(statusCode: number | null, isTimeout: boolean, attempt: number, maxRetries: number): boolean {
+  // Don't retry on last attempt
+  if (attempt > maxRetries) return false;
+  
+  // Retry timeouts once with extended timeout
+  if (isTimeout && attempt === 1) return true;
+  
+  // No status code means network error - retry
+  if (!statusCode) return true;
+  
+  // Retry 5xx errors (server errors)
+  if (statusCode >= 500 && statusCode < 600) return true;
+  
+  // Retry 429 (rate limit)
+  if (statusCode === 429) return true;
+  
+  // Don't retry 4xx errors (client errors)
+  if (statusCode >= 400 && statusCode < 500) return false;
+  
+  return false;
+}
+
+// Calculate backoff time based on error type
+function getBackoffMs(statusCode: number | null, isTimeout: boolean, attempt: number): number {
+  // Rate limit - wait longer (60 seconds)
+  if (statusCode === 429) return 60000;
+  
+  // Timeout - double the timeout for next attempt
+  if (isTimeout && attempt === 1) return 2000;
+  
+  // Server errors - exponential backoff (max 10 seconds)
+  return Math.min(1000 * Math.pow(2, attempt - 1), 10000);
+}
+
+// Timeout wrapper for API calls with smart retry logic
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
@@ -58,13 +93,15 @@ async function fetchWithTimeout(
   retries: number = 2
 ): Promise<Response> {
   let lastError: Error | null = null;
+  let lastStatusCode: number | null = null;
+  let currentTimeout = timeoutMs;
   
   for (let attempt = 1; attempt <= retries + 1; attempt++) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      const timeoutId = setTimeout(() => controller.abort(), currentTimeout);
       
-      console.log(`[${requestId}] 🚀 API call attempt ${attempt}/${retries + 1} (timeout: ${timeoutMs / 1000}s)`);
+      console.log(`[${requestId}] 🚀 API call attempt ${attempt}/${retries + 1} (timeout: ${currentTimeout / 1000}s)`);
       
       const response = await fetch(url, {
         ...options,
@@ -72,19 +109,64 @@ async function fetchWithTimeout(
       });
       
       clearTimeout(timeoutId);
-      console.log(`[${requestId}] ✅ API call successful (attempt ${attempt})`);
+      
+      // Check if response indicates an error
+      if (!response.ok) {
+        const statusCode = response.status;
+        lastStatusCode = statusCode;
+        
+        // Try to get error details from response
+        let errorMessage = `HTTP ${statusCode}`;
+        try {
+          const errorBody = await response.text();
+          const truncatedError = errorBody.substring(0, 200);
+          errorMessage = `HTTP ${statusCode}: ${truncatedError}`;
+        } catch (e) {
+          // Ignore error reading body
+        }
+        
+        console.error(`[${requestId}] ❌ API returned error status ${statusCode} on attempt ${attempt}/${retries + 1}`);
+        
+        // Determine if we should retry
+        if (shouldRetryError(statusCode, false, attempt, retries)) {
+          const backoffMs = getBackoffMs(statusCode, false, attempt);
+          const reason = statusCode === 429 ? 'Rate limit' : 
+                        statusCode >= 500 ? 'Server error' : 'Error';
+          console.log(`[${requestId}] ⏳ ${reason} - Retrying in ${backoffMs / 1000}s...`);
+          await new Promise(resolve => setTimeout(resolve, backoffMs));
+          continue;
+        } else {
+          // Don't retry - throw immediately
+          throw new Error(errorMessage);
+        }
+      }
+      
+      console.log(`[${requestId}] ✅ API call successful (status ${response.status}, attempt ${attempt})`);
       return response;
       
     } catch (error) {
       const isTimeout = error.name === 'AbortError' || error.message?.includes('aborted');
-      const errorType = isTimeout ? 'TIMEOUT' : 'ERROR';
+      const isNetworkError = error.message?.includes('fetch') || error.message?.includes('network');
+      const errorType = isTimeout ? 'TIMEOUT' : isNetworkError ? 'NETWORK_ERROR' : 'ERROR';
       
       console.error(`[${requestId}] ❌ API ${errorType} on attempt ${attempt}/${retries + 1}:`, error.message);
       lastError = error as Error;
       
-      // Don't retry on last attempt
-      if (attempt <= retries) {
-        const backoffMs = Math.min(1000 * Math.pow(2, attempt - 1), 10000); // Exponential backoff, max 10s
+      // Check if we should retry
+      if (shouldRetryError(lastStatusCode, isTimeout, attempt, retries)) {
+        const backoffMs = getBackoffMs(lastStatusCode, isTimeout, attempt);
+        
+        // Extend timeout for next attempt if this was a timeout
+        if (isTimeout && attempt === 1) {
+          currentTimeout = timeoutMs * 2;
+          console.log(`[${requestId}] ⏰ Timeout detected - extending timeout to ${currentTimeout / 1000}s for next attempt`);
+        }
+        
+        console.log(`[${requestId}] ⏳ ${errorType} - Retrying in ${backoffMs / 1000}s...`);
+        await new Promise(resolve => setTimeout(resolve, backoffMs));
+      } else if (attempt <= retries) {
+        // This shouldn't happen with our logic, but handle it anyway
+        const backoffMs = getBackoffMs(lastStatusCode, isTimeout, attempt);
         console.log(`[${requestId}] ⏳ Retrying in ${backoffMs / 1000}s...`);
         await new Promise(resolve => setTimeout(resolve, backoffMs));
       }
@@ -92,7 +174,8 @@ async function fetchWithTimeout(
   }
   
   // All retries exhausted
-  throw new Error(`API call failed after ${retries + 1} attempts: ${lastError?.message || 'Unknown error'}`);
+  const statusInfo = lastStatusCode ? ` (HTTP ${lastStatusCode})` : '';
+  throw new Error(`API call failed after ${retries + 1} attempts${statusInfo}: ${lastError?.message || 'Unknown error'}`);
 }
 
 // Hybrid AI generation: GPT-5 for content + Claude for charts
@@ -3904,6 +3987,13 @@ If you need to show configuration options or settings, use a Table or List compo
     console.error(`[${requestId}] Error type: ${error?.constructor?.name || typeof error}`);
     console.error(`[${requestId}] Error details:`, error);
     
+    // Extract HTTP status code from error message if present
+    let httpStatusCode: number | null = null;
+    const statusMatch = error?.message?.match(/HTTP (\d{3})/);
+    if (statusMatch) {
+      httpStatusCode = parseInt(statusMatch[1]);
+    }
+    
     // Log stack trace if available
     if (error instanceof Error && error.stack) {
       console.error(`[${requestId}] Stack trace:`, error.stack);
@@ -3912,7 +4002,7 @@ If you need to show configuration options or settings, use a Table or List compo
     // Log user context for debugging
     console.error(`[${requestId}] User context: ${user?.email || 'unknown'} (${user?.id || 'unknown'})`);
 
-    // Log error to database
+    // Log error to database with enhanced diagnostics
     await logEdgeFunctionError({
       functionName: 'build',
       error,
@@ -3924,6 +4014,15 @@ If you need to show configuration options or settings, use a Table or List compo
         duration_ms: duration,
         user_email: user?.email,
         report_type: reportType,
+        // Enhanced diagnostic info
+        http_status_code: httpStatusCode,
+        request_timestamp: new Date(requestStart).toISOString(),
+        detail_level: detail_level || null,
+        report_mode: hybrid_mode ? 'hybrid' : customization?.enable_chunked_generation ? 'chunked' : 'standard',
+        has_control_frame: !!controlFrame,
+        error_category: httpStatusCode 
+          ? (httpStatusCode >= 500 ? 'server_error' : httpStatusCode === 429 ? 'rate_limit' : 'client_error')
+          : 'unknown',
       }
     });
 
