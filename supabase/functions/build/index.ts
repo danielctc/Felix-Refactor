@@ -4214,6 +4214,18 @@ If you need to show configuration options or settings, use a Table or List compo
       })
       .eq('slug', slug);
 
+    // Update progress tracker to complete
+    console.log(`[${requestId}] Updating progress tracker to complete`);
+    await adminSupabase
+      .from("report_progress")
+      .update({
+        stage: 'complete',
+        progress: 100,
+        current_section: 'Report generation complete',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('slug', slug);
+
     console.log(`[${requestId}] Background processing complete!`);
     
     // Send success notification to user
