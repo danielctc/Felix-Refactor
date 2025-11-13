@@ -17,6 +17,30 @@ import {
   type ValidationViolation,
 } from "./validators.ts";
 
+// Slug validation to ensure slug matches report type
+function validateSlugMatchesReportType(slug: string, reportType: string, requestId: string): void {
+  const slugPrefix = slug.split('-')[0];
+  
+  // Map of valid prefixes for each report type
+  const validPrefixes: Record<string, string[]> = {
+    'technology': ['technology', 'tech'],
+    'vendor': ['vendor'],
+    'practice': ['practice'],
+    'comparison': ['comparison', 'compare'],
+    'other': ['other']
+  };
+  
+  const allowed = validPrefixes[reportType] || validPrefixes['other'];
+  
+  if (!allowed.includes(slugPrefix)) {
+    console.warn(`[${requestId}] ⚠️ SLUG MISMATCH: Slug prefix "${slugPrefix}" doesn't match report type "${reportType}"`);
+    console.warn(`[${requestId}] Expected one of: ${allowed.join(', ')}`);
+    console.warn(`[${requestId}] This may indicate an issue with report generation or slug construction`);
+  } else {
+    console.log(`[${requestId}] ✅ Slug validation passed: "${slugPrefix}" matches report type "${reportType}"`);
+  }
+}
+
 // Section templates for chunked generation (8-10 smaller sections = 500-600 words each)
 // Calculate smart chart count based on report type and content
 function calculateSmartChartCount(
@@ -2908,6 +2932,11 @@ If you need to show configuration options or settings, use a Table or List compo
       systemPrompt += `\n\nCONTROL FRAME TEMPLATE\n${resolvedControlFrameTemplate.trim()}`;
     }
 
+    // Validate slug matches report type
+    if (resolvedReportType) {
+      validateSlugMatchesReportType(slug, resolvedReportType, requestId);
+    }
+
     // Compute hash for caching
     const hashInput = JSON.stringify({
       prompt_sha256: activePrompt.sha256,
@@ -3851,6 +3880,25 @@ If you need to show configuration options or settings, use a Table or List compo
       console.log(`[${requestId}] Could not extract title from report, using subject`);
     }
 
+    // Check for existing report to track regeneration
+    const { data: existingReport } = await adminSupabase
+      .from("report")
+      .select("slug, original_slug, generation_count")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    let originalSlug = slug;
+    let generationCount = 1;
+
+    if (existingReport) {
+      // This is a regeneration
+      originalSlug = existingReport.original_slug || existingReport.slug;
+      generationCount = (existingReport.generation_count || 1) + 1;
+      console.log(`[${requestId}] 🔄 Regenerating report #${generationCount} (original: ${originalSlug})`);
+    } else {
+      console.log(`[${requestId}] 🆕 Creating new report (first generation)`);
+    }
+
     const { error: reportError } = await adminSupabase
       .from("report")
       .upsert(
@@ -3862,6 +3910,8 @@ If you need to show configuration options or settings, use a Table or List compo
           content: processedC1Data,
           is_confidential,
           is_public: false, // 🔒 PRIVATE BY DEFAULT
+          original_slug: originalSlug,
+          generation_count: generationCount,
           credits_used: totalCreditsUsed,
           detail_level: detail_level || null,
           control_frame_version: selectedControlFrameTemplate?.version || null,
