@@ -492,13 +492,21 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
   try {
     // ========== PHASE 1: GPT-5 for Content ==========
     const contentStartTime = Date.now();
+    
+    // Add content isolation instructions
+    const { generateContentIsolationInstructions } = await import('./report-type-validator.ts');
+    const isolationInstructions = generateContentIsolationInstructions(subject);
+    
     const contentSystemPrompt = `${systemPrompt}
+
+${isolationInstructions}
 
 CONTENT GENERATION PHASE:
 You are generating TEXT CONTENT with chart placeholders.
 - Include detailed analysis, insights, and recommendations
 - Include tables, lists, and structured data  
 - Include MiniCards for KPIs and metrics
+- Include SocialSentimentCard with Reddit/HackerNews/forum comments (minimum 3 per sentiment: positive, negative, neutral)
 - DO NOT generate large standalone visual charts (RadarChart, BarChart, LineChart, PieChart)
 - Instead, place simple chart placeholders: {{CHART_PLACEHOLDER:RadarChart:Capability Comparison}}
 - Visual charts will be generated separately by Claude and inserted at placeholders
@@ -828,11 +836,59 @@ function processAdoptionCurvesData(content: any): any {
       if (child.component === 'TextContent' && child.props?.textMarkdown) {
         const text = child.props.textMarkdown;
         
-        // Check for placeholder (not yet replaced by tool)
-        if (text.includes('{{CHART_PLACEHOLDER:AdoptionCurves:')) {
-          console.log('[AdoptionCurves] Found unreplaced placeholder, keeping as-is');
-          processed.push(child);
-          continue;
+        // Check for placeholder AND try to extract JSON from same or next node
+        if (text.includes('{{CHART_PLACEHOLDER:Custom:AdoptionCurves') || text.includes('{{CHART_PLACEHOLDER:AdoptionCurves:')) {
+          console.log('[AdoptionCurves] Found placeholder, looking for JSON data...');
+          
+          let jsonData = null;
+          
+          // Strategy 1: Check if JSON is in the same TextContent (after placeholder)
+          const afterPlaceholder = text.split(/\{\{CHART_PLACEHOLDER:[^}]+\}\}/)[1];
+          if (afterPlaceholder?.includes('"analysis"') || afterPlaceholder?.includes('"technology"')) {
+            try {
+              const jsonMatch = afterPlaceholder.match(/\{[\s\S]*?"analysis"[\s\S]*?\}/);
+              if (jsonMatch) {
+                jsonData = JSON.parse(jsonMatch[0]);
+                console.log('[AdoptionCurves] ✅ Found JSON in same node as placeholder');
+              }
+            } catch (e) {
+              console.warn('[AdoptionCurves] Failed to parse JSON from same node');
+            }
+          }
+          
+          // Strategy 2: Check next sibling for JSON
+          if (!jsonData && i + 1 < children.length) {
+            const nextChild = children[i + 1];
+            if (nextChild.component === 'TextContent' && nextChild.props?.textMarkdown) {
+              const nextText = nextChild.props.textMarkdown;
+              if (nextText.includes('"analysis"') || nextText.includes('"technology"')) {
+                try {
+                  const jsonMatch = nextText.match(/\{[\s\S]*?"analysis"[\s\S]*?\}/);
+                  if (jsonMatch) {
+                    jsonData = JSON.parse(jsonMatch[0]);
+                    console.log('[AdoptionCurves] ✅ Found JSON in next sibling');
+                    i++; // Skip next node since we consumed it
+                  }
+                } catch (e) {
+                  console.warn('[AdoptionCurves] Failed to parse JSON from next node');
+                }
+              }
+            }
+          }
+          
+          // If we found valid JSON, replace placeholder with component
+          if (jsonData?.analysis?.technology || jsonData?.technology) {
+            console.log('[AdoptionCurves] ✅ Replacing placeholder with AdoptionCurves component');
+            processed.push({
+              component: 'AdoptionCurves',
+              props: jsonData
+            });
+            continue;
+          } else {
+            console.warn('[AdoptionCurves] ❌ No valid JSON found, keeping placeholder for manual review');
+            processed.push(child);
+            continue;
+          }
         }
         
         // Look for AdoptionCurves JSON payload (various formats)
@@ -3830,6 +3886,42 @@ If you need to show configuration options or settings, use a Table or List compo
 
     console.log(`[${requestId}] ✅ Content validation passed`);
 
+    // ⚡ DETECT CONTENT CONTAMINATION
+    const { detectContentContamination } = await import('./report-type-validator.ts');
+    const contaminationCheck = detectContentContamination(
+      processedC1Data,
+      subject
+    );
+
+    if (contaminationCheck.isContaminated) {
+      console.error(`[${requestId}] ⚠️ CONTAMINATION DETECTED:`, {
+        contaminants: contaminationCheck.contaminants,
+        confidence: contaminationCheck.confidence,
+        details: contaminationCheck.details
+      });
+      
+      // Flag for admin review
+      try {
+        await adminSupabase
+          .from("report")
+          .update({
+            needs_regeneration: true
+          })
+          .eq("slug", slug);
+      } catch (flagError) {
+        console.warn(`[${requestId}] Could not flag contaminated report:`, flagError);
+      }
+      
+      // If high confidence contamination on first attempt, fail fast
+      if (contaminationCheck.confidence === 'high') {
+        const errorMsg = `⚠️ Content contamination detected: ${contaminationCheck.details}. This report contains references to ${contaminationCheck.contaminants.join(', ')} instead of focusing on ${subject}.`;
+        console.error(`[${requestId}] ${errorMsg}`);
+        throw new Error(errorMsg);
+      }
+    } else {
+      console.log(`[${requestId}] ✅ No contamination detected`);
+    }
+
     // Calculate credits used
     const baseCredits = 1;
     const totalCreditsUsed = Math.ceil(baseCredits);
@@ -3884,7 +3976,7 @@ If you need to show configuration options or settings, use a Table or List compo
     // Check for existing report to track regeneration
     const { data: existingReport } = await adminSupabase
       .from("report")
-      .select("slug, original_slug, generation_count")
+      .select("slug, original_slug, generation_count, report_type, wizard_id, content, id")
       .eq("slug", slug)
       .maybeSingle();
 
@@ -3896,6 +3988,53 @@ If you need to show configuration options or settings, use a Table or List compo
       originalSlug = existingReport.original_slug || existingReport.slug;
       generationCount = (existingReport.generation_count || 1) + 1;
       console.log(`[${requestId}] 🔄 Regenerating report #${generationCount} (original: ${originalSlug})`);
+      
+      // ⚡ CRITICAL: Validate and correct report_type on regeneration
+      console.log(`[${requestId}] 🔍 Validating report type...`);
+      
+      // Strategy 1: If has wizard_id, validate against wizard
+      if (existingReport.wizard_id) {
+        const validation = await validateAndCorrectReportType(
+          adminSupabase,
+          existingReport,
+          requestId
+        );
+        
+        if (!validation.isValid && validation.correctedType) {
+          console.warn(`[${requestId}] ⚠️ Correcting report_type: ${existingReport.report_type} → ${validation.correctedType}`);
+          await updateReportType(
+            adminSupabase,
+            existingReport.id,
+            validation.correctedType,
+            requestId
+          );
+          resolvedReportType = validation.correctedType;
+        }
+      } 
+      // Strategy 2: If no wizard_id, validate against slug prefix
+      else {
+        const slugPrefix = slug.split('-')[0].toLowerCase();
+        const expectedTypes: Record<string, string> = {
+          'technology': 'technology',
+          'vendor': 'vendor',
+          'practice': 'practice',
+          'comparison': 'comparison',
+          'accountancy': 'practice',
+          'agile': 'practice'
+        };
+        
+        const expectedType = expectedTypes[slugPrefix] || 'other';
+        if (existingReport.report_type !== expectedType) {
+          console.warn(`[${requestId}] ⚠️ Slug-based correction: ${existingReport.report_type} → ${expectedType}`);
+          await updateReportType(
+            adminSupabase,
+            existingReport.id,
+            expectedType,
+            requestId
+          );
+          resolvedReportType = expectedType;
+        }
+      }
     } else {
       console.log(`[${requestId}] 🆕 Creating new report (first generation)`);
     }
