@@ -8,23 +8,35 @@ import { ArrowLeft, Share2 } from "lucide-react";
 import { ReportShareDialog } from "@/features/reports/ReportShareDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ReportRow } from "@/features/reports/hooks";
+import { BentoReportRenderer } from "@/features/bento-layout/BentoReportRenderer";
+import type { ReportBentoComponent } from "@/features/bento-layout/types";
 
 export default function Report() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  // Fetch the report
+  // Fetch the report with timeout
   const { data: report, isLoading, error } = useQuery({
     queryKey: ["report", slug],
     queryFn: async () => {
       if (!slug) throw new Error("No slug provided");
       
-      const { data, error } = await supabase
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Request timeout")), 10000)
+      );
+
+      const fetchPromise = supabase
         .from("report")
         .select("*")
         .eq("slug", slug)
         .maybeSingle();
+
+      const { data, error } = await Promise.race([
+        fetchPromise,
+        timeoutPromise,
+      ]) as any;
 
       if (error) throw error;
       if (!data) throw new Error("Report not found");
@@ -32,6 +44,26 @@ export default function Report() {
       return data as ReportRow;
     },
     enabled: !!slug,
+    retry: 2,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Fetch layout components if layout_id exists
+  const { data: layoutComponents = [], isLoading: isLoadingLayout } = useQuery({
+    queryKey: ["report-layout", (report as any)?.layout_id],
+    queryFn: async () => {
+      if (!(report as any)?.layout_id) return [];
+
+      const { data, error } = await supabase
+        .from("report_components" as any)
+        .select("*")
+        .eq("layout_id", (report as any).layout_id)
+        .eq("is_active", true);
+
+      if (error) throw error;
+      return (data || []) as unknown as ReportBentoComponent[];
+    },
+    enabled: !!(report as any)?.layout_id,
   });
 
   // Get current user to check access
@@ -105,6 +137,8 @@ export default function Report() {
       </DashboardLayout>
     );
   }
+
+  const hasBentoLayout = !!(report as any).layout_id && layoutComponents.length > 0;
 
   return (
     <DashboardLayout>

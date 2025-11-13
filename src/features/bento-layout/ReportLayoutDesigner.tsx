@@ -7,10 +7,13 @@ import { ComponentConfigPanel } from "./ComponentConfigPanel";
 import { DataSourceBrowser } from "./DataSourceBrowser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Save, Eye, BarChart } from "lucide-react";
+import { Save, Eye, BarChart, FolderOpen, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { ReportBentoComponent, ComponentLibraryItem, DataSource } from "./types";
+import { SaveTemplateDialog } from "./SaveTemplateDialog";
+import { LoadTemplateDialog } from "./LoadTemplateDialog";
+import { useLayoutTemplates, useSaveLayoutTemplate, useApplyLayoutTemplate, useDeleteLayoutTemplate } from "./hooks";
 
 interface ReportLayoutDesignerProps {
   layoutId?: string;
@@ -29,6 +32,14 @@ export function ReportLayoutDesigner({
   );
   const [isSaving, setIsSaving] = useState(false);
   const [showDataBrowser, setShowDataBrowser] = useState(false);
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+  const [showLoadTemplate, setShowLoadTemplate] = useState(false);
+
+  const pageRoute = "/report-designer";
+  const { data: templates = [] } = useLayoutTemplates(pageRoute);
+  const saveTemplate = useSaveLayoutTemplate();
+  const applyTemplate = useApplyLayoutTemplate();
+  const deleteTemplate = useDeleteLayoutTemplate();
 
   const selectedComponent = components.find((c) => c.id === selectedComponentId);
 
@@ -88,6 +99,23 @@ export function ReportLayoutDesigner({
       handleUpdateComponent(selectedComponentId, { data_source: dataSource });
       setShowDataBrowser(false);
     }
+  };
+
+  const handleSaveTemplate = async (name: string, description: string) => {    
+    await saveTemplate.mutateAsync({
+      name,
+      description,
+      pageRoute: pageRoute,
+      layout: components as any,
+    });
+  };
+
+  const handleApplyTemplate = async (templateId: string) => {
+    await applyTemplate.mutateAsync({ templateId, pageRoute });
+  };
+
+  const handleDeleteTemplate = async (templateId: string) => {
+    await deleteTemplate.mutateAsync(templateId);
   };
 
   const handleSave = async () => {
@@ -178,6 +206,14 @@ export function ReportLayoutDesigner({
           placeholder="Layout name"
         />
         <div className="flex-1" />
+        <Button variant="outline" size="sm" onClick={() => setShowLoadTemplate(true)}>
+          <FolderOpen className="h-4 w-4 mr-2" />
+          Load Template
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setShowSaveTemplate(true)}>
+          <Download className="h-4 w-4 mr-2" />
+          Save as Template
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setShowDataBrowser(!showDataBrowser)}>
           <BarChart className="h-4 w-4 mr-2" />
           Data Sources
@@ -233,6 +269,21 @@ export function ReportLayoutDesigner({
           <DragOverlay>{null}</DragOverlay>
         </DndContext>
       </div>
+
+      <SaveTemplateDialog
+        open={showSaveTemplate}
+        onOpenChange={setShowSaveTemplate}
+        onSave={handleSaveTemplate}
+        currentLayout={components as any}
+      />
+
+      <LoadTemplateDialog
+        open={showLoadTemplate}
+        onOpenChange={setShowLoadTemplate}
+        templates={templates}
+        onApply={handleApplyTemplate}
+        onDelete={handleDeleteTemplate}
+      />
     </div>
   );
 }
