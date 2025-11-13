@@ -115,7 +115,7 @@ export default function Dashboard() {
       const { data, error } = await supabase.functions.invoke("build", {
         body: {
           slug,
-          subject: `Regenerate report for ${slug} - IBM Power Technology Evaluation`,
+          subject: `Weblib Technology Evaluation`,
           tone,
           rebuild: true,
           report_type: "technology",
