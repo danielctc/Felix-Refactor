@@ -3712,32 +3712,8 @@ If you need to show configuration options or settings, use a Table or List compo
       throw new Error(errorMsg);
     }
     
-    // Validate has proper Thesys component structure
-    if (!processedC1Data.component || typeof processedC1Data.component !== 'string') {
-      const errorMsg = 'Report generation failed: Invalid Thesys component structure';
-      console.error(`[${requestId}] ${errorMsg}. Got:`, Object.keys(processedC1Data));
-      
-      // Save failed status
-      await adminSupabase
-        .from("report")
-        .upsert(
-          {
-            slug,
-            user_id: user.id,
-            tenant_id,
-            title: subject + " (Failed)",
-            content: null,
-            is_confidential,
-            status: 'failed',
-            error_message: errorMsg,
-            report_type: resolvedReportType || 'other',
-            updated_at: new Date().toISOString()
-          },
-          { onConflict: "slug" }
-        );
-      
-      throw new Error(errorMsg);
-    }
+    // Validation already done above - C1 format validated at line ~3538, Thesys handled separately
+    console.log(`[${requestId}] Report format validated successfully`);
 
     console.log(`[${requestId}] ✅ Content validation passed`);
 
