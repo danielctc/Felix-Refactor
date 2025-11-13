@@ -4,7 +4,8 @@ import { DashboardPage } from "@/components/DashboardPage";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BuilderTab } from "@/components/report-studio/BuilderTab";
 import { PreviewTab } from "@/components/report-studio/PreviewTab";
-import { FileText, Eye } from "lucide-react";
+import { ReportLayoutDesigner } from "@/features/bento-layout/ReportLayoutDesigner";
+import { FileText, Eye, LayoutGrid } from "lucide-react";
 
 const ReportStudio = () => {
   const [generatedReport, setGeneratedReport] = useState<any>(null);
@@ -27,7 +28,32 @@ const ReportStudio = () => {
         ]}
       >
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-...
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="build" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Builder
+            </TabsTrigger>
+            <TabsTrigger value="designer" className="flex items-center gap-2">
+              <LayoutGrid className="h-4 w-4" />
+              Designer
+            </TabsTrigger>
+            <TabsTrigger value="preview" className="flex items-center gap-2">
+              <Eye className="h-4 w-4" />
+              Preview
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="build" className="flex-1">
+            <BuilderTab onReportGenerated={handleReportGenerated} />
+          </TabsContent>
+
+          <TabsContent value="designer" className="flex-1 h-[calc(100vh-16rem)]">
+            <ReportLayoutDesigner />
+          </TabsContent>
+
+          <TabsContent value="preview" className="flex-1">
+            <PreviewTab reportData={generatedReport} />
+          </TabsContent>
         </Tabs>
       </DashboardPage>
     </DashboardLayout>

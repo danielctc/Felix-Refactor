@@ -7,3 +7,19 @@ export { SortableInPlaceWrapper } from "./SortableInPlaceWrapper";
 export { ComponentLibraryPanel } from "./ComponentLibraryPanel";
 export { SaveTemplateDialog } from "./SaveTemplateDialog";
 export { LoadTemplateDialog } from "./LoadTemplateDialog";
+export { ReportLayoutDesigner } from "./ReportLayoutDesigner";
+export { ComponentLibrary } from "./ComponentLibrary";
+export { DesignCanvas } from "./DesignCanvas";
+export { ComponentConfigPanel } from "./ComponentConfigPanel";
+export type { 
+  ReportLayout,
+  ReportLayoutComponent,
+  ReportBentoComponent,
+  ReportLayoutTemplate,
+  ComponentType,
+  ComponentLibraryItem,
+  GridPosition,
+  ComponentStyling,
+  DataSource,
+  ComponentConfig
+} from "./types";
