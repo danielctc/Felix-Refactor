@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
+import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 import {
   Button,
 } from "@/components/ui/button";
@@ -443,6 +444,9 @@ const DesignPreview = () => {
 };
 
 export default function AdminDesignSystem() {
+  const { loading: adminLoading, isSuperadmin } = useRequireAdmin({ 
+    requireSuperadmin: true 
+  });
   const { loading, saving, error, hasChanges, resetToDefaults, saveTokens, refreshTokens } =
     useDesignSystem();
   const [activeThemeTab, setActiveThemeTab] = useState<ThemeMode>("light");
@@ -468,6 +472,18 @@ export default function AdminDesignSystem() {
     await refreshTokens();
     toast.success("Latest values loaded");
   };
+
+  if (adminLoading || loading) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="text-center">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!isSuperadmin) {
+    return null;
+  }
 
   return (
     <DashboardLayout>
