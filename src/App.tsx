@@ -46,6 +46,7 @@ import AdminCustomWizards from "./pages/AdminCustomWizards";
 import AdminComponentLibrary from "./pages/AdminComponentLibrary";
 import AdminWizardMarketplace from "./pages/AdminWizardMarketplace";
 import AdminFeaturedContent from "./pages/AdminFeaturedContent";
+import AdminStuckReports from "./pages/AdminStuckReports";
 import AdminDashboardCustomizer from "./pages/AdminDashboardCustomizer";
 import TestPhase15System from "./pages/TestPhase15System";
 import PendingApproval from "./pages/PendingApproval";
@@ -110,7 +111,8 @@ const App = () => {
             <Route path="/admin/prompt-analytics" element={<AdminPromptAnalytics />} />
         <Route path="/admin/prompt-experiments" element={<AdminPromptExperiments />} />
         <Route path="/admin/prompt-comparison" element={<AdminPromptComparison />} />
-        <Route path="/admin/report-health" element={<AdminReportHealth />} />
+            <Route path="/admin/report-health" element={<AdminReportHealth />} />
+            <Route path="/admin/stuck-reports" element={<AdminStuckReports />} />
             <Route path="/admin/control-frames" element={<AdminControlFrames />} />
             <Route path="/admin/reference-sources" element={<AdminReferenceSources />} />
             <Route path="/admin/report-costs" element={<AdminReportCosts />} />
