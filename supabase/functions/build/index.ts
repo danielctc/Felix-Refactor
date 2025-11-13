@@ -496,6 +496,7 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
     // Add content isolation instructions
     const { generateContentIsolationInstructions } = await import('./report-type-validator.ts');
     const isolationInstructions = generateContentIsolationInstructions(subject);
+    console.log(`[${requestId}] 🛡️ Added content isolation instructions for subject: "${subject}"`);
     
     const contentSystemPrompt = `${systemPrompt}
 
@@ -3473,6 +3474,7 @@ If you need to show configuration options or settings, use a Table or List compo
     const sanitizedSubject = replaceBannedTerms(subject);
     const sanitizedSystemPrompt = replaceBannedTerms(systemPrompt);
     const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessageWithTools);
+    console.log(`[${requestId}] 🔒 Applied banned terms filter (subject: "${subject}" → "${sanitizedSubject}")`);
 
     // Extract prompt components for potential chunked generation
     const detailPromptInstructions = systemPrompt; // Full system prompt contains detail instructions
@@ -3994,6 +3996,7 @@ If you need to show configuration options or settings, use a Table or List compo
       
       // Strategy 1: If has wizard_id, validate against wizard
       if (existingReport.wizard_id) {
+        console.log(`[${requestId}] 🔍 Validating report_type against wizard...`);
         const validation = await validateAndCorrectReportType(
           adminSupabase,
           existingReport,
