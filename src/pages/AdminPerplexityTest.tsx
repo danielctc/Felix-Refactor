@@ -14,6 +14,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { TechFitMap } from "@/components/report-studio/TechFitMap";
 import { SignalCurve } from "@/components/report-studio/SignalCurve";
 import { ValueMap } from "@/components/report-studio/ValueMap";
+import { CapabilityLadder } from "@/components/report-studio/CapabilityLadder";
+import { FeaturePriorityGrid } from "@/components/report-studio/FeaturePriorityGrid";
+import { SignalHorizon } from "@/components/report-studio/SignalHorizon";
 import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 
 export default function AdminPerplexityTest() {
@@ -40,6 +43,27 @@ export default function AdminPerplexityTest() {
   const [valueLoading, setValueLoading] = useState(false);
   const [valueResults, setValueResults] = useState<any>(null);
   const [valueError, setValueError] = useState<string | null>(null);
+
+  // Capability Ladder state
+  const [capabilityList, setCapabilityList] = useState("API Management, CI/CD, Infrastructure as Code");
+  const [capabilityContext, setCapabilityContext] = useState("");
+  const [capabilityLoading, setCapabilityLoading] = useState(false);
+  const [capabilityResults, setCapabilityResults] = useState<any>(null);
+  const [capabilityError, setCapabilityError] = useState<string | null>(null);
+
+  // Feature Priority state
+  const [featureList, setFeatureList] = useState("Real-time collaboration, Offline mode, Dark theme");
+  const [featureContext, setFeatureContext] = useState("");
+  const [featureLoading, setFeatureLoading] = useState(false);
+  const [featureResults, setFeatureResults] = useState<any>(null);
+  const [featureError, setFeatureError] = useState<string | null>(null);
+
+  // Signal Horizon state
+  const [horizonSignals, setHorizonSignals] = useState("Quantum Computing, Edge AI, Web3");
+  const [horizonContext, setHorizonContext] = useState("");
+  const [horizonLoading, setHorizonLoading] = useState(false);
+  const [horizonResults, setHorizonResults] = useState<any>(null);
+  const [horizonError, setHorizonError] = useState<string | null>(null);
 
   const testTechFit = async () => {
     setTechFitLoading(true);
@@ -70,7 +94,7 @@ export default function AdminPerplexityTest() {
       toast.success("TechFit analysis complete!");
     } catch (error: any) {
       console.error("TechFit error:", error);
-      const errorMessage = error.message || "Failed to analyze vendors";
+      const errorMessage = error.message || "Failed to analyse vendors";
       setTechFitError(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -106,7 +130,7 @@ export default function AdminPerplexityTest() {
       toast.success("Signal curve analysis complete!");
     } catch (error: any) {
       console.error("Signal curve error:", error);
-      const errorMessage = error.message || "Failed to analyze signal curve";
+      const errorMessage = error.message || "Failed to analyse signal";
       setSignalError(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -123,7 +147,7 @@ export default function AdminPerplexityTest() {
       const options = valueOptions.split(",").map(o => o.trim()).filter(o => o);
       
       if (options.length === 0) {
-        throw new Error("Please enter at least one option");
+        throw new Error("Please enter at least one strategic option");
       }
 
       const { data, error } = await supabase.functions.invoke("analyze-value-map", {
@@ -143,7 +167,7 @@ export default function AdminPerplexityTest() {
       toast.success("Value map analysis complete!");
     } catch (error: any) {
       console.error("Value map error:", error);
-      const errorMessage = error.message || "Failed to analyze options";
+      const errorMessage = error.message || "Failed to analyse options";
       setValueError(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -151,44 +175,147 @@ export default function AdminPerplexityTest() {
     }
   };
 
+  const testCapabilityLadder = async () => {
+    setCapabilityLoading(true);
+    setCapabilityError(null);
+    setCapabilityResults(null);
+
+    try {
+      const capabilities = capabilityList.split(",").map(c => c.trim()).filter(c => c);
+      
+      if (capabilities.length === 0) {
+        throw new Error("Please enter at least one capability");
+      }
+
+      const { data, error } = await supabase.functions.invoke("analyze-capability-ladder", {
+        body: {
+          capabilities,
+          context: capabilityContext || undefined,
+        },
+      });
+
+      if (error) throw error;
+
+      if (!data || !data.capabilities) {
+        throw new Error("Invalid response from API");
+      }
+
+      setCapabilityResults(data);
+      toast.success("Capability ladder analysis complete!");
+    } catch (error: any) {
+      console.error("Capability ladder error:", error);
+      const errorMessage = error.message || "Failed to analyse capabilities";
+      setCapabilityError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setCapabilityLoading(false);
+    }
+  };
+
+  const testFeaturePriority = async () => {
+    setFeatureLoading(true);
+    setFeatureError(null);
+    setFeatureResults(null);
+
+    try {
+      const features = featureList.split(",").map(f => f.trim()).filter(f => f);
+      
+      if (features.length === 0) {
+        throw new Error("Please enter at least one feature");
+      }
+
+      const { data, error } = await supabase.functions.invoke("analyze-feature-priority", {
+        body: {
+          features,
+          context: featureContext || undefined,
+        },
+      });
+
+      if (error) throw error;
+
+      if (!data || !data.features) {
+        throw new Error("Invalid response from API");
+      }
+
+      setFeatureResults(data);
+      toast.success("Feature priority analysis complete!");
+    } catch (error: any) {
+      console.error("Feature priority error:", error);
+      const errorMessage = error.message || "Failed to analyse features";
+      setFeatureError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setFeatureLoading(false);
+    }
+  };
+
+  const testSignalHorizon = async () => {
+    setHorizonLoading(true);
+    setHorizonError(null);
+    setHorizonResults(null);
+
+    try {
+      const signals = horizonSignals.split(",").map(s => s.trim()).filter(s => s);
+      
+      if (signals.length === 0) {
+        throw new Error("Please enter at least one signal");
+      }
+
+      const { data, error } = await supabase.functions.invoke("analyze-signal-horizon", {
+        body: {
+          signals,
+          context: horizonContext || undefined,
+        },
+      });
+
+      if (error) throw error;
+
+      if (!data || !data.signals) {
+        throw new Error("Invalid response from API");
+      }
+
+      setHorizonResults(data);
+      toast.success("Signal horizon analysis complete!");
+    } catch (error: any) {
+      console.error("Signal horizon error:", error);
+      const errorMessage = error.message || "Failed to analyse signals";
+      setHorizonError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setHorizonLoading(false);
+    }
+  };
+
   return (
     <DashboardLayout>
-      <DashboardPage
-        title="Perplexity AI Testing"
-        description="Test and validate Perplexity-powered analysis edge functions with live data"
-      >
-        <Alert className="mb-6">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            This interface calls the Perplexity AI edge functions to generate real-time analysis.
-            Each request uses your Perplexity API quota. Results are cached for demonstration.
-          </AlertDescription>
-        </Alert>
-
-        <Tabs defaultValue="techfit" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="techfit">TechFit Map</TabsTrigger>
+      <DashboardPage title="Perplexity AI Testing">
+        <Tabs defaultValue="techfit" className="w-full">
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="techfit">TechFit</TabsTrigger>
             <TabsTrigger value="signal">Signal Curve</TabsTrigger>
             <TabsTrigger value="value">Value Map</TabsTrigger>
+            <TabsTrigger value="capability">Capability</TabsTrigger>
+            <TabsTrigger value="feature">Feature</TabsTrigger>
+            <TabsTrigger value="horizon">Horizon</TabsTrigger>
           </TabsList>
 
-          {/* TechFit Map Tab */}
-          <TabsContent value="techfit" className="space-y-6">
+          {/* TechFit Map */}
+          <TabsContent value="techfit" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>TechFit Map - Vendor Analysis</CardTitle>
+                <CardTitle>TechFit Map Analysis</CardTitle>
                 <CardDescription>
-                  Analyze vendors on customer proof and execution strength using Perplexity AI
+                  Analyse vendors on customer proof vs execution
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="vendors">Vendors (comma-separated)</Label>
+                  <Label htmlFor="techfit-vendors">Vendors (comma-separated)</Label>
                   <Input
-                    id="vendors"
-                    placeholder="e.g., Microsoft Azure, AWS, Google Cloud"
+                    id="techfit-vendors"
                     value={techFitVendors}
                     onChange={(e) => setTechFitVendors(e.target.value)}
+                    placeholder="e.g. Microsoft Azure, AWS, Google Cloud"
                   />
                 </div>
 
@@ -196,9 +323,9 @@ export default function AdminPerplexityTest() {
                   <Label htmlFor="techfit-context">Context (optional)</Label>
                   <Textarea
                     id="techfit-context"
-                    placeholder="Add any additional context about your requirements..."
                     value={techFitContext}
                     onChange={(e) => setTechFitContext(e.target.value)}
+                    placeholder="Additional context for the analysis..."
                     rows={3}
                   />
                 </div>
@@ -211,7 +338,7 @@ export default function AdminPerplexityTest() {
                   {techFitLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Analyzing vendors...
+                      Analysing...
                     </>
                   ) : (
                     <>
@@ -229,96 +356,70 @@ export default function AdminPerplexityTest() {
                 )}
 
                 {techFitResults && (
-                  <Alert>
-                    <CheckCircle2 className="h-4 w-4" />
-                    <AlertDescription>
-                      Analysis complete! Analyzed {techFitResults.vendors?.length || 0} vendors.
-                    </AlertDescription>
-                  </Alert>
+                  <>
+                    <Alert>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <AlertDescription>
+                        Successfully analysed {techFitResults.vendors.length} vendors
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="mt-4">
+                      <TechFitMap
+                        data={techFitResults.vendors.map((v: any) => ({
+                          vendor: v.vendor,
+                          x: v.customerProof,
+                          y: v.executionStrength,
+                        }))}
+                        xLabel={techFitResults.xLabel}
+                        yLabel={techFitResults.yLabel}
+                        title="TechFit Analysis Results"
+                      />
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
-
-            {techFitResults && (
-              <div className="space-y-4">
-                <TechFitMap
-                  data={techFitResults.vendors.map((v: any) => ({
-                    vendor: v.name,
-                    x: v.customer_proof,
-                    y: v.execution_strength,
-                  }))}
-                  xLabel={techFitResults.axis?.x_label || "Customer proof"}
-                  yLabel={techFitResults.axis?.y_label || "Execution strength"}
-                />
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Analysis Details</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {techFitResults.vendors.map((vendor: any, idx: number) => (
-                        <div key={idx} className="border-b pb-4 last:border-0">
-                          <h4 className="font-semibold text-lg mb-2">{vendor.name}</h4>
-                          <div className="grid grid-cols-2 gap-4 mb-2">
-                            <div>
-                              <span className="text-sm text-muted-foreground">Customer Proof:</span>
-                              <span className="ml-2 font-medium">{vendor.customer_proof}/100</span>
-                            </div>
-                            <div>
-                              <span className="text-sm text-muted-foreground">Execution Strength:</span>
-                              <span className="ml-2 font-medium">{vendor.execution_strength}/100</span>
-                            </div>
-                          </div>
-                          <p className="text-sm text-muted-foreground">{vendor.notes}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
           </TabsContent>
 
-          {/* Signal Curve Tab */}
-          <TabsContent value="signal" className="space-y-6">
+          {/* Signal Curve */}
+          <TabsContent value="signal" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>Signal Curve - Expectation Timeline</CardTitle>
+                <CardTitle>Signal Curve Analysis</CardTitle>
                 <CardDescription>
-                  Track how expectations change for a technology theme over time
+                  Track expectation changes over time for a technology theme
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="theme">Technology Theme</Label>
+                  <Label htmlFor="signal-theme">Technology Theme</Label>
                   <Input
-                    id="theme"
-                    placeholder="e.g., Generative AI, Quantum Computing"
+                    id="signal-theme"
                     value={signalTheme}
                     onChange={(e) => setSignalTheme(e.target.value)}
+                    placeholder="e.g. Generative AI"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="region">Region/Market</Label>
+                    <Label htmlFor="signal-region">Region</Label>
                     <Input
-                      id="region"
-                      placeholder="e.g., Global, North America"
+                      id="signal-region"
                       value={signalRegion}
                       onChange={(e) => setSignalRegion(e.target.value)}
+                      placeholder="e.g. Global, US, Europe"
                     />
                   </div>
-
                   <div className="space-y-2">
-                    <Label htmlFor="timewindow">Time Window (years)</Label>
+                    <Label htmlFor="signal-time">Time Window (years)</Label>
                     <Input
-                      id="timewindow"
+                      id="signal-time"
                       type="number"
-                      placeholder="5"
                       value={signalTimeWindow}
                       onChange={(e) => setSignalTimeWindow(e.target.value)}
+                      placeholder="5"
                     />
                   </div>
                 </div>
@@ -331,12 +432,12 @@ export default function AdminPerplexityTest() {
                   {signalLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Analyzing signal curve...
+                      Analysing...
                     </>
                   ) : (
                     <>
                       <Play className="mr-2 h-4 w-4" />
-                      Run Signal Analysis
+                      Run Signal Curve Analysis
                     </>
                   )}
                 </Button>
@@ -349,41 +450,43 @@ export default function AdminPerplexityTest() {
                 )}
 
                 {signalResults && (
-                  <Alert>
-                    <CheckCircle2 className="h-4 w-4" />
-                    <AlertDescription>
-                      Analysis complete! Generated {signalResults.points?.length || 0} data points.
-                    </AlertDescription>
-                  </Alert>
+                  <>
+                    <Alert>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <AlertDescription>
+                        Successfully analysed {signalResults.points.length} time points
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="mt-4">
+                      <SignalCurve
+                        data={signalResults.points}
+                        theme={signalResults.theme}
+                      />
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
-
-            {signalResults && (
-              <SignalCurve
-                data={signalResults.points}
-                theme={signalResults.theme}
-              />
-            )}
           </TabsContent>
 
-          {/* Value Map Tab */}
-          <TabsContent value="value" className="space-y-6">
+          {/* Value Map */}
+          <TabsContent value="value" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>Value Map - Strategic Analysis</CardTitle>
+                <CardTitle>Value Map Analysis</CardTitle>
                 <CardDescription>
-                  Analyze strategic options on ease of implementation vs business impact
+                  Analyse strategic options on ease, impact, and traction
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="options">Options (comma-separated)</Label>
+                  <Label htmlFor="value-options">Strategic Options (comma-separated)</Label>
                   <Input
-                    id="options"
-                    placeholder="e.g., AI Integration, Cloud Migration, DevOps Automation"
+                    id="value-options"
                     value={valueOptions}
                     onChange={(e) => setValueOptions(e.target.value)}
+                    placeholder="e.g. AI Integration, Cloud Migration"
                   />
                 </div>
 
@@ -391,9 +494,9 @@ export default function AdminPerplexityTest() {
                   <Label htmlFor="value-context">Context (optional)</Label>
                   <Textarea
                     id="value-context"
-                    placeholder="Add any additional context about your organization or requirements..."
                     value={valueContext}
                     onChange={(e) => setValueContext(e.target.value)}
+                    placeholder="Additional context for the analysis..."
                     rows={3}
                   />
                 </div>
@@ -406,12 +509,12 @@ export default function AdminPerplexityTest() {
                   {valueLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Analyzing options...
+                      Analysing...
                     </>
                   ) : (
                     <>
                       <Play className="mr-2 h-4 w-4" />
-                      Run Value Analysis
+                      Run Value Map Analysis
                     </>
                   )}
                 </Button>
@@ -424,53 +527,250 @@ export default function AdminPerplexityTest() {
                 )}
 
                 {valueResults && (
-                  <Alert>
-                    <CheckCircle2 className="h-4 w-4" />
-                    <AlertDescription>
-                      Analysis complete! Analyzed {valueResults.options?.length || 0} options.
-                    </AlertDescription>
-                  </Alert>
+                  <>
+                    <Alert>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <AlertDescription>
+                        Successfully analysed {valueResults.options.length} options
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="mt-4">
+                      <ValueMap data={valueResults.options} />
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
 
-            {valueResults && (
-              <div className="space-y-4">
-                <ValueMap
-                  data={valueResults.options}
-                />
+          {/* Capability Ladder */}
+          <TabsContent value="capability" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Capability Ladder Analysis</CardTitle>
+                <CardDescription>
+                  Assess capability maturity levels (0-100)
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="capability-list">Capabilities (comma-separated)</Label>
+                  <Input
+                    id="capability-list"
+                    value={capabilityList}
+                    onChange={(e) => setCapabilityList(e.target.value)}
+                    placeholder="e.g. API Management, CI/CD"
+                  />
+                </div>
 
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Analysis Details</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {valueResults.options.map((option: any, idx: number) => (
-                        <div key={idx} className="border-b pb-4 last:border-0">
-                          <h4 className="font-semibold text-lg mb-2">{option.name}</h4>
-                          <div className="grid grid-cols-3 gap-4 mb-2">
-                            <div>
-                              <span className="text-sm text-muted-foreground">Ease:</span>
-                              <span className="ml-2 font-medium">{option.ease}/100</span>
-                            </div>
-                            <div>
-                              <span className="text-sm text-muted-foreground">Impact:</span>
-                              <span className="ml-2 font-medium">{option.impact}/100</span>
-                            </div>
-                            <div>
-                              <span className="text-sm text-muted-foreground">Traction:</span>
-                              <span className="ml-2 font-medium">{option.traction}</span>
-                            </div>
-                          </div>
-                          <p className="text-sm text-muted-foreground">{option.notes}</p>
-                        </div>
-                      ))}
+                <div className="space-y-2">
+                  <Label htmlFor="capability-context">Context (optional)</Label>
+                  <Textarea
+                    id="capability-context"
+                    value={capabilityContext}
+                    onChange={(e) => setCapabilityContext(e.target.value)}
+                    placeholder="Additional context for the analysis..."
+                    rows={3}
+                  />
+                </div>
+
+                <Button
+                  onClick={testCapabilityLadder}
+                  disabled={capabilityLoading}
+                  className="w-full"
+                >
+                  {capabilityLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Analysing...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="mr-2 h-4 w-4" />
+                      Run Capability Analysis
+                    </>
+                  )}
+                </Button>
+
+                {capabilityError && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{capabilityError}</AlertDescription>
+                  </Alert>
+                )}
+
+                {capabilityResults && (
+                  <>
+                    <Alert>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <AlertDescription>
+                        Successfully analysed {capabilityResults.capabilities.length} capabilities
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="mt-4">
+                      <CapabilityLadder
+                        data={capabilityResults.capabilities}
+                        title={capabilityResults.title}
+                      />
                     </div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Feature Priority Grid */}
+          <TabsContent value="feature" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Feature Priority Analysis</CardTitle>
+                <CardDescription>
+                  Score features on importance and user delight
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="feature-list">Features (comma-separated)</Label>
+                  <Input
+                    id="feature-list"
+                    value={featureList}
+                    onChange={(e) => setFeatureList(e.target.value)}
+                    placeholder="e.g. Real-time collaboration, Offline mode"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="feature-context">Context (optional)</Label>
+                  <Textarea
+                    id="feature-context"
+                    value={featureContext}
+                    onChange={(e) => setFeatureContext(e.target.value)}
+                    placeholder="Additional context for the analysis..."
+                    rows={3}
+                  />
+                </div>
+
+                <Button
+                  onClick={testFeaturePriority}
+                  disabled={featureLoading}
+                  className="w-full"
+                >
+                  {featureLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Analysing...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="mr-2 h-4 w-4" />
+                      Run Feature Priority Analysis
+                    </>
+                  )}
+                </Button>
+
+                {featureError && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{featureError}</AlertDescription>
+                  </Alert>
+                )}
+
+                {featureResults && (
+                  <>
+                    <Alert>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <AlertDescription>
+                        Successfully analysed {featureResults.features.length} features
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="mt-4">
+                      <FeaturePriorityGrid
+                        data={featureResults.features}
+                      />
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Signal Horizon */}
+          <TabsContent value="horizon" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Signal Horizon Analysis</CardTitle>
+                <CardDescription>
+                  Plot emerging signals on social momentum and AI curiosity
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="horizon-signals">Emerging Signals (comma-separated)</Label>
+                  <Input
+                    id="horizon-signals"
+                    value={horizonSignals}
+                    onChange={(e) => setHorizonSignals(e.target.value)}
+                    placeholder="e.g. Quantum Computing, Edge AI"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="horizon-context">Context (optional)</Label>
+                  <Textarea
+                    id="horizon-context"
+                    value={horizonContext}
+                    onChange={(e) => setHorizonContext(e.target.value)}
+                    placeholder="Additional context for the analysis..."
+                    rows={3}
+                  />
+                </div>
+
+                <Button
+                  onClick={testSignalHorizon}
+                  disabled={horizonLoading}
+                  className="w-full"
+                >
+                  {horizonLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Analysing...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="mr-2 h-4 w-4" />
+                      Run Signal Horizon Analysis
+                    </>
+                  )}
+                </Button>
+
+                {horizonError && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{horizonError}</AlertDescription>
+                  </Alert>
+                )}
+
+                {horizonResults && (
+                  <>
+                    <Alert>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <AlertDescription>
+                        Successfully analysed {horizonResults.signals.length} signals
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="mt-4">
+                      <SignalHorizon
+                        data={horizonResults.signals}
+                      />
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </DashboardPage>
