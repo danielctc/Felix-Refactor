@@ -44,3 +44,6 @@ verify_jwt = false
 
 [functions."analyze-adoption-benchmarks"]
 verify_jwt = false
+
+[functions."detect-stuck-reports"]
+verify_jwt = false
