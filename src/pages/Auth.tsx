@@ -24,31 +24,30 @@ const Auth = () => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
-    let checkTimeout: ReturnType<typeof setTimeout> | null = null;
     const redirect = searchParams.get("redirect") || "/home";
+    let isRedirecting = false;
 
+    // Check for existing session first
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session && !isResettingPassword) {
-        // Delay redirect slightly to prevent loops
-        checkTimeout = setTimeout(() => {
-          navigate(redirect);
-        }, 100);
+      if (session && !isResettingPassword && !isRedirecting) {
+        isRedirecting = true;
+        navigate(redirect, { replace: true });
       }
     });
 
+    // Listen for auth state changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session && !isResettingPassword) {
+      // Only redirect on SIGNED_IN event to avoid loops
+      if (_event === 'SIGNED_IN' && session && !isResettingPassword && !isRedirecting) {
+        isRedirecting = true;
         const nextRedirect = searchParams.get("redirect") || "/home";
-        checkTimeout = setTimeout(() => {
-          navigate(nextRedirect);
-        }, 100);
+        navigate(nextRedirect, { replace: true });
       }
     });
 
     return () => {
-      if (checkTimeout) clearTimeout(checkTimeout);
       subscription.unsubscribe();
     };
   }, [navigate, searchParams, isResettingPassword]);
