@@ -78,11 +78,18 @@ export default function Dashboard() {
     retry: 2,
     refetchInterval: (query) => {
       const data = query.state.data;
-      // Auto-refresh every 10 seconds if report is processing or if no data yet
-      if (!data || data?.processing_status === 'processing') {
-        return 10000;
+      // Stop refetching if:
+      // 1. Status is 'completed', 'failed', OR
+      // 2. No processing status (null/undefined), OR  
+      // 3. Progress shows complete stage
+      if (!data?.processing_status || 
+          data.processing_status === 'completed' || 
+          data.processing_status === 'failed') {
+        console.log('[Dashboard] Stopping refetch - status:', data?.processing_status);
+        return false;
       }
-      return false;
+      console.log('[Dashboard] Continuing refetch - status:', data.processing_status);
+      return 10000; // 10 seconds
     },
   });
 
