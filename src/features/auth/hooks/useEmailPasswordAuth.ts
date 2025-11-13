@@ -3,14 +3,14 @@ import { useCallback, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-import type { SignInValues, SignUpValues } from "../schemas";
+import type { SignInValues, SignUpValues, ResetPasswordValues } from "../schemas";
 
 export interface AuthResult {
   success: boolean;
   error?: string;
 }
 
-type AuthMode = "signIn" | "signUp" | "resetPassword" | null;
+type AuthMode = "signIn" | "signUp" | "resetPassword" | "updatePassword" | null;
 
 declare const window: any;
 
@@ -110,10 +110,36 @@ export function useEmailPasswordAuth() {
     }
   }, []);
 
+  const updatePassword = useCallback(async (values: ResetPasswordValues): Promise<AuthResult> => {
+    setLoading("updatePassword");
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: values.password,
+      });
+
+      if (error) {
+        const message = error.message || "Failed to update password";
+        toast.error(message);
+        return { success: false, error: message };
+      }
+
+      toast.success("Password updated successfully!");
+      return { success: true };
+    } catch (error) {
+      console.error("Unexpected error during password update:", error);
+      const message = "An unexpected error occurred";
+      toast.error(message);
+      return { success: false, error: message };
+    } finally {
+      setLoading(null);
+    }
+  }, []);
+
   return {
     loading,
     signIn: handleSignIn,
     signUp: handleSignUp,
     resetPassword,
+    updatePassword,
   };
 }

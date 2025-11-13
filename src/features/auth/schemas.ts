@@ -49,5 +49,21 @@ export const signUpSchema = signInSchema
     }
   });
 
+export const resetPasswordSchema = z
+  .object({
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    confirmPassword: z.string().min(6, "Confirm your password"),
+  })
+  .superRefine((values, ctx) => {
+    if (values.password !== values.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["confirmPassword"],
+        message: "Passwords do not match",
+      });
+    }
+  });
+
 export type SignInValues = ZodInfer<typeof signInSchema>;
 export type SignUpValues = ZodInfer<typeof signUpSchema>;
+export type ResetPasswordValues = ZodInfer<typeof resetPasswordSchema>;

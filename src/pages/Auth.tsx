@@ -10,13 +10,15 @@ import ctcLogo from "@/assets/ctc-logo.png";
 import { SignInFormWithForgot } from "@/features/auth/components/SignInForm";
 import { SignUpForm } from "@/features/auth/components/SignUpForm";
 import { ForgotPasswordForm } from "@/features/auth/components/ForgotPasswordForm";
+import { ResetPasswordForm } from "@/features/auth/components/ResetPasswordForm";
 import { useEmailPasswordAuth } from "@/features/auth/hooks/useEmailPasswordAuth";
 
 const Auth = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { loading, signIn, signUp, resetPassword } = useEmailPasswordAuth();
+  const { loading, signIn, signUp, resetPassword, updatePassword } = useEmailPasswordAuth();
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const isResettingPassword = searchParams.get("reset") === "true";
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -77,7 +79,18 @@ const Auth = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {showForgotPassword ? (
+          {isResettingPassword ? (
+            <ResetPasswordForm 
+              onSubmit={async (values) => {
+                const result = await updatePassword(values);
+                if (result.success) {
+                  navigate("/home");
+                }
+                return result;
+              }} 
+              loading={loading === "updatePassword"}
+            />
+          ) : showForgotPassword ? (
             <ForgotPasswordForm 
               onSubmit={resetPassword} 
               loading={loading === "resetPassword"}
