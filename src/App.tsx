@@ -54,6 +54,7 @@ import GanttDemo from "./pages/GanttDemo";
 import TestAdoptionCurves from "./pages/TestAdoptionCurves";
 import ReportTemplates from "./pages/ReportTemplates";
 import TestEnrichmentService from "./pages/TestEnrichmentService";
+import AdminQueueAnalytics from "./pages/AdminQueueAnalytics";
 
 const queryClient = new QueryClient();
 
@@ -126,6 +127,7 @@ const App = () => {
           <Route path="/admin/wizard-marketplace" element={<AdminWizardMarketplace />} />
             <Route path="/admin/dashboard-customizer" element={<AdminDashboardCustomizer />} />
             <Route path="/admin/featured-content" element={<AdminFeaturedContent />} />
+            <Route path="/admin/queue-analytics" element={<AdminQueueAnalytics />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
             <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />

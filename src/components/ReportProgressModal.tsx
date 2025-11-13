@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, AlertCircle, Copy, ChevronDown, ChevronUp } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Copy, ChevronDown, ChevronUp, Clock } from "lucide-react";
 import { useState } from "react";
 import {
   Dialog,
@@ -22,6 +22,8 @@ interface ReportProgressModalProps {
   debugPayload?: unknown;
   isAdmin?: boolean;
   onCancel?: () => void;
+  queuePosition?: number | null;
+  estimatedMinutes?: number | null;
 }
 
 const STAGE_CONFIG = {
@@ -64,7 +66,9 @@ export function ReportProgressModal({
   requestId, 
   debugPayload, 
   isAdmin = false,
-  onCancel 
+  onCancel,
+  queuePosition,
+  estimatedMinutes
 }: ReportProgressModalProps) {
   const config = STAGE_CONFIG[stage];
   const isComplete = stage === "complete";
@@ -104,6 +108,22 @@ export function ReportProgressModal({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {queuePosition && queuePosition > 0 && (
+            <Alert className="border-primary/50 bg-primary/5">
+              <Clock className="h-4 w-4 text-primary" />
+              <AlertDescription className="ml-2">
+                <div className="space-y-1">
+                  <p className="font-medium">You're in the queue</p>
+                  <p className="text-sm text-muted-foreground">
+                    Position: #{queuePosition} • Estimated wait: ~{estimatedMinutes || 'calculating'} min
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    We process up to 3 reports simultaneously. Your report will start soon.
+                  </p>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
           {isProcessing && (
             <Alert>
               <AlertCircle className="h-4 w-4" />

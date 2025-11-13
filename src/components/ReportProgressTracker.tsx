@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
-import { Loader2, CheckCircle2, AlertCircle, Brain, Sparkles, FileCheck } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, CheckCircle2, AlertCircle, Brain, Sparkles, FileCheck, Clock } from "lucide-react";
 
 interface ReportProgress {
   slug: string;
@@ -22,6 +23,8 @@ interface ReportProgress {
 interface ReportProgressTrackerProps {
   reportSlug: string;
   onComplete?: () => void;
+  queuePosition?: number | null;
+  estimatedMinutes?: number | null;
 }
 
 const stageIcons = {
@@ -48,7 +51,7 @@ const stageDescriptions = {
   complete: 'Your report is ready to view',
 };
 
-export function ReportProgressTracker({ reportSlug, onComplete }: ReportProgressTrackerProps) {
+export function ReportProgressTracker({ reportSlug, onComplete, queuePosition, estimatedMinutes }: ReportProgressTrackerProps) {
   const [progress, setProgress] = useState<ReportProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -139,6 +142,24 @@ export function ReportProgressTracker({ reportSlug, onComplete }: ReportProgress
 
   return (
     <Card className="p-6 space-y-6">
+      {/* Queue Position Alert */}
+      {queuePosition && queuePosition > 0 && (
+        <Alert className="border-primary/50 bg-primary/5">
+          <Clock className="h-4 w-4 text-primary" />
+          <AlertDescription className="ml-2">
+            <div className="space-y-1">
+              <p className="font-medium">You're in the queue</p>
+              <p className="text-sm text-muted-foreground">
+                Position: #{queuePosition} • Estimated wait: ~{estimatedMinutes || 'calculating'} min
+              </p>
+              <p className="text-xs text-muted-foreground">
+                We process up to 3 reports simultaneously. Your report will start soon.
+              </p>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+      
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
