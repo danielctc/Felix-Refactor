@@ -59,3 +59,12 @@ verify_jwt = false
 
 [functions."analyze-value-map"]
 verify_jwt = false
+
+[functions."analyze-capability-ladder"]
+verify_jwt = false
+
+[functions."analyze-feature-priority"]
+verify_jwt = false
+
+[functions."analyze-signal-horizon"]
+verify_jwt = false
