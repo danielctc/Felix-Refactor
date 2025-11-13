@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ReportProgressTracker } from "@/components/ReportProgressTracker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useUserQueuePosition } from "@/features/admin/queue/hooks";
+import { supabase } from "@/integrations/supabase/client";
 
 interface UseReportNotificationsProps {
   reportSlug?: string;
@@ -19,6 +21,19 @@ export function useReportNotifications({
   const [showProgressModal, setShowProgressModal] = useState(false);
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [showManualClose, setShowManualClose] = useState(false);
+  const [userId, setUserId] = useState<string | undefined>();
+
+  // Get current user ID
+  useEffect(() => {
+    const fetchUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUserId(user?.id);
+    };
+    fetchUser();
+  }, []);
+
+  // Fetch queue position if report is processing
+  const { data: queuePosition } = useUserQueuePosition(userId);
 
   // Timer for modal timeout
   useEffect(() => {
@@ -140,6 +155,8 @@ export function useReportNotifications({
         </div>
         <ReportProgressTracker 
           reportSlug={reportSlug}
+          queuePosition={queuePosition?.position}
+          estimatedMinutes={queuePosition?.estimatedMinutes}
           onComplete={() => {
             setShowProgressModal(false);
             notificationShownRef.current = true;
