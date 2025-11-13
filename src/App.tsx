@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Reports from "./pages/Reports";
+import Report from "./pages/Report";
 import ReportWizard from "./pages/ReportWizard";
 import PartnersDirectory from "./pages/PartnersDirectory";
 import Settings from "./pages/Settings";
@@ -89,6 +90,7 @@ const App = () => {
             <Route path="/dashboards" element={<Dashboards />} />
             <Route path="/reports/templates" element={<ReportTemplates />} />
             <Route path="/reports/new" element={<ReportWizard />} />
+            <Route path="/reports/:slug" element={<Report />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/partners" element={<PartnersDirectory />} />
             <Route path="/settings" element={<Settings />} />
