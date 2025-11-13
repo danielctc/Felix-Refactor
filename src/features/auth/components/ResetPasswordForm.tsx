@@ -3,6 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ShieldCheck } from "lucide-react";
 import { resetPasswordSchema, type ResetPasswordValues } from "../schemas";
 import type { AuthResult } from "../hooks/useEmailPasswordAuth";
 
@@ -27,6 +29,12 @@ export function ResetPasswordForm({ onSubmit, loading }: ResetPasswordFormProps)
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+        <Alert className="border-blue-500/50 bg-blue-500/10">
+          <ShieldCheck className="h-4 w-4 text-blue-500" />
+          <AlertDescription className="text-sm">
+            You've been securely logged in via magic link. Now set your new password below.
+          </AlertDescription>
+        </Alert>
         <FormField
           control={form.control}
           name="password"

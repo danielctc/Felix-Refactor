@@ -23,7 +23,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatDistanceToNow } from "date-fns";
-import { MailCheck, SendHorizontal, TimerReset } from "lucide-react";
+import { MailCheck, SendHorizontal, TimerReset, Mail } from "lucide-react";
+import { ChangeEmailForm } from "@/features/auth/components/ChangeEmailForm";
+import { useEmailPasswordAuth } from "@/features/auth/hooks/useEmailPasswordAuth";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 type EmailScheduleDay =
   | "monday"
@@ -198,6 +201,7 @@ const normalizeSupabaseError = (
 
 const Settings = () => {
   const queryClient = useQueryClient();
+  const { loading, changeEmail } = useEmailPasswordAuth();
   const defaultEmailPreferences = useMemo(() => createDefaultEmailPreferences(), []);
   const [testSlug, setTestSlug] = useState("");
   const [testResult, setTestResult] = useState<
@@ -808,6 +812,41 @@ const Settings = () => {
                   </Button>
                 </div>
               </form>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Email & Security Section */}
+        {!isPending && !isError && data?.user && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="h-5 w-5" />
+                Email & Security
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="rounded-md border bg-muted/40 p-4">
+                  <p className="text-sm font-medium text-muted-foreground">Current Email</p>
+                  <p className="text-lg font-semibold">{data.user.email || "Not available"}</p>
+                </div>
+
+                <Collapsible>
+                  <CollapsibleTrigger asChild>
+                    <Button variant="outline" className="w-full">
+                      Change Email Address
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="mt-4">
+                    <ChangeEmailForm
+                      currentEmail={data.user.email || ""}
+                      onSubmit={changeEmail}
+                      loading={loading === "changeEmail"}
+                    />
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
             </CardContent>
           </Card>
         )}

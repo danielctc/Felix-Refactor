@@ -3,14 +3,14 @@ import { useCallback, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-import type { SignInValues, SignUpValues, ResetPasswordValues } from "../schemas";
+import type { SignInValues, SignUpValues, ResetPasswordValues, ChangeEmailValues } from "../schemas";
 
 export interface AuthResult {
   success: boolean;
   error?: string;
 }
 
-type AuthMode = "signIn" | "signUp" | "resetPassword" | "updatePassword" | null;
+type AuthMode = "signIn" | "signUp" | "resetPassword" | "updatePassword" | "changeEmail" | null;
 
 declare const window: any;
 
@@ -135,11 +135,58 @@ export function useEmailPasswordAuth() {
     }
   }, []);
 
+  const changeEmail = useCallback(async (values: ChangeEmailValues): Promise<AuthResult> => {
+    setLoading("changeEmail");
+    try {
+      // First get current user email
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) {
+        const message = "Unable to verify current user";
+        toast.error(message);
+        return { success: false, error: message };
+      }
+
+      // Verify password by attempting sign in
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: values.password,
+      });
+
+      if (verifyError) {
+        const message = "Incorrect password";
+        toast.error(message);
+        return { success: false, error: message };
+      }
+
+      // Update email via Supabase Auth
+      const { error } = await supabase.auth.updateUser({
+        email: values.newEmail,
+      });
+
+      if (error) {
+        const message = error.message || "Failed to update email";
+        toast.error(message);
+        return { success: false, error: message };
+      }
+
+      toast.success("Email change initiated! Check both email addresses for confirmation links.");
+      return { success: true };
+    } catch (error) {
+      console.error("Unexpected error during email change:", error);
+      const message = "An unexpected error occurred";
+      toast.error(message);
+      return { success: false, error: message };
+    } finally {
+      setLoading(null);
+    }
+  }, []);
+
   return {
     loading,
     signIn: handleSignIn,
     signUp: handleSignUp,
     resetPassword,
     updatePassword,
+    changeEmail,
   };
 }

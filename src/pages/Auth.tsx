@@ -28,7 +28,7 @@ const Auth = () => {
     const redirect = searchParams.get("redirect") || "/home";
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
+      if (session && !isResettingPassword) {
         // Delay redirect slightly to prevent loops
         checkTimeout = setTimeout(() => {
           navigate(redirect);
@@ -39,7 +39,7 @@ const Auth = () => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
+      if (session && !isResettingPassword) {
         const nextRedirect = searchParams.get("redirect") || "/home";
         checkTimeout = setTimeout(() => {
           navigate(nextRedirect);
@@ -51,7 +51,7 @@ const Auth = () => {
       if (checkTimeout) clearTimeout(checkTimeout);
       subscription.unsubscribe();
     };
-  }, [navigate, searchParams]);
+  }, [navigate, searchParams, isResettingPassword]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">

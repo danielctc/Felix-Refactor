@@ -64,6 +64,16 @@ export const resetPasswordSchema = z
     }
   });
 
+export const changeEmailSchema = z.object({
+  newEmail: z.string()
+    .email("Invalid email address")
+    .refine(isCompanyEmail, {
+      message: "Please use your company email address. Personal email providers (Gmail, Outlook, Yahoo, etc.) are not permitted.",
+    }),
+  password: z.string().min(1, "Password is required for verification"),
+});
+
 export type SignInValues = ZodInfer<typeof signInSchema>;
 export type SignUpValues = ZodInfer<typeof signUpSchema>;
 export type ResetPasswordValues = ZodInfer<typeof resetPasswordSchema>;
+export type ChangeEmailValues = ZodInfer<typeof changeEmailSchema>;
