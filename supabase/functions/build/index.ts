@@ -3926,6 +3926,30 @@ If you need to show configuration options or settings, use a Table or List compo
       // Don't throw - dashboard save succeeded, this is secondary
     } else {
       console.log(`[${requestId}] Successfully saved to report table`);
+      
+      // Log audit trail for report creation/regeneration
+      const auditAction = generationCount > 1 ? 'regenerated' : 'created';
+      console.log(`[${requestId}] Logging audit trail: ${auditAction}`);
+      
+      try {
+        await adminSupabase.rpc('log_report_action', {
+          _report_id: slug, // Using slug as report_id since we don't have id yet
+          _report_slug: slug,
+          _user_id: user.id,
+          _action: auditAction,
+          _changes: generationCount > 1 ? { generation_count: generationCount } : {},
+          _metadata: {
+            report_type: resolvedReportType,
+            generation_count: generationCount,
+            original_slug: originalSlug,
+            control_frame_version: selectedControlFrameTemplate?.version,
+          }
+        });
+        console.log(`[${requestId}] Audit trail logged successfully`);
+      } catch (auditError) {
+        console.error(`[${requestId}] Failed to log audit trail:`, auditError);
+        // Don't throw - this is non-critical
+      }
     }
 
     // Track analytics
