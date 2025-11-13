@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { VideoGuideModal } from "@/components/VideoGuideModal";
 import { useAppSettings } from "@/components/useAppSettings";
@@ -73,7 +74,7 @@ export const DashboardHero = ({ className }: DashboardHeroProps) => {
 
       <div className="flex gap-3">
         <Button size="lg" className="shadow-sm" asChild>
-          <a href="/reports/templates">Browse Templates</a>
+          <Link to="/reports/templates">Browse Templates</Link>
         </Button>
         <Button size="lg" variant="outline" onClick={() => setShowVideoGuide(true)}>
           Watch Guide
