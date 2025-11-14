@@ -113,22 +113,22 @@ export function DashboardQuickActions({
 
       {displayedFeatured.length > 0 && (
         <div>
-          <h2 className="text-2xl font-semibold mb-4">Featured Wizards</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <h2 className="text-2xl font-semibold mb-6">Featured Wizards</h2>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {displayedFeatured.map((wizard) => {
               const content = (
                 <Card className="h-full transition-shadow hover:shadow-md cursor-pointer border-primary/20">
-                  <CardHeader>
+                  <CardHeader className="pb-3">
                     <div className="flex items-start gap-4">
-                      <div className="p-2 bg-primary/10 rounded-lg">
+                      <div className="p-3 bg-primary/10 rounded-lg flex-shrink-0">
                         {getIcon(wizard.icon_name)}
                       </div>
-                      <div className="flex-1 space-y-1">
-                        <div className="flex items-center gap-2">
+                      <div className="flex-1 space-y-2 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <CardTitle className="text-lg">{wizard.name}</CardTitle>
                           <Badge variant="secondary" className="text-xs">Featured</Badge>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 flex-wrap">
                           <Badge variant="outline" className="text-xs">
                             {wizard.wizard_type}
                           </Badge>
@@ -141,8 +141,8 @@ export function DashboardQuickActions({
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent>
-                    <CardDescription>{wizard.description}</CardDescription>
+                  <CardContent className="pt-3">
+                    <CardDescription className="line-clamp-3">{wizard.description}</CardDescription>
                   </CardContent>
                 </Card>
               );
@@ -159,21 +159,21 @@ export function DashboardQuickActions({
 
       {displayedPopular.length > 0 && (
         <div>
-          <h2 className="text-2xl font-semibold mb-4">Quick Start Wizards</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <h2 className="text-2xl font-semibold mb-6">Quick Start Wizards</h2>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {displayedPopular.map((wizard) => {
               const content = (
                 <Card className="h-full transition-shadow hover:shadow-md cursor-pointer">
-                  <CardHeader>
+                  <CardHeader className="pb-3">
                     <div className="flex items-start gap-4">
-                      <div className="p-2 bg-primary/10 rounded-lg">
+                      <div className="p-3 bg-primary/10 rounded-lg flex-shrink-0">
                         {getIcon(wizard.icon_name)}
                       </div>
-                      <div className="flex-1 space-y-1">
-                        <div className="flex items-center gap-2">
+                      <div className="flex-1 space-y-2 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <CardTitle className="text-lg">{wizard.name}</CardTitle>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 flex-wrap">
                           <Badge variant="outline" className="text-xs">
                             {wizard.wizard_type}
                           </Badge>
@@ -186,8 +186,8 @@ export function DashboardQuickActions({
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent>
-                    <CardDescription>{wizard.description}</CardDescription>
+                  <CardContent className="pt-3">
+                    <CardDescription className="line-clamp-3">{wizard.description}</CardDescription>
                   </CardContent>
                 </Card>
               );
