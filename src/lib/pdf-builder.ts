@@ -13,40 +13,40 @@ interface ReportData {
  * Extract report data from the page
  */
 function extractReportData(element: HTMLElement): ReportData {
-  // Extract title - look for h1 or main heading
-  const titleEl = element.querySelector('h1, [class*="text-4xl"], [class*="text-3xl"]');
+  // Extract title from the main header card (h3 with the specific styling)
+  const titleEl = element.querySelector('h3.font-semibold.tracking-tight.text-2xl');
   const title = titleEl?.textContent?.trim() || 'Report';
   
-  // Look for executive summary section
-  const summarySection = Array.from(element.querySelectorAll('h2, h3')).find(
-    h => h.textContent?.toLowerCase().includes('executive summary')
-  );
+  // Extract subtitle from the p tag following the title
+  const subtitleEl = element.querySelector('h3.font-semibold.tracking-tight.text-2xl + p');
+  const subtitle = subtitleEl?.textContent?.trim();
+  
+  // Look for executive summary article
+  const summaryArticle = element.querySelector('article.executive-summary');
   
   let summaryIntro = '';
   let summaryPoints: string[] = [];
   
-  if (summarySection) {
-    // Get the parent card/section
-    const summaryCard = summarySection.closest('[class*="Card"], .card') || summarySection.parentElement;
-    
-    if (summaryCard) {
-      // Extract intro text (paragraphs before list)
-      const paragraphs = summaryCard.querySelectorAll('p');
-      summaryIntro = Array.from(paragraphs)
-        .map(p => p.textContent?.trim())
-        .filter(Boolean)
-        .join(' ');
-      
-      // Extract list items
-      const listItems = summaryCard.querySelectorAll('li');
-      summaryPoints = Array.from(listItems)
-        .map(li => li.textContent?.trim())
-        .filter(Boolean) as string[];
+  if (summaryArticle) {
+    // Extract intro paragraph (remove markdown bold markers)
+    const introEl = summaryArticle.querySelector('.executive-summary__intro');
+    if (introEl) {
+      summaryIntro = introEl.textContent?.trim()
+        .replace(/\*\*/g, '') // Remove markdown bold
+        .replace('Executive Summary', '') // Remove duplicate heading
+        .trim() || '';
     }
+    
+    // Extract list items
+    const listItems = summaryArticle.querySelectorAll('.executive-summary__list li');
+    summaryPoints = Array.from(listItems)
+      .map(li => li.textContent?.trim())
+      .filter(Boolean) as string[];
   }
   
   return {
     title,
+    subtitle,
     executiveSummary: {
       intro: summaryIntro,
       points: summaryPoints
@@ -93,17 +93,14 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
   const titleHeight = titleLines.length * 12;
   pdf.text(titleLines, pageWidth / 2, titleY, { align: 'center' });
   
-  // Subtitle line
-  pdf.setDrawColor(226, 232, 240);
-  pdf.setLineWidth(0.5);
-  const lineY = titleY + titleHeight + 15;
-  pdf.line(margin + 40, lineY, pageWidth - margin - 40, lineY);
-  
-  // Report type label
-  pdf.setFontSize(12);
-  pdf.setFont('helvetica', 'normal');
-  pdf.setTextColor(100, 116, 139);
-  pdf.text('Detailed Analysis Report', pageWidth / 2, lineY + 10, { align: 'center' });
+  // Subtitle if available
+  if (data.subtitle) {
+    pdf.setFontSize(13);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(71, 85, 105);
+    const subtitleLines = pdf.splitTextToSize(data.subtitle, contentWidth - 40);
+    pdf.text(subtitleLines, pageWidth / 2, titleY + titleHeight + 15, { align: 'center' });
+  }
   
   // Date at bottom
   pdf.setFontSize(10);
