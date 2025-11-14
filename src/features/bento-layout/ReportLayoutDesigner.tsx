@@ -46,7 +46,7 @@ export function ReportLayoutDesigner({
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
 
-    if (!over) return;
+    console.log('Drag end:', { active: active.id, over: over?.id });
 
     // Check if dragging from library
     if (active.id.toString().startsWith("library-")) {
@@ -75,7 +75,7 @@ export function ReportLayoutDesigner({
     }
 
     // Reordering existing components
-    if (active.id !== over.id) {
+    if (over && active.id !== over.id) {
       const oldIndex = components.findIndex((c) => c.id === active.id);
       const newIndex = components.findIndex((c) => c.id === over.id);
 
@@ -83,6 +83,28 @@ export function ReportLayoutDesigner({
         setComponents(arrayMove(components, oldIndex, newIndex));
       }
     }
+  };
+
+  const handleComponentDoubleClick = (libraryItem: ComponentLibraryItem) => {
+    const newComponent: ReportBentoComponent = {
+      id: crypto.randomUUID(),
+      layout_id: layoutId || "",
+      component_type: libraryItem.type,
+      component_config: libraryItem.defaultConfig,
+      data_source: {},
+      grid_position: {
+        ...libraryItem.defaultGridPosition,
+        order: components.length,
+      },
+      styling: {},
+      is_active: true,
+    };
+
+    setComponents([...components, newComponent]);
+    toast({
+      title: "Component added",
+      description: `${libraryItem.label} added to canvas`,
+    });
   };
 
   const handleUpdateComponent = (
@@ -246,7 +268,7 @@ export function ReportLayoutDesigner({
         <DndContext onDragEnd={handleDragEnd}>
           {/* Left: Component Library */}
           <div className="w-64 border-r overflow-hidden flex-shrink-0">
-            <ComponentLibrary />
+            <ComponentLibrary onComponentDoubleClick={handleComponentDoubleClick} />
           </div>
 
           {/* Center: Canvas */}

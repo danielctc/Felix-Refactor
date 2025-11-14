@@ -119,9 +119,10 @@ function getIconForType(type: string): string {
 
 interface DraggableComponentProps {
   item: ComponentLibraryItem;
+  onDoubleClick?: (item: ComponentLibraryItem) => void;
 }
 
-function DraggableComponent({ item }: DraggableComponentProps) {
+function DraggableComponent({ item, onDoubleClick }: DraggableComponentProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `library-${item.type}`,
     data: item,
@@ -134,6 +135,7 @@ function DraggableComponent({ item }: DraggableComponentProps) {
       ref={setNodeRef}
       {...listeners}
       {...attributes}
+      onDoubleClick={() => onDoubleClick?.(item)}
       className={`group relative cursor-grab active:cursor-grabbing ${
         isDragging ? "opacity-50 scale-95" : ""
       } transition-all duration-200`}
@@ -162,9 +164,10 @@ function DraggableComponent({ item }: DraggableComponentProps) {
 
 interface ComponentLibraryProps {
   onComponentSelect?: (component: ComponentLibraryItem) => void;
+  onComponentDoubleClick?: (component: ComponentLibraryItem) => void;
 }
 
-export function ComponentLibrary({ onComponentSelect }: ComponentLibraryProps) {
+export function ComponentLibrary({ onComponentSelect, onComponentDoubleClick }: ComponentLibraryProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Fetch components from database
@@ -204,7 +207,7 @@ export function ComponentLibrary({ onComponentSelect }: ComponentLibraryProps) {
       <div className="p-4 border-b bg-muted/30">
         <h2 className="text-lg font-semibold mb-1">Component Library</h2>
         <p className="text-xs text-muted-foreground mb-3">
-          Drag components onto the canvas
+          Drag components or double-click to add
         </p>
         <Input
           placeholder="Search components..."
@@ -227,7 +230,11 @@ export function ComponentLibrary({ onComponentSelect }: ComponentLibraryProps) {
           <>
             <div className="space-y-2">
               {filteredComponents.map((item, index) => (
-                <DraggableComponent key={`${item.type}-${index}`} item={item} />
+                <DraggableComponent 
+                  key={`${item.type}-${index}`} 
+                  item={item}
+                  onDoubleClick={onComponentDoubleClick}
+                />
               ))}
             </div>
 
