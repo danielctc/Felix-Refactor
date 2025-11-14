@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { LucideIcon } from "lucide-react";
 
 interface StatItem {
@@ -16,8 +17,10 @@ interface QuickStatsCardProps {
 export function QuickStatsCard({ title, stats }: QuickStatsCardProps) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">{title}</CardTitle>
+      <CardHeader className="space-y-2">
+        <Badge variant="outline-hero" className="w-fit">
+          {title}
+        </Badge>
       </CardHeader>
       <CardContent className="space-y-4">
         {stats.map((stat, index) => {

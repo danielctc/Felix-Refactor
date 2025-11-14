@@ -16,8 +16,10 @@ export function ReportTypeLegend() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">Report Types</CardTitle>
+      <CardHeader className="space-y-2">
+        <Badge variant="outline-hero" className="w-fit">
+          Report Types
+        </Badge>
       </CardHeader>
       <CardContent className="space-y-3">
         {REPORT_TYPES.map(({ id, label }) => {
