@@ -70,10 +70,10 @@ const applyCssVariables = (tokens: DesignTokens) => {
   styleElement.innerHTML = `:root {\n${lightVars}\n${fonts}\n${radius}\n}\n\n.dark {\n${darkVars}\n${fonts}\n${radius}\n}\n\n${metrics}`;
 };
 
-type DesignTokensRow = Tables<"design_tokens">;
+type DesignSystemRow = Tables<"design_system">;
 
 const getDesignTokensRecord = async (): Promise<
-  Pick<DesignTokensRow, "id" | "tokens"> | null
+  Pick<DesignSystemRow, "id" | "tokens"> | null
 > => {
   console.log("DesignSystemProvider: Fetching design tokens from database");
   
@@ -84,7 +84,7 @@ const getDesignTokensRecord = async (): Promise<
   }
 
   const { data, error } = await supabase
-    .from("design_tokens")
+    .from("design_system")
     .select("id, tokens")
     .eq("name", "default")
     .order("updated_at", { ascending: false })
@@ -270,10 +270,10 @@ export const DesignSystemProvider = ({
     const tokensToSave = tokens;
     
     try {
-      const payload: TablesInsert<"design_tokens"> = {
+      const payload: TablesInsert<"design_system"> = {
         id: recordId ?? undefined,
         name: "default",
-        tokens: tokensToSave as unknown as TablesInsert<"design_tokens">["tokens"],
+        tokens: tokensToSave as unknown as TablesInsert<"design_system">["tokens"],
       };
       
       console.log("DesignSystemProvider: Attempting to save with payload:", { 
@@ -282,7 +282,7 @@ export const DesignSystemProvider = ({
       });
       
       const { data, error: upsertError } = await supabase
-        .from("design_tokens")
+        .from("design_system")
         .upsert(payload, { onConflict: "name" })
         .select()
         .single();
@@ -313,7 +313,7 @@ export const DesignSystemProvider = ({
       
       // Verify the save by reading back from database
       const { data: verifyData, error: verifyError } = await supabase
-        .from("design_tokens")
+        .from("design_system")
         .select("id, tokens")
         .eq("name", "default")
         .single();
