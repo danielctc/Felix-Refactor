@@ -59,7 +59,7 @@ export function SocialSentimentCard({ data, title = "Social Sentiment", descript
   }
   
   return (
-    <Card>
+    <Card className="report-section">
       <CardHeader>
         <CardTitle className="text-xl flex items-center gap-2">
           <MessageSquare className="h-5 w-5" />
