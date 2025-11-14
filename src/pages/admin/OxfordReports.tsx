@@ -18,13 +18,6 @@ function ThemeControls() {
   const [activeTab, setActiveTab] = useState("executive-summary");
   const [previewReportType, setPreviewReportType] = useState<ReportType>("technology");
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
-  const [liveTheme, setLiveTheme] = useState(theme);
-
-  if (!theme) {
-    return <div className="p-8">Loading theme...</div>;
-  }
-
-  const config = theme.theme_config;
 
   // Generate sample content based on selected report type
   const sampleContent = useMemo(() => {
@@ -51,13 +44,16 @@ function ThemeControls() {
   // Debounced theme update for live preview
   const debouncedUpdate = useMemo(
     () => debounce((newConfig) => {
-      setLiveTheme(prev => ({
-        ...prev,
-        theme_config: newConfig
-      }));
+      // No-op if no theme yet
     }, 150),
     []
   );
+
+  if (!theme) {
+    return <div className="p-8">Loading theme...</div>;
+  }
+
+  const config = theme.theme_config;
 
   const updateExecutiveSummary = (section: keyof typeof config.executiveSummary, key: string, value: any) => {
     const newConfig = {
@@ -71,7 +67,6 @@ function ThemeControls() {
       },
     };
     updateThemeConfig({ executiveSummary: newConfig.executiveSummary });
-    debouncedUpdate(newConfig);
   };
 
   const updateCanvas = (key: string, value: any) => {
@@ -91,43 +86,31 @@ function ThemeControls() {
         [key]: value,
       };
     }
-    const newConfig = { ...config, reportCanvas: newCanvas };
     updateThemeConfig({ reportCanvas: newCanvas });
-    debouncedUpdate(newConfig);
   };
 
   const updateSection = (key: string, value: any) => {
-    const newSection = { ...config.reportSection, [key]: value };
-    const newConfig = { ...config, reportSection: newSection };
-    updateThemeConfig({ reportSection: newSection });
-    debouncedUpdate(newConfig);
+    updateThemeConfig({ reportSection: { ...config.reportSection, [key]: value } });
   };
 
   const updateProse = (key: string, value: any) => {
-    const newProse = { ...config.reportProse, [key]: value };
-    const newConfig = { ...config, reportProse: newProse };
-    updateThemeConfig({ reportProse: newProse });
-    debouncedUpdate(newConfig);
+    updateThemeConfig({ reportProse: { ...config.reportProse, [key]: value } });
   };
 
   const updateTypography = (section: 'sectionHeading' | 'bodyText', key: string, value: any) => {
-    const newTypography = {
-      ...config.typography,
-      [section]: {
-        ...config.typography[section],
-        [key]: value,
+    updateThemeConfig({
+      typography: {
+        ...config.typography,
+        [section]: {
+          ...config.typography[section],
+          [key]: value,
+        },
       },
-    };
-    const newConfig = { ...config, typography: newTypography };
-    updateThemeConfig({ typography: newTypography });
-    debouncedUpdate(newConfig);
+    });
   };
 
   const updateSpacing = (key: string, value: any) => {
-    const newSpacing = { ...config.spacing, [key]: value };
-    const newConfig = { ...config, spacing: newSpacing };
-    updateThemeConfig({ spacing: newSpacing });
-    debouncedUpdate(newConfig);
+    updateThemeConfig({ spacing: { ...config.spacing, [key]: value } });
   };
 
   return (
@@ -603,42 +586,42 @@ function ThemeControls() {
                   previewDevice === 'desktop' && "max-w-full"
                 )}
                 style={{
-                  '--exec-summary-heading-size': liveTheme?.theme_config.executiveSummary.heading.fontSize,
-                  '--exec-summary-heading-weight': liveTheme?.theme_config.executiveSummary.heading.fontWeight,
-                  '--exec-summary-heading-color': liveTheme?.theme_config.executiveSummary.heading.color,
-                  '--exec-summary-heading-spacing': liveTheme?.theme_config.executiveSummary.heading.letterSpacing,
-                  '--exec-summary-heading-transform': liveTheme?.theme_config.executiveSummary.heading.textTransform,
-                  '--exec-summary-intro-size': liveTheme?.theme_config.executiveSummary.intro.fontSize,
-                  '--exec-summary-intro-weight': liveTheme?.theme_config.executiveSummary.intro.fontWeight,
-                  '--exec-summary-intro-color': liveTheme?.theme_config.executiveSummary.intro.color,
-                  '--exec-summary-intro-line-height': liveTheme?.theme_config.executiveSummary.intro.lineHeight,
-                  '--exec-summary-intro-max-length': liveTheme?.theme_config.executiveSummary.intro.maxLength,
-                  '--exec-summary-container-padding': liveTheme?.theme_config.executiveSummary.container.padding,
-                  '--exec-summary-container-radius': liveTheme?.theme_config.executiveSummary.container.borderRadius,
-                  '--exec-summary-container-bg': liveTheme?.theme_config.executiveSummary.container.backgroundColor,
-                  '--report-canvas-max-width': liveTheme?.theme_config.reportCanvas.maxWidth,
-                  '--report-canvas-radius': liveTheme?.theme_config.reportCanvas.borderRadius,
-                  '--report-canvas-bg': liveTheme?.theme_config.reportCanvas.backgroundColor,
-                  '--report-canvas-padding-mobile': liveTheme?.theme_config.reportCanvas.padding.mobile,
-                  '--report-canvas-padding-tablet': liveTheme?.theme_config.reportCanvas.padding.tablet,
-                  '--report-canvas-padding-desktop': liveTheme?.theme_config.reportCanvas.padding.desktop,
-                  '--report-section-radius': liveTheme?.theme_config.reportSection.borderRadius,
-                  '--report-section-bg': liveTheme?.theme_config.reportSection.backgroundColor,
-                  '--report-section-padding': liveTheme?.theme_config.reportSection.padding,
-                  '--report-section-gap': liveTheme?.theme_config.reportSection.gap,
-                  '--report-section-border': liveTheme?.theme_config.reportSection.borderColor,
-                  '--report-prose-radius': liveTheme?.theme_config.reportProse.borderRadius,
-                  '--report-prose-bg': liveTheme?.theme_config.reportProse.backgroundColor,
-                  '--report-prose-padding': liveTheme?.theme_config.reportProse.padding,
-                  '--report-prose-gap': liveTheme?.theme_config.reportProse.gap,
-                  '--report-section-heading-size': liveTheme?.theme_config.typography.sectionHeading.fontSize,
-                  '--report-section-heading-weight': liveTheme?.theme_config.typography.sectionHeading.fontWeight,
-                  '--report-section-heading-color': liveTheme?.theme_config.typography.sectionHeading.color,
-                  '--report-body-text-size': liveTheme?.theme_config.typography.bodyText.fontSize,
-                  '--report-body-text-weight': liveTheme?.theme_config.typography.bodyText.fontWeight,
-                  '--report-body-text-color': liveTheme?.theme_config.typography.bodyText.color,
-                  '--report-body-text-line-height': liveTheme?.theme_config.typography.bodyText.lineHeight,
-                  '--report-spacing-section-gap': liveTheme?.theme_config.spacing.sectionGap,
+                  '--exec-summary-heading-size': theme.theme_config.executiveSummary.heading.fontSize,
+                  '--exec-summary-heading-weight': theme.theme_config.executiveSummary.heading.fontWeight,
+                  '--exec-summary-heading-color': theme.theme_config.executiveSummary.heading.color,
+                  '--exec-summary-heading-spacing': theme.theme_config.executiveSummary.heading.letterSpacing,
+                  '--exec-summary-heading-transform': theme.theme_config.executiveSummary.heading.textTransform,
+                  '--exec-summary-intro-size': theme.theme_config.executiveSummary.intro.fontSize,
+                  '--exec-summary-intro-weight': theme.theme_config.executiveSummary.intro.fontWeight,
+                  '--exec-summary-intro-color': theme.theme_config.executiveSummary.intro.color,
+                  '--exec-summary-intro-line-height': theme.theme_config.executiveSummary.intro.lineHeight,
+                  '--exec-summary-intro-max-length': theme.theme_config.executiveSummary.intro.maxLength,
+                  '--exec-summary-container-padding': theme.theme_config.executiveSummary.container.padding,
+                  '--exec-summary-container-radius': theme.theme_config.executiveSummary.container.borderRadius,
+                  '--exec-summary-container-bg': theme.theme_config.executiveSummary.container.backgroundColor,
+                  '--report-canvas-max-width': theme.theme_config.reportCanvas.maxWidth,
+                  '--report-canvas-radius': theme.theme_config.reportCanvas.borderRadius,
+                  '--report-canvas-bg': theme.theme_config.reportCanvas.backgroundColor,
+                  '--report-canvas-padding-mobile': theme.theme_config.reportCanvas.padding.mobile,
+                  '--report-canvas-padding-tablet': theme.theme_config.reportCanvas.padding.tablet,
+                  '--report-canvas-padding-desktop': theme.theme_config.reportCanvas.padding.desktop,
+                  '--report-section-radius': theme.theme_config.reportSection.borderRadius,
+                  '--report-section-bg': theme.theme_config.reportSection.backgroundColor,
+                  '--report-section-padding': theme.theme_config.reportSection.padding,
+                  '--report-section-gap': theme.theme_config.reportSection.gap,
+                  '--report-section-border': theme.theme_config.reportSection.borderColor,
+                  '--report-prose-radius': theme.theme_config.reportProse.borderRadius,
+                  '--report-prose-bg': theme.theme_config.reportProse.backgroundColor,
+                  '--report-prose-padding': theme.theme_config.reportProse.padding,
+                  '--report-prose-gap': theme.theme_config.reportProse.gap,
+                  '--report-section-heading-size': theme.theme_config.typography.sectionHeading.fontSize,
+                  '--report-section-heading-weight': theme.theme_config.typography.sectionHeading.fontWeight,
+                  '--report-section-heading-color': theme.theme_config.typography.sectionHeading.color,
+                  '--report-body-text-size': theme.theme_config.typography.bodyText.fontSize,
+                  '--report-body-text-weight': theme.theme_config.typography.bodyText.fontWeight,
+                  '--report-body-text-color': theme.theme_config.typography.bodyText.color,
+                  '--report-body-text-line-height': theme.theme_config.typography.bodyText.lineHeight,
+                  '--report-spacing-section-gap': theme.theme_config.spacing.sectionGap,
                 } as React.CSSProperties}
               >
                 <ThesysRenderer data={sampleContent} />
