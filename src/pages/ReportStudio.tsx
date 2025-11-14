@@ -47,7 +47,7 @@ const ReportStudio = () => {
             <BuilderTab onReportGenerated={handleReportGenerated} />
           </TabsContent>
 
-          <TabsContent value="designer" className="flex-1 h-[calc(100vh-16rem)]">
+          <TabsContent value="designer" className="h-[calc(100vh-12rem)]">
             <ReportLayoutDesigner />
           </TabsContent>
 
