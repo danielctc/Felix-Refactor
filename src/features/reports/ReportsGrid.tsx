@@ -315,10 +315,10 @@ export const ReportsGrid = () => {
   }
   return <Card>
       <CardHeader>
-        <div className="reports-grid-controls flex flex-col gap-2 md:flex-row">
-          <Input placeholder="Search reports" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} className="md:w-64" />
+        <div className="reports-grid-controls flex flex-col gap-2 md:flex-row md:items-center">
+          <Input placeholder="Search reports" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} className="h-10 md:w-64" />
           <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger aria-label="Filter by type" className="md:w-40">
+            <SelectTrigger aria-label="Filter by type" className="h-10 md:w-40">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
@@ -329,7 +329,7 @@ export const ReportsGrid = () => {
             </SelectContent>
           </Select>
           <Select value={scopeFilter} onValueChange={setScopeFilter}>
-            <SelectTrigger aria-label="Filter by scope" className="md:w-40">
+            <SelectTrigger aria-label="Filter by scope" className="h-10 md:w-40">
               <SelectValue placeholder="Scope" />
             </SelectTrigger>
             <SelectContent>
