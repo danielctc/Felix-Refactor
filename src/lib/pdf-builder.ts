@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface PDFSection {
   type: 'header' | 'text' | 'list' | 'chart' | 'grid';
@@ -8,13 +9,13 @@ interface PDFSection {
 /**
  * Extracts structured content from the page DOM
  */
-function extractPageContent(element: HTMLElement): PDFSection[] {
+async function extractPageContent(element: HTMLElement): Promise<PDFSection[]> {
   const sections: PDFSection[] = [];
   
   // Find all major cards and sections
   const contentBlocks = element.querySelectorAll('[class*="Card"], .report-section, section');
   
-  contentBlocks.forEach((block) => {
+  for (const block of Array.from(contentBlocks)) {
     // Skip nested blocks
     const parent = block.parentElement?.closest('[class*="Card"], .report-section, section');
     if (parent && parent !== element) return;
@@ -76,15 +77,26 @@ function extractPageContent(element: HTMLElement): PDFSection[] {
     });
     
     // Detect if block contains a chart
-    if (block.querySelector('[class*="recharts"]')) {
-      sections.push({
-        type: 'chart',
-        content: {
-          note: 'Chart visualization (data not extracted)'
-        }
-      });
+    const chartElement = block.querySelector('[class*="recharts"]');
+    if (chartElement) {
+      try {
+        const canvas = await html2canvas(chartElement as HTMLElement, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+        });
+        sections.push({
+          type: 'chart',
+          content: {
+            image: canvas.toDataURL('image/jpeg', 0.9),
+            width: canvas.width,
+            height: canvas.height
+          }
+        });
+      } catch (error) {
+        console.warn('Failed to capture chart:', error);
+      }
     }
-  });
+  }
   
   return sections;
 }
@@ -93,7 +105,7 @@ function extractPageContent(element: HTMLElement): PDFSection[] {
  * Builds a formatted PDF from extracted content
  */
 export async function buildPdfFromContent(element: HTMLElement, filename: string): Promise<void> {
-  const sections = extractPageContent(element);
+  const sections = await extractPageContent(element);
   
   console.log(`Extracted ${sections.length} content sections`);
   
@@ -208,14 +220,27 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
       }
       
       case 'chart': {
-        // Add a note that this was a chart
-        pdf.setFontSize(10);
-        pdf.setFont('helvetica', 'italic');
-        pdf.setTextColor(150, 150, 150);
-        pdf.text('[Chart visualization]', margin, currentY);
-        pdf.setTextColor(0, 0, 0);
-        
-        currentY += 15;
+        if (section.content.image) {
+          const imgWidth = contentWidth;
+          const imgHeight = (section.content.height / section.content.width) * imgWidth;
+          
+          // Check if image fits on current page
+          if (currentY + imgHeight > pageHeight - margin) {
+            pdf.addPage();
+            currentY = margin;
+          }
+          
+          pdf.addImage(
+            section.content.image,
+            'JPEG',
+            margin,
+            currentY,
+            imgWidth,
+            imgHeight
+          );
+          
+          currentY += imgHeight + 10;
+        }
         break;
       }
     }
