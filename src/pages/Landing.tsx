@@ -206,7 +206,7 @@ const Landing = () => {
                 <Button size="lg" variant="hero" onClick={handlePrimaryCta}>
                   Get started
                 </Button>
-                <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
+                <Button size="lg" variant="outline-hero" onClick={handleSecondaryCta}>
                   Browse reports
                 </Button>
                 <Button variant="link" className="text-primary" onClick={handleAltCta}>

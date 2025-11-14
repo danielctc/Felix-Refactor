@@ -16,6 +16,7 @@ const buttonVariants = cva(
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         hero: "bg-[image:var(--gradient-hero)] text-white hover:opacity-90 shadow-lg",
+        "outline-hero": "border-2 border-transparent bg-clip-padding bg-background [background-clip:padding-box,border-box] [background-origin:padding-box,border-box] [background-image:linear-gradient(hsl(var(--background)),hsl(var(--background))),var(--gradient-hero)] hover:opacity-90",
       },
       size: {
         default: "h-10 px-4 py-2",
