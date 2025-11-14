@@ -53,30 +53,33 @@ const Auth = () => {
   }, [navigate, searchParams, isResettingPassword]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md rounded-xl p-[2px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
-        <Card className="w-full border-0" style={{ 
+    <div className="flex min-h-screen items-center justify-center bg-background p-4 relative overflow-hidden">
+      {/* Subtle background gradient */}
+      <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-muted/20 pointer-events-none" />
+      
+      <div className="w-full max-w-md rounded-xl p-[2px] animate-fade-in relative z-10" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+        <Card className="w-full border-0 shadow-2xl" style={{ 
           background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.01) 0%, rgba(255, 255, 255, 0.005) 50%, rgba(255, 255, 255, 0.01) 100%), hsl(var(--card))',
-          backdropFilter: 'blur(2px)'
+          backdropFilter: 'blur(8px)'
         }}>
-        <CardHeader className="text-center">
-          <div className="mb-4 flex items-center justify-between">
+        <CardHeader className="text-center space-y-4">
+          <div className="mb-2 flex items-center justify-between">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => navigate("/")}
-              className="gap-2 border-2 border-transparent bg-clip-padding [background-clip:padding-box,border-box] [background-origin:padding-box,border-box] [background-image:linear-gradient(hsl(var(--background)),hsl(var(--background))),var(--gradient-hero)]"
+              className="gap-2 border-2 border-transparent bg-clip-padding transition-all hover:shadow-lg [background-clip:padding-box,border-box] [background-origin:padding-box,border-box] [background-image:linear-gradient(hsl(var(--background)),hsl(var(--background))),var(--gradient-hero)]"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
             </Button>
-            <img src={ctcLogo} alt="Compare the Cloud" className="h-16" />
+            <img src={ctcLogo} alt="Compare the Cloud" className="h-16 transition-transform hover:scale-105" />
             <div className="w-[72px]" /> {/* Spacer for centering */}
           </div>
-          <CardTitle>Universal Technology Report</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-2xl font-bold">Universal Technology Report</CardTitle>
+          <CardDescription className="text-base">
             Sign in or create an account to continue
-            <span className="block text-xs mt-2 text-muted-foreground">
+            <span className="block text-xs mt-2 text-muted-foreground/80">
               Business and professional users only
             </span>
           </CardDescription>
