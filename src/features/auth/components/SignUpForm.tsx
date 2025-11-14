@@ -92,7 +92,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
           control={form.control}
           name="email"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="mb-6">
               <FormLabel className="text-[hsl(45_100%_50%)]">Company Email</FormLabel>
               <FormControl>
                 <Input
@@ -103,7 +103,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
                   {...field}
                 />
               </FormControl>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground/80 mt-1.5 ml-0.5">
                 Please use your corporate email address. Personal email providers are not accepted.
               </p>
               <FormMessage />
