@@ -1175,7 +1175,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         console.log('[ThesysRenderer] Parsed list items:', listItems);
         
         return (
-          <article key={key} className="executive-summary">
+          <article key={key} className="executive-summary mt-8">
             <div className="flex mb-8">
               <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
                 <div className="rounded-full bg-background px-3 py-1">
