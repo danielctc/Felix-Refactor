@@ -1200,7 +1200,37 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return (
         <article key={key} className="report-section report-prose">
           <div className="prose prose-sm max-w-none dark:prose-invert">
-            <ReactMarkdown>{markdown}</ReactMarkdown>
+            <ReactMarkdown
+              components={{
+                h1: ({ children }) => (
+                  <div className="flex mb-8">
+                    <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+                      <div className="rounded-full bg-background px-3 py-1">
+                        <h1 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h1>
+                      </div>
+                    </div>
+                  </div>
+                ),
+                h2: ({ children }) => (
+                  <div className="flex mb-8">
+                    <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+                      <div className="rounded-full bg-background px-3 py-1">
+                        <h2 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h2>
+                      </div>
+                    </div>
+                  </div>
+                ),
+                h3: ({ children }) => (
+                  <div className="flex mb-8">
+                    <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+                      <div className="rounded-full bg-background px-3 py-1">
+                        <h3 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h3>
+                      </div>
+                    </div>
+                  </div>
+                ),
+              }}
+            >{markdown}</ReactMarkdown>
           </div>
         </article>
       );
