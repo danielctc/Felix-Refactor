@@ -48,7 +48,13 @@ export const DashboardHero = ({ className }: DashboardHeroProps) => {
         </Badge>
         <div className="space-y-3">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {displayName ? `Welcome back, ${displayName}` : "Build universal technology reports in minutes"}
+            {displayName ? (
+              <>
+                Welcome back, <span className="highlight-hero">{displayName}</span>
+              </>
+            ) : (
+              "Build universal technology reports in minutes"
+            )}
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground">
             Felix assembles the guardrails our Compare the Cloud analysts rely on. Launch comparison, vendor, technology,
