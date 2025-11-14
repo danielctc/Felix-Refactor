@@ -52,9 +52,14 @@ function DashboardsContent() {
             </CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4 sm:flex-row">
-          <Input placeholder="Try searching for a slug or keyword" className="sm:flex-1" />
-          <Button asChild className="w-full sm:w-auto" variant="hero">
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:gap-2">
+          <div className="relative sm:flex-1">
+            <Input 
+              placeholder="Try searching for a slug or keyword" 
+              className="pr-4 h-11 bg-background/50 border-border/50 focus:border-primary/50 transition-colors" 
+            />
+          </div>
+          <Button asChild className="h-11 w-full sm:w-auto whitespace-nowrap" variant="hero">
             <Link to="/reports">Browse saved reports</Link>
           </Button>
         </CardContent>
