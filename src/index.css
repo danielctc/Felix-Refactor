@@ -193,11 +193,11 @@ All colors MUST be HSL.
     background: linear-gradient(104deg, 
       transparent 0%, 
       transparent 5%, 
-      hsl(54 100% 62% / 0.85) 5%, 
-      hsl(54 100% 58% / 0.9) 30%,
-      hsl(54 100% 60% / 0.88) 55%,
-      hsl(54 100% 62% / 0.87) 80%,
-      hsl(54 100% 62% / 0.85) 97%, 
+      hsl(45 100% 50% / 0.85) 5%, 
+      hsl(45 100% 48% / 0.9) 30%,
+      hsl(45 100% 50% / 0.88) 55%,
+      hsl(45 100% 52% / 0.87) 80%,
+      hsl(45 100% 50% / 0.85) 97%, 
       transparent 97%
     );
     padding: 0.05em 0.4em 0.05em 0.45em;
