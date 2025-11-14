@@ -208,13 +208,13 @@ All colors MUST be HSL.
     border-radius: 0.15em 0.25em 0.2em 0.18em;
   }
 
-  /* Gradient icon effect */
+  /* Gradient icon effect - using fill for better gradient support */
   .icon-gradient {
-    @apply relative inline-block;
-    background: var(--gradient-hero);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    fill: url(#icon-gradient-fill);
+  }
+  
+  .icon-gradient[stroke] {
+    stroke: url(#icon-gradient-stroke);
   }
   
   .reports-page {
