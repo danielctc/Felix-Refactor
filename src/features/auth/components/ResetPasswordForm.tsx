@@ -63,7 +63,7 @@ export function ResetPasswordForm({ onSubmit, loading }: ResetPasswordFormProps)
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button type="submit" variant="hero" className="w-full" disabled={loading}>
           {loading ? "Updating..." : "Update Password"}
         </Button>
       </form>

@@ -54,7 +54,8 @@ const Auth = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
+      <div className="w-full max-w-md rounded-xl p-[2px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+        <Card className="w-full border-0">
         <CardHeader className="text-center">
           <div className="mb-4 flex items-center justify-between">
             <Button
@@ -117,6 +118,7 @@ const Auth = () => {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 };

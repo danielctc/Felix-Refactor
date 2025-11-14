@@ -81,7 +81,7 @@ export function SignInForm({ onSubmit, loading }: SignInFormProps) {
           )}
         />
         {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}
-        <Button type="submit" className="w-full" disabled={isPending}>
+        <Button type="submit" variant="hero" className="w-full" disabled={isPending}>
           {isPending ? "Signing in..." : "Sign In"}
         </Button>
       </form>
@@ -172,7 +172,7 @@ export function SignInFormWithForgot({ onSubmit, loading, onForgotPassword }: Si
           )}
         />
         {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}
-        <Button type="submit" className="w-full" disabled={isPending}>
+        <Button type="submit" variant="hero" className="w-full" disabled={isPending}>
           {isPending ? "Signing in..." : "Sign In"}
         </Button>
       </form>
