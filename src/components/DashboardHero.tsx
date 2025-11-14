@@ -70,7 +70,7 @@ export const DashboardHero = ({ className }: DashboardHeroProps) => {
             </p>
           </div>
           <div className="rounded-2xl border border-secondary/40 bg-secondary/10 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Guardrails</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[hsl(45_100%_50%)]">Guardrails</p>
             <p className="mt-2 text-sm text-muted-foreground">
               Built-in sourcing guardrails keep partner contributions and sentiment balanced.
             </p>
