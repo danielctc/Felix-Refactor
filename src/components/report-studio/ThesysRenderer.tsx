@@ -923,7 +923,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           {props.title && (
             <CardTitle className="text-2xl relative inline-block pb-2">
               {props.title}
-              <span className="absolute bottom-0 left-0 h-0.5 w-16 bg-gradient-to-r from-warning to-transparent"></span>
+              <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
             </CardTitle>
           )}
           {props.subtitle && <CardDescription className="text-base mt-2 text-foreground/80">{props.subtitle}</CardDescription>}
@@ -1016,7 +1016,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           {props.heading && (
             <h3 className="text-xl font-semibold relative inline-block pb-2">
               {props.heading}
-              <span className="absolute bottom-0 left-0 h-0.5 w-12 bg-gradient-to-r from-warning to-transparent"></span>
+              <span className="absolute bottom-0 left-0 h-0.5 w-24 bg-gradient-to-r from-warning to-transparent"></span>
             </h3>
           )}
           {props.description && <p className="text-sm text-muted-foreground">{props.description}</p>}
