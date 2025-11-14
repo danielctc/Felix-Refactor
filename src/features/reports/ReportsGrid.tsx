@@ -470,7 +470,7 @@ export const ReportsGrid = () => {
                   </div>
                   <div className="flex items-center justify-between gap-2 border-t bg-muted/40 p-4">
                     <div className="flex items-center gap-2">
-                      <Button size="sm" onClick={() => handleOpen(report)} disabled={isOpeningReport(report.id)}>
+                      <Button size="sm" variant="hero" onClick={() => handleOpen(report)} disabled={isOpeningReport(report.id)}>
                         {isOpeningReport(report.id) ? "Opening..." : "Open in canvas"}
                       </Button>
                       <ReportShareDialog report={report} />
