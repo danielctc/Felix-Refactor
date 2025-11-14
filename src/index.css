@@ -410,8 +410,13 @@ All colors MUST be HSL.
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background-color: hsl(var(--primary));
+    background-color: hsl(var(--warning));
     flex-shrink: 0;
+  }
+  
+  /* All list bullets yellow */
+  .report-canvas ul li::marker {
+    color: hsl(var(--warning));
   }
 
   /* List Items */

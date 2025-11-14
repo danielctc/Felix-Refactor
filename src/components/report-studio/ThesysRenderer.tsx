@@ -1176,7 +1176,11 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         
         return (
           <article key={key} className="executive-summary">
-            <h2 className="executive-summary__heading">EXECUTIVE SUMMARY</h2>
+            <div className="inline-block rounded-full p-[1px] mb-4" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+              <div className="rounded-full bg-background px-4 py-1.5">
+                <h2 className="text-lg font-semibold text-foreground m-0">EXECUTIVE SUMMARY</h2>
+              </div>
+            </div>
             {introText && (
               <p className="executive-summary__intro">{introText}</p>
             )}
