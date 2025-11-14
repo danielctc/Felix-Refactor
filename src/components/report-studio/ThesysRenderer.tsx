@@ -1085,7 +1085,6 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       if (isExecutiveSummary) {
         // Parse executive summary structure
         const lines = markdown.split('\n').filter(line => line.trim());
-        const heading = lines.find(line => line.toUpperCase().includes('EXECUTIVE SUMMARY')) || 'EXECUTIVE SUMMARY';
         const content = lines.filter(line => !line.toUpperCase().includes('EXECUTIVE SUMMARY'));
         
         // Separate intro text from list items
@@ -1105,13 +1104,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         
         return (
           <article key={key} className="executive-summary">
-            <div className="executive-summary__heading">
-              {heading.replace(/[#*_]/g, '').trim()}
-            </div>
+            <h2 className="executive-summary__heading">EXECUTIVE SUMMARY</h2>
             {introText && (
-              <div className="executive-summary__intro">
-                {introText}
-              </div>
+              <p className="executive-summary__intro">{introText}</p>
             )}
             {listItems.length > 0 && (
               <ul className="executive-summary__list">
