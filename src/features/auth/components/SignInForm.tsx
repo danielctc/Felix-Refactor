@@ -152,7 +152,8 @@ export function SignInFormWithForgot({ onSubmit, loading, onForgotPassword }: Si
                   <button
                     type="button"
                     onClick={onForgotPassword}
-                    className="text-xs text-primary hover:underline"
+                    className="text-xs hover:underline"
+                    style={{ color: 'hsl(45 100% 50%)' }}
                     disabled={isPending}
                   >
                     Forgot password?
