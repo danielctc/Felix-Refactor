@@ -48,7 +48,7 @@ export function SignInForm({ onSubmit, loading }: SignInFormProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Email</FormLabel>
               <FormControl>
                 <Input
                   type="email"
@@ -67,7 +67,7 @@ export function SignInForm({ onSubmit, loading }: SignInFormProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Password</FormLabel>
               <FormControl>
                 <Input
                   type="password"
@@ -127,7 +127,7 @@ export function SignInFormWithForgot({ onSubmit, loading, onForgotPassword }: Si
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Email</FormLabel>
               <FormControl>
                 <Input
                   type="email"
@@ -147,7 +147,7 @@ export function SignInFormWithForgot({ onSubmit, loading, onForgotPassword }: Si
           render={({ field }) => (
             <FormItem>
               <div className="flex items-center justify-between">
-                <FormLabel>Password</FormLabel>
+                <FormLabel className="text-[hsl(45_100%_50%)]">Password</FormLabel>
                 {onForgotPassword && (
                   <button
                     type="button"

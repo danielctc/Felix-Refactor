@@ -93,7 +93,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Company Email</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Company Email</FormLabel>
               <FormControl>
                 <Input
                   type="email"
@@ -177,7 +177,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Password</FormLabel>
               <FormControl>
                 <Input
                   type="password"
@@ -196,7 +196,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
           name="confirmPassword"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Confirm Password</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Confirm Password</FormLabel>
               <FormControl>
                 <Input
                   type="password"
