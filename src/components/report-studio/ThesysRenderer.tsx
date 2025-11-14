@@ -1083,40 +1083,58 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const isExecutiveSummary = markdown.toUpperCase().includes('EXECUTIVE SUMMARY');
       
       if (isExecutiveSummary) {
-        // Parse executive summary structure
-        const lines = markdown.split('\n').filter(line => line.trim());
-        const content = lines.filter(line => !line.toUpperCase().includes('EXECUTIVE SUMMARY'));
-        
-        // Separate intro text from list items
-        const listItems: string[] = [];
+        // Parse executive summary structure more carefully
+        const lines = markdown.split('\n');
         let introText = '';
-        let inList = false;
+        const listItems: string[] = [];
+        let foundHeading = false;
+        let inIntro = false;
         
-        content.forEach(line => {
+        lines.forEach(line => {
           const trimmed = line.trim();
-          if (trimmed.startsWith('-') || trimmed.startsWith('*') || trimmed.startsWith('•')) {
-            inList = true;
-            listItems.push(trimmed.replace(/^[-*•]\s*/, ''));
-          } else if (!inList && trimmed) {
+          if (!trimmed) return;
+          
+          // Skip the heading line
+          if (trimmed.toUpperCase().includes('EXECUTIVE SUMMARY')) {
+            foundHeading = true;
+            inIntro = true;
+            return;
+          }
+          
+          if (!foundHeading) return;
+          
+          // Check if this is a list item
+          if (trimmed.match(/^[-*•]\s+/) || trimmed.match(/^\d+\.\s+/)) {
+            inIntro = false;
+            // Remove list markers
+            const cleanItem = trimmed.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, '');
+            if (cleanItem) {
+              listItems.push(cleanItem);
+            }
+          } else if (inIntro && trimmed) {
+            // This is intro text
             introText += (introText ? ' ' : '') + trimmed;
           }
         });
         
-        return (
-          <article key={key} className="executive-summary">
-            <h2 className="executive-summary__heading">EXECUTIVE SUMMARY</h2>
-            {introText && (
-              <p className="executive-summary__intro">{introText}</p>
-            )}
-            {listItems.length > 0 && (
-              <ul className="executive-summary__list">
-                {listItems.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
-            )}
-          </article>
-        );
+        // Only render as executive summary if we found content
+        if (introText || listItems.length > 0) {
+          return (
+            <article key={key} className="executive-summary">
+              <h2 className="executive-summary__heading">EXECUTIVE SUMMARY</h2>
+              {introText && (
+                <p className="executive-summary__intro">{introText}</p>
+              )}
+              {listItems.length > 0 && (
+                <ul className="executive-summary__list">
+                  {listItems.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          );
+        }
       }
       
       return (
