@@ -69,11 +69,11 @@ export function UserProfileButton() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="relative h-9 w-9 rounded-full bg-warning hover:bg-warning/90 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-warning focus:ring-offset-2"
+          className="relative h-9 w-9 rounded-full bg-[hsl(45_100%_50%)] hover:bg-[hsl(45_100%_45%)] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[hsl(45_100%_50%)] focus:ring-offset-2"
           aria-label="User profile menu"
         >
           <Avatar className="h-9 w-9">
-            <AvatarFallback className="bg-transparent text-warning-foreground font-semibold text-sm">
+            <AvatarFallback className="bg-transparent text-black font-semibold text-sm">
               {getInitials()}
             </AvatarFallback>
           </Avatar>
