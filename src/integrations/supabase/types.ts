@@ -1842,6 +1842,48 @@ export type Database = {
         }
         Relationships: []
       }
+      report_type_configs: {
+        Row: {
+          ai_strategy: string
+          chart_model: string | null
+          content_model: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          report_type: string
+          settings: Json | null
+          updated_at: string | null
+          use_cases: string[] | null
+        }
+        Insert: {
+          ai_strategy: string
+          chart_model?: string | null
+          content_model?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          report_type: string
+          settings?: Json | null
+          updated_at?: string | null
+          use_cases?: string[] | null
+        }
+        Update: {
+          ai_strategy?: string
+          chart_model?: string | null
+          content_model?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          report_type?: string
+          settings?: Json | null
+          updated_at?: string | null
+          use_cases?: string[] | null
+        }
+        Relationships: []
+      }
       report_type_wizards: {
         Row: {
           created_at: string | null

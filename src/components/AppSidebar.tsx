@@ -108,11 +108,12 @@ const adminSections = [
       { title: "Component Library", url: "/admin/component-library", icon: Package },
     ],
   },
-  {
-    label: "Design System",
-    items: [
-      { title: "Design System", url: "/admin/design-system", icon: Palette },
-      { title: "Oxford Reports Theme", url: "/admin/oxford-reports", icon: FileText },
+    {
+      label: "Design System",
+      items: [
+        { title: "Design System", url: "/admin/design-system", icon: Palette },
+        { title: "Oxford Reports Theme", url: "/admin/oxford-reports", icon: FileText },
+        { title: "AI Model Routing", url: "/admin/ai-model-routing", icon: Cpu },
       { title: "Chart System", url: "/admin/chart-system", icon: PieChart },
       { title: "Bento Layout", url: "/admin/bento-management", icon: LayoutGrid },
       { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
