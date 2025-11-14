@@ -8,6 +8,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useMemo } from "react";
+import { TechFitMap } from "@/components/report-studio/TechFitMap";
+import { SignalCurve } from "@/components/report-studio/SignalCurve";
+import { CapabilityLadder } from "@/components/report-studio/CapabilityLadder";
+import { ValueMap } from "@/components/report-studio/ValueMap";
+import { FeaturePriorityGrid } from "@/components/report-studio/FeaturePriorityGrid";
+import { SignalHorizon } from "@/components/report-studio/SignalHorizon";
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts";
 
 export default function AdminComponentLibrary() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,6 +58,102 @@ export default function AdminComponentLibrary() {
     !['chart', 'text', 'card', 'table', 'image', 'metric', 'divider', 'container'].includes(c.component_type)
   );
 
+  const ComponentPreview = ({ component }: { component: any }) => {
+    if (!component.preview_data) {
+      return (
+        <div className="h-32 bg-muted rounded flex items-center justify-center text-muted-foreground text-sm">
+          No preview available
+        </div>
+      );
+    }
+
+    const { preview_data } = component;
+
+    switch (component.component_type) {
+      case 'techfit-map':
+        return (
+          <div className="h-32 scale-75 origin-top-left">
+            <TechFitMap 
+              data={preview_data.data} 
+              xLabel={preview_data.xLabel}
+              yLabel={preview_data.yLabel}
+            />
+          </div>
+        );
+      case 'signal-curve':
+        return (
+          <div className="h-32 scale-75 origin-top-left">
+            <SignalCurve 
+              data={preview_data.data}
+              theme={preview_data.theme}
+            />
+          </div>
+        );
+      case 'capability-ladder':
+        return (
+          <div className="h-32 scale-75 origin-top-left">
+            <CapabilityLadder data={preview_data.data} />
+          </div>
+        );
+      case 'value-map':
+        return (
+          <div className="h-32 scale-75 origin-top-left">
+            <ValueMap data={preview_data.data} />
+          </div>
+        );
+      case 'feature-priority-grid':
+        return (
+          <div className="h-32 scale-75 origin-top-left">
+            <FeaturePriorityGrid data={preview_data.data} />
+          </div>
+        );
+      case 'signal-horizon':
+        return (
+          <div className="h-32 scale-75 origin-top-left">
+            <SignalHorizon data={preview_data.data} />
+          </div>
+        );
+      case 'chart':
+        return (
+          <div className="h-32 bg-muted rounded flex items-center justify-center">
+            <ResponsiveContainer width="90%" height="90%">
+              <BarChart data={[{ name: 'A', value: 40 }, { name: 'B', value: 60 }, { name: 'C', value: 80 }]}>
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Bar dataKey="value" fill="hsl(var(--primary))" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      case 'text':
+        return (
+          <div className="h-32 bg-muted rounded p-4 flex items-center justify-center">
+            <p className="text-sm text-foreground">Sample text content</p>
+          </div>
+        );
+      case 'card':
+        return (
+          <div className="h-32 bg-card border rounded-lg p-4 flex flex-col">
+            <h3 className="font-semibold text-sm mb-2">Card Title</h3>
+            <p className="text-xs text-muted-foreground">Card content area</p>
+          </div>
+        );
+      case 'metric':
+        return (
+          <div className="h-32 bg-muted rounded p-4 flex flex-col items-center justify-center">
+            <div className="text-3xl font-bold text-primary">42</div>
+            <div className="text-sm text-muted-foreground mt-2">Metric Value</div>
+          </div>
+        );
+      default:
+        return (
+          <div className="h-32 bg-muted rounded flex items-center justify-center text-muted-foreground text-sm">
+            {component.component_type}
+          </div>
+        );
+    }
+  };
+
   const ComponentGrid = ({ items }: { items: typeof components }) => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {items?.map((component) => (
@@ -63,7 +166,11 @@ export default function AdminComponentLibrary() {
             <CardDescription>{component.description}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2">
+            <div className="space-y-4">
+              <div>
+                <span className="text-sm font-medium mb-2 block">Preview:</span>
+                <ComponentPreview component={component} />
+              </div>
               <div className="text-sm">
                 <span className="font-medium">Schema:</span>
                 <pre className="mt-1 p-2 bg-muted rounded text-xs overflow-auto max-h-24">
