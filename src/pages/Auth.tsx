@@ -65,7 +65,7 @@ const Auth = () => {
               variant="ghost"
               size="sm"
               onClick={() => navigate("/")}
-              className="gap-2"
+              className="gap-2 border-2 border-transparent bg-clip-padding [background-clip:padding-box,border-box] [background-origin:padding-box,border-box] [background-image:linear-gradient(hsl(var(--background)),hsl(var(--background))),var(--gradient-hero)]"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
