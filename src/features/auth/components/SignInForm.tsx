@@ -146,20 +146,7 @@ export function SignInFormWithForgot({ onSubmit, loading, onForgotPassword }: Si
           name="password"
           render={({ field }) => (
             <FormItem>
-              <div className="flex items-center justify-between">
-                <FormLabel className="text-[hsl(45_100%_50%)]">Password</FormLabel>
-                {onForgotPassword && (
-                  <button
-                    type="button"
-                    onClick={onForgotPassword}
-                    className="text-xs hover:underline"
-                    style={{ color: 'hsl(45 100% 50%)' }}
-                    disabled={isPending}
-                  >
-                    Forgot password?
-                  </button>
-                )}
-              </div>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Password</FormLabel>
               <FormControl>
                 <Input
                   type="password"
@@ -168,14 +155,29 @@ export function SignInFormWithForgot({ onSubmit, loading, onForgotPassword }: Si
                   {...field}
                 />
               </FormControl>
+              {onForgotPassword && (
+                <div className="flex justify-end mt-1">
+                  <button
+                    type="button"
+                    onClick={onForgotPassword}
+                    className="text-xs hover:underline transition-opacity hover:opacity-80"
+                    style={{ color: 'hsl(45 100% 50%)' }}
+                    disabled={isPending}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
               <FormMessage />
             </FormItem>
           )}
         />
         {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}
-        <Button type="submit" variant="hero" className="w-full" disabled={isPending}>
-          {isPending ? "Signing in..." : "Sign In"}
-        </Button>
+        <div className="pt-2">
+          <Button type="submit" variant="hero" className="w-full" disabled={isPending}>
+            {isPending ? "Signing in..." : "Sign In"}
+          </Button>
+        </div>
       </form>
     </Form>
   );
