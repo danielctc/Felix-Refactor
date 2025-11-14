@@ -102,7 +102,7 @@ export function ForgotPasswordForm({ onSubmit, loading, onBackToSignIn }: Forgot
         {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}
         
         <div className="space-y-2">
-          <Button type="submit" className="w-full" disabled={isPending}>
+          <Button type="submit" variant="hero" className="w-full" disabled={isPending}>
             {isPending ? "Sending..." : "Send Reset Link"}
           </Button>
           <Button

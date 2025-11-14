@@ -211,7 +211,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
         />
 
         {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}
-        <Button type="submit" className="w-full" disabled={isPending}>
+        <Button type="submit" variant="hero" className="w-full" disabled={isPending}>
           {isPending ? "Creating account..." : "Sign Up"}
         </Button>
       </form>
