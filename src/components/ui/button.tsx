@@ -17,6 +17,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         hero: "bg-[image:var(--gradient-hero)] text-white hover:opacity-90 shadow-lg",
         "outline-hero": "border-2 border-transparent bg-clip-padding bg-background [background-clip:padding-box,border-box] [background-origin:padding-box,border-box] [background-image:linear-gradient(hsl(var(--background)),hsl(var(--background))),var(--gradient-hero)] hover:opacity-90",
+        "underline-hero": "text-white relative after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:bg-[image:linear-gradient(to_right,hsl(45_100%_50%),hsl(25_100%_50%),transparent)] hover:after:opacity-80 transition-all",
       },
       size: {
         default: "h-10 px-4 py-2",
