@@ -47,11 +47,12 @@ async function extractPageContent(element: HTMLElement): Promise<PDFSection[]> {
     // Extract paragraphs
     const paragraphs = block.querySelectorAll('p:not([class*="CardDescription"]):not([class*="text-muted"])');
     paragraphs.forEach((p) => {
-      if (p.textContent?.trim() && p.textContent.length > 10) {
+      const text = p.textContent?.trim();
+      if (text && text.length > 10) {
         sections.push({
           type: 'text',
           content: {
-            text: p.textContent.trim(),
+            text,
             style: 'body'
           }
         });
