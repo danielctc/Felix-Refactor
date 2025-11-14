@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { BurgerMenu } from "@/components/BurgerMenu";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { DashboardAuthProvider, useDashboardAuth } from "@/features/dashboards/auth";
+import { UserProfileButton } from "@/components/UserProfileButton";
 import { cn } from "@/lib/utils";
 import ctcLogo from "@/assets/ctc-logo.png";
 import type { Database } from "@/integrations/supabase/types";
@@ -49,6 +50,7 @@ function DashboardLayoutShell({
             <div className="flex flex-1 items-center gap-3">
               <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto" />
             </div>
+            <UserProfileButton />
           </header>
           <div className={cn("flex-1 p-4 pt-6 md:p-8", contentClassName ?? "space-y-4")}>
             {children}
@@ -71,6 +73,7 @@ function DashboardLayoutShell({
         <div className="flex flex-1 items-center gap-3">
           <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto" />
         </div>
+        <UserProfileButton />
       </header>
       <div className={cn("flex-1 p-4 pt-6 md:p-8", contentClassName ?? "space-y-4")}>
         {children}
