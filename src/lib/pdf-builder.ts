@@ -145,22 +145,41 @@ function extractReportData(element: any): ReportData {
     });
   }
   
-  // Extract comparison table
+  // Extract comparison table - find ALL tables and use the correct one
   const comparisonTable: TableRow[] = [];
-  const tableElement = element.querySelector('table');
+  const allTables = element.querySelectorAll('table');
+  console.log('Found tables:', allTables.length);
   
-  if (tableElement) {
-    const rows = tableElement.querySelectorAll('tbody tr');
-    rows.forEach((row: any) => {
+  // Look for the comparison table (typically has "Dimension" header or Nimble/Capsule)
+  let comparisonTableEl = null;
+  for (const table of allTables) {
+    const headers = table.querySelectorAll('thead th');
+    const headerText = Array.from(headers).map((h: any) => h.textContent?.trim().toLowerCase());
+    console.log('Table headers:', headerText);
+    
+    if (headerText.includes('dimension') || headerText.includes('nimble') || headerText.includes('capsule')) {
+      comparisonTableEl = table;
+      break;
+    }
+  }
+  
+  if (comparisonTableEl) {
+    const rows = comparisonTableEl.querySelectorAll('tbody tr');
+    console.log('Comparison table rows:', rows.length);
+    rows.forEach((row: any, index: number) => {
       const cells = row.querySelectorAll('td');
       if (cells.length >= 3) {
-        comparisonTable.push({
+        const rowData = {
           dimension: sanitizeTextForPdf(cells[0].textContent?.trim() || ''),
           col1: sanitizeTextForPdf(cells[1].textContent?.trim() || ''),
           col2: sanitizeTextForPdf(cells[2].textContent?.trim() || '')
-        });
+        };
+        console.log(`Row ${index}:`, rowData);
+        comparisonTable.push(rowData);
       }
     });
+  } else {
+    console.warn('No comparison table found!');
   }
   
   // Extract Recommendations
@@ -194,71 +213,91 @@ function extractReportData(element: any): ReportData {
     }
   }
   
-  // Extract Demo Availability
+  // Extract Demo Availability - improved extraction
   let demoAvailability = undefined;
-  const demoCards = element.querySelectorAll('.flex.flex-col.p-6.space-y-2');
-  console.log('Found demo cards:', demoCards.length);
+  
+  // Try Card-based structure first
+  const demoCards = element.querySelectorAll('[class*="Card"], .rounded-lg.border');
+  console.log('Searching for Demo availability in', demoCards.length, 'cards');
   
   for (const card of demoCards) {
-    const titleEl = card.querySelector('h3');
-    if (titleEl?.textContent?.includes('Demo availability')) {
+    const titleEl = card.querySelector('h3, [class*="CardTitle"]');
+    const titleText = titleEl?.textContent?.trim() || '';
+    console.log('Card title:', titleText);
+    
+    if (titleText.includes('Demo availability')) {
       console.log('Found Demo availability card');
-      const badgeEl = card.querySelector('.rounded-full span');
-      const descEl = card.querySelector('p.text-sm.text-muted-foreground');
+      const badgeEl = card.querySelector('.rounded-full span, [class*="Badge"]');
       
-      // Access guidance - look in CardContent
-      const cardContent = card.querySelector('[class*="CardContent"], .space-y-4');
-      console.log('Card content found:', !!cardContent);
+      // Get all paragraphs in the card
+      const allP = Array.from(card.querySelectorAll('p'));
+      console.log('Found', allP.length, 'paragraphs');
       
-      const accessHeading = Array.from(card.querySelectorAll('h4')).find(
+      // First p after title is usually the format description
+      const descEl = allP.find((p: any) => 
+        p.textContent?.includes('Format:') || p.classList.contains('text-muted-foreground')
+      );
+      
+      // Find access guidance section
+      const accessH4 = Array.from(card.querySelectorAll('h4')).find(
         (h: any) => h.textContent?.includes('Access guidance')
       );
-      console.log('Access heading found:', !!accessHeading);
       
-      // Try to find the paragraph after the access heading
       let accessGuidance = '';
-      if (accessHeading) {
-        const nextP = (accessHeading as any).nextElementSibling;
-        if (nextP && nextP.tagName === 'P') {
-          accessGuidance = nextP.textContent?.trim() || '';
-        }
-      }
-      console.log('Access guidance:', accessGuidance.substring(0, 50));
+      let contact = '';
       
-      // Contact
-      const contactText = Array.from(card.querySelectorAll('p')).find(
-        (p: any) => p.textContent?.includes('Contact:')
-      );
-      const contact = (contactText as any)?.textContent?.trim() || '';
-      console.log('Contact:', contact);
+      if (accessH4) {
+        console.log('Found Access guidance heading');
+        // Get all content between this h4 and the next h4
+        let currentEl = (accessH4 as any).nextElementSibling;
+        const accessParts: string[] = [];
+        
+        while (currentEl && currentEl.tagName !== 'H4') {
+          if (currentEl.tagName === 'P') {
+            const text = currentEl.textContent?.trim() || '';
+            if (text.startsWith('Contact:')) {
+              contact = text;
+            } else if (text && !text.includes('Supporting evidence')) {
+              accessParts.push(text);
+            }
+          }
+          currentEl = currentEl.nextElementSibling;
+        }
+        
+        accessGuidance = accessParts.join('\n');
+        console.log('Extracted access guidance length:', accessGuidance.length);
+        console.log('Extracted contact:', contact);
+      }
       
       // Evidence
       const evidence: Array<{summary: string; source: string; lastVerified: string; permalink: string}> = [];
       const evidenceItems = card.querySelectorAll('li');
-      console.log('Evidence items found:', evidenceItems.length);
+      console.log('Found', evidenceItems.length, 'evidence items');
       
-      evidenceItems.forEach((item: any) => {
-        const summary = (item.querySelector('.font-medium.text-foreground') as any)?.textContent?.trim();
-        const source = (item.querySelector('.text-xs.uppercase') as any)?.textContent?.trim();
-        const lastVerified = Array.from(item.querySelectorAll('.text-xs.uppercase span'))
-          .find((span: any) => span.textContent?.includes('Last verified'));
+      evidenceItems.forEach((item: any, idx: number) => {
+        const summary = (item.querySelector('.font-medium, strong, b') as any)?.textContent?.trim();
+        const spans = Array.from(item.querySelectorAll('span'));
+        const source = (spans[0] as any)?.textContent?.trim();
+        const lastVerified = spans.find((s: any) => 
+          (s as any).textContent?.includes('Last verified')
+        );
         const verifiedText = (lastVerified as any)?.textContent?.trim() || '';
-        const permalink = (item.querySelector('a') as any)?.href || '';
+        const link = (item.querySelector('a') as any)?.href || '';
         
-        console.log('Evidence item:', { summary: summary?.substring(0, 30), source, verifiedText });
+        console.log(`Evidence ${idx}:`, { summary: summary?.substring(0, 30), source, verifiedText });
         
-        if (summary && source) {
+        if (summary) {
           evidence.push({
             summary: sanitizeTextForPdf(summary),
-            source: sanitizeTextForPdf(source),
+            source: sanitizeTextForPdf(source || ''),
             lastVerified: sanitizeTextForPdf(verifiedText),
-            permalink: sanitizeTextForPdf(permalink)
+            permalink: sanitizeTextForPdf(link)
           });
         }
       });
       
       demoAvailability = {
-        title: sanitizeTextForPdf(titleEl.textContent?.trim() || ''),
+        title: sanitizeTextForPdf(titleText),
         badge: sanitizeTextForPdf(badgeEl?.textContent?.trim() || ''),
         description: sanitizeTextForPdf(descEl?.textContent?.trim() || ''),
         accessGuidance: sanitizeTextForPdf(accessGuidance),
@@ -267,6 +306,9 @@ function extractReportData(element: any): ReportData {
       };
       
       console.log('Demo availability extracted:', {
+        hasTitle: !!demoAvailability.title,
+        hasBadge: !!demoAvailability.badge,
+        hasDescription: !!demoAvailability.description,
         hasAccessGuidance: !!accessGuidance,
         hasContact: !!contact,
         evidenceCount: evidence.length
@@ -274,6 +316,10 @@ function extractReportData(element: any): ReportData {
       
       break;
     }
+  }
+  
+  if (!demoAvailability) {
+    console.warn('Demo availability section not found!');
   }
   
   return {
