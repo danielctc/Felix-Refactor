@@ -450,8 +450,8 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
     
     // Draw cards in a 2-column grid
     const cardWidth = (contentWidth - 8) / 2;
-    const cardHeight = 35;
-    const cardSpacing = 8;
+    const cardHeight = 45;
+    const cardSpacing = 10;
     
     data.miniCards.forEach((card, index) => {
       const col = index % 2;
@@ -477,14 +477,14 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
       pdf.rect(x, y, 2, cardHeight, 'F');
       
       // Card content
-      let cardY = y + 8;
+      let cardY = y + 10;
       
       // Title
       pdf.setFontSize(13);
       pdf.setFont('helvetica', 'bold');
       pdf.setTextColor(15, 23, 42);
       pdf.text(card.title, x + 8, cardY);
-      cardY += 6;
+      cardY += 7;
       
       // Subtitle
       if (card.subtitle) {
@@ -492,9 +492,9 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
         pdf.setFont('helvetica', 'normal');
         pdf.setTextColor(100, 116, 139);
         pdf.text(card.subtitle, x + 8, cardY);
-        cardY += 10;
+        cardY += 12;
       } else {
-        cardY += 4;
+        cardY += 6;
       }
       
       // Metric label
@@ -503,7 +503,7 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
         pdf.setFont('helvetica', 'normal');
         pdf.setTextColor(148, 163, 184);
         pdf.text(card.metricLabel.toUpperCase(), x + 8, cardY);
-        cardY += 5;
+        cardY += 6;
       }
       
       // Metric value
