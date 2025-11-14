@@ -170,7 +170,7 @@ const Landing = () => {
           <div className="flex items-center gap-2">
             <img src={ctcLogo} alt="Compare the Cloud" className="h-10" />
             <span className="hidden text-sm font-medium text-muted-foreground sm:inline">
-              Guidance only - Mistakes can be made please always check results.
+              Guidance only - Mistakes can be made. Please always check results.
             </span>
           </div>
           <div className="flex gap-3">
