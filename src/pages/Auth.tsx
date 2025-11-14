@@ -55,7 +55,10 @@ const Auth = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-md rounded-xl p-[2px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
-        <Card className="w-full border-0 bg-gradient-to-br from-background/95 via-background/98 to-background/95 backdrop-blur-sm">
+        <Card className="w-full border-0" style={{ 
+          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.05) 100%)',
+          backdropFilter: 'blur(10px)'
+        }}>
         <CardHeader className="text-center">
           <div className="mb-4 flex items-center justify-between">
             <Button
