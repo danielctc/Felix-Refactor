@@ -236,7 +236,7 @@ function extractReportData(element: any): ReportData {
       // First p after title is usually the format description
       const descEl = allP.find((p: any) => 
         p.textContent?.includes('Format:') || p.classList.contains('text-muted-foreground')
-      );
+      ) as HTMLElement | undefined;
       
       // Find access guidance section
       const accessH4 = Array.from(card.querySelectorAll('h4')).find(
