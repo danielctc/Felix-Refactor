@@ -1080,61 +1080,44 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       }
       
       // Check if this is an executive summary
-      const isExecutiveSummary = markdown.toUpperCase().includes('EXECUTIVE SUMMARY');
-      
-      if (isExecutiveSummary) {
-        // Parse executive summary structure more carefully
-        const lines = markdown.split('\n');
-        let introText = '';
+      if (markdown.toUpperCase().includes('EXECUTIVE SUMMARY')) {
+        // Split content but preserve everything
+        const sections = markdown.split(/(?:^|\n)#+\s*executive summary/i);
+        const content = sections.length > 1 ? sections[1] : markdown;
+        
+        // Parse the content
+        const lines = content.split('\n').map(l => l.trim()).filter(Boolean);
         const listItems: string[] = [];
-        let foundHeading = false;
-        let inIntro = false;
+        const introLines: string[] = [];
         
         lines.forEach(line => {
-          const trimmed = line.trim();
-          if (!trimmed) return;
-          
-          // Skip the heading line
-          if (trimmed.toUpperCase().includes('EXECUTIVE SUMMARY')) {
-            foundHeading = true;
-            inIntro = true;
-            return;
-          }
-          
-          if (!foundHeading) return;
-          
-          // Check if this is a list item
-          if (trimmed.match(/^[-*•]\s+/) || trimmed.match(/^\d+\.\s+/)) {
-            inIntro = false;
-            // Remove list markers
-            const cleanItem = trimmed.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, '');
-            if (cleanItem) {
-              listItems.push(cleanItem);
-            }
-          } else if (inIntro && trimmed) {
-            // This is intro text
-            introText += (introText ? ' ' : '') + trimmed;
+          // Check if it's a list item
+          if (line.match(/^[-*•]\s+/) || line.match(/^\d+\.\s+/)) {
+            const cleanItem = line.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, '');
+            if (cleanItem) listItems.push(cleanItem);
+          } else if (!line.toUpperCase().includes('EXECUTIVE SUMMARY')) {
+            // It's intro text
+            introLines.push(line);
           }
         });
         
-        // Only render as executive summary if we found content
-        if (introText || listItems.length > 0) {
-          return (
-            <article key={key} className="executive-summary">
-              <h2 className="executive-summary__heading">EXECUTIVE SUMMARY</h2>
-              {introText && (
-                <p className="executive-summary__intro">{introText}</p>
-              )}
-              {listItems.length > 0 && (
-                <ul className="executive-summary__list">
-                  {listItems.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              )}
-            </article>
-          );
-        }
+        const introText = introLines.join(' ');
+        
+        return (
+          <article key={key} className="executive-summary">
+            <h2 className="executive-summary__heading">EXECUTIVE SUMMARY</h2>
+            {introText && (
+              <p className="executive-summary__intro">{introText}</p>
+            )}
+            {listItems.length > 0 && (
+              <ul className="executive-summary__list">
+                {listItems.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </article>
+        );
       }
       
       return (
