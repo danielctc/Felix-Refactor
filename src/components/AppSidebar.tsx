@@ -213,9 +213,8 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
         {hasAdminAccess && adminSections.map((section) => {
-          const isOpen = isSectionActive(section.items);
           return (
-            <Collapsible key={section.label} defaultOpen={isOpen}>
+            <Collapsible key={section.label} defaultOpen={true}>
               <SidebarGroup>
                 <CollapsibleTrigger asChild>
                   <SidebarGroupLabel className="cursor-pointer hover:bg-accent/50">
