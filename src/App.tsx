@@ -48,6 +48,8 @@ import AdminWizardMarketplace from "./pages/AdminWizardMarketplace";
 import AdminFeaturedContent from "./pages/AdminFeaturedContent";
 import AdminStuckReports from "./pages/AdminStuckReports";
 import AdminDashboardCustomizer from "./pages/AdminDashboardCustomizer";
+import OxfordReports from "./pages/admin/OxfordReports";
+import AIModelRouting from "./pages/admin/AIModelRouting";
 import TestPhase15System from "./pages/TestPhase15System";
 import PendingApproval from "./pages/PendingApproval";
 import GanttDemo from "./pages/GanttDemo";
@@ -134,6 +136,7 @@ const App = () => {
             <Route path="/admin/perplexity-test" element={<AdminPerplexityTest />} />
             <Route path="/admin/chart-audit" element={<ChartAudit />} />
             <Route path="/admin/oxford-reports" element={<OxfordReports />} />
+            <Route path="/admin/ai-model-routing" element={<AIModelRouting />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
             <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />
