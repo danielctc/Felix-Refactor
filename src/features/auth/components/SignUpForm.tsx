@@ -97,15 +97,12 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
               <FormControl>
                 <Input
                   type="email"
-                  placeholder="you@company.com"
+                  placeholder="you@company.com (corporate email only)"
                   autoComplete="email"
                   disabled={isPending}
                   {...field}
                 />
               </FormControl>
-              <p className="text-xs text-muted-foreground/80 mt-1.5 ml-0.5">
-                Please use your corporate email address. Personal email providers are not accepted.
-              </p>
               <FormMessage />
             </FormItem>
           )}
