@@ -79,21 +79,21 @@ export function ReportTemplateCard({
       <Card className={cardClasses}>
       {isFeatured && (
         <div className="absolute -top-2 -right-2 z-10">
-          <Badge variant="default" className="shadow-lg">
+          <Badge variant="default" className="shadow-sm text-xs">
             <Icons.Star className="h-3 w-3 mr-1 fill-current" />
             Featured
           </Badge>
         </div>
       )}
       
-      <CardHeader className="space-y-4">
-        <div className="flex items-start gap-4">
+      <CardHeader className="space-y-3 pb-3">
+        <div className="flex items-start gap-3">
           <div className={iconBgClasses} style={iconBgStyle}>
             {getIcon(iconName)}
           </div>
-          <div className="flex-1 space-y-2 min-w-0">
+          <div className="flex-1 space-y-1.5 min-w-0">
             <div className="flex items-start justify-between gap-2">
-              <CardTitle className="text-lg line-clamp-1 group-hover:text-primary transition-colors">
+              <CardTitle className="text-base line-clamp-2 group-hover:text-primary transition-colors leading-tight">
                 {title}
               </CardTitle>
               {template && type === 'custom-wizard' && (
@@ -122,8 +122,8 @@ export function ReportTemplateCard({
         </div>
       </CardHeader>
       
-      <CardContent>
-        <CardDescription className="line-clamp-2 text-sm">
+      <CardContent className="pt-0">
+        <CardDescription className="line-clamp-2 text-xs leading-relaxed">
           {description}
         </CardDescription>
       </CardContent>

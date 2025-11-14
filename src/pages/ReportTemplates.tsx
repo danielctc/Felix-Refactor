@@ -95,9 +95,9 @@ export default function ReportTemplates() {
   const renderTemplateGrid = (templatesList: typeof templates) => {
     if (isLoading) {
       return (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 9 }).map((_, i) => (
-            <Skeleton key={i} className="h-64 rounded-xl" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <Skeleton key={i} className="h-56 rounded-xl" />
           ))}
         </div>
       );
@@ -118,7 +118,7 @@ export default function ReportTemplates() {
     }
 
     return (
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {templatesList.map((template) => (
           <ReportTemplateCard
             key={template.id}
