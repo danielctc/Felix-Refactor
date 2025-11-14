@@ -25,7 +25,7 @@ export function QuickStatsCard({ title, stats }: QuickStatsCardProps) {
           return (
             <div key={index} className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                {Icon && <Icon className="w-4 h-4 text-muted-foreground" />}
+                {Icon && <Icon className="w-4 h-4 text-warning" />}
                 <span className="text-sm text-muted-foreground">{stat.label}</span>
               </div>
               <span className="text-lg font-semibold">{stat.value}</span>
