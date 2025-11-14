@@ -73,10 +73,10 @@ export const DashboardHero = ({ className }: DashboardHeroProps) => {
       </div>
 
       <div className="flex gap-3">
-        <Button size="lg" className="shadow-sm" asChild>
+        <Button size="lg" variant="hero" className="shadow-sm" asChild>
           <Link to="/reports/templates">Browse Templates</Link>
         </Button>
-        <Button size="lg" variant="outline" onClick={() => setShowVideoGuide(true)}>
+        <Button size="lg" variant="outline-hero" onClick={() => setShowVideoGuide(true)}>
           Watch Guide
         </Button>
       </div>
