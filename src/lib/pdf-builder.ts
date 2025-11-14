@@ -603,14 +603,20 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
         
         pdf.setTextColor(30, 41, 59);
         
-        // Left-align text without stretching
-        const dimText = pdf.splitTextToSize(row.dimension, col1Width - 4);
-        const col1Text = pdf.splitTextToSize(row.col1, col2Width - 4);
-        const col2Text = pdf.splitTextToSize(row.col2, col3Width - 4);
+        // Replace special characters and split text properly
+        const cleanDimension = row.dimension.replace(/→/g, '->').replace(/←/g, '<-');
+        const cleanCol1 = row.col1.replace(/→/g, '->').replace(/←/g, '<-');
+        const cleanCol2 = row.col2.replace(/→/g, '->').replace(/←/g, '<-');
         
-        pdf.text(dimText, margin + 2, currentY + 4.5);
-        pdf.text(col1Text, margin + col1Width + 2, currentY + 4.5);
-        pdf.text(col2Text, margin + col1Width + col2Width + 2, currentY + 4.5);
+        // Split text to fit columns without stretching
+        const dimLines = pdf.splitTextToSize(cleanDimension, col1Width - 4);
+        const col1Lines = pdf.splitTextToSize(cleanCol1, col2Width - 4);
+        const col2Lines = pdf.splitTextToSize(cleanCol2, col3Width - 4);
+        
+        // Use only first line to maintain single row height
+        pdf.text(dimLines[0] || '', margin + 2, currentY + 4.5, { maxWidth: col1Width - 4 });
+        pdf.text(col1Lines[0] || '', margin + col1Width + 2, currentY + 4.5, { maxWidth: col2Width - 4 });
+        pdf.text(col2Lines[0] || '', margin + col1Width + col2Width + 2, currentY + 4.5, { maxWidth: col3Width - 4 });
         
         currentY += 7;
       });
