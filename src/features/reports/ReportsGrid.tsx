@@ -338,7 +338,7 @@ export const ReportsGrid = () => {
               <SelectItem value="global">Global</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={() => refetch()} disabled={isRefetching} className="md:w-auto">
+          <Button variant="outline" onClick={() => refetch()} disabled={isRefetching} className="h-10 md:w-auto">
             {isRefetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
             Refresh
           </Button>
