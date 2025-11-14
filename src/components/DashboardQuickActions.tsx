@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 const getIcon = (iconName: string) => {
   const IconComponent = (Icons as any)[iconName];
-  return IconComponent ? <IconComponent className="h-6 w-6" /> : <Icons.FileText className="h-6 w-6" />;
+  return IconComponent ? <IconComponent className="h-4 w-4" /> : <Icons.FileText className="h-4 w-4" />;
 };
 
 const buildHref = (params: Record<string, any>): string => {
@@ -120,7 +120,7 @@ export function DashboardQuickActions({
                 <Card className="h-full transition-shadow hover:shadow-md cursor-pointer border-primary/20">
                   <CardHeader>
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="p-3 bg-primary/10 rounded-lg flex-shrink-0">
+                      <div className="p-2.5 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex-shrink-0">
                         {getIcon(wizard.icon_name)}
                       </div>
                       <Badge variant="secondary" className="text-xs">Featured</Badge>
@@ -162,7 +162,7 @@ export function DashboardQuickActions({
                 <Card className="h-full transition-shadow hover:shadow-md cursor-pointer">
                   <CardHeader>
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="p-3 bg-primary/10 rounded-lg flex-shrink-0">
+                      <div className="p-2.5 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex-shrink-0">
                         {getIcon(wizard.icon_name)}
                       </div>
                     </div>
