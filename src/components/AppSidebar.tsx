@@ -111,7 +111,7 @@ const adminSections = [
   {
     label: "Design System",
     items: [
-      { title: "Design Tokens", url: "/admin/design-system", icon: Palette },
+      { title: "Design System", url: "/admin/design-system", icon: Palette },
       { title: "Chart System", url: "/admin/chart-system", icon: PieChart },
       { title: "Bento Layout", url: "/admin/bento-management", icon: LayoutGrid },
       { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },

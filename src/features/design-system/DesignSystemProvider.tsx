@@ -72,10 +72,10 @@ const applyCssVariables = (tokens: DesignTokens) => {
   styleElement.innerHTML = `:root {\n${lightVars}\n${fonts}\n${radius}\n}\n\n.dark {\n${darkVars}\n${fonts}\n${radius}\n}\n\n${metrics}`;
 };
 
-type DesignSystemRow = Tables<"design_system">;
+type DesignSystemRow = any;
 
 const getDesignTokensRecord = async (): Promise<
-  Pick<DesignSystemRow, "id" | "tokens"> | null
+  { id: string; tokens: any } | null
 > => {
   console.log("DesignSystemProvider: Fetching design tokens from database");
   
@@ -99,7 +99,7 @@ const getDesignTokensRecord = async (): Promise<
   }
 
   console.log("DesignSystemProvider: Fetched design tokens", data);
-  return data;
+  return data as any;
 };
 
 export const DesignSystemProvider = ({
@@ -272,11 +272,11 @@ export const DesignSystemProvider = ({
     const tokensToSave = tokens;
     
     try {
-      const payload: TablesInsert<"design_system"> = {
+      const payload: any = {
         id: recordId ?? undefined,
         name: "default",
-        tokens: tokensToSave as unknown as TablesInsert<"design_system">["tokens"],
-      } as any;
+        tokens: tokensToSave,
+      };
       
       console.log("DesignSystemProvider: Attempting to save with payload:", { 
         hasId: !!recordId, 
@@ -328,7 +328,7 @@ export const DesignSystemProvider = ({
       console.log("DesignSystemProvider: Verification successful, tokens persisted");
       
       // Update local state with verified persisted data
-      setRecordId(verifyData.id ?? null);
+      setRecordId((verifyData as any).id ?? null);
       const persisted = mergeDesignTokens(tokensToSave);
       setInitialTokens(persisted);
       initialTokensRef.current = persisted;
@@ -368,12 +368,12 @@ export const DesignSystemProvider = ({
     URL.revokeObjectURL(url);
   }, [tokens]);
 
-  const importTheme = useCallback((theme: PartialDesignTokens) => {
+  const importTheme = useCallback((theme: any) => {
     try {
       const imported = mergeDesignTokens(theme);
       setTokens(imported);
       applyCssVariables(imported);
-      setHasChanges(true); // Always mark as changed when importing
+      setHasChanges(true);
     } catch (err) {
       console.error("DesignSystemProvider: Failed to import theme", err);
       const errorMessage = err instanceof Error ? err.message : "Invalid theme format";
