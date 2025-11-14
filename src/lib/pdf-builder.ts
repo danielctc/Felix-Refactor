@@ -172,9 +172,10 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
         
         // Word wrap
         const lines = pdf.splitTextToSize(section.content.text, contentWidth);
-        pdf.text(lines, margin, currentY);
-        
-        currentY += lines.length * (style.fontSize * 0.5) + style.marginBottom;
+        if (Array.isArray(lines) && lines.length > 0) {
+          pdf.text(lines, margin, currentY);
+          currentY += lines.length * (style.fontSize * 0.5) + style.marginBottom;
+        }
         break;
       }
       
@@ -186,15 +187,17 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
         
         const lines = pdf.splitTextToSize(section.content.text, contentWidth);
         
-        // Check if text fits on page
-        const textHeight = lines.length * (style.fontSize * 0.5);
-        if (currentY + textHeight > pageHeight - margin) {
-          pdf.addPage();
-          currentY = margin;
+        if (Array.isArray(lines) && lines.length > 0) {
+          // Check if text fits on page
+          const textHeight = lines.length * (style.fontSize * 0.5);
+          if (currentY + textHeight > pageHeight - margin) {
+            pdf.addPage();
+            currentY = margin;
+          }
+          
+          pdf.text(lines, margin, currentY);
+          currentY += textHeight + style.marginBottom;
         }
-        
-        pdf.text(lines, margin, currentY);
-        currentY += textHeight + style.marginBottom;
         break;
       }
       
@@ -212,8 +215,10 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
           const text = `${bullet} ${item}`;
           const lines = pdf.splitTextToSize(text, contentWidth - 5);
           
-          pdf.text(lines, margin + 5, currentY);
-          currentY += lines.length * (styles.body.fontSize * 0.5) + 3;
+          if (Array.isArray(lines) && lines.length > 0) {
+            pdf.text(lines, margin + 5, currentY);
+            currentY += lines.length * (styles.body.fontSize * 0.5) + 3;
+          }
         });
         
         currentY += 5; // Extra spacing after list
