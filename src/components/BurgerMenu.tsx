@@ -75,16 +75,8 @@ export function BurgerMenu() {
       </SheetTrigger>
       <SheetContent side="left" className="w-64 p-0 bg-[hsl(45_100%_50%)]">
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between border-b border-black/20 p-4">
+          <div className="border-b border-black/20 p-4">
             <h2 className="text-lg font-semibold text-black">Menu</h2>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setOpen(false)}
-              className="h-8 w-8 hover:bg-black/10"
-            >
-              <X className="h-4 w-4 text-black" />
-            </Button>
           </div>
           
           <nav className="flex-1 space-y-1 p-4">
