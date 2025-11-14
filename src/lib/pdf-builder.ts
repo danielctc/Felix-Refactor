@@ -34,6 +34,14 @@ interface ReportData {
     title: string;
     badge: string;
     description: string;
+    accessGuidance?: string;
+    contact?: string;
+    evidence?: Array<{
+      summary: string;
+      source: string;
+      lastVerified: string;
+      permalink: string;
+    }>;
   };
 }
 
@@ -195,10 +203,46 @@ function extractReportData(element: any): ReportData {
       const badgeEl = card.querySelector('.rounded-full span');
       const descEl = card.querySelector('p.text-sm.text-muted-foreground');
       
+      // Access guidance
+      const accessHeading = Array.from(card.querySelectorAll('h4')).find(
+        (h: any) => h.textContent?.includes('Access guidance')
+      );
+      const accessGuidance = (accessHeading as any)?.nextElementSibling?.textContent?.trim() || '';
+      
+      // Contact
+      const contactText = Array.from(card.querySelectorAll('p')).find(
+        (p: any) => p.textContent?.includes('Contact:')
+      );
+      const contact = (contactText as any)?.textContent?.trim() || '';
+      
+      // Evidence
+      const evidence: Array<{summary: string; source: string; lastVerified: string; permalink: string}> = [];
+      const evidenceItems = card.querySelectorAll('li');
+      evidenceItems.forEach((item: any) => {
+        const summary = (item.querySelector('.font-medium.text-foreground') as any)?.textContent?.trim();
+        const source = (item.querySelector('.text-xs.uppercase') as any)?.textContent?.trim();
+        const lastVerified = Array.from(item.querySelectorAll('.text-xs.uppercase span'))
+          .find((span: any) => span.textContent?.includes('Last verified'));
+        const verifiedText = (lastVerified as any)?.textContent?.trim() || '';
+        const permalink = (item.querySelector('a') as any)?.href || '';
+        
+        if (summary && source) {
+          evidence.push({
+            summary: sanitizeTextForPdf(summary),
+            source: sanitizeTextForPdf(source),
+            lastVerified: sanitizeTextForPdf(verifiedText),
+            permalink: sanitizeTextForPdf(permalink)
+          });
+        }
+      });
+      
       demoAvailability = {
         title: sanitizeTextForPdf(titleEl.textContent?.trim() || ''),
         badge: sanitizeTextForPdf(badgeEl?.textContent?.trim() || ''),
-        description: sanitizeTextForPdf(descEl?.textContent?.trim() || '')
+        description: sanitizeTextForPdf(descEl?.textContent?.trim() || ''),
+        accessGuidance: sanitizeTextForPdf(accessGuidance),
+        contact: sanitizeTextForPdf(contact),
+        evidence: evidence.length > 0 ? evidence : undefined
       };
       break;
     }
@@ -807,11 +851,80 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
     currentY += 10;
     
     // Description
-    pdf.setFontSize(10);
-    pdf.setFont('helvetica', 'normal');
-    pdf.setTextColor(100, 116, 139);
-    const descLines = pdf.splitTextToSize(data.demoAvailability.description, contentWidth);
-    pdf.text(descLines, margin, currentY);
+    if (data.demoAvailability.description) {
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setTextColor(100, 116, 139);
+      const descLines = pdf.splitTextToSize(data.demoAvailability.description, contentWidth);
+      pdf.text(descLines, margin, currentY);
+      currentY += descLines.length * 4 + 8;
+    }
+    
+    // Access Guidance
+    if (data.demoAvailability.accessGuidance) {
+      pdf.setFontSize(11);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      pdf.text('Access guidance', margin, currentY);
+      currentY += 6;
+      
+      pdf.setFontSize(9);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setTextColor(100, 116, 139);
+      const accessLines = pdf.splitTextToSize(data.demoAvailability.accessGuidance, contentWidth);
+      pdf.text(accessLines, margin, currentY);
+      currentY += accessLines.length * 3.5 + 4;
+      
+      // Contact
+      if (data.demoAvailability.contact) {
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(100, 116, 139);
+        const contactLines = pdf.splitTextToSize(data.demoAvailability.contact, contentWidth);
+        pdf.text(contactLines, margin, currentY);
+        currentY += contactLines.length * 3.5 + 8;
+      }
+    }
+    
+    // Supporting Evidence
+    if (data.demoAvailability.evidence && data.demoAvailability.evidence.length > 0) {
+      pdf.setFontSize(11);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      pdf.text('Supporting evidence', margin, currentY);
+      currentY += 8;
+      
+      data.demoAvailability.evidence.forEach((item) => {
+        if (currentY > pageHeight - 40) {
+          pdf.addPage();
+          currentY = margin;
+        }
+        
+        // Summary
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setTextColor(15, 23, 42);
+        const summaryLines = pdf.splitTextToSize(item.summary, contentWidth);
+        pdf.text(summaryLines, margin, currentY);
+        currentY += summaryLines.length * 3.5 + 2;
+        
+        // Source and verification
+        pdf.setFontSize(7);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(148, 163, 184);
+        const metadata = `${item.source} • ${item.lastVerified}`;
+        pdf.text(metadata, margin, currentY);
+        currentY += 4;
+        
+        // URL
+        if (item.permalink) {
+          pdf.setFontSize(7);
+          pdf.setTextColor(59, 130, 246);
+          pdf.text(item.permalink, margin, currentY);
+          currentY += 6;
+        }
+      });
+    }
     
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
