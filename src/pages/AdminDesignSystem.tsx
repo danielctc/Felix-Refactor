@@ -447,8 +447,17 @@ export default function AdminDesignSystem() {
   const { loading: adminLoading, isSuperadmin } = useRequireAdmin({ 
     requireSuperadmin: true 
   });
-  const { loading, saving, error, hasChanges, resetToDefaults, saveTokens, refreshTokens } =
-    useDesignSystem();
+  const { 
+    loading, 
+    saving, 
+    error, 
+    hasChanges, 
+    resetToDefaults, 
+    saveTokens, 
+    refreshTokens,
+    exportTheme,
+    importTheme 
+  } = useDesignSystem();
   const [activeThemeTab, setActiveThemeTab] = useState<ThemeMode>("light");
 
   const handleSave = async () => {
@@ -485,6 +494,49 @@ export default function AdminDesignSystem() {
     }
   };
 
+  const handleExport = () => {
+    try {
+      exportTheme();
+      toast.success("Theme exported", {
+        description: "Design system downloaded as JSON file"
+      });
+    } catch (err) {
+      toast.error("Export failed", {
+        description: "Could not export design system"
+      });
+    }
+  };
+
+  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const content = e.target?.result as string;
+        const parsed = JSON.parse(content);
+        
+        // Extract tokens from theme file format
+        const tokens = parsed.tokens || parsed;
+        
+        importTheme(tokens);
+        toast.success("Theme imported", {
+          description: "Design system loaded. Remember to save to persist."
+        });
+      } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : "Invalid file format";
+        toast.error("Import failed", {
+          description: errorMsg
+        });
+      }
+    };
+    reader.readAsText(file);
+    
+    // Reset input so the same file can be imported again
+    event.target.value = "";
+  };
+
   if (adminLoading || loading) {
     return (
       <div className="container mx-auto p-6">
@@ -512,7 +564,30 @@ export default function AdminDesignSystem() {
           </p>
         }
         actions={
-          <>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="file"
+              accept=".json"
+              onChange={handleImport}
+              className="hidden"
+              id="theme-import"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => document.getElementById("theme-import")?.click()}
+              disabled={loading || saving}
+            >
+              Import theme
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleExport}
+              disabled={loading || saving}
+            >
+              Export theme
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -542,7 +617,7 @@ export default function AdminDesignSystem() {
                 "Save changes"
               )}
             </Button>
-          </>
+          </div>
         }
         headerContent={
           <div className="space-y-2">
