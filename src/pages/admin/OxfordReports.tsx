@@ -5,6 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { ReportThemeProvider, useReportTheme } from "@/features/report-themes/ReportThemeProvider";
 import { Save, RotateCcw, RefreshCw, Monitor, Tablet, Smartphone } from "lucide-react";
 import { useState, useMemo } from "react";
@@ -12,12 +14,42 @@ import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { generateSampleReport, type ReportType } from "@/features/report-themes/sample-content";
 import { cn } from "@/lib/utils";
 import { debounce } from "lodash";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "@/hooks/use-toast";
 
 function ThemeControls() {
   const { theme, saving, hasChanges, updateThemeConfig, saveTheme, resetToDefaults } = useReportTheme();
   const [activeTab, setActiveTab] = useState("executive-summary");
   const [previewReportType, setPreviewReportType] = useState<ReportType>("technology");
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
+  const queryClient = useQueryClient();
+
+  const toggleThemeMutation = useMutation({
+    mutationFn: async (isActive: boolean) => {
+      const { error } = await supabase
+        .from('report_themes')
+        .update({ is_active: isActive })
+        .eq('id', theme?.id);
+      
+      if (error) throw error;
+    },
+    onSuccess: (_, isActive) => {
+      queryClient.invalidateQueries({ queryKey: ['report-theme'] });
+      toast({
+        title: "Theme Status Updated",
+        description: `Oxford theme is now ${isActive ? 'active' : 'inactive'}.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update theme status.",
+        variant: "destructive",
+      });
+      console.error("Error updating theme status:", error);
+    },
+  });
 
   // Generate sample content based on selected report type
   const sampleContent = useMemo(() => {
@@ -115,6 +147,27 @@ function ThemeControls() {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
+      {/* Theme Status Toggle */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Oxford Theme Status</CardTitle>
+              <CardDescription>Enable or disable the Oxford report theme</CardDescription>
+            </div>
+            <div className="flex items-center gap-4">
+              <Badge variant={theme.is_active ? "default" : "secondary"}>
+                {theme.is_active ? "Active" : "Inactive"}
+              </Badge>
+              <Switch
+                checked={theme.is_active || false}
+                onCheckedChange={(checked) => toggleThemeMutation.mutate(checked)}
+                disabled={toggleThemeMutation.isPending}
+              />
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Oxford Reports Theme</h1>
