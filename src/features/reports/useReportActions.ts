@@ -108,28 +108,30 @@ export const useReportActions = () => {
 
   const exportPdfMutation = useMutation({
     mutationFn: async (report: ReportRow) => {
-      const { data, error } = await supabase.functions.invoke("export-pdf", {
-        body: { slug: report.slug },
+      // Dynamic import to avoid loading these libraries until needed
+      const { exportPageToPdf, generatePdfFilename } = await import('@/lib/pdf-export');
+      
+      const filename = generatePdfFilename(report.slug, report.title || undefined);
+      
+      toast({
+        title: "Generating PDF...",
+        description: "This may take a moment for large reports.",
       });
 
-      if (error) {
-        throw error;
-      }
+      const result = await exportPageToPdf({
+        filename,
+        elementSelector: 'main',
+      });
 
       await trackReportEvent("report_export_requested", report, {
-        export_url: data?.signed_url,
+        filename: result.filename,
+        method: 'client-side',
       });
 
-      if (data?.signed_url) {
-        // @ts-ignore - DOM types
-        window.open(data.signed_url, "_blank");
-        toast({
-          title: "PDF ready",
-          description: "Your report export is opening in a new tab.",
-        });
-      } else {
-        throw new Error("No download URL received");
-      }
+      toast({
+        title: "PDF downloaded",
+        description: `${result.filename} has been saved to your downloads.`,
+      });
 
       return report;
     },

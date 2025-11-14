@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import { useToast } from "@/hooks/use-toast";
+import { useToast, toast } from "@/hooks/use-toast";
 import C1Component, { type C1ReportData } from "@/components/C1Component";
 import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
 import { ReportThemeProvider } from "@/components/report-studio/ReportThemeProvider";
@@ -26,11 +26,7 @@ import { WizardComponentRenderer } from "@/features/custom-wizards";
 import { C1_THEMES } from "@/features/dashboards/c1/themes";
 import { getSupabaseClient } from "@/lib/supabase-safe";
 import {
-  exportDashboardPdf,
   fetchDashboardBySlug,
-  getReportExport,
-  subscribeToReportExport,
-  type DashboardExportRecord,
 } from "@/lib/reports";
 import { useReportCosts } from "@/features/admin/report-costs/hooks";
 import { useReportNotifications } from "@/hooks/useReportNotifications";
@@ -47,17 +43,10 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { isAdmin, isSuperadmin } = useRequireAdmin({ redirectTo: null });
 
-  const exportRecord = useSyncExternalStore<DashboardExportRecord | undefined>(
-    (listener) => {
-      if (!slug) {
-        return () => {};
-      }
-
-      return subscribeToReportExport(slug, listener);
-    },
-    () => (slug ? getReportExport(slug) : undefined),
-    () => (slug ? getReportExport(slug) : undefined),
-  );
+  const [toneValue, setToneValue] = useState<number>(50);
+  const [showToneDialog, setShowToneDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const {
     data: dashboard,
@@ -103,10 +92,6 @@ export default function Dashboard() {
     processingStatus: dashboard?.processing_status,
     reportTitle: dashboard?.slug,
   });
-
-  const [toneValue, setToneValue] = useState(50);
-  const [showToneDialog, setShowToneDialog] = useState(false);
-  const [showEditDialog, setShowEditDialog] = useState(false);
 
   const rebuildMutation = useMutation({
     mutationFn: async (tone: number = 50) => {
@@ -211,34 +196,49 @@ export default function Dashboard() {
 
   const rebuildError = rebuildMutation.error as { message?: string } | null;
 
-  const exportStatus = exportRecord?.status ?? "idle";
-  const exportIsPending = exportStatus === "pending";
-  const exportErrorMessage = exportRecord?.errorMessage ?? null;
-  const exportExpiresAt = useMemo(() => {
-    if (!exportRecord?.signedUrlExpiresAt) return null;
-    const parsed = new Date(exportRecord.signedUrlExpiresAt);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }, [exportRecord?.signedUrlExpiresAt]);
-
   const handleExport = useCallback(async () => {
-    if (!slug) return;
+    if (!slug || !dashboard || isExporting) return;
     
-    // If already exported successfully, open the PDF
-    if (exportStatus === "success" && exportRecord?.signedUrl) {
-      // @ts-ignore - DOM types
-      window.open(exportRecord.signedUrl, '_blank');
-      return;
-    }
+    setIsExporting(true);
     
     try {
-      await exportDashboardPdf({ 
-        slug, 
-        dashboardUpdatedAt: dashboard?.updated_at 
+      // Dynamic import to avoid loading libraries until needed
+      const { exportPageToPdf, generatePdfFilename } = await import('@/lib/pdf-export');
+      
+      const title = 
+        dashboard.c1_response && 
+        typeof dashboard.c1_response === 'object' && 
+        'title' in dashboard.c1_response 
+          ? String(dashboard.c1_response.title) 
+          : undefined;
+      
+      const filename = generatePdfFilename(slug, title);
+      
+      toast({
+        title: "Generating PDF...",
+        description: "This may take a moment for large reports.",
+      });
+
+      await exportPageToPdf({
+        filename,
+        elementSelector: 'main',
+      });
+
+      toast({
+        title: "PDF downloaded",
+        description: `${filename} has been saved to your downloads.`,
       });
     } catch (error) {
       console.error("Export failed:", error);
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Failed to generate PDF",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
     }
-  }, [slug, dashboard?.updated_at, exportStatus, exportRecord?.signedUrl]);
+  }, [slug, dashboard, isExporting, toast]);
 
   return (
     <DashboardLayout>
@@ -352,31 +352,19 @@ export default function Dashboard() {
             </Dialog>
             <Button
               onClick={handleExport}
-              disabled={!slug || exportIsPending}
+              disabled={!slug || isExporting}
               style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))', color: 'white' }}
               className="hover:opacity-90 transition-opacity"
             >
-              {exportIsPending ? (
+              {isExporting ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <FileDown className="mr-2 h-4 w-4" />
               )}
-              {exportStatus === "success" ? "Open PDF" : "Export PDF"}
+              Export PDF
             </Button>
           </div>
         </div>
-
-        {slug && exportStatus === "pending" && (
-          <p className="text-sm text-muted-foreground flex items-center gap-2">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating PDF…
-          </p>
-        )}
-
-        {slug && exportStatus === "success" && exportExpiresAt && (
-          <p className="text-sm text-muted-foreground">
-            Download link expires {exportExpiresAt.toLocaleString()}.
-          </p>
-        )}
 
         {!slug && (
           <Alert>
@@ -438,13 +426,6 @@ export default function Dashboard() {
                 <AlertDescription>
                   {rebuildError?.message || "We couldn't rebuild the report. Please try again."}
                 </AlertDescription>
-              </Alert>
-            )}
-
-            {exportStatus === "error" && exportErrorMessage && (
-              <Alert variant="destructive">
-                <AlertTitle>Export failed</AlertTitle>
-                <AlertDescription>{exportErrorMessage}</AlertDescription>
               </Alert>
             )}
 
