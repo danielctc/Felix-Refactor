@@ -477,14 +477,14 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
       pdf.rect(x, y, 2, cardHeight, 'F');
       
       // Card content
-      let cardY = y + 10;
+      let cardY = y + 12;
       
       // Title
       pdf.setFontSize(13);
       pdf.setFont('helvetica', 'bold');
       pdf.setTextColor(15, 23, 42);
       pdf.text(card.title, x + 8, cardY);
-      cardY += 7;
+      cardY += 8;
       
       // Subtitle
       if (card.subtitle) {
@@ -492,9 +492,9 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
         pdf.setFont('helvetica', 'normal');
         pdf.setTextColor(100, 116, 139);
         pdf.text(card.subtitle, x + 8, cardY);
-        cardY += 12;
+        cardY += 10;
       } else {
-        cardY += 6;
+        cardY += 4;
       }
       
       // Metric label
@@ -503,7 +503,7 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
         pdf.setFont('helvetica', 'normal');
         pdf.setTextColor(148, 163, 184);
         pdf.text(card.metricLabel.toUpperCase(), x + 8, cardY);
-        cardY += 6;
+        cardY += 7;
       }
       
       // Metric value
