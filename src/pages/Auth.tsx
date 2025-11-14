@@ -76,7 +76,7 @@ const Auth = () => {
             <img src={ctcLogo} alt="Compare the Cloud" className="h-16 transition-transform hover:scale-105" />
             <div className="w-[72px]" /> {/* Spacer for centering */}
           </div>
-          <CardTitle className="text-2xl font-bold">Universal Technology Report</CardTitle>
+          <CardTitle className="text-2xl font-bold text-[hsl(45_100%_50%)]">Universal Technology Report</CardTitle>
           <CardDescription className="text-base">
             Sign in or create an account to continue
             <span className="block text-xs mt-2 text-muted-foreground/80">
