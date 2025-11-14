@@ -12,13 +12,14 @@ interface PDFSection {
 async function extractPageContent(element: HTMLElement): Promise<PDFSection[]> {
   const sections: PDFSection[] = [];
   
-  // Find all major cards and sections
-  const contentBlocks = element.querySelectorAll('[class*="Card"], .report-section, section');
-  
-  for (const block of Array.from(contentBlocks)) {
+  try {
+    // Find all major cards and sections
+    const contentBlocks = element.querySelectorAll('[class*="Card"], .report-section, section');
+    
+    for (const block of Array.from(contentBlocks)) {
     // Skip nested blocks
     const parent = block.parentElement?.closest('[class*="Card"], .report-section, section');
-    if (parent && parent !== element) return;
+    if (parent && parent !== element) continue;
     
     // Extract title
     const titleEl = block.querySelector('[class*="CardTitle"], h1, h2, h3');
@@ -97,6 +98,9 @@ async function extractPageContent(element: HTMLElement): Promise<PDFSection[]> {
         console.warn('Failed to capture chart:', error);
       }
     }
+  }
+  } catch (error) {
+    console.error('Error extracting page content:', error);
   }
   
   return sections;
