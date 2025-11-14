@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut, Settings } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -40,6 +40,20 @@ export function UserProfileButton() {
     return "?";
   };
 
+  const getFullName = () => {
+    const metadata = user?.user_metadata || session?.user?.user_metadata || {};
+    const firstName = metadata.first_name || metadata.firstName || "";
+    const lastName = metadata.last_name || metadata.lastName || "";
+    
+    if (firstName && lastName) {
+      return `${firstName} ${lastName}`;
+    }
+    if (firstName) {
+      return firstName;
+    }
+    return "User";
+  };
+
   const handleSignOut = async () => {
     try {
       const { error } = await supabase.auth.signOut();
@@ -55,11 +69,11 @@ export function UserProfileButton() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="relative h-9 w-9 rounded-full bg-gradient-to-br from-primary/80 to-primary hover:from-primary hover:to-primary/90 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+          className="relative h-9 w-9 rounded-full bg-warning hover:bg-warning/90 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-warning focus:ring-offset-2"
           aria-label="User profile menu"
         >
           <Avatar className="h-9 w-9">
-            <AvatarFallback className="bg-transparent text-primary-foreground font-semibold text-sm">
+            <AvatarFallback className="bg-transparent text-warning-foreground font-semibold text-sm">
               {getInitials()}
             </AvatarFallback>
           </Avatar>
@@ -69,7 +83,7 @@ export function UserProfileButton() {
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">
-              {user?.user_metadata?.first_name || "User"}
+              {getFullName()}
             </p>
             <p className="text-xs leading-none text-muted-foreground">
               {user?.email || session?.user?.email || "No email"}
@@ -77,10 +91,6 @@ export function UserProfileButton() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => navigate("/profile")} className="cursor-pointer">
-          <User className="mr-2 h-4 w-4" />
-          <span>Profile</span>
-        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate("/settings")} className="cursor-pointer">
           <Settings className="mr-2 h-4 w-4" />
           <span>Settings</span>
