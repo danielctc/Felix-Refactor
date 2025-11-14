@@ -1,4 +1,5 @@
 import { createContext, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BurgerMenu } from "@/components/BurgerMenu";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -45,11 +46,11 @@ function DashboardLayoutShell({
       <SidebarProvider>
         <AppSidebar />
         <main className="relative flex min-h-screen w-full flex-col bg-background">
-          <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <SidebarTrigger className="h-8 w-8" />
-            <div className="flex flex-1 items-center gap-3">
+            <Link to="/home" className="flex flex-1 items-center gap-3 hover:opacity-80 transition-opacity">
               <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto" />
-            </div>
+            </Link>
             <UserProfileButton />
           </header>
           <div className={cn("flex-1 p-4 pt-6 md:p-8", contentClassName ?? "space-y-4")}>
@@ -68,11 +69,11 @@ function DashboardLayoutShell({
   // Regular users get burger menu
   return (
     <main className="relative flex min-h-screen w-full flex-col bg-background">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <BurgerMenu />
-        <div className="flex flex-1 items-center gap-3">
+        <Link to="/home" className="flex flex-1 items-center gap-3 hover:opacity-80 transition-opacity">
           <img src={ctcLogo} alt="CTC Logo" className="h-8 w-auto" />
-        </div>
+        </Link>
         <UserProfileButton />
       </header>
       <div className={cn("flex-1 p-4 pt-6 md:p-8", contentClassName ?? "space-y-4")}>
