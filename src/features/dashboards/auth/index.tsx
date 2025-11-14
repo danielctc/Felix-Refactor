@@ -142,7 +142,10 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           
           if (recoveredSession) {
             console.log("[Auth] Session recovered successfully");
-            await handleSessionChange(recoveredSession);
+            // Don't await - let role fetching happen in background
+            handleSessionChange(recoveredSession).catch(err => {
+              console.error("[Auth] Error in handleSessionChange:", err);
+            });
             setLoading(false);
             return;
           }
@@ -175,14 +178,20 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         // Handle missing profile - user might not have completed registration
         if (profileError || !profile) {
           console.log("[Auth] No user profile found, user may need to complete registration");
-          await handleSessionChange(currentSession);
+          // Don't await - let role fetching happen in background
+          handleSessionChange(currentSession).catch(err => {
+            console.error("[Auth] Error in handleSessionChange:", err);
+          });
           setLoading(false);
           return;
         }
 
         if (profile?.status === "pending") {
           console.log("[Auth] User pending approval, redirecting");
-          await handleSessionChange(currentSession);
+          // Don't await - let role fetching happen in background
+          handleSessionChange(currentSession).catch(err => {
+            console.error("[Auth] Error in handleSessionChange:", err);
+          });
           setLoading(false);
           
           // Only redirect if not already on pending page
@@ -208,7 +217,10 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         }
 
         console.log("[Auth] Fetching user roles...");
-        await handleSessionChange(currentSession);
+        // Don't await - let role fetching happen in background to avoid blocking UI
+        handleSessionChange(currentSession).catch(err => {
+          console.error("[Auth] Error in handleSessionChange:", err);
+        });
         console.log("[Auth] Auth complete, loading = false");
         setLoading(false);
       } catch (error) {
@@ -248,7 +260,10 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         console.log("[Auth] Token refreshed successfully");
         isRefreshing = true;
         if (nextSession) {
-          await handleSessionChange(nextSession);
+          // Don't await - let role fetching happen in background
+          handleSessionChange(nextSession).catch(err => {
+            console.error("[Auth] Error in handleSessionChange:", err);
+          });
         }
         setLoading(false); // Ensure loading screen clears
         // Clear the refresh flag after a short delay
@@ -291,8 +306,11 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       }
 
       // Handle SIGNED_IN and other events with a session
-      await handleSessionChange(nextSession);
-      setLoading(false); // Ensure loading screen clears
+      // Don't await - let role fetching happen in background to avoid blocking UI
+      handleSessionChange(nextSession).catch(err => {
+        console.error("[Auth] Error in handleSessionChange:", err);
+      });
+      setLoading(false); // Ensure loading screen clears immediately
     });
 
     return () => {
