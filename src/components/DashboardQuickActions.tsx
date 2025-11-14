@@ -118,30 +118,26 @@ export function DashboardQuickActions({
             {displayedFeatured.map((wizard) => {
               const content = (
                 <Card className="h-full transition-shadow hover:shadow-md cursor-pointer border-primary/20">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start gap-4">
+                  <CardHeader>
+                    <div className="flex items-center gap-3 mb-3">
                       <div className="p-3 bg-primary/10 rounded-lg flex-shrink-0">
                         {getIcon(wizard.icon_name)}
                       </div>
-                      <div className="flex-1 space-y-2 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <CardTitle className="text-lg">{wizard.name}</CardTitle>
-                          <Badge variant="secondary" className="text-xs">Featured</Badge>
-                        </div>
-                        <div className="flex gap-2 flex-wrap">
-                          <Badge variant="outline" className="text-xs">
-                            {wizard.wizard_type}
-                          </Badge>
-                          {wizard.usage_count > 0 && (
-                            <Badge variant="secondary" className="text-xs">
-                              {wizard.usage_count} uses
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
+                      <Badge variant="secondary" className="text-xs">Featured</Badge>
+                    </div>
+                    <CardTitle className="text-lg mb-2">{wizard.name}</CardTitle>
+                    <div className="flex gap-2 flex-wrap">
+                      <Badge variant="outline" className="text-xs">
+                        {wizard.wizard_type}
+                      </Badge>
+                      {wizard.usage_count > 0 && (
+                        <Badge variant="secondary" className="text-xs">
+                          {wizard.usage_count} uses
+                        </Badge>
+                      )}
                     </div>
                   </CardHeader>
-                  <CardContent className="pt-3">
+                  <CardContent>
                     <CardDescription className="line-clamp-3">{wizard.description}</CardDescription>
                   </CardContent>
                 </Card>
@@ -164,29 +160,25 @@ export function DashboardQuickActions({
             {displayedPopular.map((wizard) => {
               const content = (
                 <Card className="h-full transition-shadow hover:shadow-md cursor-pointer">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start gap-4">
+                  <CardHeader>
+                    <div className="flex items-center gap-3 mb-3">
                       <div className="p-3 bg-primary/10 rounded-lg flex-shrink-0">
                         {getIcon(wizard.icon_name)}
                       </div>
-                      <div className="flex-1 space-y-2 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <CardTitle className="text-lg">{wizard.name}</CardTitle>
-                        </div>
-                        <div className="flex gap-2 flex-wrap">
-                          <Badge variant="outline" className="text-xs">
-                            {wizard.wizard_type}
-                          </Badge>
-                          {wizard.usage_count > 0 && (
-                            <Badge variant="secondary" className="text-xs">
-                              {wizard.usage_count} uses
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
+                    </div>
+                    <CardTitle className="text-lg mb-2">{wizard.name}</CardTitle>
+                    <div className="flex gap-2 flex-wrap">
+                      <Badge variant="outline" className="text-xs">
+                        {wizard.wizard_type}
+                      </Badge>
+                      {wizard.usage_count > 0 && (
+                        <Badge variant="secondary" className="text-xs">
+                          {wizard.usage_count} uses
+                        </Badge>
+                      )}
                     </div>
                   </CardHeader>
-                  <CardContent className="pt-3">
+                  <CardContent>
                     <CardDescription className="line-clamp-3">{wizard.description}</CardDescription>
                   </CardContent>
                 </Card>
