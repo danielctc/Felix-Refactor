@@ -187,21 +187,23 @@ All colors MUST be HSL.
 }
 
 @layer components {
-  /* Yellow highlighter pen effect */
+  /* Yellow highlighter pen effect - hand-drawn style */
   .highlight-hero {
     @apply relative inline-block;
-    background: linear-gradient(104deg, 
+    background: linear-gradient(105deg, 
       transparent 0%, 
-      transparent 10%, 
-      hsl(45 100% 50% / 0.3) 10%, 
-      hsl(45 100% 50% / 0.3) 95%, 
-      transparent 95%
+      transparent 8%, 
+      hsl(45 100% 60% / 0.4) 8%, 
+      hsl(45 100% 55% / 0.5) 50%,
+      hsl(45 100% 60% / 0.4) 96%, 
+      transparent 96%
     );
-    padding: 0.1em 0.2em;
-    margin: -0.1em 0;
-    transform: rotate(-0.5deg);
+    padding: 0.15em 0.3em;
+    margin: -0.15em -0.1em;
+    transform: rotate(-1deg);
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
+    border-radius: 0.2em;
   }
   
   .reports-page {
