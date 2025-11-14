@@ -1,5 +1,12 @@
 import jsPDF from 'jspdf';
 
+interface MiniCard {
+  title: string;
+  subtitle: string;
+  metricLabel: string;
+  metricValue: string;
+}
+
 interface ReportData {
   title: string;
   subtitle?: string;
@@ -7,6 +14,7 @@ interface ReportData {
     intro: string;
     points: string[];
   };
+  miniCards: MiniCard[];
 }
 
 /**
@@ -44,13 +52,34 @@ function extractReportData(element: HTMLElement): ReportData {
       .filter(Boolean) as string[];
   }
   
+  // Extract mini cards from report sections
+  const miniCards: MiniCard[] = [];
+  const cardElements = element.querySelectorAll('.report-section .rounded-lg.border.bg-card');
+  
+  cardElements.forEach((card) => {
+    const titleEl = card.querySelector('h4');
+    const subtitleEl = card.querySelector('p.text-sm.text-muted-foreground');
+    const metricLabelEl = card.querySelector('p.text-xs.text-muted-foreground.uppercase');
+    const metricValueEl = card.querySelector('p.text-2xl.font-semibold');
+    
+    if (titleEl && metricValueEl) {
+      miniCards.push({
+        title: titleEl.textContent?.trim() || '',
+        subtitle: subtitleEl?.textContent?.trim() || '',
+        metricLabel: metricLabelEl?.textContent?.trim() || '',
+        metricValue: metricValueEl.textContent?.trim() || ''
+      });
+    }
+  });
+  
   return {
     title,
     subtitle,
     executiveSummary: {
       intro: summaryIntro,
       points: summaryPoints
-    }
+    },
+    miniCards
   };
 }
 
@@ -177,6 +206,104 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
     pdf.text('Page 2', pageWidth / 2, pageHeight - 10, { align: 'center' });
+  }
+  
+  // --- KEY METRICS PAGE ---
+  
+  if (data.miniCards.length > 0) {
+    pdf.addPage();
+    
+    // Clean background
+    pdf.setFillColor(255, 255, 255);
+    pdf.rect(0, 0, pageWidth, pageHeight, 'F');
+    
+    // Header bar
+    pdf.setFillColor(59, 130, 246);
+    pdf.rect(0, 0, pageWidth, 6, 'F');
+    
+    let currentY = margin + 5;
+    
+    // Section title
+    pdf.setFontSize(24);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(15, 23, 42);
+    pdf.text('Key Metrics', margin, currentY);
+    currentY += 15;
+    
+    // Decorative underline
+    pdf.setFillColor(59, 130, 246);
+    pdf.rect(margin, currentY, 30, 2, 'F');
+    currentY += 20;
+    
+    // Draw cards in a 2-column grid
+    const cardWidth = (contentWidth - 8) / 2;
+    const cardHeight = 35;
+    const cardSpacing = 8;
+    
+    data.miniCards.forEach((card, index) => {
+      const col = index % 2;
+      const row = Math.floor(index / 2);
+      
+      const x = margin + (col * (cardWidth + cardSpacing));
+      const y = currentY + (row * (cardHeight + cardSpacing));
+      
+      // Check if we need a new page
+      if (y + cardHeight > pageHeight - 20) {
+        pdf.addPage();
+        currentY = margin;
+        return;
+      }
+      
+      // Card border with left accent
+      pdf.setDrawColor(226, 232, 240);
+      pdf.setLineWidth(0.3);
+      pdf.roundedRect(x, y, cardWidth, cardHeight, 2, 2, 'S');
+      
+      // Left accent bar
+      pdf.setFillColor(251, 191, 36);
+      pdf.rect(x, y, 2, cardHeight, 'F');
+      
+      // Card content
+      let cardY = y + 8;
+      
+      // Title
+      pdf.setFontSize(13);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      pdf.text(card.title, x + 8, cardY);
+      cardY += 6;
+      
+      // Subtitle
+      if (card.subtitle) {
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(100, 116, 139);
+        pdf.text(card.subtitle, x + 8, cardY);
+        cardY += 10;
+      } else {
+        cardY += 4;
+      }
+      
+      // Metric label
+      if (card.metricLabel) {
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(148, 163, 184);
+        pdf.text(card.metricLabel.toUpperCase(), x + 8, cardY);
+        cardY += 5;
+      }
+      
+      // Metric value
+      pdf.setFontSize(18);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      pdf.text(card.metricValue, x + 8, cardY);
+    });
+    
+    // Footer
+    pdf.setFontSize(8);
+    pdf.setTextColor(148, 163, 184);
+    pdf.text('Page 3', pageWidth / 2, pageHeight - 10, { align: 'center' });
   }
   
   // Page 1 footer
