@@ -942,7 +942,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       // Handle lhs/rhs format (newer format with nested components)
       if (props.lhs || props.rhs) {
         return (
-          <Card key={key} className="p-4 border-l-4 border-l-primary/50 shadow-md hover:shadow-lg transition-shadow">
+          <Card key={key} className="p-4 border-l-4 border-l-warning/50 shadow-md hover:shadow-lg transition-shadow">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {props.lhs && (
                 <div className="space-y-2">
@@ -969,7 +969,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const displayText = props.text;
       
       return (
-        <Card key={key} className="group p-5 border-l-4 border-l-primary/50 shadow-md hover:shadow-lg transition-all hover:scale-[1.02] bg-gradient-to-br from-card to-card/80">
+        <Card key={key} className="group p-5 border-l-4 border-l-warning/50 shadow-md hover:shadow-lg transition-all hover:scale-[1.02] bg-gradient-to-br from-card to-card/80">
           <div className="flex items-start gap-4">
             <div className={`p-3 rounded-xl ${bgClass} group-hover:scale-110 transition-transform`}>
               <IconToUse className={`h-6 w-6 text-${colorClass}-500`} />
