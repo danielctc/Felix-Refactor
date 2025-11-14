@@ -237,6 +237,89 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
   });
   pdf.text(dateStr, pageWidth / 2, pageHeight - 25, { align: 'center' });
   
+  // --- TABLE OF CONTENTS PAGE ---
+  
+  pdf.addPage();
+  
+  // Clean background
+  pdf.setFillColor(255, 255, 255);
+  pdf.rect(0, 0, pageWidth, pageHeight, 'F');
+  
+  // Header bar with FELIX branding
+  pdf.setFillColor(59, 130, 246);
+  pdf.rect(0, 0, pageWidth, 6, 'F');
+  
+  pdf.setFontSize(9);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor(255, 255, 255);
+  pdf.text('FELIX', margin, 4.5);
+  
+  let tocY = margin + 10;
+  
+  // Section title
+  pdf.setFontSize(28);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor(15, 23, 42);
+  pdf.text('Table of Contents', margin, tocY);
+  tocY += 15;
+  
+  // Decorative underline
+  pdf.setFillColor(59, 130, 246);
+  pdf.rect(margin, tocY, 50, 2, 'F');
+  tocY += 20;
+  
+  // Build table of contents entries
+  const tocEntries: Array<{title: string, page: number}> = [];
+  let currentPageNum = 3;
+  
+  if (data.executiveSummary.points.length > 0) {
+    tocEntries.push({ title: 'Executive Summary', page: currentPageNum });
+    currentPageNum++;
+  }
+  
+  if (data.miniCards.length > 0) {
+    tocEntries.push({ title: 'Key Metrics', page: currentPageNum });
+    currentPageNum++;
+  }
+  
+  if (data.keyFindings.length > 0 || data.comparisonTable.length > 0) {
+    tocEntries.push({ title: 'Key Findings & Analysis', page: currentPageNum });
+    currentPageNum++;
+  }
+  
+  if (data.recommendations.length > 0) {
+    tocEntries.push({ title: 'Recommendations', page: currentPageNum });
+  }
+  
+  // Render TOC entries
+  pdf.setFontSize(14);
+  pdf.setFont('helvetica', 'normal');
+  
+  tocEntries.forEach((entry, index) => {
+    // Alternating background
+    if (index % 2 === 0) {
+      pdf.setFillColor(249, 250, 251);
+      pdf.rect(margin, tocY - 5, contentWidth, 14, 'F');
+    }
+    
+    // Entry title
+    pdf.setTextColor(30, 41, 59);
+    pdf.text(entry.title, margin + 5, tocY + 3);
+    
+    // Page number
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(59, 130, 246);
+    pdf.text(entry.page.toString(), pageWidth - margin - 10, tocY + 3);
+    pdf.setFont('helvetica', 'normal');
+    
+    tocY += 14;
+  });
+  
+    // Footer
+    pdf.setFontSize(8);
+    pdf.setTextColor(148, 163, 184);
+    pdf.text('Page 3', pageWidth / 2, pageHeight - 10, { align: 'center' });
+  
   // --- EXECUTIVE SUMMARY PAGE ---
   
   if (data.executiveSummary.points.length > 0) {
@@ -409,7 +492,7 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     // Footer
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
-    pdf.text('Page 3', pageWidth / 2, pageHeight - 10, { align: 'center' });
+    pdf.text('Page 4', pageWidth / 2, pageHeight - 10, { align: 'center' });
   }
   
   // --- KEY FINDINGS & ANALYSIS PAGE ---
@@ -529,7 +612,7 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
-    pdf.text('Page 4', pageWidth / 2, pageHeight - 10, { align: 'center' });
+    pdf.text('Page 5', pageWidth / 2, pageHeight - 10, { align: 'center' });
   }
   
   // --- RECOMMENDATIONS PAGE ---
@@ -586,7 +669,7 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
-    pdf.text('Page 5', pageWidth / 2, pageHeight - 10, { align: 'center' });
+    pdf.text('Page 6', pageWidth / 2, pageHeight - 10, { align: 'center' });
   }
   
   // Page 1 footer
