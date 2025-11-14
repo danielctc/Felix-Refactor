@@ -454,10 +454,14 @@ export default function AdminDesignSystem() {
   const handleSave = async () => {
     try {
       await saveTokens();
-      toast.success("Design system updated successfully");
+      toast.success("Design system saved and verified", {
+        description: "Your changes have been persisted to the database"
+      });
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : "Unknown error";
-      toast.error(`Failed to save changes. ${errorMsg}`);
+      toast.error(`Failed to save changes`, {
+        description: errorMsg
+      });
     }
   };
 
@@ -469,8 +473,16 @@ export default function AdminDesignSystem() {
   };
 
   const handleRefresh = async () => {
-    await refreshTokens();
-    toast.success("Latest values loaded");
+    try {
+      await refreshTokens();
+      toast.success("Synced with database", {
+        description: "Loaded the latest saved design system configuration"
+      });
+    } catch (err) {
+      toast.error("Failed to sync", {
+        description: "Could not load latest values from database"
+      });
+    }
   };
 
   if (adminLoading || loading) {

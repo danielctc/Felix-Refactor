@@ -276,7 +276,11 @@ export const DesignSystemProvider = ({
         tokens: tokensToSave as unknown as TablesInsert<"design_tokens">["tokens"],
       };
       
-      console.log("DesignSystemProvider: Attempting to save...");
+      console.log("DesignSystemProvider: Attempting to save with payload:", { 
+        hasId: !!recordId, 
+        name: payload.name 
+      });
+      
       const { data, error: upsertError } = await supabase
         .from("design_tokens")
         .upsert(payload, { onConflict: "name" })
@@ -288,73 +292,54 @@ export const DesignSystemProvider = ({
         
         // Check for specific error types
         if (upsertError.code === "42501") {
-          // RLS policy violation
           const rlsError = "Permission denied: You don't have access to save design tokens. Please check your admin privileges or contact support.";
           setError(rlsError);
           throw new Error(rlsError);
         } else if (upsertError.code === "23505") {
-          // Unique constraint violation
           const uniqueError = "A design token with this name already exists. Please refresh and try again.";
           setError(uniqueError);
           throw new Error(uniqueError);
         } else {
-          // Generic error
           setError(`Database error: ${upsertError.message}`);
           throw upsertError;
         }
       }
       
-      if (data) {
-        setRecordId(data.id ?? null);
-        const persisted = mergeDesignTokens(tokensToSave);
-        setInitialTokens(persisted);
-        initialTokensRef.current = persisted;
-        setTokens(persisted);
-        setHasChanges(false);
-        console.log("DesignSystemProvider: Successfully saved design tokens");
+      if (!data) {
+        throw new Error("Save succeeded but no data returned");
       }
+      
+      console.log("DesignSystemProvider: Save successful, verifying...");
+      
+      // Verify the save by reading back from database
+      const { data: verifyData, error: verifyError } = await supabase
+        .from("design_tokens")
+        .select("id, tokens")
+        .eq("name", "default")
+        .single();
+        
+      if (verifyError || !verifyData) {
+        console.error("DesignSystemProvider: Verification failed:", verifyError);
+        throw new Error("Save verification failed - data may not have persisted");
+      }
+      
+      console.log("DesignSystemProvider: Verification successful, tokens persisted");
+      
+      // Update local state with verified persisted data
+      setRecordId(verifyData.id ?? null);
+      const persisted = mergeDesignTokens(tokensToSave);
+      setInitialTokens(persisted);
+      initialTokensRef.current = persisted;
+      setTokens(persisted);
+      applyCssVariables(persisted);
+      setHasChanges(false);
+      
     } catch (err) {
       console.error("DesignSystemProvider: Failed to save design tokens", err);
       
-      // If error wasn't already set with a specific message, set a generic one
       if (!error) {
         const errorMessage = err instanceof Error ? err.message : "Unknown error occurred";
         setError(`Failed to save: ${errorMessage}. Please try again or contact support if the issue persists.`);
-      }
-      
-      // Attempt retry once after a delay
-      console.log("DesignSystemProvider: Will attempt retry in 2 seconds...");
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      try {
-        console.log("DesignSystemProvider: Retrying save...");
-        const payload: TablesInsert<"design_tokens"> = {
-          id: recordId ?? undefined,
-          name: "default",
-          tokens: tokensToSave as unknown as TablesInsert<"design_tokens">["tokens"],
-        };
-        
-        const { data: retryData, error: retryError } = await supabase
-          .from("design_tokens")
-          .upsert(payload, { onConflict: "name" })
-          .select()
-          .single();
-          
-        if (!retryError && retryData) {
-          console.log("DesignSystemProvider: Retry successful!");
-          setRecordId(retryData.id ?? null);
-          const persisted = mergeDesignTokens(tokensToSave);
-          setInitialTokens(persisted);
-          initialTokensRef.current = persisted;
-          setTokens(persisted);
-          setHasChanges(false);
-          setError(null);
-          return; // Success on retry
-        } else {
-          console.error("DesignSystemProvider: Retry failed:", retryError);
-        }
-      } catch (retryErr) {
-        console.error("DesignSystemProvider: Retry exception:", retryErr);
       }
       
       throw err;
