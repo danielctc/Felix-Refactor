@@ -177,7 +177,7 @@ const Landing = () => {
             <Button variant="ghost" onClick={handlePrimaryCta}>
               Sign in
             </Button>
-            <Button onClick={handlePrimaryCta}>
+            <Button variant="hero" onClick={handlePrimaryCta}>
               Get started
             </Button>
           </div>
@@ -203,7 +203,7 @@ const Landing = () => {
               </div>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Button size="lg" onClick={handlePrimaryCta} className="shadow-sm">
+                <Button size="lg" variant="hero" onClick={handlePrimaryCta}>
                   Get started
                 </Button>
                 <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
@@ -345,7 +345,7 @@ const Landing = () => {
                 </p>
               </div>
               <div className="mt-6 flex flex-col gap-3">
-                <Button size="lg" onClick={handlePrimaryCta} className="shadow-sm">
+                <Button size="lg" variant="hero" onClick={handlePrimaryCta}>
                   Sign in
                 </Button>
                 <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
