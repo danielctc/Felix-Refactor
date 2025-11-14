@@ -73,17 +73,17 @@ export function BurgerMenu() {
           <Menu className="h-5 w-5 text-[hsl(45_100%_50%)]" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-64 p-0">
+      <SheetContent side="left" className="w-64 p-0 bg-[hsl(45_100%_50%)]">
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between border-b p-4">
-            <h2 className="text-lg font-semibold">Menu</h2>
+          <div className="flex items-center justify-between border-b border-black/20 p-4">
+            <h2 className="text-lg font-semibold text-black">Menu</h2>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setOpen(false)}
-              className="h-8 w-8"
+              className="h-8 w-8 hover:bg-black/10"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4 text-black" />
             </Button>
           </div>
           
@@ -102,7 +102,12 @@ export function BurgerMenu() {
                   key={item.title}
                   to={item.url}
                   onClick={() => setOpen(false)}
-                  className={getNavCls(isActive)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-black/20 text-black"
+                      : "text-black/70 hover:bg-black/10 hover:text-black"
+                  )}
                 >
                   <Icon className="h-5 w-5" />
                   <span>{item.title}</span>
@@ -111,11 +116,16 @@ export function BurgerMenu() {
             })}
           </nav>
 
-          <div className="border-t p-4 space-y-1">
+          <div className="border-t border-black/20 p-4 space-y-1">
             <NavLink
               to="/settings"
               onClick={() => setOpen(false)}
-              className={({ isActive }) => getNavCls(isActive)}
+              className={({ isActive }) => cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-black/20 text-black"
+                  : "text-black/70 hover:bg-black/10 hover:text-black"
+              )}
             >
               <Settings className="h-5 w-5" />
               <span>Settings</span>
@@ -124,8 +134,8 @@ export function BurgerMenu() {
             <button
               onClick={handleSignOut}
               className={cn(
-                getNavCls(false),
-                "w-full text-left"
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors w-full text-left",
+                "text-black/70 hover:bg-black/10 hover:text-black"
               )}
             >
               <LogOut className="h-5 w-5" />
