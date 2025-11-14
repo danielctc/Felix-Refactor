@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { signUpSchema, type SignUpValues } from "../schemas";
 import type { AuthResult } from "../hooks/useEmailPasswordAuth";
@@ -152,18 +153,19 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-[hsl(45_100%_50%)]">I am an</FormLabel>
-              <FormControl>
-                <select
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  disabled={isPending}
-                  {...field}
-                >
-                  <option value="end_user">End User</option>
-                  <option value="channel_partner">Channel Partner / VAR</option>
-                  <option value="vendor">Vendor</option>
-                  <option value="distributor">Distributor</option>
-                </select>
-              </FormControl>
+              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isPending}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select your role" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="end_user">End User</SelectItem>
+                  <SelectItem value="channel_partner">Channel Partner / VAR</SelectItem>
+                  <SelectItem value="vendor">Vendor</SelectItem>
+                  <SelectItem value="distributor">Distributor</SelectItem>
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
