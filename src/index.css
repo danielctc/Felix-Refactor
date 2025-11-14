@@ -509,6 +509,11 @@ All colors MUST be HSL.
     break-after: always;
   }
 
+  /* Mark explicit sections for PDF export - top-level content blocks */
+  .pdf-section {
+    margin-bottom: 1.5rem;
+  }
+
   /* Print styles for better PDF output */
   @media print {
     body {
@@ -517,6 +522,7 @@ All colors MUST be HSL.
     }
 
     .pdf-no-break,
+    .pdf-section,
     section,
     article,
     .card,

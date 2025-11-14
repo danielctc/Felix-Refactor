@@ -7,88 +7,93 @@ export interface PdfExportOptions {
 }
 
 /**
- * Injects print-friendly CSS to improve page breaks and layout
+ * Captures individual sections and adds them to PDF with proper page management
  */
-function injectPrintStyles(): HTMLStyleElement {
-  const style = document.createElement('style');
-  style.id = 'pdf-export-styles';
-  style.textContent = `
-    @media print {
-      /* Prevent page breaks inside these elements */
-      .pdf-no-break {
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-      }
-      
-      /* Force page breaks before these elements */
-      .pdf-break-before {
-        page-break-before: always !important;
-        break-before: always !important;
-      }
-      
-      /* Add spacing to help with layout */
-      section, article, .card {
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-        margin-bottom: 1rem !important;
-      }
-      
-      /* Prevent orphaned headers */
-      h1, h2, h3, h4, h5, h6 {
-        page-break-after: avoid !important;
-        break-after: avoid !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-      }
-      
-      /* Keep list items together */
-      li {
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-      }
-      
-      /* Hide navigation and non-content elements */
-      nav, aside, button:not(.print-visible) {
-        display: none !important;
-      }
-    }
-  `;
-  document.head.appendChild(style);
-  return style;
-}
+async function captureSectionsAsPdf(
+  sections: HTMLElement[],
+  pdf: jsPDF,
+  pageWidth: number,
+  pageHeight: number
+): Promise<void> {
+  let currentY = 20; // Start with top margin
+  const marginBottom = 20;
+  const sectionSpacing = 15; // Space between sections
+  
+  for (let i = 0; i < sections.length; i++) {
+    const section = sections[i];
+    
+    try {
+      // Capture this section as canvas
+      const canvas = await html2canvas(section, {
+        scale: 1.5,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        removeContainer: true,
+        allowTaint: false,
+      });
 
-/**
- * Adds CSS classes to elements to improve PDF layout
- */
-function prepareDomForPdf(element: HTMLElement): () => void {
-  const modifications: Array<{ el: Element; classes: string[] }> = [];
-  
-  // Add no-break class to cards and sections
-  const sections = element.querySelectorAll('section, article, [class*="card"], [class*="Card"]');
-  sections.forEach((el) => {
-    const originalClasses = Array.from(el.classList);
-    el.classList.add('pdf-no-break');
-    modifications.push({ el, classes: originalClasses });
-  });
-  
-  // Add extra spacing before charts for better page breaks
-  const charts = element.querySelectorAll('[class*="report-section"]');
-  charts.forEach((el) => {
-    const originalClasses = Array.from(el.classList);
-    // Check if element contains a chart (ResponsiveContainer is a good indicator)
-    if (el.querySelector('[class*="recharts"]') || el.textContent?.toLowerCase().includes('chart')) {
-      el.classList.add('pdf-break-before', 'pdf-no-break');
+      // Calculate dimensions
+      const imgWidth = pageWidth - 40; // 20mm margins on each side
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      // Check if we need a new page
+      if (currentY + imgHeight > pageHeight - marginBottom) {
+        // This section won't fit on current page
+        
+        if (imgHeight > pageHeight - marginBottom - 20) {
+          // Section is taller than a page - split it across pages
+          const imgData = canvas.toDataURL('image/jpeg', 0.85);
+          let remainingHeight = imgHeight;
+          let sourceY = 0;
+          
+          while (remainingHeight > 0) {
+            if (currentY > 20) {
+              pdf.addPage();
+              currentY = 20;
+            }
+            
+            const availableHeight = pageHeight - currentY - marginBottom;
+            const heightToAdd = Math.min(remainingHeight, availableHeight);
+            
+            // Calculate source dimensions for cropping
+            const sourceHeight = (heightToAdd / imgHeight) * canvas.height;
+            
+            pdf.addImage(
+              imgData,
+              'JPEG',
+              20,
+              currentY,
+              imgWidth,
+              heightToAdd,
+              undefined,
+              'FAST'
+            );
+            
+            remainingHeight -= heightToAdd;
+            sourceY += sourceHeight;
+            currentY = pageHeight; // Force new page for next iteration
+          }
+          currentY = 20; // Reset for next section
+        } else {
+          // Section fits on one page - start a new page
+          pdf.addPage();
+          currentY = 20;
+          
+          const imgData = canvas.toDataURL('image/jpeg', 0.85);
+          pdf.addImage(imgData, 'JPEG', 20, currentY, imgWidth, imgHeight, undefined, 'FAST');
+          currentY += imgHeight + sectionSpacing;
+        }
+      } else {
+        // Section fits on current page
+        const imgData = canvas.toDataURL('image/jpeg', 0.85);
+        pdf.addImage(imgData, 'JPEG', 20, currentY, imgWidth, imgHeight, undefined, 'FAST');
+        currentY += imgHeight + sectionSpacing;
+      }
+    } catch (error) {
+      console.error(`Failed to capture section ${i}:`, error);
     }
-    modifications.push({ el, classes: originalClasses });
-  });
-  
-  // Return cleanup function
-  return () => {
-    modifications.forEach(({ el, classes }) => {
-      el.className = '';
-      classes.forEach((c) => el.classList.add(c));
-    });
-  };
+  }
 }
 
 /**
@@ -100,65 +105,47 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
     elementSelector = 'main',
   } = options;
 
-  let styleElement: HTMLStyleElement | null = null;
-  let cleanup: (() => void) | null = null;
-
   try {
-    // Find the element to capture
-    const element = document.querySelector(elementSelector);
+    // Find the main element to export
+    const mainElement = document.querySelector(elementSelector);
     
-    if (!element) {
+    if (!mainElement) {
       throw new Error(`Could not find element with selector: ${elementSelector}`);
     }
 
-    // Inject print styles and prepare DOM
-    styleElement = injectPrintStyles();
-    cleanup = prepareDomForPdf(element as HTMLElement);
-    
-    // Wait a bit for styles to apply
-    await new Promise(resolve => setTimeout(resolve, 100));
+    // Find all major sections - cards, sections with charts, major content blocks
+    const sections = Array.from(
+      mainElement.querySelectorAll('.pdf-section, [class*="Card"], section, article, .report-section')
+    ).filter((el) => {
+      // Filter out nested cards (only get top-level sections)
+      const parent = el.parentElement?.closest('.pdf-section, [class*="Card"], section, article, .report-section');
+      return !parent;
+    }) as HTMLElement[];
 
-    // Capture with optimized settings for smaller file size
-    const canvas = await html2canvas(element as HTMLElement, {
-      scale: 1.5, // Reduced from 2 for smaller file size
-      useCORS: true,
-      logging: false,
-      backgroundColor: '#ffffff',
-      removeContainer: true,
-      imageTimeout: 0,
-      // Optimize for quality vs file size
-      allowTaint: false,
-    });
+    console.log(`Found ${sections.length} sections to export`);
 
-    // Calculate PDF dimensions (A4 portrait)
-    const imgWidth = 210; // A4 width in mm
-    const pageHeight = 297; // A4 height in mm
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-    
-    // Create PDF
+    if (sections.length === 0) {
+      // Fallback to capturing the whole element
+      sections.push(mainElement as HTMLElement);
+    }
+
+    // Create PDF document
     const pdf = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
       format: 'a4',
-      compress: true, // Enable compression
+      compress: true,
     });
 
-    // Convert to JPEG for smaller file size (quality 0.85 is good balance)
-    const imgData = canvas.toDataURL('image/jpeg', 0.85);
-    
-    // Add image across pages
-    let heightLeft = imgHeight;
-    let position = 0;
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
 
-    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-    heightLeft -= pageHeight;
+    // Capture and add all sections
+    await captureSectionsAsPdf(sections, pdf, pageWidth, pageHeight);
 
-    // Add additional pages if needed
-    while (heightLeft > 0) {
-      position = heightLeft - imgHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-      heightLeft -= pageHeight;
+    // Remove the first blank page that jsPDF creates
+    if (pdf.getNumberOfPages() > 1) {
+      pdf.deletePage(1);
     }
 
     // Trigger download
@@ -171,14 +158,6 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
   } catch (error) {
     console.error('PDF export failed:', error);
     throw error;
-  } finally {
-    // Cleanup
-    if (styleElement) {
-      styleElement.remove();
-    }
-    if (cleanup) {
-      cleanup();
-    }
   }
 }
 
