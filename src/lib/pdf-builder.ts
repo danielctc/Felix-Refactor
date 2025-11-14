@@ -64,7 +64,7 @@ async function extractPageContent(element: HTMLElement): Promise<PDFSection[]> {
     lists.forEach((list) => {
       const items = Array.from(list.querySelectorAll('li'))
         .map(li => li.textContent?.trim())
-        .filter(Boolean);
+        .filter((text): text is string => Boolean(text) && text.length > 0);
       
       if (items.length > 0) {
         sections.push({
@@ -164,6 +164,10 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     
     switch (section.type) {
       case 'header': {
+        if (!section.content.text) {
+          break;
+        }
+        
         const level = section.content.level;
         const style = level === 'h1' ? styles.header : styles.subheader;
         
@@ -180,6 +184,10 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
       }
       
       case 'text': {
+        if (!section.content.text) {
+          break;
+        }
+        
         const style = section.content.style === 'description' ? styles.description : styles.body;
         
         pdf.setFontSize(style.fontSize);
@@ -202,6 +210,10 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
       }
       
       case 'list': {
+        if (!section.content.items || !Array.isArray(section.content.items)) {
+          break;
+        }
+        
         pdf.setFontSize(styles.body.fontSize);
         pdf.setFont('helvetica', 'normal');
         
