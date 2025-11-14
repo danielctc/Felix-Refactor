@@ -467,6 +467,17 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
   
   if (data.recommendations.length > 0) {
     tocEntries.push({ title: 'Recommendations', page: currentPageNum });
+    currentPageNum++;
+  }
+  
+  if (data.references) {
+    tocEntries.push({ title: 'References', page: currentPageNum });
+    currentPageNum++;
+  }
+  
+  if (data.demoAvailability) {
+    tocEntries.push({ title: 'Demo Availability', page: currentPageNum });
+    currentPageNum++;
   }
   
   // Render TOC entries
