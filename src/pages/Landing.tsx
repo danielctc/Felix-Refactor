@@ -189,7 +189,7 @@ const Landing = () => {
           <div className="grid auto-rows-[minmax(240px,auto)] gap-6 md:grid-cols-6 lg:grid-cols-12">
             <article className="order-1 flex flex-col justify-between rounded-3xl border bg-background/90 p-8 shadow-xl md:col-span-6 lg:col-span-7 lg:row-span-2">
               <div className="space-y-5">
-                <Badge variant="secondary" className="w-fit">
+                <Badge variant="outline-hero" className="w-fit">
                   Compare the Cloud Labs
                 </Badge>
                 <div className="space-y-4">
@@ -248,7 +248,7 @@ const Landing = () => {
             </div>
 
             <section className="order-3 rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-5">
-              <Badge variant="outline" className="border-primary/40 text-primary">
+              <Badge variant="outline-hero">
                 Why analysts rely on Felix
               </Badge>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight">
@@ -275,7 +275,7 @@ const Landing = () => {
             </section>
 
             <section className="order-4 rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-4">
-              <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
+              <Badge variant="outline-hero">
                 How it works
               </Badge>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight">Three steps to analyst-ready guidance</h2>
@@ -317,7 +317,7 @@ const Landing = () => {
 
             <section className="order-6 flex flex-col justify-between rounded-3xl border bg-background/95 p-8 shadow-lg md:col-span-6 lg:col-span-7">
               <div className="space-y-4">
-                <Badge variant="outline" className="border-primary/40 text-primary">
+                <Badge variant="outline-hero">
                   Outcomes
                 </Badge>
                 <h2 className="text-3xl font-semibold tracking-tight">What customers are saying</h2>
@@ -336,7 +336,7 @@ const Landing = () => {
 
             <section className="order-7 flex flex-col justify-between rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-5">
               <div className="space-y-3">
-                <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
+                <Badge variant="outline-hero">
                   Ready to explore?
                 </Badge>
                 <h2 className="text-2xl font-semibold">Get started today</h2>
