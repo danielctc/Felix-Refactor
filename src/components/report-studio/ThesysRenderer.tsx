@@ -1081,27 +1081,34 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       
       // Check if this is an executive summary
       if (markdown.toUpperCase().includes('EXECUTIVE SUMMARY')) {
-        // Split content but preserve everything
-        const sections = markdown.split(/(?:^|\n)#+\s*executive summary/i);
-        const content = sections.length > 1 ? sections[1] : markdown;
+        console.log('[ThesysRenderer] Executive Summary markdown:', markdown);
         
-        // Parse the content
-        const lines = content.split('\n').map(l => l.trim()).filter(Boolean);
+        // Split by the heading to get content after it
+        const parts = markdown.split(/#+\s*executive\s+summary/i);
+        const contentAfterHeading = parts.length > 1 ? parts[1].trim() : markdown;
+        
+        console.log('[ThesysRenderer] Content after heading:', contentAfterHeading);
+        
+        // Parse lines
+        const lines = contentAfterHeading.split('\n').map(l => l.trim()).filter(Boolean);
         const listItems: string[] = [];
         const introLines: string[] = [];
         
         lines.forEach(line => {
-          // Check if it's a list item
+          // Check if it's a list item (starts with -, *, •, or number.)
           if (line.match(/^[-*•]\s+/) || line.match(/^\d+\.\s+/)) {
             const cleanItem = line.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, '');
             if (cleanItem) listItems.push(cleanItem);
-          } else if (!line.toUpperCase().includes('EXECUTIVE SUMMARY')) {
-            // It's intro text
+          } else if (line) {
+            // It's regular text
             introLines.push(line);
           }
         });
         
         const introText = introLines.join(' ');
+        
+        console.log('[ThesysRenderer] Parsed intro:', introText);
+        console.log('[ThesysRenderer] Parsed list items:', listItems);
         
         return (
           <article key={key} className="executive-summary">
