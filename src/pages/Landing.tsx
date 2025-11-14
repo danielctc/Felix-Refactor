@@ -258,12 +258,20 @@ const Landing = () => {
                 Blend public sentiment, analyst evidence, and your own inputs. Felix keeps partner slots governed and prompts structured so every build is consistent.
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                <svg width="0" height="0" style={{ position: 'absolute' }}>
+                  <defs>
+                    <linearGradient id="icon-gradient-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="hsl(45 100% 50%)" />
+                      <stop offset="100%" stopColor="hsl(25 100% 50%)" />
+                    </linearGradient>
+                  </defs>
+                </svg>
                 {featureHighlights.map((feature) => (
                   <div
                     key={feature.title}
                     className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-background/80 p-4"
                   >
-                    <feature.icon className="h-6 w-6 icon-gradient" />
+                    <feature.icon className="h-6 w-6" style={{ stroke: 'url(#icon-gradient-stroke)' }} />
                     <div className="space-y-1">
                       <h3 className="text-lg font-semibold">{feature.title}</h3>
                       <p className="text-sm text-muted-foreground">{feature.description}</p>
@@ -279,11 +287,19 @@ const Landing = () => {
                 How it works
               </Badge>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight">Three steps to analyst-ready guidance</h2>
+              <svg width="0" height="0" style={{ position: 'absolute' }}>
+                <defs>
+                  <linearGradient id="icon-gradient-steps" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="hsl(45 100% 50%)" />
+                    <stop offset="100%" stopColor="hsl(25 100% 50%)" />
+                  </linearGradient>
+                </defs>
+              </svg>
               <div className="mt-6 space-y-5">
                 {workflowSteps.map((step, index) => (
                   <div key={step.title} className="flex gap-4">
                     <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-yellow-500/10 to-orange-500/10">
-                      <step.icon className="h-5 w-5 icon-gradient" />
+                      <step.icon className="h-5 w-5" style={{ stroke: 'url(#icon-gradient-steps)' }} />
                     </div>
                     <div className="space-y-1">
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
