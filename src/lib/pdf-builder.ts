@@ -270,7 +270,7 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
   pdf.rect(0, 0, pageWidth, pageHeight, 'F');
   
   // Header bar with FELIX branding
-  pdf.setFillColor(59, 130, 246);
+  pdf.setFillColor(0, 0, 0);
   pdf.rect(0, 0, pageWidth, 6, 'F');
   
   pdf.setFontSize(9);
@@ -354,7 +354,7 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
     pdf.rect(0, 0, pageWidth, pageHeight, 'F');
     
     // Header bar with FELIX branding
-    pdf.setFillColor(59, 130, 246);
+    pdf.setFillColor(0, 0, 0);
     pdf.rect(0, 0, pageWidth, 6, 'F');
     
     pdf.setFontSize(9);
@@ -426,7 +426,7 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
     pdf.rect(0, 0, pageWidth, pageHeight, 'F');
     
     // Header bar with FELIX branding
-    pdf.setFillColor(59, 130, 246);
+    pdf.setFillColor(0, 0, 0);
     pdf.rect(0, 0, pageWidth, 6, 'F');
     
     pdf.setFontSize(9);
@@ -527,7 +527,7 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
     pdf.setFillColor(255, 255, 255);
     pdf.rect(0, 0, pageWidth, pageHeight, 'F');
     
-    pdf.setFillColor(59, 130, 246);
+    pdf.setFillColor(0, 0, 0);
     pdf.rect(0, 0, pageWidth, 6, 'F');
     
     pdf.setFontSize(9);
@@ -654,7 +654,7 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
     pdf.setFillColor(255, 255, 255);
     pdf.rect(0, 0, pageWidth, pageHeight, 'F');
     
-    pdf.setFillColor(59, 130, 246);
+    pdf.setFillColor(0, 0, 0);
     pdf.rect(0, 0, pageWidth, 6, 'F');
     
     let currentY = margin + 5;
