@@ -181,24 +181,34 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
   
   // --- TITLE PAGE ---
   
-  // Add subtle background color
-  pdf.setFillColor(248, 250, 252);
+  // Add gradient background effect with yellow to orange
+  pdf.setFillColor(255, 251, 235); // Very light yellow/cream
   pdf.rect(0, 0, pageWidth, pageHeight, 'F');
   
-  // Add decorative header bar with FELIX branding
-  pdf.setFillColor(59, 130, 246);
-  pdf.rect(0, 0, pageWidth, 8, 'F');
+  // Add decorative header bar with gradient simulation (orange to yellow)
+  pdf.setFillColor(255, 106, 0); // Orange
+  pdf.rect(0, 0, pageWidth, 4, 'F');
+  pdf.setFillColor(255, 159, 28);
+  pdf.rect(0, 4, pageWidth, 2, 'F');
+  pdf.setFillColor(255, 191, 0); // Yellow
+  pdf.rect(0, 6, pageWidth, 2, 'F');
   
   pdf.setFontSize(10);
   pdf.setFont('helvetica', 'bold');
   pdf.setTextColor(255, 255, 255);
   pdf.text('FELIX', margin, 5.5);
   
+  // Add decorative accent shapes
+  pdf.setFillColor(255, 191, 0, 0.1);
+  pdf.circle(pageWidth - 30, 40, 60, 'F');
+  pdf.setFillColor(255, 106, 0, 0.1);
+  pdf.circle(20, pageHeight - 40, 40, 'F');
+  
   // Title - centered and large
   const titleY = pageHeight / 2 - 20;
   pdf.setFontSize(28);
   pdf.setFont('helvetica', 'bold');
-  pdf.setTextColor(15, 23, 42);
+  pdf.setTextColor(255, 106, 0); // Orange for title
   
   const titleLines = pdf.splitTextToSize(data.title, contentWidth - 20);
   const titleHeight = titleLines.length * 12;
@@ -208,14 +218,22 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
   if (data.subtitle) {
     pdf.setFontSize(13);
     pdf.setFont('helvetica', 'normal');
-    pdf.setTextColor(71, 85, 105);
+    pdf.setTextColor(202, 138, 4); // Darker yellow
     const subtitleLines = pdf.splitTextToSize(data.subtitle, contentWidth - 40);
     pdf.text(subtitleLines, pageWidth / 2, titleY + titleHeight + 15, { align: 'center' });
   }
   
-  // Date at bottom
+  // Decorative accent line with gradient effect
+  const lineY = titleY + titleHeight + (data.subtitle ? 30 : 20);
+  pdf.setDrawColor(255, 191, 0);
+  pdf.setLineWidth(1);
+  pdf.line(margin + 40, lineY, pageWidth / 2 - 10, lineY);
+  pdf.setDrawColor(255, 106, 0);
+  pdf.line(pageWidth / 2 + 10, lineY, pageWidth - margin - 40, lineY);
+  
+  // Date at bottom with orange accent
   pdf.setFontSize(10);
-  pdf.setTextColor(148, 163, 184);
+  pdf.setTextColor(202, 138, 4);
   const dateStr = new Date().toLocaleDateString('en-US', { 
     year: 'numeric', 
     month: 'long', 
