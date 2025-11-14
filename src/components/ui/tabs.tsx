@@ -12,7 +12,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center rounded-md bg-muted/50 p-1 text-muted-foreground",
+      "inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
       className,
     )}
     {...props}
@@ -27,8 +27,9 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-lg",
-      "data-[state=active]:bg-[image:var(--gradient-hero)] data-[state=active]:text-white",
+      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      "data-[state=inactive]:bg-background data-[state=inactive]:text-foreground data-[state=inactive]:shadow-sm",
+      "data-[state=active]:border-2 data-[state=active]:border-transparent data-[state=active]:bg-clip-padding data-[state=active]:bg-background data-[state=active]:text-white data-[state=active]:[background-clip:padding-box,border-box] data-[state=active]:[background-origin:padding-box,border-box] data-[state=active]:[background-image:linear-gradient(hsl(var(--background)),hsl(var(--background))),var(--gradient-hero)]",
       className,
     )}
     {...props}
