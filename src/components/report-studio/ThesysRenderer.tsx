@@ -921,7 +921,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'Card':
       return (
-        <Card key={key} className="report-section overflow-hidden">
+        <Card key={key} className="report-section overflow-hidden pdf-no-break">
           {props.children?.map((child: ThesysComponent, i: number) => 
             renderComponent(child, `${key}-child-${i}`)
           )}
@@ -1345,9 +1345,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'Accordion':
       return (
-        <div key={key} className="w-full space-y-4 mb-6">
+        <div key={key} className="w-full space-y-4 mb-6 pdf-no-break">
           {props.children?.map((item: any, i: number) => (
-            <div key={item.value || i} className="border rounded-lg bg-card overflow-hidden">
+            <div key={item.value || i} className="border rounded-lg bg-card overflow-hidden pdf-no-break">
               <div className="bg-muted/50 px-6 py-4 border-b">
                 <div className="flex items-center gap-3">
                   {item.trigger?.icon?.props?.name && (() => {

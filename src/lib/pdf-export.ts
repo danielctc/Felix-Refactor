@@ -7,13 +7,90 @@ export interface PdfExportOptions {
 }
 
 /**
+ * Injects print-friendly CSS to improve page breaks and layout
+ */
+function injectPrintStyles(): HTMLStyleElement {
+  const style = document.createElement('style');
+  style.id = 'pdf-export-styles';
+  style.textContent = `
+    @media print {
+      /* Prevent page breaks inside these elements */
+      .pdf-no-break {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      
+      /* Force page breaks before these elements */
+      .pdf-break-before {
+        page-break-before: always !important;
+        break-before: always !important;
+      }
+      
+      /* Add spacing to help with layout */
+      section, article, .card {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        margin-bottom: 1rem !important;
+      }
+      
+      /* Prevent orphaned headers */
+      h1, h2, h3, h4, h5, h6 {
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      
+      /* Keep list items together */
+      li {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      
+      /* Hide navigation and non-content elements */
+      nav, aside, button:not(.print-visible) {
+        display: none !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+  return style;
+}
+
+/**
+ * Adds CSS classes to elements to improve PDF layout
+ */
+function prepareDomForPdf(element: HTMLElement): () => void {
+  const modifications: Array<{ el: Element; classes: string[] }> = [];
+  
+  // Add no-break class to cards and sections
+  const sections = element.querySelectorAll('section, article, [class*="card"], [class*="Card"]');
+  sections.forEach((el) => {
+    const originalClasses = Array.from(el.classList);
+    el.classList.add('pdf-no-break');
+    modifications.push({ el, classes: originalClasses });
+  });
+  
+  // Return cleanup function
+  return () => {
+    modifications.forEach(({ el, classes }) => {
+      el.className = '';
+      classes.forEach((c) => el.classList.add(c));
+    });
+  };
+}
+
+/**
  * Generates a PDF from the current page content and triggers a download
  */
 export async function exportPageToPdf(options: PdfExportOptions = {}) {
   const {
     filename = 'report.pdf',
-    elementSelector = 'main', // Default to main content area
+    elementSelector = 'main',
   } = options;
+
+  let styleElement: HTMLStyleElement | null = null;
+  let cleanup: (() => void) | null = null;
 
   try {
     // Find the element to capture
@@ -23,41 +100,53 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
       throw new Error(`Could not find element with selector: ${elementSelector}`);
     }
 
-    // Capture the element as a canvas
+    // Inject print styles and prepare DOM
+    styleElement = injectPrintStyles();
+    cleanup = prepareDomForPdf(element as HTMLElement);
+    
+    // Wait a bit for styles to apply
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    // Capture with optimized settings for smaller file size
     const canvas = await html2canvas(element as HTMLElement, {
-      scale: 2, // Higher quality
-      useCORS: true, // Handle cross-origin images
+      scale: 1.5, // Reduced from 2 for smaller file size
+      useCORS: true,
       logging: false,
       backgroundColor: '#ffffff',
+      removeContainer: true,
+      imageTimeout: 0,
+      // Optimize for quality vs file size
+      allowTaint: false,
     });
 
-    // Calculate PDF dimensions
+    // Calculate PDF dimensions (A4 portrait)
     const imgWidth = 210; // A4 width in mm
+    const pageHeight = 297; // A4 height in mm
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
     
     // Create PDF
     const pdf = new jsPDF({
-      orientation: imgHeight > imgWidth ? 'portrait' : 'landscape',
+      orientation: 'portrait',
       unit: 'mm',
       format: 'a4',
+      compress: true, // Enable compression
     });
 
-    const imgData = canvas.toDataURL('image/png');
+    // Convert to JPEG for smaller file size (quality 0.85 is good balance)
+    const imgData = canvas.toDataURL('image/jpeg', 0.85);
     
-    // Add image to PDF
-    // If content is longer than one page, we need to handle pagination
+    // Add image across pages
     let heightLeft = imgHeight;
     let position = 0;
-    const pageHeight = pdf.internal.pageSize.getHeight();
 
-    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
     heightLeft -= pageHeight;
 
     // Add additional pages if needed
     while (heightLeft > 0) {
       position = heightLeft - imgHeight;
       pdf.addPage();
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
       heightLeft -= pageHeight;
     }
 
@@ -71,6 +160,14 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
   } catch (error) {
     console.error('PDF export failed:', error);
     throw error;
+  } finally {
+    // Cleanup
+    if (styleElement) {
+      styleElement.remove();
+    }
+    if (cleanup) {
+      cleanup();
+    }
   }
 }
 

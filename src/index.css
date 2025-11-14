@@ -490,4 +490,65 @@ All colors MUST be HSL.
   .pt-chart-top {
     padding-top: var(--spacing-chart-padding-top);
   }
+
+  /* PDF Export Utilities */
+  /* These classes improve page breaks when exporting to PDF */
+  .pdf-no-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .pdf-break-before {
+    page-break-before: always;
+    break-before: always;
+  }
+
+  .pdf-break-after {
+    page-break-after: always;
+    break-after: always;
+  }
+
+  /* Print styles for better PDF output */
+  @media print {
+    body {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    .pdf-no-break,
+    section,
+    article,
+    .card,
+    [class*="Card"],
+    .report-section {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    li {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    /* Hide interactive elements in PDF */
+    button:not(.print-visible),
+    nav,
+    aside,
+    .no-print {
+      display: none !important;
+    }
+
+    /* Ensure charts and images print properly */
+    img, canvas, svg {
+      max-width: 100% !important;
+      page-break-inside: avoid !important;
+    }
+  }
 }
