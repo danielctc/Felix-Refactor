@@ -504,7 +504,7 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
   }) || [];
 
   return (
-    <Card key={key} className="mb-8">
+    <Card key={key} className="mb-8 pdf-break-before pdf-no-break">
       {props.chartData?.header && (
         <CardHeader>
           {renderComponent(props.chartData.header, `${key}-header`)}
@@ -571,7 +571,7 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
   }) || [];
 
   return (
-    <Card key={key} className="mb-8">
+    <Card key={key} className="mb-8 pdf-break-before pdf-no-break">
       {props.chartData?.header && (
         <CardHeader>
           {renderComponent(props.chartData.header, `${key}-header`)}
@@ -634,7 +634,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
     case 'BarChartV2':
       const isGrouped = props.variant === 'grouped';
       return (
-        <Card key={key} className="mb-8">
+        <Card key={key} className="mb-8 pdf-break-before pdf-no-break">
           {props.title && (
             <CardHeader>
               <CardTitle>{props.title}</CardTitle>
@@ -687,7 +687,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
 
     case 'RadarChartV2':
       return (
-        <Card key={key} className="mb-8">
+        <Card key={key} className="mb-8 pdf-break-before pdf-no-break">
           {props.title && (
             <CardHeader>
               <CardTitle>{props.title}</CardTitle>
@@ -738,7 +738,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
       const total = pieData.reduce((sum: number, item: any) => sum + item.value, 0);
       
       return (
-        <Card key={key} className="mb-8">
+        <Card key={key} className="mb-8 pdf-break-before pdf-no-break">
           {props.title && (
             <CardHeader>
               <CardTitle>{props.title}</CardTitle>
@@ -810,7 +810,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
         : 24;
       
       return (
-        <Card key={key} className="mb-8 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+        <Card key={key} className="mb-8 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 pdf-break-before pdf-no-break">
           {props.chartData?.header && (
             <CardHeader>
               {renderComponent(props.chartData.header, `${key}-header`)}
@@ -1390,7 +1390,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'BarChart':
       const barData = props.data && props.data.length > 0 ? props.data : EXAMPLE_BAR_DATA;
       return (
-        <Card key={key} className="report-section">
+        <Card key={key} className="report-section pdf-break-before pdf-no-break">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
@@ -1424,7 +1424,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'LineChart':
       const lineData = props.data && props.data.length > 0 ? props.data : EXAMPLE_LINE_DATA;
       return (
-        <Card key={key} className="report-section">
+        <Card key={key} className="report-section pdf-break-before pdf-no-break">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
@@ -1454,7 +1454,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const pieChartData = props.data && props.data.length > 0 ? props.data : EXAMPLE_PIE_DATA;
       const PIE_CHART_COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
       return (
-        <Card key={key} className="report-section">
+        <Card key={key} className="report-section pdf-break-before pdf-no-break">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
@@ -1495,7 +1495,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'RadarChart':
       const radarData = props.data && props.data.length > 0 ? props.data : EXAMPLE_RADAR_DATA;
       return (
-        <Card key={key} className="report-section">
+        <Card key={key} className="report-section pdf-break-before pdf-no-break">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
@@ -1538,7 +1538,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'AreaChart':
       const areaData = props.data && props.data.length > 0 ? props.data : EXAMPLE_LINE_DATA;
       return (
-        <Card key={key} className="report-section">
+        <Card key={key} className="report-section pdf-break-before pdf-no-break">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
