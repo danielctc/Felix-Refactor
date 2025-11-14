@@ -109,14 +109,22 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
     let isActive = true;
     let redirectTimeout: ReturnType<typeof setTimeout> | null = null;
     let isRefreshing = false;
+    let loadingTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const resolveSession = async () => {
       console.log("[Auth] Starting session resolution...");
       setLoading(true);
+      
+      // Safety timeout - ensure loading never stays true for more than 3 seconds
+      loadingTimeout = setTimeout(() => {
+        console.log("[Auth] Loading timeout reached, clearing loading state");
+        setLoading(false);
+      }, 3000);
 
       const supabase = getSupabaseClient();
       if (!supabase) {
         console.error("[Auth] Supabase client not available");
+        if (loadingTimeout) clearTimeout(loadingTimeout);
         setLoading(false);
         return;
       }
@@ -142,6 +150,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           
           if (recoveredSession) {
             console.log("[Auth] Session recovered successfully");
+            if (loadingTimeout) clearTimeout(loadingTimeout);
             // Don't await - let role fetching happen in background
             handleSessionChange(recoveredSession).catch(err => {
               console.error("[Auth] Error in handleSessionChange:", err);
@@ -151,6 +160,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
           }
           
           console.log("[Auth] Session recovery failed, will redirect to /auth");
+          if (loadingTimeout) clearTimeout(loadingTimeout);
           await handleSessionChange(null);
           setLoading(false);
           
@@ -178,6 +188,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         // Handle missing profile - user might not have completed registration
         if (profileError || !profile) {
           console.log("[Auth] No user profile found, user may need to complete registration");
+          if (loadingTimeout) clearTimeout(loadingTimeout);
           // Don't await - let role fetching happen in background
           handleSessionChange(currentSession).catch(err => {
             console.error("[Auth] Error in handleSessionChange:", err);
@@ -188,6 +199,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
 
         if (profile?.status === "pending") {
           console.log("[Auth] User pending approval, redirecting");
+          if (loadingTimeout) clearTimeout(loadingTimeout);
           // Don't await - let role fetching happen in background
           handleSessionChange(currentSession).catch(err => {
             console.error("[Auth] Error in handleSessionChange:", err);
@@ -205,6 +217,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
 
         if (profile?.status === "disabled") {
           console.log("[Auth] User account disabled");
+          if (loadingTimeout) clearTimeout(loadingTimeout);
           await supabase.auth.signOut();
           setLoading(false);
           
@@ -217,6 +230,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         }
 
         console.log("[Auth] Fetching user roles...");
+        if (loadingTimeout) clearTimeout(loadingTimeout);
         // Don't await - let role fetching happen in background to avoid blocking UI
         handleSessionChange(currentSession).catch(err => {
           console.error("[Auth] Error in handleSessionChange:", err);
@@ -225,6 +239,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
         setLoading(false);
       } catch (error) {
         console.error("[Auth] Error during session resolution:", error);
+        if (loadingTimeout) clearTimeout(loadingTimeout);
         setLoading(false);
         
         // Don't redirect immediately on error - give time for recovery
@@ -258,6 +273,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       // Don't redirect during token refresh events
       if (event === "TOKEN_REFRESHED") {
         console.log("[Auth] Token refreshed successfully");
+        if (loadingTimeout) clearTimeout(loadingTimeout);
         isRefreshing = true;
         if (nextSession) {
           // Don't await - let role fetching happen in background
@@ -276,6 +292,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       // Handle SIGNED_OUT event
       if (event === "SIGNED_OUT") {
         console.log("[Auth] User signed out");
+        if (loadingTimeout) clearTimeout(loadingTimeout);
         await handleSessionChange(null);
         setLoading(false); // Ensure loading screen clears
         const currentPath = location.pathname;
@@ -290,6 +307,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       // Handle session changes
       if (!nextSession) {
         console.log("[Auth] Session lost, preparing to redirect");
+        if (loadingTimeout) clearTimeout(loadingTimeout);
         await handleSessionChange(null);
         setLoading(false); // Ensure loading screen clears
         
@@ -306,6 +324,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
       }
 
       // Handle SIGNED_IN and other events with a session
+      if (loadingTimeout) clearTimeout(loadingTimeout);
       // Don't await - let role fetching happen in background to avoid blocking UI
       handleSessionChange(nextSession).catch(err => {
         console.error("[Auth] Error in handleSessionChange:", err);
@@ -316,6 +335,7 @@ export function DashboardAuthProvider({ children, fallback }: DashboardAuthProvi
     return () => {
       isActive = false;
       if (redirectTimeout) clearTimeout(redirectTimeout);
+      if (loadingTimeout) clearTimeout(loadingTimeout);
       subscription.unsubscribe();
     };
   }, [handleSessionChange, navigate, location.pathname]);
