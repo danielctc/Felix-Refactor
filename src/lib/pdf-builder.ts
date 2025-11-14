@@ -113,6 +113,7 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
   const sections = await extractPageContent(element);
   
   console.log(`Extracted ${sections.length} content sections`);
+  console.log('Section types:', sections.map(s => s.type).join(', '));
   
   // Create PDF
   const pdf = new jsPDF({
@@ -160,6 +161,8 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
   
   // Process each section
   for (const section of sections) {
+    console.log(`Processing section: ${section.type}`);
+    
     // Check if we need a new page
     if (currentY > pageHeight - 40) {
       pdf.addPage();
