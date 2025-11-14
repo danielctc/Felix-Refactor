@@ -32,16 +32,38 @@ interface ReportData {
 }
 
 /**
+ * Replace special characters that jsPDF can't render
+ */
+function sanitizeTextForPdf(text: string): string {
+  return text
+    .replace(/→/g, ' > ')
+    .replace(/←/g, ' < ')
+    .replace(/↑/g, ' ^ ')
+    .replace(/↓/g, ' v ')
+    .replace(/•/g, '* ')
+    .replace(/…/g, '...')
+    .replace(/"/g, '"')
+    .replace(/"/g, '"')
+    .replace(/'/g, "'")
+    .replace(/'/g, "'")
+    .replace(/—/g, '-')
+    .replace(/–/g, '-')
+    .replace(/™/g, '(TM)')
+    .replace(/®/g, '(R)')
+    .replace(/©/g, '(C)');
+}
+
+/**
  * Extract report data from the page
  */
 function extractReportData(element: any): ReportData {
   // Extract title from the main header card (h3 with the specific styling)
   const titleEl = element.querySelector('h3.font-semibold.tracking-tight.text-2xl');
-  const title = titleEl?.textContent?.trim() || 'Report';
+  const title = sanitizeTextForPdf(titleEl?.textContent?.trim() || 'Report');
   
   // Extract subtitle from the p tag following the title
   const subtitleEl = element.querySelector('h3.font-semibold.tracking-tight.text-2xl + p');
-  const subtitle = subtitleEl?.textContent?.trim();
+  const subtitle = subtitleEl?.textContent?.trim() ? sanitizeTextForPdf(subtitleEl.textContent.trim()) : undefined;
   
   // Look for executive summary article
   const summaryArticle = element.querySelector('article.executive-summary');
@@ -53,16 +75,18 @@ function extractReportData(element: any): ReportData {
     // Extract intro paragraph (remove markdown bold markers)
     const introEl = summaryArticle.querySelector('.executive-summary__intro');
     if (introEl) {
-      summaryIntro = introEl.textContent?.trim()
-        .replace(/\*\*/g, '') // Remove markdown bold
-        .replace('Executive Summary', '') // Remove duplicate heading
-        .trim() || '';
+      summaryIntro = sanitizeTextForPdf(
+        introEl.textContent?.trim()
+          .replace(/\*\*/g, '') // Remove markdown bold
+          .replace('Executive Summary', '') // Remove duplicate heading
+          .trim() || ''
+      );
     }
     
     // Extract list items
     const listItems = summaryArticle.querySelectorAll('.executive-summary__list li');
     summaryPoints = Array.from(listItems)
-      .map((li: any) => li.textContent?.trim())
+      .map((li: any) => sanitizeTextForPdf(li.textContent?.trim()))
       .filter(Boolean) as string[];
   }
   
@@ -78,10 +102,10 @@ function extractReportData(element: any): ReportData {
     
     if (titleEl && metricValueEl) {
       miniCards.push({
-        title: titleEl.textContent?.trim() || '',
-        subtitle: subtitleEl?.textContent?.trim() || '',
-        metricLabel: metricLabelEl?.textContent?.trim() || '',
-        metricValue: metricValueEl.textContent?.trim() || ''
+        title: sanitizeTextForPdf(titleEl.textContent?.trim() || ''),
+        subtitle: sanitizeTextForPdf(subtitleEl?.textContent?.trim() || ''),
+        metricLabel: sanitizeTextForPdf(metricLabelEl?.textContent?.trim() || ''),
+        metricValue: sanitizeTextForPdf(metricValueEl.textContent?.trim() || '')
       });
     }
   });
@@ -100,8 +124,8 @@ function extractReportData(element: any): ReportData {
       
       if (titleEl) {
         keyFindings.push({
-          title: titleEl.textContent?.trim() || '',
-          description: descEl?.textContent?.trim() || ''
+          title: sanitizeTextForPdf(titleEl.textContent?.trim() || ''),
+          description: sanitizeTextForPdf(descEl?.textContent?.trim() || '')
         });
       }
     });
@@ -117,9 +141,9 @@ function extractReportData(element: any): ReportData {
       const cells = row.querySelectorAll('td');
       if (cells.length >= 3) {
         comparisonTable.push({
-          dimension: cells[0].textContent?.trim() || '',
-          col1: cells[1].textContent?.trim() || '',
-          col2: cells[2].textContent?.trim() || ''
+          dimension: sanitizeTextForPdf(cells[0].textContent?.trim() || ''),
+          col1: sanitizeTextForPdf(cells[1].textContent?.trim() || ''),
+          col2: sanitizeTextForPdf(cells[2].textContent?.trim() || '')
         });
       }
     });
@@ -139,8 +163,8 @@ function extractReportData(element: any): ReportData {
       
       if (titleEl) {
         recommendations.push({
-          title: titleEl.textContent?.trim() || '',
-          description: descEl?.textContent?.trim() || ''
+          title: sanitizeTextForPdf(titleEl.textContent?.trim() || ''),
+          description: sanitizeTextForPdf(descEl?.textContent?.trim() || '')
         });
       }
     });
@@ -603,15 +627,10 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
         
         pdf.setTextColor(30, 41, 59);
         
-        // Replace special characters and split text properly
-        const cleanDimension = row.dimension.replace(/→/g, '->').replace(/←/g, '<-');
-        const cleanCol1 = row.col1.replace(/→/g, '->').replace(/←/g, '<-');
-        const cleanCol2 = row.col2.replace(/→/g, '->').replace(/←/g, '<-');
-        
-        // Split text to fit columns without stretching
-        const dimLines = pdf.splitTextToSize(cleanDimension, col1Width - 4);
-        const col1Lines = pdf.splitTextToSize(cleanCol1, col2Width - 4);
-        const col2Lines = pdf.splitTextToSize(cleanCol2, col3Width - 4);
+        // Split text to fit columns with maxWidth to prevent stretching
+        const dimLines = pdf.splitTextToSize(row.dimension, col1Width - 4);
+        const col1Lines = pdf.splitTextToSize(row.col1, col2Width - 4);
+        const col2Lines = pdf.splitTextToSize(row.col2, col3Width - 4);
         
         // Use only first line to maintain single row height
         pdf.text(dimLines[0] || '', margin + 2, currentY + 4.5, { maxWidth: col1Width - 4 });
