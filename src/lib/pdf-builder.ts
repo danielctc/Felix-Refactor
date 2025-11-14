@@ -34,7 +34,7 @@ interface ReportData {
 /**
  * Extract report data from the page
  */
-function extractReportData(element: HTMLElement): ReportData {
+function extractReportData(element: any): ReportData {
   // Extract title from the main header card (h3 with the specific styling)
   const titleEl = element.querySelector('h3.font-semibold.tracking-tight.text-2xl');
   const title = titleEl?.textContent?.trim() || 'Report';
@@ -62,7 +62,7 @@ function extractReportData(element: HTMLElement): ReportData {
     // Extract list items
     const listItems = summaryArticle.querySelectorAll('.executive-summary__list li');
     summaryPoints = Array.from(listItems)
-      .map(li => li.textContent?.trim())
+      .map((li: any) => li.textContent?.trim())
       .filter(Boolean) as string[];
   }
   
@@ -70,7 +70,7 @@ function extractReportData(element: HTMLElement): ReportData {
   const miniCards: MiniCard[] = [];
   const cardElements = element.querySelectorAll('.report-section .rounded-lg.border.bg-card');
   
-  cardElements.forEach((card) => {
+  cardElements.forEach((card: any) => {
     const titleEl = card.querySelector('h4');
     const subtitleEl = card.querySelector('p.text-sm.text-muted-foreground');
     const metricLabelEl = card.querySelector('p.text-xs.text-muted-foreground.uppercase');
@@ -89,12 +89,12 @@ function extractReportData(element: HTMLElement): ReportData {
   // Extract Key Findings
   const keyFindings: ListItem[] = [];
   const keyFindingsSection = Array.from(element.querySelectorAll('.report-section')).find(
-    section => section.querySelector('h3')?.textContent?.includes('Key Findings')
+    (section: any) => section.querySelector('h3')?.textContent?.includes('Key Findings')
   );
   
   if (keyFindingsSection) {
-    const findingItems = keyFindingsSection.querySelectorAll('.flex.gap-3.p-4');
-    findingItems.forEach((item) => {
+    const findingItems = (keyFindingsSection as any).querySelectorAll('.flex.gap-3.p-4');
+    findingItems.forEach((item: any) => {
       const titleEl = item.querySelector('h4');
       const descEl = item.querySelector('p.text-sm.text-muted-foreground');
       
@@ -113,7 +113,7 @@ function extractReportData(element: HTMLElement): ReportData {
   
   if (tableElement) {
     const rows = tableElement.querySelectorAll('tbody tr');
-    rows.forEach((row) => {
+    rows.forEach((row: any) => {
       const cells = row.querySelectorAll('td');
       if (cells.length >= 3) {
         comparisonTable.push({
@@ -128,12 +128,12 @@ function extractReportData(element: HTMLElement): ReportData {
   // Extract Recommendations
   const recommendations: ListItem[] = [];
   const recommendationsSection = Array.from(element.querySelectorAll('.report-section')).find(
-    section => section.querySelector('h3')?.textContent?.includes('Recommendations')
+    (section: any) => section.querySelector('h3')?.textContent?.includes('Recommendations')
   );
   
   if (recommendationsSection) {
-    const recItems = recommendationsSection.querySelectorAll('.flex.gap-3.p-4');
-    recItems.forEach((item) => {
+    const recItems = (recommendationsSection as any).querySelectorAll('.flex.gap-3.p-4');
+    recItems.forEach((item: any) => {
       const titleEl = item.querySelector('h4');
       const descEl = item.querySelector('p.text-sm.text-muted-foreground');
       
@@ -163,7 +163,7 @@ function extractReportData(element: HTMLElement): ReportData {
 /**
  * Generate a styled PDF report
  */
-export async function buildPdfFromContent(element: HTMLElement, filename: string): Promise<void> {
+export async function buildPdfFromContent(element: any, filename: string): Promise<void> {
   const data = extractReportData(element);
   
   console.log('Extracted report data:', data);
@@ -602,9 +602,15 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
         }
         
         pdf.setTextColor(30, 41, 59);
-        pdf.text(row.dimension, margin + 2, currentY + 4.5);
-        pdf.text(row.col1, margin + col1Width + 2, currentY + 4.5);
-        pdf.text(row.col2, margin + col1Width + col2Width + 2, currentY + 4.5);
+        
+        // Left-align text without stretching
+        const dimText = pdf.splitTextToSize(row.dimension, col1Width - 4);
+        const col1Text = pdf.splitTextToSize(row.col1, col2Width - 4);
+        const col2Text = pdf.splitTextToSize(row.col2, col3Width - 4);
+        
+        pdf.text(dimText, margin + 2, currentY + 4.5);
+        pdf.text(col1Text, margin + col1Width + 2, currentY + 4.5);
+        pdf.text(col2Text, margin + col1Width + col2Width + 2, currentY + 4.5);
         
         currentY += 7;
       });

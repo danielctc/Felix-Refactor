@@ -18,7 +18,7 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
 
   try {
     // Find the element to capture
-    const element = document.querySelector(elementSelector);
+    const element = (globalThis as any).document?.querySelector(elementSelector);
     
     if (!element) {
       throw new Error(`Could not find element with selector: ${elementSelector}`);
@@ -27,7 +27,7 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
     console.log('Building PDF from extracted content...');
 
     // Use the structured content builder
-    await buildPdfFromContent(element as HTMLElement, filename);
+    await buildPdfFromContent(element, filename);
 
     return {
       success: true,
