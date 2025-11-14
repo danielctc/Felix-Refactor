@@ -152,7 +152,11 @@ export default function ReportTemplates() {
         {/* Hero Section */}
         <div className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-primary/10 via-background to-secondary/10 p-8 md:p-12">
           <div className="relative z-10 max-w-3xl space-y-4">
-            <Badge variant="outline" className="text-xs bg-gradient-to-r from-primary/10 to-primary/5 border-primary/20 text-foreground">Report Wizards</Badge>
+            <div className="inline-block rounded-full bg-gradient-to-r from-primary/30 to-primary/10 p-[1px]">
+              <div className="rounded-full bg-background px-3 py-1">
+                <span className="text-xs font-medium text-foreground">Report Wizards</span>
+              </div>
+            </div>
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
               Choose Your Wizard
             </h1>
