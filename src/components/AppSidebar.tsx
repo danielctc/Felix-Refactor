@@ -20,7 +20,6 @@ import {
   Wrench,
   FlaskConical,
   Database,
-  Image as ImageIcon,
   LayoutGrid,
   Star,
   Layout,
@@ -69,6 +68,11 @@ const mainItems: MainNavItem[] = [
       pathname === "/dashboards" || pathname.startsWith("/d/"),
   },
   {
+    title: "Reports",
+    url: "/reports",
+    icon: FileText,
+  },
+  {
     title: "Partners",
     url: "/partners",
     icon: Building2,
@@ -77,67 +81,66 @@ const mainItems: MainNavItem[] = [
 
 const adminSections = [
   {
-    label: "User & Content",
+    label: "Content Management",
     items: [
-      { title: "User approvals", url: "/admin/users", icon: ShieldCheck },
-      { title: "Reports Management", url: "/admin/reports", icon: FileText },
       { title: "Featured Content", url: "/admin/featured-content", icon: Star },
       { title: "Advertisements", url: "/admin/advertisements", icon: Megaphone },
       { title: "Analytics", url: "/admin/analytics", icon: BarChart3 },
+      { title: "SEO Management", url: "/admin/seo", icon: Sparkles },
     ],
   },
   {
-    label: "Reports & Wizards",
+    label: "Report System",
     items: [
       { title: "Report Types", url: "/admin/report-types", icon: FileCode2 },
+      { title: "Report Management", url: "/admin/reports", icon: FileText },
+      { title: "Report Health & Stuck", url: "/admin/report-health", icon: AlertTriangle },
       { title: "Report Costs", url: "/admin/report-costs", icon: DollarSign },
+      { title: "Report Cache", url: "/admin/report-cache", icon: Database },
+    ],
+  },
+  {
+    label: "Wizards & Components",
+    items: [
+      { title: "Report Studio", url: "/report-studio", icon: Sparkles },
       { title: "Wizard Management", url: "/admin/custom-wizards", icon: Wand2 },
       { title: "Wizard Marketplace", url: "/admin/wizard-marketplace", icon: Store },
       { title: "Component Library", url: "/admin/component-library", icon: Package },
     ],
   },
   {
-    label: "Content Configuration",
+    label: "Design System",
+    items: [
+      { title: "Design Tokens", url: "/admin/design-system", icon: Palette },
+      { title: "Chart System", url: "/admin/chart-system", icon: PieChart },
+      { title: "Bento Layout", url: "/admin/bento-management", icon: LayoutGrid },
+      { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
+    ],
+  },
+  {
+    label: "Content Engine",
     items: [
       { title: "Master Prompts", url: "/admin/prompts", icon: MessageSquareText },
       { title: "Prompt Analytics", url: "/admin/prompt-analytics", icon: BarChart3 },
       { title: "A/B Testing", url: "/admin/prompt-experiments", icon: FlaskConical },
       { title: "Compare Versions", url: "/admin/prompt-comparison", icon: ArrowLeftRight },
-      { title: "Report Health", url: "/admin/report-health", icon: AlertTriangle },
-      { title: "Stuck Reports", url: "/admin/stuck-reports", icon: AlertTriangle },
       { title: "Control Frames", url: "/admin/control-frames", icon: Frame },
       { title: "Reference Sources", url: "/admin/reference-sources", icon: LinkIcon },
+    ],
+  },
+  {
+    label: "User & Partner Management",
+    items: [
+      { title: "User Approvals", url: "/admin/users", icon: ShieldCheck },
       { title: "Partner Management", url: "/admin/partners", icon: Building2 },
     ],
   },
   {
-    label: "Design & Layout",
+    label: "System",
     items: [
-      { title: "Design system", url: "/admin/design-system", icon: Palette },
-      { title: "Chart system", url: "/admin/chart-system", icon: PieChart },
-      { title: "Bento Management", url: "/admin/bento-management", icon: LayoutGrid },
-      { title: "Bento Images", url: "/admin/bento-images", icon: ImageIcon },
-      { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
-    ],
-  },
-  {
-    label: "Testing & Development",
-    items: [
-      { title: "Perplexity Charts", url: "/admin/perplexity-test", icon: FlaskConical },
-      { title: "Adoption Curves", url: "/test-adoption-curves", icon: FlaskConical },
-      { title: "Enrichment Service", url: "/test-enrichment-service", icon: FlaskConical },
-      { title: "Phase 15 System", url: "/test-phase15-system", icon: FlaskConical },
-    ],
-  },
-  {
-    label: "System & Tools",
-    items: [
-      { title: "SEO Management", url: "/admin/seo", icon: Sparkles },
       { title: "App Settings", url: "/admin/settings", icon: Settings },
-      { title: "Tools", url: "/admin/tools", icon: Wrench },
-      { title: "Report Cache", url: "/admin/report-cache", icon: Database },
+      { title: "Admin Tools", url: "/admin/tools", icon: Wrench },
       { title: "Edge Function Errors", url: "/admin/edge-function-errors", icon: AlertTriangle },
-      { title: "Generate Placeholders", url: "/admin/generate-placeholder-images", icon: Sparkles },
     ],
   },
 ];
