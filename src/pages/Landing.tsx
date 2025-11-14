@@ -218,11 +218,16 @@ const Landing = () => {
                 {stats.map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-2xl border-2 border-transparent bg-clip-padding bg-background/80 p-4 shadow-inner [background-clip:padding-box,border-box] [background-origin:padding-box,border-box] [background-image:linear-gradient(hsl(var(--background)/0.8),hsl(var(--background)/0.8)),var(--gradient-hero)]"
+                    className="rounded-2xl p-[1px]"
+                    style={{
+                      background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))',
+                    }}
                   >
-                    <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
-                    <p className="mt-2 text-2xl font-semibold text-foreground">{stat.value}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{stat.description}</p>
+                    <div className="rounded-2xl bg-background/80 p-4 shadow-inner">
+                      <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
+                      <p className="mt-2 text-2xl font-semibold text-foreground">{stat.value}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{stat.description}</p>
+                    </div>
                   </div>
                 ))}
               </div>
