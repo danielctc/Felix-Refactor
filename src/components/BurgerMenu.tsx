@@ -70,7 +70,7 @@ export function BurgerMenu() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" className="h-10 w-10">
-          <Menu className="h-5 w-5" />
+          <Menu className="h-5 w-5 text-[hsl(45_100%_50%)]" />
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="w-64 p-0">
