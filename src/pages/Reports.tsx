@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FileText, TrendingUp, Clock } from "lucide-react";
+import { FileText, TrendingUp, Clock, Layout } from "lucide-react";
 import { useEffect } from "react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -69,7 +69,10 @@ const Reports = () => {
         className="reports-page"
         actions={(
           <Button asChild variant="outline-hero">
-            <Link to="/reports/templates">Browse Templates</Link>
+            <Link to="/reports/templates">
+              <Layout className="mr-2 h-4 w-4 text-warning" />
+              Browse Templates
+            </Link>
           </Button>
         )}
       >
