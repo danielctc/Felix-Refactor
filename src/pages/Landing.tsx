@@ -380,10 +380,10 @@ const Landing = () => {
         <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row">
           <span>© {new Date().getFullYear()} Compare the Cloud. All rights reserved.</span>
           <div className="flex gap-4">
-            <Button variant="link" className="text-primary" onClick={() => handleNavigate("/privacy")}>
+            <Button variant="underline-hero" onClick={() => handleNavigate("/privacy")}>
               Privacy
             </Button>
-            <Button variant="link" className="text-primary" onClick={() => handleNavigate("/terms")}>
+            <Button variant="underline-hero" onClick={() => handleNavigate("/terms")}>
               Terms
             </Button>
           </div>
