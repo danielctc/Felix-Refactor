@@ -132,18 +132,16 @@ function DraggableComponent({ item }: DraggableComponentProps) {
   return (
     <div
       ref={setNodeRef}
-      className={`group relative ${
+      {...listeners}
+      {...attributes}
+      className={`group relative cursor-grab active:cursor-grabbing ${
         isDragging ? "opacity-50 scale-95" : ""
       } transition-all duration-200`}
     >
-      <Card className="hover:border-primary hover:shadow-md transition-all cursor-grab active:cursor-grabbing">
+      <Card className="hover:border-primary hover:shadow-md transition-all">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            <div 
-              {...listeners}
-              {...attributes}
-              className="p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors cursor-grab active:cursor-grabbing"
-            >
+            <div className="p-2 rounded-lg bg-muted group-hover:bg-primary/10 transition-colors">
               <GripVertical className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
             </div>
             <div className="p-2 rounded-lg bg-primary/10">
