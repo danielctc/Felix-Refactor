@@ -8,6 +8,7 @@ import {
   TrendingUp,
   Minus,
   Layout,
+  GripVertical,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -131,17 +132,22 @@ function DraggableComponent({ item }: DraggableComponentProps) {
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className={`cursor-grab active:cursor-grabbing ${
-        isDragging ? "opacity-50" : ""
-      }`}
+      className={`group relative ${
+        isDragging ? "opacity-50 scale-95" : ""
+      } transition-all duration-200`}
     >
-      <Card className="hover:border-primary transition-colors">
+      <Card className="hover:border-primary hover:shadow-md transition-all cursor-grab active:cursor-grabbing">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            <div className="p-2 rounded-lg bg-muted">
-              <Icon className="h-5 w-5 text-foreground" />
+            <div 
+              {...listeners}
+              {...attributes}
+              className="p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors cursor-grab active:cursor-grabbing"
+            >
+              <GripVertical className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+            </div>
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Icon className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-sm mb-1">{item.label}</h3>
@@ -196,9 +202,12 @@ export function ComponentLibrary({ onComponentSelect }: ComponentLibraryProps) {
   );
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="p-4 border-b">
-        <h2 className="text-lg font-semibold mb-3">Component Library</h2>
+    <div className="h-full flex flex-col bg-background">
+      <div className="p-4 border-b bg-muted/30">
+        <h2 className="text-lg font-semibold mb-1">Component Library</h2>
+        <p className="text-xs text-muted-foreground mb-3">
+          Drag components onto the canvas
+        </p>
         <Input
           placeholder="Search components..."
           value={searchQuery}

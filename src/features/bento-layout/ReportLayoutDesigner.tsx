@@ -245,7 +245,7 @@ export function ReportLayoutDesigner({
       <div className="flex-1 flex overflow-hidden">
         <DndContext onDragEnd={handleDragEnd}>
           {/* Left: Component Library */}
-          <div className="w-64 border-r overflow-hidden">
+          <div className="w-64 border-r overflow-hidden flex-shrink-0">
             <ComponentLibrary />
           </div>
 
@@ -260,7 +260,7 @@ export function ReportLayoutDesigner({
           </div>
 
           {/* Right: Config Panel or Data Browser */}
-          <div className="w-80 border-l overflow-hidden">
+          <div className="w-80 border-l overflow-hidden flex-shrink-0">
             {showDataBrowser ? (
               <DataSourceBrowser
                 onSelect={handleDataSourceSelect}
@@ -278,8 +278,6 @@ export function ReportLayoutDesigner({
               />
             )}
           </div>
-
-          <DragOverlay>{null}</DragOverlay>
         </DndContext>
       </div>
 
