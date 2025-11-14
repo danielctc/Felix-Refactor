@@ -152,7 +152,7 @@ export default function ReportTemplates() {
         {/* Hero Section */}
         <div className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-primary/10 via-background to-secondary/10 p-8 md:p-12">
           <div className="relative z-10 max-w-3xl space-y-4">
-            <div className="inline-block rounded-full bg-gradient-to-r from-primary/30 to-primary/10 p-[1px]">
+            <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
               <div className="rounded-full bg-background px-3 py-1">
                 <span className="text-xs font-medium text-foreground">Report Wizards</span>
               </div>
