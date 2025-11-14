@@ -41,6 +41,8 @@ interface DesignSystemContextValue {
   resetToDefaults: () => void;
   saveTokens: () => Promise<void>;
   refreshTokens: () => Promise<void>;
+  exportTheme: () => void;
+  importTheme: (theme: any) => void;
 }
 
 const DesignSystemContext = createContext<DesignSystemContextValue | null>(null);
@@ -84,7 +86,7 @@ const getDesignTokensRecord = async (): Promise<
   }
 
   const { data, error } = await supabase
-    .from("design_system")
+    .from("design_system" as any)
     .select("id, tokens")
     .eq("name", "default")
     .order("updated_at", { ascending: false })
@@ -274,7 +276,7 @@ export const DesignSystemProvider = ({
         id: recordId ?? undefined,
         name: "default",
         tokens: tokensToSave as unknown as TablesInsert<"design_system">["tokens"],
-      };
+      } as any;
       
       console.log("DesignSystemProvider: Attempting to save with payload:", { 
         hasId: !!recordId, 
@@ -282,7 +284,7 @@ export const DesignSystemProvider = ({
       });
       
       const { data, error: upsertError } = await supabase
-        .from("design_system")
+        .from("design_system" as any)
         .upsert(payload, { onConflict: "name" })
         .select()
         .single();
@@ -313,7 +315,7 @@ export const DesignSystemProvider = ({
       
       // Verify the save by reading back from database
       const { data: verifyData, error: verifyError } = await supabase
-        .from("design_system")
+        .from("design_system" as any)
         .select("id, tokens")
         .eq("name", "default")
         .single();
@@ -348,6 +350,38 @@ export const DesignSystemProvider = ({
     }
   }, [recordId, tokens, error]);
 
+  const exportTheme = useCallback(() => {
+    const themeData = {
+      name: "Custom Theme",
+      version: "1.0",
+      exportedAt: new Date().toISOString(),
+      tokens: tokens,
+    };
+    
+    const dataStr = JSON.stringify(themeData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `design-system-${Date.now()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }, [tokens]);
+
+  const importTheme = useCallback((theme: PartialDesignTokens) => {
+    try {
+      const imported = mergeDesignTokens(theme);
+      setTokens(imported);
+      applyCssVariables(imported);
+      setHasChanges(true); // Always mark as changed when importing
+    } catch (err) {
+      console.error("DesignSystemProvider: Failed to import theme", err);
+      const errorMessage = err instanceof Error ? err.message : "Invalid theme format";
+      setError(`Import failed: ${errorMessage}`);
+      throw err;
+    }
+  }, []);
+
   const value = useMemo<DesignSystemContextValue>(
     () => ({
       tokens,
@@ -362,6 +396,8 @@ export const DesignSystemProvider = ({
       resetToDefaults,
       saveTokens,
       refreshTokens,
+      exportTheme,
+      importTheme,
     }),
     [
       tokens,
@@ -376,6 +412,8 @@ export const DesignSystemProvider = ({
       resetToDefaults,
       saveTokens,
       refreshTokens,
+      exportTheme,
+      importTheme,
     ]
   );
 
