@@ -49,8 +49,8 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
 
       if (error) throw error;
       
-      setTheme(data as ReportTheme);
-      setOriginalTheme(data as ReportTheme);
+      setTheme(data as unknown as ReportTheme);
+      setOriginalTheme(data as unknown as ReportTheme);
     } catch (error) {
       console.error("Failed to load theme:", error);
     } finally {

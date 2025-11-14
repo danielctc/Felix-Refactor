@@ -133,6 +133,7 @@ const App = () => {
             <Route path="/admin/featured-content" element={<AdminFeaturedContent />} />
             <Route path="/admin/perplexity-test" element={<AdminPerplexityTest />} />
             <Route path="/admin/chart-audit" element={<ChartAudit />} />
+            <Route path="/admin/oxford-reports" element={<OxfordReports />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
             <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />

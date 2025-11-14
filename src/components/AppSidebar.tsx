@@ -112,6 +112,7 @@ const adminSections = [
     label: "Design System",
     items: [
       { title: "Design System", url: "/admin/design-system", icon: Palette },
+      { title: "Oxford Reports Theme", url: "/admin/oxford-reports", icon: FileText },
       { title: "Chart System", url: "/admin/chart-system", icon: PieChart },
       { title: "Bento Layout", url: "/admin/bento-management", icon: LayoutGrid },
       { title: "Dashboard Customizer", url: "/admin/dashboard-customizer", icon: Layout },
