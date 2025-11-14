@@ -1182,9 +1182,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return (
         <div key={key} className="space-y-2">
           <div className="flex items-center gap-2">
-            {TileIconComponent && (
-              <div className="p-1.5 rounded-lg bg-primary/10">
-                <TileIconComponent className="h-4 w-4 text-primary" />
+          {TileIconComponent && (
+              <div className="p-1.5 rounded-lg bg-warning/10">
+                <TileIconComponent className="h-4 w-4 text-warning" />
               </div>
             )}
             <span className="text-3xl font-bold">{props.amount}</span>
@@ -1208,8 +1208,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return (
         <div key={key} className="flex items-center gap-3">
           {ProfileIconComponent && (
-            <div className="p-2 rounded-lg bg-primary/10">
-              <ProfileIconComponent className="h-6 w-6 text-primary" />
+            <div className="p-2 rounded-lg bg-warning/10">
+              <ProfileIconComponent className="h-6 w-6 text-warning" />
             </div>
           )}
           <div>
@@ -1246,7 +1246,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             const ListIconComponent = item.iconName ? getIconComponent(item.iconName) : null;
             return (
               <div key={i} className="flex gap-3 p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-                {ListIconComponent && <ListIconComponent className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />}
+                {ListIconComponent && <ListIconComponent className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />}
                 <div className="flex-1">
                   <h4 className="font-semibold">{item.title}</h4>
                   {item.subtitle && <p className="text-sm text-muted-foreground mt-1">{item.subtitle}</p>}
@@ -1294,7 +1294,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                 <div className="flex items-center gap-3">
                   {item.trigger?.icon?.props?.name && (() => {
                     const IconComponent = getIconComponent(item.trigger.icon.props.name);
-                    return IconComponent ? <IconComponent className="h-5 w-5 text-primary flex-shrink-0" /> : null;
+                    return IconComponent ? <IconComponent className="h-5 w-5 text-warning flex-shrink-0" /> : null;
                   })()}
                   <span className="font-semibold text-foreground">{item.trigger?.text}</span>
                 </div>
@@ -1610,8 +1610,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
               <Card key={i} className="group hover:shadow-xl transition-all duration-300 border-2 hover:border-primary/30 bg-gradient-to-br from-card via-card to-primary/5">
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="p-2.5 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10 group-hover:from-primary/30 group-hover:to-primary/20 transition-colors">
-                      <ResourceIcon className="h-6 w-6 text-primary" />
+                    <div className="p-2.5 rounded-lg bg-gradient-to-br from-warning/20 to-warning/10 group-hover:from-warning/30 group-hover:to-warning/20 transition-colors">
+                      <ResourceIcon className="h-6 w-6 text-warning" />
                     </div>
                     <CardTitle className="text-lg">{card.heading}</CardTitle>
                   </div>
@@ -1850,8 +1850,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             {props.items?.map((item: any, i: number) => {
               const ItemIcon = item.icon ? getIconComponent(item.icon) : null;
               return (
-                <li key={i} className="flex gap-2">
-                  {ItemIcon && <ItemIcon className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />}
+              <li key={i} className="flex gap-2">
+                  {ItemIcon && <ItemIcon className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />}
                   <span>{item.text || item}</span>
                 </li>
               );
