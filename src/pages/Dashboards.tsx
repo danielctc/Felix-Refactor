@@ -26,7 +26,7 @@ function DashboardsContent() {
       title="Dashboards"
       description="Personal and tenant dashboards you can access. Refresh a build to trigger a new analysis cycle."
       actions={(
-        <>
+        <div className="flex gap-2">
           <Button asChild variant="outline-hero">
             <Link to="/reports/templates">
               <Plus className="mr-2 h-4 w-4 text-warning" />
@@ -37,7 +37,7 @@ function DashboardsContent() {
             <RefreshCcw className="mr-2 h-4 w-4 text-warning" />
             Refresh list
           </Button>
-        </>
+        </div>
       )}
     >
       <div className="space-y-8">
