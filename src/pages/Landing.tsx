@@ -194,7 +194,7 @@ const Landing = () => {
                 </Badge>
                 <div className="space-y-4">
                   <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-                    Build decision-ready comparisons in under five minutes
+                    Build <span className="highlight-hero">decision-ready comparisons</span> in under five minutes
                   </h1>
                   <p className="max-w-2xl text-lg text-muted-foreground">
                     Felix blends your owned evidence with Reddit sentiment and Compare the Cloud analyst data to create rapid, repeatable buyer guidance.
