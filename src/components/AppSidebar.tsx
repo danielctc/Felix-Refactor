@@ -7,6 +7,7 @@ import {
   LogOut,
   ShieldCheck,
   Palette,
+  Cpu,
   FileCode2,
   Megaphone,
   BarChart3,
