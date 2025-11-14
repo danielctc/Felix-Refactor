@@ -187,6 +187,23 @@ All colors MUST be HSL.
 }
 
 @layer components {
+  /* Yellow highlighter pen effect */
+  .highlight-hero {
+    @apply relative inline-block;
+    background: linear-gradient(104deg, 
+      transparent 0%, 
+      transparent 10%, 
+      hsl(45 100% 50% / 0.3) 10%, 
+      hsl(45 100% 50% / 0.3) 95%, 
+      transparent 95%
+    );
+    padding: 0.1em 0.2em;
+    margin: -0.1em 0;
+    transform: rotate(-0.5deg);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  
   .reports-page {
     @apply space-y-8;
   }
