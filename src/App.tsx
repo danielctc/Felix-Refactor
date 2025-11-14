@@ -57,6 +57,7 @@ import TestEnrichmentService from "./pages/TestEnrichmentService";
 import TechChartsDemo from "./pages/TechChartsDemo";
 import AdminPerplexityTest from "./pages/AdminPerplexityTest";
 import ChartAudit from "./pages/admin/ChartAudit";
+import OxfordReports from "./pages/admin/OxfordReports";
 
 const queryClient = new QueryClient();
 
