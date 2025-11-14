@@ -37,20 +37,30 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
 
   useEffect(() => {
     loadTheme();
-  }, []);
+  }, [adminMode]);
 
   const loadTheme = async () => {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from("report_themes")
-        .select("*")
-        .eq("is_active", true)
-        .single();
+        .select("*");
+      
+      // In admin mode, load the Oxford theme regardless of active status
+      // In regular mode, only load if active
+      if (adminMode) {
+        query = query.eq("name", "oxford-default");
+      } else {
+        query = query.eq("is_active", true);
+      }
+      
+      const { data, error } = await query.maybeSingle();
 
       if (error) throw error;
       
-      setTheme(data as unknown as ReportTheme);
-      setOriginalTheme(data as unknown as ReportTheme);
+      if (data) {
+        setTheme(data as unknown as ReportTheme);
+        setOriginalTheme(data as unknown as ReportTheme);
+      }
     } catch (error) {
       console.error("Failed to load theme:", error);
     } finally {
