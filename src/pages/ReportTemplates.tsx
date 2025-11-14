@@ -152,10 +152,7 @@ export default function ReportTemplates() {
         {/* Hero Section */}
         <div className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-primary/10 via-background to-secondary/10 p-8 md:p-12">
           <div className="relative z-10 max-w-3xl space-y-4">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-primary" />
-              <Badge variant="secondary">Report Wizards</Badge>
-            </div>
+            <Badge variant="secondary">Report Wizards</Badge>
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
               Choose Your Wizard
             </h1>
