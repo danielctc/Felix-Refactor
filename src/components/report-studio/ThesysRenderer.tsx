@@ -1176,7 +1176,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         
         return (
           <article key={key} className="executive-summary">
-            <div className="flex mb-4">
+            <div className="flex mb-8">
               <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
                 <div className="rounded-full bg-background px-3 py-1">
                   <h2 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">Executive Summary</h2>
