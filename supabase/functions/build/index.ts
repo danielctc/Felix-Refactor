@@ -1196,33 +1196,37 @@ function matchChartToPlaceholder(
   
   console.log(`[Build] Matching placeholder "${placeholder.type}:${placeholder.title}" to chart "${chartType}:${chartTitle}"`);
   
-  // Type matching - Give 60 points for exact or family match (radar = radarv2)
+  // Type matching - Give 70 points for exact or family match (radar = radarv2)
   const normalizedPlaceholderType = normalizeChartType(placeholder.type);
   const normalizedChartType = normalizeChartType(chartType);
   
   if (normalizedPlaceholderType && normalizedChartType && 
       normalizedPlaceholderType === normalizedChartType) {
-    score += 60;
-    console.log(`[Build]   Type match: +60 (${placeholder.type} = ${chartType})`);
+    score += 70;
+    console.log(`[Build]   Type match: +70 (${placeholder.type} = ${chartType})`);
   }
   
   // Title exact match (60 points)
   if (chartTitle.toLowerCase() === placeholder.title.toLowerCase()) {
     score += 60;
     console.log(`[Build]   Exact title match: +60`);
-    return score; // Perfect match
+    return score; // Perfect match (130 total)
   }
   
-  // Title fuzzy match with keyword overlap (40 points max, increased from 30)
+  // Title fuzzy match with keyword overlap (up to 50 points, increased from 40)
   const placeholderKeywords = extractKeywords(placeholder.title);
   const chartKeywords = extractKeywords(chartTitle);
   
   if (placeholderKeywords.length > 0 && chartKeywords.length > 0) {
     const commonKeywords = placeholderKeywords.filter(k => chartKeywords.includes(k));
     const overlapRatio = commonKeywords.length / Math.max(placeholderKeywords.length, chartKeywords.length);
-    const keywordScore = Math.floor(overlapRatio * 40);
+    const keywordScore = Math.floor(overlapRatio * 50);
     score += keywordScore;
     console.log(`[Build]   Keyword overlap: +${keywordScore} (${commonKeywords.length}/${placeholderKeywords.length} keywords: ${commonKeywords.join(', ')})`);
+  } else if (placeholderKeywords.length === 0 || chartKeywords.length === 0) {
+    // Give partial credit if one side has no keywords (15 points)
+    score += 15;
+    console.log(`[Build]   Partial credit (missing keywords): +15`);
   }
   
   console.log(`[Build]   Final score: ${score}`);
@@ -1277,17 +1281,20 @@ function mergeContentAndCharts(content: any, charts: any[], explanations: Map<st
       }
     });
     
-    // Lowered threshold: type match (60 points) is sufficient
-    // Additional keyword matches will boost confidence
-    const hasTypeMatch = bestScore >= 60; // Type match is now more lenient (includes variants)
-    const meetsThreshold = bestScore >= 60; // Lower threshold since we improved type matching
+    // Lowered threshold to accept type match alone (70 points)
+    // Additional keyword matches will boost confidence but aren't strictly required
+    const hasTypeMatch = bestScore >= 70; // Type match is sufficient
+    const meetsThreshold = bestScore >= 70; // Accept any match with type alignment
     
     if (bestMatch >= 0 && hasTypeMatch && meetsThreshold) {
       usedCharts.add(bestMatch);
       replacements.set(placeholder.placeholder, charts[bestMatch]);
       console.log(`[Build] ✓ Matched "${placeholder.title}" to chart ${bestMatch + 1} (score: ${bestScore})`);
     } else {
-      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore}, needs: type match + 60 points)`);
+      console.warn(`[Build] ✗ No match for placeholder "${placeholder.title}" (best score: ${bestScore}, needs: 70+ for type match)`);
+      
+      // Log this as a generation failure for metrics
+      console.error(`[Build] CHART_GENERATION_FAILURE: Could not match placeholder "${placeholder.type}:${placeholder.title}"`);
     }
   });
   
