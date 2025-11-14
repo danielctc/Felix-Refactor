@@ -867,7 +867,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'Card':
       return (
-        <Card key={key} className="overflow-hidden border-border/50 shadow-lg">
+        <Card key={key} className="report-section overflow-hidden">
           {props.children?.map((child: ThesysComponent, i: number) => 
             renderComponent(child, `${key}-child-${i}`)
           )}
@@ -885,11 +885,13 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'MiniCardBlock':
       return (
-        <SmartGrid key={key} columns={3} className="p-6">
-          {props.children?.map((child: ThesysComponent, i: number) => 
-            renderComponent(child, `${key}-mini-${i}`)
-          )}
-        </SmartGrid>
+        <section key={key} className="report-section">
+          <SmartGrid columns={3} className="gap-4">
+            {props.children?.map((child: ThesysComponent, i: number) => 
+              renderComponent(child, `${key}-mini-${i}`)
+            )}
+          </SmartGrid>
+        </section>
       );
 
     case 'MiniCard':
@@ -1240,12 +1242,12 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'BarChart':
       const barData = props.data && props.data.length > 0 ? props.data : EXAMPLE_BAR_DATA;
       return (
-        <Card key={key} className="mb-6">
+        <Card key={key} className="report-section">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
-          <CardContent className="h-[450px] p-6 pt-6">
+          <CardContent className="h-[450px] p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={barData} 
@@ -1274,7 +1276,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'LineChart':
       const lineData = props.data && props.data.length > 0 ? props.data : EXAMPLE_LINE_DATA;
       return (
-        <Card key={key} className="mb-6">
+        <Card key={key} className="report-section">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
@@ -1304,7 +1306,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const pieChartData = props.data && props.data.length > 0 ? props.data : EXAMPLE_PIE_DATA;
       const PIE_CHART_COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
       return (
-        <Card key={key} className="mb-6">
+        <Card key={key} className="report-section">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
@@ -1345,7 +1347,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'RadarChart':
       const radarData = props.data && props.data.length > 0 ? props.data : EXAMPLE_RADAR_DATA;
       return (
-        <Card key={key} className="mb-6">
+        <Card key={key} className="report-section">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
@@ -1388,7 +1390,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'AreaChart':
       const areaData = props.data && props.data.length > 0 ? props.data : EXAMPLE_LINE_DATA;
       return (
-        <Card key={key}>
+        <Card key={key} className="report-section">
           <CardHeader>
             {props.title && <CardTitle>{props.title}</CardTitle>}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
@@ -1416,8 +1418,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'SingleStackedBarChart':
       return (
-        <Card key={key}>
-          <CardContent className="h-[300px] p-6 pt-6">
+        <Card key={key} className="report-section">
+          <CardContent className="h-[300px] p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={props.chartData?.data} 
@@ -1494,7 +1496,8 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       }
       
       return (
-        <div key={key} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <section key={key} className="report-section">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {resourceCards.map((card: any, i: number) => {
             // Get appropriate icon based on content
             const getResourceIcon = () => {
@@ -1533,6 +1536,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             );
           })}
         </div>
+        </section>
       );
 
 
@@ -2014,7 +2018,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       ];
       
       return (
-        <Card key={key} className="bg-card">
+        <Card key={key} className="report-section">
           {props.title && (
             <CardHeader>
               <CardTitle className="text-lg">{props.title}</CardTitle>

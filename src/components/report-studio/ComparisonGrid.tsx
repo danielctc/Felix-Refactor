@@ -59,7 +59,7 @@ export const ComparisonGrid = ({
   const groupedFeatures = groupByCategory(features);
 
   return (
-    <div className="space-y-4">
+    <section className="report-section space-y-4">
       <h3 className="text-lg font-semibold">{title}</h3>
 
       <Card className="overflow-hidden border-border">
@@ -128,6 +128,6 @@ export const ComparisonGrid = ({
           </table>
         </div>
       </Card>
-    </div>
+    </section>
   );
 };

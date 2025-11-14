@@ -64,7 +64,7 @@ export function CommunityActivityCard({
   }
   
   return (
-    <Card>
+    <Card className="report-section">
       <CardHeader>
         <CardTitle className="text-xl flex items-center gap-2">
           <Users className="h-5 w-5" />

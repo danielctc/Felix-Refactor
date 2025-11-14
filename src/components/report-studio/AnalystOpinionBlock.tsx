@@ -20,7 +20,7 @@ export const AnalystOpinionBlock = ({ quotes, title = "Analyst Opinions" }: Anal
   if (!quotes || quotes.length === 0) return null;
 
   return (
-    <div className="space-y-4">
+    <section className="report-section space-y-4">
       <div className="flex items-center gap-2">
         <Quote className="h-5 w-5 text-primary" />
         <h3 className="text-lg font-semibold">{title}</h3>
@@ -70,6 +70,6 @@ export const AnalystOpinionBlock = ({ quotes, title = "Analyst Opinions" }: Anal
           </Card>
         ))}
       </div>
-    </div>
+    </section>
   );
 };
