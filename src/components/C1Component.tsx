@@ -214,7 +214,7 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
   return (
     <div className="space-y-6">
       {featuredType && (
-        <Card className="border-primary bg-gradient-to-r from-primary/10 via-primary/5 to-background">
+        <Card className="border-primary bg-gradient-to-r from-primary/10 via-primary/5 to-background pdf-no-break">
           <CardContent className="flex items-center gap-4 py-4">
             {featuredType === 'analyst_pick' && (
               <div className="flex items-center gap-4">
@@ -244,12 +244,12 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
 
       <SecurityResponseCard risk={securitySummary} />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 pdf-no-break">
         <SentimentQuotesCard quotes={sentimentQuotes} />
         <SkillsRadarCard data={skillsRadar} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3 pdf-no-break">
         <CostBreakdownCard items={costItems} total={data.costs?.total_cost} currency={data.costs?.currency} />
         <DemoAvailabilityCard data={demoAvailability} />
         <PartnersCard partners={preparedPartners} summary={data.partners?.summary} />
@@ -260,7 +260,7 @@ export function C1Component({ data, featuredType }: C1ComponentProps) {
           <h3 className="text-lg font-semibold text-muted-foreground">Sponsored Content</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {advertisements.map((ad: any) => (
-              <Card key={ad.id} className="border-primary/20 bg-gradient-to-br from-background to-primary/5">
+              <Card key={ad.id} className="border-primary/20 bg-gradient-to-br from-background to-primary/5 pdf-no-break">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1">
