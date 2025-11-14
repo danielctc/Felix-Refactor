@@ -7,6 +7,17 @@ interface MiniCard {
   metricValue: string;
 }
 
+interface ListItem {
+  title: string;
+  description: string;
+}
+
+interface TableRow {
+  dimension: string;
+  col1: string;
+  col2: string;
+}
+
 interface ReportData {
   title: string;
   subtitle?: string;
@@ -15,6 +26,9 @@ interface ReportData {
     points: string[];
   };
   miniCards: MiniCard[];
+  keyFindings: ListItem[];
+  comparisonTable: TableRow[];
+  recommendations: ListItem[];
 }
 
 /**
@@ -72,6 +86,66 @@ function extractReportData(element: HTMLElement): ReportData {
     }
   });
   
+  // Extract Key Findings
+  const keyFindings: ListItem[] = [];
+  const keyFindingsSection = Array.from(element.querySelectorAll('.report-section')).find(
+    section => section.querySelector('h3')?.textContent?.includes('Key Findings')
+  );
+  
+  if (keyFindingsSection) {
+    const findingItems = keyFindingsSection.querySelectorAll('.flex.gap-3.p-4');
+    findingItems.forEach((item) => {
+      const titleEl = item.querySelector('h4');
+      const descEl = item.querySelector('p.text-sm.text-muted-foreground');
+      
+      if (titleEl) {
+        keyFindings.push({
+          title: titleEl.textContent?.trim() || '',
+          description: descEl?.textContent?.trim() || ''
+        });
+      }
+    });
+  }
+  
+  // Extract comparison table
+  const comparisonTable: TableRow[] = [];
+  const tableElement = element.querySelector('table');
+  
+  if (tableElement) {
+    const rows = tableElement.querySelectorAll('tbody tr');
+    rows.forEach((row) => {
+      const cells = row.querySelectorAll('td');
+      if (cells.length >= 3) {
+        comparisonTable.push({
+          dimension: cells[0].textContent?.trim() || '',
+          col1: cells[1].textContent?.trim() || '',
+          col2: cells[2].textContent?.trim() || ''
+        });
+      }
+    });
+  }
+  
+  // Extract Recommendations
+  const recommendations: ListItem[] = [];
+  const recommendationsSection = Array.from(element.querySelectorAll('.report-section')).find(
+    section => section.querySelector('h3')?.textContent?.includes('Recommendations')
+  );
+  
+  if (recommendationsSection) {
+    const recItems = recommendationsSection.querySelectorAll('.flex.gap-3.p-4');
+    recItems.forEach((item) => {
+      const titleEl = item.querySelector('h4');
+      const descEl = item.querySelector('p.text-sm.text-muted-foreground');
+      
+      if (titleEl) {
+        recommendations.push({
+          title: titleEl.textContent?.trim() || '',
+          description: descEl?.textContent?.trim() || ''
+        });
+      }
+    });
+  }
+  
   return {
     title,
     subtitle,
@@ -79,7 +153,10 @@ function extractReportData(element: HTMLElement): ReportData {
       intro: summaryIntro,
       points: summaryPoints
     },
-    miniCards
+    miniCards,
+    keyFindings,
+    comparisonTable,
+    recommendations
   };
 }
 
@@ -304,6 +381,173 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
     pdf.text('Page 3', pageWidth / 2, pageHeight - 10, { align: 'center' });
+  }
+  
+  // --- KEY FINDINGS & ANALYSIS PAGE ---
+  
+  if (data.keyFindings.length > 0 || data.comparisonTable.length > 0) {
+    pdf.addPage();
+    
+    pdf.setFillColor(255, 255, 255);
+    pdf.rect(0, 0, pageWidth, pageHeight, 'F');
+    
+    pdf.setFillColor(59, 130, 246);
+    pdf.rect(0, 0, pageWidth, 6, 'F');
+    
+    let currentY = margin + 5;
+    
+    // Key Findings
+    if (data.keyFindings.length > 0) {
+      pdf.setFontSize(20);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      pdf.text('Key Findings', margin, currentY);
+      currentY += 12;
+      
+      pdf.setFillColor(59, 130, 246);
+      pdf.rect(margin, currentY, 28, 2, 'F');
+      currentY += 10;
+      
+      data.keyFindings.forEach((finding) => {
+        if (currentY > pageHeight - 50) {
+          pdf.addPage();
+          currentY = margin;
+        }
+        
+        // Bullet
+        pdf.setFillColor(251, 191, 36);
+        pdf.circle(margin + 2, currentY + 1, 1.5, 'F');
+        
+        // Title
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setTextColor(15, 23, 42);
+        const titleLines = pdf.splitTextToSize(finding.title, contentWidth - 8);
+        pdf.text(titleLines, margin + 6, currentY + 2);
+        currentY += titleLines.length * 4 + 2;
+        
+        // Description
+        if (finding.description) {
+          pdf.setFontSize(9);
+          pdf.setFont('helvetica', 'normal');
+          pdf.setTextColor(100, 116, 139);
+          const descLines = pdf.splitTextToSize(finding.description, contentWidth - 8);
+          pdf.text(descLines, margin + 6, currentY);
+          currentY += descLines.length * 3.5 + 6;
+        }
+      });
+      
+      currentY += 5;
+    }
+    
+    // Comparison Table
+    if (data.comparisonTable.length > 0 && currentY < pageHeight - 60) {
+      pdf.setFontSize(18);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      pdf.text('Comparison', margin, currentY);
+      currentY += 10;
+      
+      // Table headers
+      pdf.setFillColor(241, 245, 249);
+      pdf.rect(margin, currentY, contentWidth, 8, 'F');
+      
+      pdf.setFontSize(9);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(51, 65, 85);
+      
+      const col1Width = contentWidth * 0.35;
+      const col2Width = contentWidth * 0.325;
+      const col3Width = contentWidth * 0.325;
+      
+      pdf.text('Dimension', margin + 2, currentY + 5);
+      pdf.text('Nimble', margin + col1Width + 2, currentY + 5);
+      pdf.text('Capsule', margin + col1Width + col2Width + 2, currentY + 5);
+      
+      currentY += 8;
+      
+      // Table rows
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      
+      data.comparisonTable.slice(0, 6).forEach((row, index) => {
+        if (currentY > pageHeight - 20) return;
+        
+        // Alternating row background
+        if (index % 2 === 0) {
+          pdf.setFillColor(249, 250, 251);
+          pdf.rect(margin, currentY, contentWidth, 7, 'F');
+        }
+        
+        pdf.setTextColor(30, 41, 59);
+        pdf.text(row.dimension, margin + 2, currentY + 4.5);
+        pdf.text(row.col1, margin + col1Width + 2, currentY + 4.5);
+        pdf.text(row.col2, margin + col1Width + col2Width + 2, currentY + 4.5);
+        
+        currentY += 7;
+      });
+    }
+    
+    pdf.setFontSize(8);
+    pdf.setTextColor(148, 163, 184);
+    pdf.text('Page 4', pageWidth / 2, pageHeight - 10, { align: 'center' });
+  }
+  
+  // --- RECOMMENDATIONS PAGE ---
+  
+  if (data.recommendations.length > 0) {
+    pdf.addPage();
+    
+    pdf.setFillColor(255, 255, 255);
+    pdf.rect(0, 0, pageWidth, pageHeight, 'F');
+    
+    pdf.setFillColor(59, 130, 246);
+    pdf.rect(0, 0, pageWidth, 6, 'F');
+    
+    let currentY = margin + 5;
+    
+    pdf.setFontSize(20);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(15, 23, 42);
+    pdf.text('Recommendations', margin, currentY);
+    currentY += 12;
+    
+    pdf.setFillColor(59, 130, 246);
+    pdf.rect(margin, currentY, 42, 2, 'F');
+    currentY += 10;
+    
+    data.recommendations.forEach((rec) => {
+      if (currentY > pageHeight - 40) {
+        pdf.addPage();
+        currentY = margin;
+      }
+      
+      // Bullet
+      pdf.setFillColor(251, 191, 36);
+      pdf.circle(margin + 2, currentY + 1, 1.5, 'F');
+      
+      // Title
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      const titleLines = pdf.splitTextToSize(rec.title, contentWidth - 8);
+      pdf.text(titleLines, margin + 6, currentY + 2);
+      currentY += titleLines.length * 4 + 2;
+      
+      // Description
+      if (rec.description) {
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(100, 116, 139);
+        const descLines = pdf.splitTextToSize(rec.description, contentWidth - 8);
+        pdf.text(descLines, margin + 6, currentY);
+        currentY += descLines.length * 3.5 + 8;
+      }
+    });
+    
+    pdf.setFontSize(8);
+    pdf.setTextColor(148, 163, 184);
+    pdf.text('Page 5', pageWidth / 2, pageHeight - 10, { align: 'center' });
   }
   
   // Page 1 footer
