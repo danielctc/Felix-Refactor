@@ -200,8 +200,8 @@ All colors MUST be HSL.
       hsl(54 100% 62% / 0.85) 97%, 
       transparent 97%
     );
-    padding: 0.25em 0.4em 0.2em 0.45em;
-    margin: -0.25em -0.2em -0.2em -0.25em;
+    padding: 0.05em 0.4em 0.05em 0.45em;
+    margin: -0.05em -0.2em -0.05em -0.25em;
     transform: rotate(-1.2deg);
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
