@@ -73,7 +73,7 @@ function DashboardsContent() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline-hero" className="w-full">
                 <Link to="/reports/templates">Browse Templates</Link>
               </Button>
             </CardContent>
@@ -90,7 +90,7 @@ function DashboardsContent() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline-hero" className="w-full">
                 <Link to="/reports">Browse All Reports</Link>
               </Button>
             </CardContent>
