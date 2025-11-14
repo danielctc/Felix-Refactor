@@ -4,13 +4,21 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ReportThemeProvider, useReportTheme } from "@/features/report-themes/ReportThemeProvider";
-import { Save, RotateCcw, FileDown, FileUp, Eye } from "lucide-react";
-import { useState } from "react";
+import { Save, RotateCcw, RefreshCw, Monitor, Tablet, Smartphone } from "lucide-react";
+import { useState, useMemo } from "react";
+import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
+import { generateSampleReport, type ReportType } from "@/features/report-themes/sample-content";
+import { cn } from "@/lib/utils";
+import { debounce } from "lodash";
 
 function ThemeControls() {
   const { theme, saving, hasChanges, updateThemeConfig, saveTheme, resetToDefaults } = useReportTheme();
   const [activeTab, setActiveTab] = useState("executive-summary");
+  const [previewReportType, setPreviewReportType] = useState<ReportType>("technology");
+  const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
+  const [liveTheme, setLiveTheme] = useState(theme);
 
   if (!theme) {
     return <div className="p-8">Loading theme...</div>;
@@ -18,8 +26,42 @@ function ThemeControls() {
 
   const config = theme.theme_config;
 
+  // Generate sample content based on selected report type
+  const sampleContent = useMemo(() => {
+    const sample = generateSampleReport(previewReportType);
+    return {
+      component: {
+        component: "Layout",
+        props: {
+          sections: [
+            {
+              component: "Header",
+              props: {
+                title: sample.title,
+                subtitle: sample.executiveSummary.intro
+              }
+            },
+            ...sample.sections
+          ]
+        }
+      }
+    };
+  }, [previewReportType]);
+
+  // Debounced theme update for live preview
+  const debouncedUpdate = useMemo(
+    () => debounce((newConfig) => {
+      setLiveTheme(prev => ({
+        ...prev,
+        theme_config: newConfig
+      }));
+    }, 150),
+    []
+  );
+
   const updateExecutiveSummary = (section: keyof typeof config.executiveSummary, key: string, value: any) => {
-    updateThemeConfig({
+    const newConfig = {
+      ...config,
       executiveSummary: {
         ...config.executiveSummary,
         [section]: {
@@ -27,68 +69,65 @@ function ThemeControls() {
           [key]: value,
         },
       },
-    });
+    };
+    updateThemeConfig({ executiveSummary: newConfig.executiveSummary });
+    debouncedUpdate(newConfig);
   };
 
   const updateCanvas = (key: string, value: any) => {
+    let newCanvas;
     if (key.includes('.')) {
       const [parent, child] = key.split('.');
-      updateThemeConfig({
-        reportCanvas: {
-          ...config.reportCanvas,
-          [parent]: {
-            ...(config.reportCanvas as any)[parent],
-            [child]: value,
-          },
+      newCanvas = {
+        ...config.reportCanvas,
+        [parent]: {
+          ...(config.reportCanvas as any)[parent],
+          [child]: value,
         },
-      });
+      };
     } else {
-      updateThemeConfig({
-        reportCanvas: {
-          ...config.reportCanvas,
-          [key]: value,
-        },
-      });
+      newCanvas = {
+        ...config.reportCanvas,
+        [key]: value,
+      };
     }
+    const newConfig = { ...config, reportCanvas: newCanvas };
+    updateThemeConfig({ reportCanvas: newCanvas });
+    debouncedUpdate(newConfig);
   };
 
   const updateSection = (key: string, value: any) => {
-    updateThemeConfig({
-      reportSection: {
-        ...config.reportSection,
-        [key]: value,
-      },
-    });
+    const newSection = { ...config.reportSection, [key]: value };
+    const newConfig = { ...config, reportSection: newSection };
+    updateThemeConfig({ reportSection: newSection });
+    debouncedUpdate(newConfig);
   };
 
   const updateProse = (key: string, value: any) => {
-    updateThemeConfig({
-      reportProse: {
-        ...config.reportProse,
-        [key]: value,
-      },
-    });
+    const newProse = { ...config.reportProse, [key]: value };
+    const newConfig = { ...config, reportProse: newProse };
+    updateThemeConfig({ reportProse: newProse });
+    debouncedUpdate(newConfig);
   };
 
   const updateTypography = (section: 'sectionHeading' | 'bodyText', key: string, value: any) => {
-    updateThemeConfig({
-      typography: {
-        ...config.typography,
-        [section]: {
-          ...config.typography[section],
-          [key]: value,
-        },
+    const newTypography = {
+      ...config.typography,
+      [section]: {
+        ...config.typography[section],
+        [key]: value,
       },
-    });
+    };
+    const newConfig = { ...config, typography: newTypography };
+    updateThemeConfig({ typography: newTypography });
+    debouncedUpdate(newConfig);
   };
 
   const updateSpacing = (key: string, value: any) => {
-    updateThemeConfig({
-      spacing: {
-        ...config.spacing,
-        [key]: value,
-      },
-    });
+    const newSpacing = { ...config.spacing, [key]: value };
+    const newConfig = { ...config, spacing: newSpacing };
+    updateThemeConfig({ spacing: newSpacing });
+    debouncedUpdate(newConfig);
   };
 
   return (
@@ -125,7 +164,11 @@ function ThemeControls() {
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      {/* Split-screen layout: Controls left, Preview right */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left: Controls */}
+        <div className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid grid-cols-5 w-full">
           <TabsTrigger value="executive-summary">Executive Summary</TabsTrigger>
           <TabsTrigger value="canvas">Report Canvas</TabsTrigger>
