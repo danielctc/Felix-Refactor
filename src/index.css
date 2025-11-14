@@ -189,17 +189,17 @@ All colors MUST be HSL.
 @layer components {
   /* Yellow highlighter pen effect - hand-drawn style */
   .highlight-hero {
-    @apply relative inline-block;
+    @apply relative inline-block text-black;
     background: linear-gradient(105deg, 
       transparent 0%, 
       transparent 8%, 
-      hsl(50 100% 65% / 0.6) 8%, 
-      hsl(48 100% 60% / 0.7) 50%,
-      hsl(50 100% 65% / 0.6) 96%, 
+      hsl(54 100% 62% / 0.85) 8%, 
+      hsl(54 100% 58% / 0.9) 50%,
+      hsl(54 100% 62% / 0.85) 96%, 
       transparent 96%
     );
-    padding: 0.15em 0.3em;
-    margin: -0.15em -0.1em;
+    padding: 0.2em 0.35em;
+    margin: -0.2em -0.15em;
     transform: rotate(-1deg);
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
