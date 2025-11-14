@@ -64,7 +64,7 @@ export const DashboardHero = ({ className }: DashboardHeroProps) => {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-primary">Analyst ready</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[hsl(45_100%_50%)]">Analyst ready</p>
             <p className="mt-2 text-sm text-muted-foreground">
               Share decision-ready packs with weighting, evidence, and narrative in a few clicks.
             </p>
