@@ -351,7 +351,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
       {/* Charts */}
       <div className="grid grid-cols-1 gap-8">
         {/* S-Curve with Benchmarks */}
-        <Card className="p-8 bg-card border-border">
+        <Card className="p-8 bg-card border-border pdf-break-before pdf-no-break">
           <div className="mb-6">
             <h3 className="text-xl font-semibold text-foreground">Technology Adoption S-Curve</h3>
             {benchmarkAnalysis && (
@@ -427,7 +427,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
         </Card>
 
         {/* Bell Curve */}
-        <Card className="p-8 bg-card border-border">
+        <Card className="p-8 bg-card border-border pdf-break-before pdf-no-break">
           <h3 className="text-xl font-semibold mb-6 text-foreground">Adoption Rate Distribution</h3>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={analysis.dataPoints.bellCurve}>

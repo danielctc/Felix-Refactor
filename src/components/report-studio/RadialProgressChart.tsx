@@ -74,7 +74,7 @@ export function RadialProgressChart({
   };
 
   return (
-    <Card className="mb-8">
+    <Card className="mb-8 pdf-break-before pdf-no-break">
       {(title || description) && (
         <div className="p-6 pb-2">
           {title && <h3 className="text-lg font-semibold mb-2">{title}</h3>}

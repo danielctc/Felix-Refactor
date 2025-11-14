@@ -501,6 +501,7 @@ All colors MUST be HSL.
   .pdf-break-before {
     page-break-before: always;
     break-before: always;
+    margin-top: 2rem; /* Add spacing gap before the element */
   }
 
   .pdf-break-after {
@@ -523,6 +524,14 @@ All colors MUST be HSL.
     .report-section {
       page-break-inside: avoid !important;
       break-inside: avoid !important;
+    }
+
+    /* Force page breaks before charts */
+    .pdf-break-before,
+    .report-section:has([class*="recharts"]) {
+      page-break-before: always !important;
+      break-before: always !important;
+      margin-top: 3rem !important; /* Larger gap in print mode */
     }
 
     h1, h2, h3, h4, h5, h6 {

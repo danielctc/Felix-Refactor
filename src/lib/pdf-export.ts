@@ -71,6 +71,17 @@ function prepareDomForPdf(element: HTMLElement): () => void {
     modifications.push({ el, classes: originalClasses });
   });
   
+  // Add extra spacing before charts for better page breaks
+  const charts = element.querySelectorAll('[class*="report-section"]');
+  charts.forEach((el) => {
+    const originalClasses = Array.from(el.classList);
+    // Check if element contains a chart (ResponsiveContainer is a good indicator)
+    if (el.querySelector('[class*="recharts"]') || el.textContent?.toLowerCase().includes('chart')) {
+      el.classList.add('pdf-break-before', 'pdf-no-break');
+    }
+    modifications.push({ el, classes: originalClasses });
+  });
+  
   // Return cleanup function
   return () => {
     modifications.forEach(({ el, classes }) => {

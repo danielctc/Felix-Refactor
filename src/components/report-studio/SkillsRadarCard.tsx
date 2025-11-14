@@ -12,7 +12,7 @@ import type { SkillsRadarProps } from "@/features/dashboards/c1/types";
 
 export function SkillsRadarCard({ data }: SkillsRadarProps) {
   return (
-    <Card className="h-full">
+    <Card className="h-full pdf-break-before pdf-no-break">
       <CardHeader>
         <CardTitle>Skills Radar</CardTitle>
       </CardHeader>
