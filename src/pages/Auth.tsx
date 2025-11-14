@@ -59,7 +59,7 @@ const Auth = () => {
       
       <div className="w-full max-w-md rounded-xl p-[2px] animate-fade-in relative z-10" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
         <Card className="w-full border-0 shadow-2xl" style={{ 
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.01) 0%, rgba(255, 255, 255, 0.005) 50%, rgba(255, 255, 255, 0.01) 100%), hsl(var(--card))',
+          background: 'linear-gradient(135deg, hsl(var(--background)) 0%, hsl(45 20% 10%) 50%, hsl(25 20% 10%) 100%)',
           backdropFilter: 'blur(8px)'
         }}>
         <CardHeader className="text-center space-y-4">
