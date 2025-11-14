@@ -46,14 +46,24 @@ function SortableComponent({
       className={`${gridClass} ${isSelected ? "ring-2 ring-primary" : ""}`}
       onClick={() => onSelect(component.id)}
     >
-      <Card className="p-4 cursor-pointer hover:border-primary transition-colors">
+      <Card 
+        className="p-4 cursor-pointer hover:border-primary transition-all hover:shadow-md"
+        style={{
+          backgroundColor: component.styling.backgroundColor,
+          borderColor: component.styling.borderColor,
+          borderRadius: component.styling.borderRadius,
+          padding: component.styling.padding,
+          boxShadow: component.styling.shadow,
+        }}
+      >
         <div className="flex items-center gap-2 mb-2">
           <button
             {...attributes}
             {...listeners}
-            className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded"
+            className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded transition-colors"
+            onClick={(e) => e.stopPropagation()}
           >
-            <GripVertical className="h-4 w-4 text-muted-foreground" />
+            <GripVertical className="h-4 w-4 text-muted-foreground hover:text-primary transition-colors" />
           </button>
           <span className="text-sm font-medium flex-1">
             {component.component_type}
@@ -83,7 +93,7 @@ function SortableComponent({
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
+            className="h-7 w-7 hover:bg-destructive/10 hover:text-destructive"
             onClick={(e) => {
               e.stopPropagation();
               onDelete(component.id);
@@ -92,7 +102,12 @@ function SortableComponent({
             <Trash2 className="h-3 w-3" />
           </Button>
         </div>
-        <div className="min-h-[80px] bg-muted/30 rounded flex items-center justify-center">
+        <div 
+          className="min-h-[80px] bg-muted/30 rounded flex items-center justify-center"
+          style={{
+            minHeight: `${component.grid_position.row_span * 80}px`,
+          }}
+        >
           <span className="text-xs text-muted-foreground">
             {component.component_config.title || "Configure component"}
           </span>
@@ -157,17 +172,20 @@ export function DesignCanvas({
       <div
         ref={setNodeRef}
         className={`flex-1 overflow-y-auto p-6 ${
-          isOver ? "bg-primary/5" : ""
-        }`}
+          isOver ? "bg-primary/5 ring-2 ring-primary/20 ring-inset" : "bg-muted/5"
+        } transition-colors`}
       >
         {components.length === 0 ? (
-          <div className="h-full flex items-center justify-center border-2 border-dashed border-muted-foreground/25 rounded-lg">
-            <div className="text-center">
-              <p className="text-muted-foreground mb-2">
+          <div className="h-full flex items-center justify-center border-2 border-dashed border-muted-foreground/25 rounded-lg bg-background">
+            <div className="text-center p-8">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+                <GripVertical className="h-8 w-8 text-primary" />
+              </div>
+              <p className="text-lg font-medium text-foreground mb-2">
                 Your canvas is empty
               </p>
-              <p className="text-sm text-muted-foreground">
-                Drag components from the library to get started
+              <p className="text-sm text-muted-foreground max-w-sm">
+                Drag components from the library on the left to start building your report layout
               </p>
             </div>
           </div>
