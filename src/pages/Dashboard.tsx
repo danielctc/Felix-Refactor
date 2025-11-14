@@ -353,6 +353,8 @@ export default function Dashboard() {
             <Button
               onClick={handleExport}
               disabled={!slug || exportIsPending}
+              style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))', color: 'white' }}
+              className="hover:opacity-90 transition-opacity"
             >
               {exportIsPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
