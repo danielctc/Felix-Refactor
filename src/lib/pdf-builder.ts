@@ -181,65 +181,61 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
   
   // --- TITLE PAGE ---
   
-  // Add gradient background effect with yellow to orange
-  pdf.setFillColor(255, 251, 235); // Very light yellow/cream
-  pdf.rect(0, 0, pageWidth, pageHeight, 'F');
+  // Create yellow to orange gradient background (simulated with thin strips)
+  const gradientSteps = 100;
+  const stripHeight = pageHeight / gradientSteps;
   
-  // Add decorative header bar with gradient simulation (orange to yellow)
-  pdf.setFillColor(255, 106, 0); // Orange
-  pdf.rect(0, 0, pageWidth, 4, 'F');
-  pdf.setFillColor(255, 159, 28);
-  pdf.rect(0, 4, pageWidth, 2, 'F');
-  pdf.setFillColor(255, 191, 0); // Yellow
-  pdf.rect(0, 6, pageWidth, 2, 'F');
-  
-  pdf.setFontSize(10);
-  pdf.setFont('helvetica', 'bold');
-  pdf.setTextColor(255, 255, 255);
-  pdf.text('FELIX', margin, 5.5);
-  
-  // Add decorative accent shapes
-  pdf.setFillColor(255, 191, 0, 0.1);
-  pdf.circle(pageWidth - 30, 40, 60, 'F');
-  pdf.setFillColor(255, 106, 0, 0.1);
-  pdf.circle(20, pageHeight - 40, 40, 'F');
-  
-  // Title - centered and large
-  const titleY = pageHeight / 2 - 20;
-  pdf.setFontSize(28);
-  pdf.setFont('helvetica', 'bold');
-  pdf.setTextColor(255, 106, 0); // Orange for title
-  
-  const titleLines = pdf.splitTextToSize(data.title, contentWidth - 20);
-  const titleHeight = titleLines.length * 12;
-  pdf.text(titleLines, pageWidth / 2, titleY, { align: 'center' });
-  
-  // Subtitle if available
-  if (data.subtitle) {
-    pdf.setFontSize(13);
-    pdf.setFont('helvetica', 'normal');
-    pdf.setTextColor(202, 138, 4); // Darker yellow
-    const subtitleLines = pdf.splitTextToSize(data.subtitle, contentWidth - 40);
-    pdf.text(subtitleLines, pageWidth / 2, titleY + titleHeight + 15, { align: 'center' });
+  for (let i = 0; i < gradientSteps; i++) {
+    const ratio = i / gradientSteps;
+    // Interpolate from yellow (255, 191, 0) to orange (255, 106, 0)
+    const r = 255;
+    const g = Math.round(191 - (85 * ratio)); // 191 -> 106
+    const b = 0;
+    
+    pdf.setFillColor(r, g, b);
+    pdf.rect(0, i * stripHeight, pageWidth, stripHeight, 'F');
   }
   
-  // Decorative accent line with gradient effect
-  const lineY = titleY + titleHeight + (data.subtitle ? 30 : 20);
-  pdf.setDrawColor(255, 191, 0);
-  pdf.setLineWidth(1);
-  pdf.line(margin + 40, lineY, pageWidth / 2 - 10, lineY);
-  pdf.setDrawColor(255, 106, 0);
-  pdf.line(pageWidth / 2 + 10, lineY, pageWidth - margin - 40, lineY);
+  // Add FELIX branding in white
+  pdf.setFontSize(12);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor(255, 255, 255);
+  pdf.text('FELIX', margin, margin);
   
-  // Date at bottom with orange accent
-  pdf.setFontSize(10);
-  pdf.setTextColor(202, 138, 4);
+  // Title - centered and large in white
+  const titleY = pageHeight / 2 - 20;
+  pdf.setFontSize(32);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor(255, 255, 255);
+  
+  const titleLines = pdf.splitTextToSize(data.title, contentWidth - 20);
+  const titleHeight = titleLines.length * 14;
+  pdf.text(titleLines, pageWidth / 2, titleY, { align: 'center' });
+  
+  // Subtitle if available in white
+  if (data.subtitle) {
+    pdf.setFontSize(14);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(255, 255, 255);
+    const subtitleLines = pdf.splitTextToSize(data.subtitle, contentWidth - 30);
+    pdf.text(subtitleLines, pageWidth / 2, titleY + titleHeight + 12, { align: 'center' });
+  }
+  
+  // Decorative white line
+  const lineY = titleY + titleHeight + (data.subtitle ? 25 : 15);
+  pdf.setDrawColor(255, 255, 255);
+  pdf.setLineWidth(0.5);
+  pdf.line(pageWidth / 2 - 40, lineY, pageWidth / 2 + 40, lineY);
+  
+  // Date at bottom in white
+  pdf.setFontSize(11);
+  pdf.setTextColor(255, 255, 255);
   const dateStr = new Date().toLocaleDateString('en-US', { 
     year: 'numeric', 
     month: 'long', 
     day: 'numeric' 
   });
-  pdf.text(dateStr, pageWidth / 2, pageHeight - 20, { align: 'center' });
+  pdf.text(dateStr, pageWidth / 2, pageHeight - 25, { align: 'center' });
   
   // --- EXECUTIVE SUMMARY PAGE ---
   
