@@ -1079,6 +1079,51 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         }
       }
       
+      // Check if this is an executive summary
+      const isExecutiveSummary = markdown.toUpperCase().includes('EXECUTIVE SUMMARY');
+      
+      if (isExecutiveSummary) {
+        // Parse executive summary structure
+        const lines = markdown.split('\n').filter(line => line.trim());
+        const heading = lines.find(line => line.toUpperCase().includes('EXECUTIVE SUMMARY')) || 'EXECUTIVE SUMMARY';
+        const content = lines.filter(line => !line.toUpperCase().includes('EXECUTIVE SUMMARY'));
+        
+        // Separate intro text from list items
+        const listItems: string[] = [];
+        let introText = '';
+        let inList = false;
+        
+        content.forEach(line => {
+          const trimmed = line.trim();
+          if (trimmed.startsWith('-') || trimmed.startsWith('*') || trimmed.startsWith('•')) {
+            inList = true;
+            listItems.push(trimmed.replace(/^[-*•]\s*/, ''));
+          } else if (!inList && trimmed) {
+            introText += (introText ? ' ' : '') + trimmed;
+          }
+        });
+        
+        return (
+          <article key={key} className="executive-summary">
+            <div className="executive-summary__heading">
+              {heading.replace(/[#*_]/g, '').trim()}
+            </div>
+            {introText && (
+              <div className="executive-summary__intro">
+                {introText}
+              </div>
+            )}
+            {listItems.length > 0 && (
+              <ul className="executive-summary__list">
+                {listItems.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </article>
+        );
+      }
+      
       return (
         <article key={key} className="report-section report-prose">
           <div className="prose prose-sm max-w-none dark:prose-invert">
