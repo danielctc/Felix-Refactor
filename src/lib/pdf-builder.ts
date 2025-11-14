@@ -185,9 +185,14 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
   pdf.setFillColor(248, 250, 252);
   pdf.rect(0, 0, pageWidth, pageHeight, 'F');
   
-  // Add decorative header bar
+  // Add decorative header bar with FELIX branding
   pdf.setFillColor(59, 130, 246);
   pdf.rect(0, 0, pageWidth, 8, 'F');
+  
+  pdf.setFontSize(10);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor(255, 255, 255);
+  pdf.text('FELIX', margin, 5.5);
   
   // Title - centered and large
   const titleY = pageHeight / 2 - 20;
@@ -227,9 +232,14 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     pdf.setFillColor(255, 255, 255);
     pdf.rect(0, 0, pageWidth, pageHeight, 'F');
     
-    // Header bar
+    // Header bar with FELIX branding
     pdf.setFillColor(59, 130, 246);
     pdf.rect(0, 0, pageWidth, 6, 'F');
+    
+    pdf.setFontSize(9);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(255, 255, 255);
+    pdf.text('FELIX', margin, 4.5);
     
     let currentY = margin + 5;
     
@@ -294,9 +304,14 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     pdf.setFillColor(255, 255, 255);
     pdf.rect(0, 0, pageWidth, pageHeight, 'F');
     
-    // Header bar
+    // Header bar with FELIX branding
     pdf.setFillColor(59, 130, 246);
     pdf.rect(0, 0, pageWidth, 6, 'F');
+    
+    pdf.setFontSize(9);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(255, 255, 255);
+    pdf.text('FELIX', margin, 4.5);
     
     let currentY = margin + 5;
     
@@ -393,6 +408,16 @@ export async function buildPdfFromContent(element: HTMLElement, filename: string
     
     pdf.setFillColor(59, 130, 246);
     pdf.rect(0, 0, pageWidth, 6, 'F');
+    
+    pdf.setFontSize(9);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(255, 255, 255);
+    pdf.text('FELIX', margin, 4.5);
+    
+    pdf.setFontSize(9);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(255, 255, 255);
+    pdf.text('FELIX', margin, 4.5);
     
     let currentY = margin + 5;
     
