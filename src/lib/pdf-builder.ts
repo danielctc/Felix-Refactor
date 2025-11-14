@@ -17,88 +17,88 @@ async function extractPageContent(element: HTMLElement): Promise<PDFSection[]> {
     const contentBlocks = element.querySelectorAll('[class*="Card"], .report-section, section');
     
     for (const block of Array.from(contentBlocks)) {
-    // Skip nested blocks
-    const parent = block.parentElement?.closest('[class*="Card"], .report-section, section');
-    if (parent && parent !== element) continue;
-    
-    // Extract title
-    const titleEl = block.querySelector('[class*="CardTitle"], h1, h2, h3');
-    if (titleEl?.textContent) {
-      sections.push({
-        type: 'header',
-        content: {
-          text: titleEl.textContent.trim(),
-          level: titleEl.tagName.toLowerCase()
-        }
-      });
-    }
-    
-    // Extract description/subtitle
-    const descEl = block.querySelector('[class*="CardDescription"], [class*="text-muted"]');
-    if (descEl?.textContent && descEl.textContent.trim()) {
-      sections.push({
-        type: 'text',
-        content: {
-          text: descEl.textContent.trim(),
-          style: 'description'
-        }
-      });
-    }
-    
-    // Extract paragraphs
-    const paragraphs = block.querySelectorAll('p:not([class*="CardDescription"]):not([class*="text-muted"])');
-    paragraphs.forEach((p) => {
-      const text = p.textContent?.trim();
-      if (text && text.length > 10) {
+      // Skip nested blocks
+      const parent = block.parentElement?.closest('[class*="Card"], .report-section, section');
+      if (parent && parent !== element) continue;
+      
+      // Extract title
+      const titleEl = block.querySelector('[class*="CardTitle"], h1, h2, h3');
+      if (titleEl?.textContent) {
+        sections.push({
+          type: 'header',
+          content: {
+            text: titleEl.textContent.trim(),
+            level: titleEl.tagName.toLowerCase()
+          }
+        });
+      }
+      
+      // Extract description/subtitle
+      const descEl = block.querySelector('[class*="CardDescription"], [class*="text-muted"]');
+      if (descEl?.textContent && descEl.textContent.trim()) {
         sections.push({
           type: 'text',
           content: {
-            text,
-            style: 'body'
+            text: descEl.textContent.trim(),
+            style: 'description'
           }
         });
       }
-    });
-    
-    // Extract lists
-    const lists = block.querySelectorAll('ul, ol');
-    lists.forEach((list) => {
-      const items = Array.from(list.querySelectorAll('li'))
-        .map(li => li.textContent?.trim())
-        .filter((text): text is string => Boolean(text) && text.length > 0);
       
-      if (items.length > 0) {
-        sections.push({
-          type: 'list',
-          content: {
-            items,
-            ordered: list.tagName === 'OL'
-          }
-        });
-      }
-    });
-    
-    // Detect if block contains a chart
-    const chartElement = block.querySelector('[class*="recharts"]');
-    if (chartElement) {
-      try {
-        const canvas = await html2canvas(chartElement as HTMLElement, {
-          scale: 2,
-          backgroundColor: '#ffffff',
-        });
-        sections.push({
-          type: 'chart',
-          content: {
-            image: canvas.toDataURL('image/jpeg', 0.9),
-            width: canvas.width,
-            height: canvas.height
-          }
-        });
-      } catch (error) {
-        console.warn('Failed to capture chart:', error);
+      // Extract paragraphs
+      const paragraphs = block.querySelectorAll('p:not([class*="CardDescription"]):not([class*="text-muted"])');
+      paragraphs.forEach((p) => {
+        const text = p.textContent?.trim();
+        if (text && text.length > 10) {
+          sections.push({
+            type: 'text',
+            content: {
+              text,
+              style: 'body'
+            }
+          });
+        }
+      });
+      
+      // Extract lists
+      const lists = block.querySelectorAll('ul, ol');
+      lists.forEach((list) => {
+        const items = Array.from(list.querySelectorAll('li'))
+          .map(li => li.textContent?.trim())
+          .filter((text): text is string => Boolean(text) && text.length > 0);
+        
+        if (items.length > 0) {
+          sections.push({
+            type: 'list',
+            content: {
+              items,
+              ordered: list.tagName === 'OL'
+            }
+          });
+        }
+      });
+      
+      // Detect if block contains a chart
+      const chartElement = block.querySelector('[class*="recharts"]');
+      if (chartElement) {
+        try {
+          const canvas = await html2canvas(chartElement as HTMLElement, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+          });
+          sections.push({
+            type: 'chart',
+            content: {
+              image: canvas.toDataURL('image/jpeg', 0.9),
+              width: canvas.width,
+              height: canvas.height
+            }
+          });
+        } catch (error) {
+          console.warn('Failed to capture chart:', error);
+        }
       }
     }
-  }
   } catch (error) {
     console.error('Error extracting page content:', error);
   }
