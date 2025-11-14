@@ -236,7 +236,7 @@ const SidebarTrigger = React.forwardRef<React.ElementRef<typeof Button>, React.C
         }}
         {...props}
       >
-        <PanelLeft />
+        <PanelLeft className="text-[hsl(45_100%_50%)]" />
         <span className="sr-only">Toggle Sidebar</span>
       </Button>
     );
