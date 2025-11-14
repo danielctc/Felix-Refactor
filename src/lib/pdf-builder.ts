@@ -197,27 +197,46 @@ function extractReportData(element: any): ReportData {
   // Extract Demo Availability
   let demoAvailability = undefined;
   const demoCards = element.querySelectorAll('.flex.flex-col.p-6.space-y-2');
+  console.log('Found demo cards:', demoCards.length);
+  
   for (const card of demoCards) {
     const titleEl = card.querySelector('h3');
     if (titleEl?.textContent?.includes('Demo availability')) {
+      console.log('Found Demo availability card');
       const badgeEl = card.querySelector('.rounded-full span');
       const descEl = card.querySelector('p.text-sm.text-muted-foreground');
       
-      // Access guidance
+      // Access guidance - look in CardContent
+      const cardContent = card.querySelector('[class*="CardContent"], .space-y-4');
+      console.log('Card content found:', !!cardContent);
+      
       const accessHeading = Array.from(card.querySelectorAll('h4')).find(
         (h: any) => h.textContent?.includes('Access guidance')
       );
-      const accessGuidance = (accessHeading as any)?.nextElementSibling?.textContent?.trim() || '';
+      console.log('Access heading found:', !!accessHeading);
+      
+      // Try to find the paragraph after the access heading
+      let accessGuidance = '';
+      if (accessHeading) {
+        const nextP = (accessHeading as any).nextElementSibling;
+        if (nextP && nextP.tagName === 'P') {
+          accessGuidance = nextP.textContent?.trim() || '';
+        }
+      }
+      console.log('Access guidance:', accessGuidance.substring(0, 50));
       
       // Contact
       const contactText = Array.from(card.querySelectorAll('p')).find(
         (p: any) => p.textContent?.includes('Contact:')
       );
       const contact = (contactText as any)?.textContent?.trim() || '';
+      console.log('Contact:', contact);
       
       // Evidence
       const evidence: Array<{summary: string; source: string; lastVerified: string; permalink: string}> = [];
       const evidenceItems = card.querySelectorAll('li');
+      console.log('Evidence items found:', evidenceItems.length);
+      
       evidenceItems.forEach((item: any) => {
         const summary = (item.querySelector('.font-medium.text-foreground') as any)?.textContent?.trim();
         const source = (item.querySelector('.text-xs.uppercase') as any)?.textContent?.trim();
@@ -225,6 +244,8 @@ function extractReportData(element: any): ReportData {
           .find((span: any) => span.textContent?.includes('Last verified'));
         const verifiedText = (lastVerified as any)?.textContent?.trim() || '';
         const permalink = (item.querySelector('a') as any)?.href || '';
+        
+        console.log('Evidence item:', { summary: summary?.substring(0, 30), source, verifiedText });
         
         if (summary && source) {
           evidence.push({
@@ -244,6 +265,13 @@ function extractReportData(element: any): ReportData {
         contact: sanitizeTextForPdf(contact),
         evidence: evidence.length > 0 ? evidence : undefined
       };
+      
+      console.log('Demo availability extracted:', {
+        hasAccessGuidance: !!accessGuidance,
+        hasContact: !!contact,
+        evidenceCount: evidence.length
+      });
+      
       break;
     }
   }
