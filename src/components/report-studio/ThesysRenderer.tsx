@@ -943,16 +943,16 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return (
         <div key={key} className="w-full space-y-8">
           {props.sections?.map((section: any, i: number) => (
-            <div key={section.value || i} className="border-l-4 border-primary/30 pl-6 py-4">
-              <h3 className="text-xl font-bold mb-6 text-foreground">
-                {section.trigger}
-              </h3>
+            <section key={section.value || i} className="report-section">
+              <div className="report-section__header">
+                <h3>{section.trigger}</h3>
+              </div>
               <div className="space-y-6">
                 {section.content?.map((contentItem: ThesysComponent, j: number) =>
                   renderComponent(contentItem, `${key}-section-${i}-content-${j}`)
                 )}
               </div>
-            </div>
+            </section>
           ))}
         </div>
       );
@@ -1078,9 +1078,11 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       }
       
       return (
-        <div key={key} className="prose prose-sm max-w-none dark:prose-invert">
-          <ReactMarkdown>{markdown}</ReactMarkdown>
-        </div>
+        <article key={key} className="report-section report-prose">
+          <div className="prose prose-sm max-w-none dark:prose-invert">
+            <ReactMarkdown>{markdown}</ReactMarkdown>
+          </div>
+        </article>
       );
 
     case 'DataTile':
@@ -2172,21 +2174,23 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
   const hasRootLevelDemo = (data as any).demo_availability && typeof (data as any).demo_availability === 'object';
   
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      {renderComponent(processedData.component, 'root')}
-      
-      {/* Render root-level demo_availability if present */}
-      {hasRootLevelDemo && (
-        <div className="mt-6">
-          {renderComponent(
-            { 
-              component: 'DemoAvailability', 
-              props: { data: (data as any).demo_availability } 
-            },
-            'root-demo-availability'
-          )}
-        </div>
-      )}
+    <div className="report-canvas">
+      <div className="report-body">
+        {renderComponent(processedData.component, 'root')}
+        
+        {/* Render root-level demo_availability if present */}
+        {hasRootLevelDemo && (
+          <div className="mt-6">
+            {renderComponent(
+              { 
+                component: 'DemoAvailability', 
+                props: { data: (data as any).demo_availability } 
+              },
+              'root-demo-availability'
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
