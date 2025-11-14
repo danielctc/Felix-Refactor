@@ -102,7 +102,8 @@ const App = () => {
             <Route path="/admin/edge-function-errors" element={<AdminEdgeFunctionErrors />} />
             <Route path="/admin/design-system" element={<AdminDesignSystem />} />
             <Route path="/admin/chart-system" element={<AdminChartSystem />} />
-            <Route path="/admin/studio" element={<ReportStudio />} />
+            <Route path="/report-studio" element={<ReportStudio />} />
+            <Route path="/pending-approval" element={<PendingApproval />} />
             <Route path="/admin/report-types" element={<AdminReportTypes />} />
             <Route path="/admin/generate-placeholder-images" element={<GeneratePlaceholderImages />} />
             <Route path="/admin/advertisements" element={<AdminAdvertisements />} />

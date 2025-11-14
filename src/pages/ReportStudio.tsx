@@ -23,7 +23,7 @@ const ReportStudio = () => {
         title="Report Studio"
         description="Build and preview Thesys-powered reports with structured layouts"
         breadcrumbs={[
-          { label: "Admin", href: "/home" },
+          { label: "Overview", href: "/home" },
           { label: "Report Studio" },
         ]}
       >
