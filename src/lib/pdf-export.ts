@@ -7,97 +7,7 @@ export interface PdfExportOptions {
 }
 
 /**
- * Captures individual sections and adds them to PDF with proper page management
- */
-async function captureSectionsAsPdf(
-  sections: HTMLElement[],
-  pdf: jsPDF,
-  pageWidth: number,
-  pageHeight: number
-): Promise<void> {
-  let currentY = 20; // Start with top margin
-  const marginBottom = 20;
-  const sectionSpacing = 15; // Space between sections
-  
-  for (let i = 0; i < sections.length; i++) {
-    const section = sections[i];
-    
-    try {
-      // Capture this section as canvas
-      const canvas = await html2canvas(section, {
-        scale: 1.5,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-        removeContainer: true,
-        allowTaint: false,
-      });
-
-      // Calculate dimensions
-      const imgWidth = pageWidth - 40; // 20mm margins on each side
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      
-      // Check if we need a new page
-      if (currentY + imgHeight > pageHeight - marginBottom) {
-        // This section won't fit on current page
-        
-        if (imgHeight > pageHeight - marginBottom - 20) {
-          // Section is taller than a page - split it across pages
-          const imgData = canvas.toDataURL('image/jpeg', 0.85);
-          let remainingHeight = imgHeight;
-          let sourceY = 0;
-          
-          while (remainingHeight > 0) {
-            if (currentY > 20) {
-              pdf.addPage();
-              currentY = 20;
-            }
-            
-            const availableHeight = pageHeight - currentY - marginBottom;
-            const heightToAdd = Math.min(remainingHeight, availableHeight);
-            
-            // Calculate source dimensions for cropping
-            const sourceHeight = (heightToAdd / imgHeight) * canvas.height;
-            
-            pdf.addImage(
-              imgData,
-              'JPEG',
-              20,
-              currentY,
-              imgWidth,
-              heightToAdd,
-              undefined,
-              'FAST'
-            );
-            
-            remainingHeight -= heightToAdd;
-            sourceY += sourceHeight;
-            currentY = pageHeight; // Force new page for next iteration
-          }
-          currentY = 20; // Reset for next section
-        } else {
-          // Section fits on one page - start a new page
-          pdf.addPage();
-          currentY = 20;
-          
-          const imgData = canvas.toDataURL('image/jpeg', 0.85);
-          pdf.addImage(imgData, 'JPEG', 20, currentY, imgWidth, imgHeight, undefined, 'FAST');
-          currentY += imgHeight + sectionSpacing;
-        }
-      } else {
-        // Section fits on current page
-        const imgData = canvas.toDataURL('image/jpeg', 0.85);
-        pdf.addImage(imgData, 'JPEG', 20, currentY, imgWidth, imgHeight, undefined, 'FAST');
-        currentY += imgHeight + sectionSpacing;
-      }
-    } catch (error) {
-      console.error(`Failed to capture section ${i}:`, error);
-    }
-  }
-}
-
-/**
- * Generates a PDF from the current page content and triggers a download
+ * Generates a PDF with one section per page
  */
 export async function exportPageToPdf(options: PdfExportOptions = {}) {
   const {
@@ -113,20 +23,25 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
       throw new Error(`Could not find element with selector: ${elementSelector}`);
     }
 
-    // Find all major sections - cards, sections with charts, major content blocks
+    // Find all top-level cards and sections
     const sections = Array.from(
-      mainElement.querySelectorAll('.pdf-section, [class*="Card"], section, article, .report-section')
+      mainElement.querySelectorAll('[class*="Card"]:not([class*="CardHeader"]):not([class*="CardContent"]):not([class*="CardTitle"]):not([class*="CardDescription"]), .report-section')
     ).filter((el) => {
-      // Filter out nested cards (only get top-level sections)
-      const parent = el.parentElement?.closest('.pdf-section, [class*="Card"], section, article, .report-section');
-      return !parent;
+      // Only get top-level sections (not nested cards)
+      const parent = el.parentElement?.closest('[class*="Card"], .report-section');
+      const isTopLevel = !parent || parent === mainElement;
+      
+      // Skip if element is too small (likely a nested component)
+      const rect = el.getBoundingClientRect();
+      const hasSubstantialHeight = rect.height > 100;
+      
+      return isTopLevel && hasSubstantialHeight;
     }) as HTMLElement[];
 
     console.log(`Found ${sections.length} sections to export`);
 
     if (sections.length === 0) {
-      // Fallback to capturing the whole element
-      sections.push(mainElement as HTMLElement);
+      throw new Error('No sections found to export. The page might be empty or still loading.');
     }
 
     // Create PDF document
@@ -139,13 +54,69 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
 
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 15;
+    const contentWidth = pageWidth - (2 * margin);
+    const contentHeight = pageHeight - (2 * margin);
 
-    // Capture and add all sections
-    await captureSectionsAsPdf(sections, pdf, pageWidth, pageHeight);
+    let isFirstPage = true;
 
-    // Remove the first blank page that jsPDF creates
-    if (pdf.getNumberOfPages() > 1) {
-      pdf.deletePage(1);
+    // Process each section
+    for (let i = 0; i < sections.length; i++) {
+      const section = sections[i];
+      
+      try {
+        console.log(`Capturing section ${i + 1}/${sections.length}`);
+        
+        // Capture this section as canvas
+        const canvas = await html2canvas(section, {
+          scale: 2, // Higher quality for individual sections
+          useCORS: true,
+          logging: false,
+          backgroundColor: '#ffffff',
+          removeContainer: true,
+          allowTaint: false,
+          windowWidth: section.scrollWidth,
+          windowHeight: section.scrollHeight,
+        });
+
+        // Calculate dimensions to fit on page
+        const canvasRatio = canvas.width / canvas.height;
+        let imgWidth = contentWidth;
+        let imgHeight = imgWidth / canvasRatio;
+
+        // If too tall, scale to fit height
+        if (imgHeight > contentHeight) {
+          imgHeight = contentHeight;
+          imgWidth = imgHeight * canvasRatio;
+        }
+
+        // Center on page
+        const xOffset = margin + (contentWidth - imgWidth) / 2;
+        const yOffset = margin + (contentHeight - imgHeight) / 2;
+
+        // Add new page (except for first section)
+        if (!isFirstPage) {
+          pdf.addPage();
+        }
+        isFirstPage = false;
+
+        // Convert to JPEG and add to PDF
+        const imgData = canvas.toDataURL('image/jpeg', 0.90);
+        pdf.addImage(
+          imgData,
+          'JPEG',
+          xOffset,
+          yOffset,
+          imgWidth,
+          imgHeight,
+          undefined,
+          'FAST'
+        );
+
+      } catch (error) {
+        console.error(`Failed to capture section ${i + 1}:`, error);
+        // Continue with next section
+      }
     }
 
     // Trigger download
@@ -154,6 +125,7 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
     return {
       success: true,
       filename,
+      pageCount: pdf.getNumberOfPages(),
     };
   } catch (error) {
     console.error('PDF export failed:', error);
