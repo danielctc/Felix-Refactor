@@ -32,12 +32,12 @@ function DashboardsContent() {
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline-hero" className="w-full sm:w-auto">
             <Link to="/reports/templates">
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="mr-2 h-4 w-4 text-warning" />
               New dashboard
             </Link>
           </Button>
           <Button variant="ghost" onClick={() => refetch()} disabled={isPending}>
-            <RefreshCcw className="mr-2 h-4 w-4" />
+            <RefreshCcw className="mr-2 h-4 w-4 text-warning" />
             Refresh list
           </Button>
         </div>
@@ -65,7 +65,7 @@ function DashboardsContent() {
           <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Plus className="h-5 w-5 text-primary" />
+                <Plus className="h-5 w-5 text-warning" />
                 Create Custom Reports
               </CardTitle>
               <CardDescription>
@@ -82,7 +82,7 @@ function DashboardsContent() {
           <Card className="border-primary/20 bg-gradient-to-br from-accent/5 to-primary/5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <RefreshCcw className="h-5 w-5 text-primary" />
+                <RefreshCcw className="h-5 w-5 text-warning" />
                 Refresh & Rebuild
               </CardTitle>
               <CardDescription>
