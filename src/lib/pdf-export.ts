@@ -7,7 +7,7 @@ export interface PdfExportOptions {
 }
 
 /**
- * Generates a PDF with one section per page
+ * Generates a PDF from the current page at full size across multiple pages
  */
 export async function exportPageToPdf(options: PdfExportOptions = {}) {
   const {
@@ -16,35 +16,28 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
   } = options;
 
   try {
-    // Find the main element to export
-    const mainElement = document.querySelector(elementSelector);
+    // Find the element to capture
+    const element = document.querySelector(elementSelector);
     
-    if (!mainElement) {
+    if (!element) {
       throw new Error(`Could not find element with selector: ${elementSelector}`);
     }
 
-    // Find all top-level cards and sections
-    const sections = Array.from(
-      mainElement.querySelectorAll('[class*="Card"]:not([class*="CardHeader"]):not([class*="CardContent"]):not([class*="CardTitle"]):not([class*="CardDescription"]), .report-section')
-    ).filter((el) => {
-      // Only get top-level sections (not nested cards)
-      const parent = el.parentElement?.closest('[class*="Card"], .report-section');
-      const isTopLevel = !parent || parent === mainElement;
-      
-      // Skip if element is too small (likely a nested component)
-      const rect = el.getBoundingClientRect();
-      const hasSubstantialHeight = rect.height > 100;
-      
-      return isTopLevel && hasSubstantialHeight;
-    }) as HTMLElement[];
+    console.log('Capturing page...');
 
-    console.log(`Found ${sections.length} sections to export`);
+    // Capture at high quality - full width
+    const canvas = await html2canvas(element as HTMLElement, {
+      scale: 2, // High quality
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff',
+      removeContainer: true,
+      allowTaint: false,
+    });
 
-    if (sections.length === 0) {
-      throw new Error('No sections found to export. The page might be empty or still loading.');
-    }
+    console.log(`Canvas captured: ${canvas.width}x${canvas.height}`);
 
-    // Create PDF document
+    // Create PDF - A4 size
     const pdf = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
@@ -52,72 +45,36 @@ export async function exportPageToPdf(options: PdfExportOptions = {}) {
       compress: true,
     });
 
+    // Calculate dimensions - full page width, no shrinking
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    const margin = 15;
-    const contentWidth = pageWidth - (2 * margin);
-    const contentHeight = pageHeight - (2 * margin);
+    
+    // Image dimensions - fill page width
+    const imgWidth = pageWidth;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-    let isFirstPage = true;
+    console.log(`PDF pages needed: ~${Math.ceil(imgHeight / pageHeight)}`);
 
-    // Process each section
-    for (let i = 0; i < sections.length; i++) {
-      const section = sections[i];
-      
-      try {
-        console.log(`Capturing section ${i + 1}/${sections.length}`);
-        
-        // Capture this section as canvas
-        const canvas = await html2canvas(section, {
-          scale: 2, // Higher quality for individual sections
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          removeContainer: true,
-          allowTaint: false,
-          windowWidth: section.scrollWidth,
-          windowHeight: section.scrollHeight,
-        });
+    // Convert to JPEG for good quality/size balance
+    const imgData = canvas.toDataURL('image/jpeg', 0.92);
+    
+    // Add image starting at top of first page
+    let heightLeft = imgHeight;
+    let position = 0;
 
-        // Calculate dimensions to fit on page
-        const canvasRatio = canvas.width / canvas.height;
-        let imgWidth = contentWidth;
-        let imgHeight = imgWidth / canvasRatio;
+    // First page
+    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+    heightLeft -= pageHeight;
 
-        // If too tall, scale to fit height
-        if (imgHeight > contentHeight) {
-          imgHeight = contentHeight;
-          imgWidth = imgHeight * canvasRatio;
-        }
-
-        // Center on page
-        const xOffset = margin + (contentWidth - imgWidth) / 2;
-        const yOffset = margin + (contentHeight - imgHeight) / 2;
-
-        // Add new page (except for first section)
-        if (!isFirstPage) {
-          pdf.addPage();
-        }
-        isFirstPage = false;
-
-        // Convert to JPEG and add to PDF
-        const imgData = canvas.toDataURL('image/jpeg', 0.90);
-        pdf.addImage(
-          imgData,
-          'JPEG',
-          xOffset,
-          yOffset,
-          imgWidth,
-          imgHeight,
-          undefined,
-          'FAST'
-        );
-
-      } catch (error) {
-        console.error(`Failed to capture section ${i + 1}:`, error);
-        // Continue with next section
-      }
+    // Add additional pages as needed
+    while (heightLeft > 0) {
+      position = heightLeft - imgHeight; // Negative offset to show next section
+      pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+      heightLeft -= pageHeight;
     }
+
+    console.log(`PDF generated with ${pdf.getNumberOfPages()} pages`);
 
     // Trigger download
     pdf.save(filename);
