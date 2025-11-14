@@ -27,8 +27,8 @@ export function DemoAvailabilityCard({ data }: DemoAvailabilityCardProps) {
         <div className="flex items-center justify-between gap-2">
           <CardTitle>Demo availability</CardTitle>
           <div className="inline-block rounded-full p-[1px]" style={{ background: data.available ? 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' : 'linear-gradient(135deg, hsl(0 84% 60%), hsl(0 72% 51%))' }}>
-            <div className="rounded-full bg-background px-3 py-1">
-              <span className="text-xs font-medium text-foreground uppercase tracking-wide">{statusLabel}</span>
+            <div className="rounded-full bg-background px-2.5 py-0.5">
+              <span className="text-[10px] font-medium text-foreground tracking-wide">{statusLabel}</span>
             </div>
           </div>
         </div>
