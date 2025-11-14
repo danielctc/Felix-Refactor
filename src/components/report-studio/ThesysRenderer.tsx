@@ -931,14 +931,23 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'CardHeader':
     case 'Header':
       return (
-        <CardHeader key={key} className="bg-gradient-to-r from-primary/5 to-accent/5 border-b">
-          {props.title && (
-            <CardTitle className="text-2xl relative inline-block pb-2">
-              {props.title}
-              <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
-            </CardTitle>
-          )}
-          {props.subtitle && <CardDescription className="text-base mt-2 text-foreground/80">{props.subtitle}</CardDescription>}
+        <CardHeader key={key} className="p-6 pb-8">
+          <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+            <div className="rounded-full bg-background px-6 py-3">
+              <div>
+                {props.title && (
+                  <CardTitle className="text-2xl font-semibold text-foreground m-0">
+                    {props.title}
+                  </CardTitle>
+                )}
+                {props.subtitle && (
+                  <CardDescription className="text-base mt-2 text-foreground/80">
+                    {props.subtitle}
+                  </CardDescription>
+                )}
+              </div>
+            </div>
+          </div>
         </CardHeader>
       );
 
