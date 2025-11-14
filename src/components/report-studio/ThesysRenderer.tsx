@@ -1815,19 +1815,26 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return (
         <div key={key} className="space-y-4">
           {rows.map((row: any, i: number) => (
-            <div key={i} className="grid grid-cols-1 gap-4">
-              {row.headerLeft && (
-                <div>{renderComponent(row.headerLeft, `${key}-hl-${i}`)}</div>
+            <div key={i} className="space-y-8">
+              {/* Pair headerLeft with mediumLeft */}
+              {(row.headerLeft || row.mediumLeft) && (
+                <div className="space-y-4">
+                  {row.headerLeft && renderComponent(row.headerLeft, `${key}-hl-${i}`)}
+                  {row.mediumLeft && row.mediumLeft.map((item: any, j: number) => (
+                    <div key={j}>{renderComponent(item, `${key}-ml-${i}-${j}`)}</div>
+                  ))}
+                </div>
               )}
-              {row.headerRight && (
-                <div>{renderComponent(row.headerRight, `${key}-hr-${i}`)}</div>
+              
+              {/* Pair headerRight with mediumRight */}
+              {(row.headerRight || row.mediumRight) && (
+                <div className="space-y-4">
+                  {row.headerRight && renderComponent(row.headerRight, `${key}-hr-${i}`)}
+                  {row.mediumRight && row.mediumRight.map((item: any, j: number) => (
+                    <div key={j}>{renderComponent(item, `${key}-mr-${i}-${j}`)}</div>
+                  ))}
+                </div>
               )}
-              {row.mediumLeft && row.mediumLeft.map((item: any, j: number) => (
-                <div key={j}>{renderComponent(item, `${key}-ml-${i}-${j}`)}</div>
-              ))}
-              {row.mediumRight && row.mediumRight.map((item: any, j: number) => (
-                <div key={j}>{renderComponent(item, `${key}-mr-${i}-${j}`)}</div>
-              ))}
             </div>
           ))}
         </div>
