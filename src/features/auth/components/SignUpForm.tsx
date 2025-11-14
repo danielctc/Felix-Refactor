@@ -55,7 +55,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
             name="firstName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>First Name</FormLabel>
+                <FormLabel className="text-[hsl(45_100%_50%)]">First Name</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="John"
@@ -73,7 +73,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
             name="lastName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Last Name</FormLabel>
+                <FormLabel className="text-[hsl(45_100%_50%)]">Last Name</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="Smith"
@@ -116,7 +116,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
           name="companyName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Company Name</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Company Name</FormLabel>
               <FormControl>
                 <Input
                   placeholder="Acme Corp"
@@ -135,7 +135,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
           name="jobTitle"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Job Title</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">Job Title</FormLabel>
               <FormControl>
                 <Input
                   placeholder="IT Manager"
@@ -154,7 +154,7 @@ export function SignUpForm({ onSubmit, loading }: SignUpFormProps) {
           name="userType"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>I am an</FormLabel>
+              <FormLabel className="text-[hsl(45_100%_50%)]">I am an</FormLabel>
               <FormControl>
                 <select
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
