@@ -505,7 +505,11 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
 
   return (
     <Card key={key} className="mb-8">
-      {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
+      {props.chartData?.header && (
+        <CardHeader>
+          {renderComponent(props.chartData.header, `${key}-header`)}
+        </CardHeader>
+      )}
       <CardContent className="p-chart pt-chart-top">
           <ResponsiveContainer width="100%" height={500}>
             <LineChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 60 }}>
@@ -568,7 +572,11 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
 
   return (
     <Card key={key} className="mb-8">
-      {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
+      {props.chartData?.header && (
+        <CardHeader>
+          {renderComponent(props.chartData.header, `${key}-header`)}
+        </CardHeader>
+      )}
       <CardContent className="p-chart pt-chart-top">
           <ResponsiveContainer width="100%" height={500}>
             <AreaChart data={transformedData} margin={{ top: 20, right: 30, left: 100, bottom: 60 }}>
@@ -803,7 +811,11 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
       
       return (
         <Card key={key} className="mb-8 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
-          {props.chartData?.header && renderComponent(props.chartData.header, `${key}-header`)}
+          {props.chartData?.header && (
+            <CardHeader>
+              {renderComponent(props.chartData.header, `${key}-header`)}
+            </CardHeader>
+          )}
           <CardContent className="p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height={550}>
               <RadialBarChart
