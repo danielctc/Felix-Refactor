@@ -209,7 +209,7 @@ const Landing = () => {
                 <Button size="lg" variant="outline-hero" onClick={handleSecondaryCta}>
                   Browse reports
                 </Button>
-                <Button variant="link" className="text-primary" onClick={handleAltCta}>
+                <Button variant="underline-hero" onClick={handleAltCta}>
                   View dashboards
                 </Button>
               </div>
