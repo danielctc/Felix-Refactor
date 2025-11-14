@@ -68,7 +68,7 @@ const Reports = () => {
         description="Browse generated report files and inspect their delivery status."
         className="reports-page"
         actions={(
-          <Button asChild>
+          <Button asChild variant="outline-hero">
             <Link to="/reports/templates">Browse Templates</Link>
           </Button>
         )}
