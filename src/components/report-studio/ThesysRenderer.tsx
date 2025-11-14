@@ -945,7 +945,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'MiniCardBlock':
       return (
         <section key={key} className="report-section">
-          <SmartGrid columns={1} className="gap-4">
+          <SmartGrid columns={2} className="gap-4">
             {props.children?.map((child: ThesysComponent, i: number) => 
               renderComponent(child, `${key}-mini-${i}`)
             )}
