@@ -536,7 +536,117 @@ function ThemeControls() {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+          </Tabs>
+        </div>
+
+        {/* Right: Live Preview (Sticky) */}
+        <div className="lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]">
+          <Card className="h-full overflow-auto">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <div className="space-y-1">
+                <CardTitle>Live Preview</CardTitle>
+                <CardDescription>See changes in real-time</CardDescription>
+              </div>
+              <div className="flex gap-2">
+                <Select 
+                  value={previewReportType} 
+                  onValueChange={(value) => setPreviewReportType(value as ReportType)}
+                >
+                  <SelectTrigger className="w-[140px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="technology">Technology</SelectItem>
+                    <SelectItem value="vendor">Vendor</SelectItem>
+                    <SelectItem value="practice">Practice</SelectItem>
+                    <SelectItem value="comparison">Comparison</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardHeader>
+            
+            <CardContent className="space-y-4">
+              {/* Device Mode Selector */}
+              <div className="flex gap-2 pb-4 border-b">
+                <Button
+                  variant={previewDevice === 'mobile' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setPreviewDevice('mobile')}
+                >
+                  <Smartphone className="w-4 h-4 mr-2" />
+                  Mobile
+                </Button>
+                <Button
+                  variant={previewDevice === 'tablet' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setPreviewDevice('tablet')}
+                >
+                  <Tablet className="w-4 h-4 mr-2" />
+                  Tablet
+                </Button>
+                <Button
+                  variant={previewDevice === 'desktop' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setPreviewDevice('desktop')}
+                >
+                  <Monitor className="w-4 h-4 mr-2" />
+                  Desktop
+                </Button>
+              </div>
+
+              {/* Preview Container with device-specific sizing */}
+              <div
+                className={cn(
+                  "transition-all duration-300 mx-auto",
+                  previewDevice === 'mobile' && "max-w-[375px]",
+                  previewDevice === 'tablet' && "max-w-[768px]",
+                  previewDevice === 'desktop' && "max-w-full"
+                )}
+                style={{
+                  '--exec-summary-heading-size': liveTheme?.theme_config.executiveSummary.heading.fontSize,
+                  '--exec-summary-heading-weight': liveTheme?.theme_config.executiveSummary.heading.fontWeight,
+                  '--exec-summary-heading-color': liveTheme?.theme_config.executiveSummary.heading.color,
+                  '--exec-summary-heading-spacing': liveTheme?.theme_config.executiveSummary.heading.letterSpacing,
+                  '--exec-summary-heading-transform': liveTheme?.theme_config.executiveSummary.heading.textTransform,
+                  '--exec-summary-intro-size': liveTheme?.theme_config.executiveSummary.intro.fontSize,
+                  '--exec-summary-intro-weight': liveTheme?.theme_config.executiveSummary.intro.fontWeight,
+                  '--exec-summary-intro-color': liveTheme?.theme_config.executiveSummary.intro.color,
+                  '--exec-summary-intro-line-height': liveTheme?.theme_config.executiveSummary.intro.lineHeight,
+                  '--exec-summary-intro-max-length': liveTheme?.theme_config.executiveSummary.intro.maxLength,
+                  '--exec-summary-container-padding': liveTheme?.theme_config.executiveSummary.container.padding,
+                  '--exec-summary-container-radius': liveTheme?.theme_config.executiveSummary.container.borderRadius,
+                  '--exec-summary-container-bg': liveTheme?.theme_config.executiveSummary.container.backgroundColor,
+                  '--report-canvas-max-width': liveTheme?.theme_config.reportCanvas.maxWidth,
+                  '--report-canvas-radius': liveTheme?.theme_config.reportCanvas.borderRadius,
+                  '--report-canvas-bg': liveTheme?.theme_config.reportCanvas.backgroundColor,
+                  '--report-canvas-padding-mobile': liveTheme?.theme_config.reportCanvas.padding.mobile,
+                  '--report-canvas-padding-tablet': liveTheme?.theme_config.reportCanvas.padding.tablet,
+                  '--report-canvas-padding-desktop': liveTheme?.theme_config.reportCanvas.padding.desktop,
+                  '--report-section-radius': liveTheme?.theme_config.reportSection.borderRadius,
+                  '--report-section-bg': liveTheme?.theme_config.reportSection.backgroundColor,
+                  '--report-section-padding': liveTheme?.theme_config.reportSection.padding,
+                  '--report-section-gap': liveTheme?.theme_config.reportSection.gap,
+                  '--report-section-border': liveTheme?.theme_config.reportSection.borderColor,
+                  '--report-prose-radius': liveTheme?.theme_config.reportProse.borderRadius,
+                  '--report-prose-bg': liveTheme?.theme_config.reportProse.backgroundColor,
+                  '--report-prose-padding': liveTheme?.theme_config.reportProse.padding,
+                  '--report-prose-gap': liveTheme?.theme_config.reportProse.gap,
+                  '--report-section-heading-size': liveTheme?.theme_config.typography.sectionHeading.fontSize,
+                  '--report-section-heading-weight': liveTheme?.theme_config.typography.sectionHeading.fontWeight,
+                  '--report-section-heading-color': liveTheme?.theme_config.typography.sectionHeading.color,
+                  '--report-body-text-size': liveTheme?.theme_config.typography.bodyText.fontSize,
+                  '--report-body-text-weight': liveTheme?.theme_config.typography.bodyText.fontWeight,
+                  '--report-body-text-color': liveTheme?.theme_config.typography.bodyText.color,
+                  '--report-body-text-line-height': liveTheme?.theme_config.typography.bodyText.lineHeight,
+                  '--report-spacing-section-gap': liveTheme?.theme_config.spacing.sectionGap,
+                } as React.CSSProperties}
+              >
+                <ThesysRenderer data={sampleContent} />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
