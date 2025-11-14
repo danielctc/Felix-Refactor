@@ -54,7 +54,7 @@ function DashboardsContent() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4 sm:flex-row">
           <Input placeholder="Try searching for a slug or keyword" className="sm:flex-1" />
-          <Button asChild className="w-full sm:w-auto" variant="secondary">
+          <Button asChild className="w-full sm:w-auto" variant="hero">
             <Link to="/reports">Browse saved reports</Link>
           </Button>
         </CardContent>
