@@ -29,6 +29,7 @@ interface ReportData {
   keyFindings: ListItem[];
   comparisonTable: TableRow[];
   recommendations: ListItem[];
+  references?: string;
 }
 
 /**
@@ -170,6 +171,16 @@ function extractReportData(element: any): ReportData {
     });
   }
   
+  // Extract References (Partner Alignment)
+  let references = '';
+  const referencesAlert = element.querySelector('[role="alert"] h5');
+  if (referencesAlert && (referencesAlert.textContent?.includes('Partner Alignment') || referencesAlert.textContent?.includes('References'))) {
+    const contentEl = referencesAlert.parentElement?.querySelector('.text-sm');
+    if (contentEl) {
+      references = sanitizeTextForPdf(contentEl.textContent?.trim() || '');
+    }
+  }
+  
   return {
     title,
     subtitle,
@@ -180,7 +191,8 @@ function extractReportData(element: any): ReportData {
     miniCards,
     keyFindings,
     comparisonTable,
-    recommendations
+    recommendations,
+    references
   };
 }
 
@@ -701,6 +713,40 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
     pdf.text('Page 6', pageWidth / 2, pageHeight - 10, { align: 'center' });
+  }
+  
+  // --- REFERENCES PAGE ---
+  if (data.references) {
+    pdf.addPage();
+    
+    pdf.setFillColor(255, 255, 255);
+    pdf.rect(0, 0, pageWidth, pageHeight, 'F');
+    
+    pdf.setFillColor(0, 0, 0);
+    pdf.rect(0, 0, pageWidth, 6, 'F');
+    
+    let currentY = margin + 5;
+    
+    pdf.setFontSize(20);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(15, 23, 42);
+    pdf.text('References', margin, currentY);
+    currentY += 12;
+    
+    pdf.setFillColor(59, 130, 246);
+    pdf.rect(margin, currentY, 32, 2, 'F');
+    currentY += 10;
+    
+    // References content
+    pdf.setFontSize(9);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(71, 85, 105);
+    const refLines = pdf.splitTextToSize(data.references, contentWidth);
+    pdf.text(refLines, margin, currentY);
+    
+    pdf.setFontSize(8);
+    pdf.setTextColor(148, 163, 184);
+    pdf.text('Page 7', pageWidth / 2, pageHeight - 10, { align: 'center' });
   }
   
   // Page 1 footer
