@@ -30,7 +30,7 @@ function DashboardsContent() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="secondary" className="w-full sm:w-auto">
+          <Button asChild variant="outline-hero" className="w-full sm:w-auto">
             <Link to="/reports/templates">
               <Plus className="mr-2 h-4 w-4" />
               New dashboard
