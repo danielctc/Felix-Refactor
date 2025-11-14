@@ -65,7 +65,7 @@ const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
 
     return (
       <FormItemContext.Provider value={{ id }}>
-        <div ref={ref} className={cn("relative space-y-0", className)} {...props} />
+        <div ref={ref} className={cn("relative space-y-1.5 mt-6", className)} {...props} />
       </FormItemContext.Provider>
     );
   },
