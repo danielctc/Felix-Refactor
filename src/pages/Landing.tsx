@@ -263,7 +263,7 @@ const Landing = () => {
                     key={feature.title}
                     className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-background/80 p-4"
                   >
-                    <feature.icon className="h-6 w-6 text-primary" />
+                    <feature.icon className="h-6 w-6 icon-gradient" />
                     <div className="space-y-1">
                       <h3 className="text-lg font-semibold">{feature.title}</h3>
                       <p className="text-sm text-muted-foreground">{feature.description}</p>
@@ -282,8 +282,8 @@ const Landing = () => {
               <div className="mt-6 space-y-5">
                 {workflowSteps.map((step, index) => (
                   <div key={step.title} className="flex gap-4">
-                    <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <step.icon className="h-5 w-5" />
+                    <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-yellow-500/10 to-orange-500/10">
+                      <step.icon className="h-5 w-5 icon-gradient" />
                     </div>
                     <div className="space-y-1">
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
