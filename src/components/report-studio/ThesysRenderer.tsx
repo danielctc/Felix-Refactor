@@ -933,7 +933,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'MiniCardBlock':
       return (
         <section key={key} className="report-section">
-          <SmartGrid columns={3} className="gap-4">
+          <SmartGrid columns={1} className="gap-4">
             {props.children?.map((child: ThesysComponent, i: number) => 
               renderComponent(child, `${key}-mini-${i}`)
             )}
@@ -948,7 +948,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       if (props.lhs || props.rhs) {
         return (
           <Card key={key} className="p-4 border-l-4 border-l-warning/50 shadow-md hover:shadow-lg transition-shadow">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               {props.lhs && (
                 <div className="space-y-2">
                   {renderComponent(props.lhs, `${key}-lhs`)}
@@ -1597,7 +1597,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       
       return (
         <section key={key} className="report-section">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-6">
           {resourceCards.map((card: any, i: number) => {
             // Get appropriate icon based on content
             const getResourceIcon = () => {
@@ -1803,7 +1803,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return (
         <div key={key} className="space-y-4">
           {rows.map((row: any, i: number) => (
-            <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div key={i} className="grid grid-cols-1 gap-4">
               {row.headerLeft && (
                 <div>{renderComponent(row.headerLeft, `${key}-hl-${i}`)}</div>
               )}
@@ -1822,9 +1822,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'Grid':
-      const cols = props.cols || 2;
+      const cols = props.cols || 1;
       return (
-        <div key={key} className={`grid grid-cols-1 md:grid-cols-${cols} gap-4`}>
+        <div key={key} className="grid grid-cols-1 gap-4">
           {props.children?.map((child: ThesysComponent, i: number) => 
             renderComponent(child, `${key}-grid-${i}`)
           )}
