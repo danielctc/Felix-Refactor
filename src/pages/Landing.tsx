@@ -165,7 +165,7 @@ const Landing = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-background via-background to-muted/40">
-      <header className="border-b bg-background/80 backdrop-blur">
+      <header className="border-b bg-background/90 backdrop-blur">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-2">
             <img src={ctcLogo} alt="Compare the Cloud" className="h-10" />
@@ -187,7 +187,7 @@ const Landing = () => {
       <main className="flex-1 pb-20 pt-12">
         <section className="container mx-auto px-4">
           <div className="grid auto-rows-[minmax(240px,auto)] gap-6 md:grid-cols-6 lg:grid-cols-12">
-            <article className="order-1 flex flex-col justify-between rounded-3xl border bg-background/90 p-8 shadow-xl md:col-span-6 lg:col-span-7 lg:row-span-2">
+            <article className="order-1 flex flex-col justify-between rounded-3xl border bg-background/95 p-8 shadow-xl md:col-span-6 lg:col-span-7 lg:row-span-2">
               <div className="space-y-5">
                 <Badge variant="outline-hero" className="w-fit">
                   Compare the Cloud Labs
@@ -218,7 +218,7 @@ const Landing = () => {
                 {stats.map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-2xl border border-border/60 bg-background/80 p-4 shadow-inner"
+                    className="rounded-2xl border border-border/60 bg-background/90 p-4 shadow-inner"
                   >
                     <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
                     <p className="mt-2 text-2xl font-semibold text-foreground">{stat.value}</p>
@@ -238,7 +238,7 @@ const Landing = () => {
                   size="fill"
                   className="h-full shadow-xl"
                 />
-                <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-2xl bg-background/80 px-4 py-3 text-sm text-foreground shadow-lg">
+                <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-2xl bg-background/90 px-4 py-3 text-sm text-foreground shadow-lg">
                   <p className="font-semibold">See Felix in action</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Watch real builds guided by Compare the Cloud analysts.
@@ -247,7 +247,7 @@ const Landing = () => {
               </div>
             </div>
 
-            <section className="order-3 rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-5">
+            <section className="order-3 rounded-3xl border bg-background/95 p-6 shadow-md md:col-span-6 lg:col-span-5">
               <Badge variant="outline-hero">
                 Why analysts rely on Felix
               </Badge>
@@ -269,7 +269,7 @@ const Landing = () => {
                 {featureHighlights.map((feature) => (
                   <div
                     key={feature.title}
-                    className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-background/80 p-4"
+                    className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-background/90 p-4"
                   >
                     <feature.icon className="h-6 w-6" style={{ stroke: 'url(#icon-gradient-stroke)' }} />
                     <div className="space-y-1">
@@ -282,7 +282,7 @@ const Landing = () => {
               </div>
             </section>
 
-            <section className="order-4 rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-4">
+            <section className="order-4 rounded-3xl border bg-background/95 p-6 shadow-md md:col-span-6 lg:col-span-4">
               <Badge variant="outline-hero">
                 How it works
               </Badge>
@@ -322,7 +322,7 @@ const Landing = () => {
                   size="portrait"
                   className="h-full shadow-xl"
                 />
-                <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 flex flex-col gap-1 rounded-2xl bg-background/85 px-4 py-3 text-xs text-muted-foreground">
+                <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 flex flex-col gap-1 rounded-2xl bg-background/92 px-4 py-3 text-xs text-muted-foreground">
                   <span className="text-sm font-semibold text-foreground">Analyst evidence hub</span>
                   <span>
                     Surface scored partner contributions, telemetry, and sentiment without leaving Felix.
@@ -350,7 +350,7 @@ const Landing = () => {
               </blockquote>
             </section>
 
-            <section className="order-7 flex flex-col justify-between rounded-3xl border bg-background/90 p-6 shadow-md md:col-span-6 lg:col-span-5">
+            <section className="order-7 flex flex-col justify-between rounded-3xl border bg-background/95 p-6 shadow-md md:col-span-6 lg:col-span-5">
               <div className="space-y-3">
                 <Badge variant="outline-hero">
                   Ready to explore?
@@ -376,7 +376,7 @@ const Landing = () => {
         </section>
       </main>
 
-      <footer className="border-t bg-background/80 py-6">
+      <footer className="border-t bg-background/90 py-6">
         <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row">
           <span>© {new Date().getFullYear()} Compare the Cloud. All rights reserved.</span>
           <div className="flex gap-4">
