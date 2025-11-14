@@ -3,6 +3,7 @@ import { formatDistanceToNow } from "date-fns";
 import { RefreshCcw, Plus } from "lucide-react";
 
 import { DashboardLayout, useDashboardAuth } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,16 +22,12 @@ function DashboardsContent() {
   } = useUserDashboards();
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Dashboards</h1>
-          <p className="text-muted-foreground">
-            Personal and tenant dashboards you can access. Refresh a build to trigger a new analysis cycle.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline-hero" className="w-full sm:w-auto">
+    <DashboardPage
+      title="Dashboards"
+      description="Personal and tenant dashboards you can access. Refresh a build to trigger a new analysis cycle."
+      actions={(
+        <>
+          <Button asChild variant="outline-hero">
             <Link to="/reports/templates">
               <Plus className="mr-2 h-4 w-4 text-warning" />
               New dashboard
@@ -40,8 +37,10 @@ function DashboardsContent() {
             <RefreshCcw className="mr-2 h-4 w-4 text-warning" />
             Refresh list
           </Button>
-        </div>
-      </div>
+        </>
+      )}
+    >
+      <div className="space-y-8">
 
       <Card>
         <CardHeader className="gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -171,6 +170,7 @@ function DashboardsContent() {
         </div>
       )}
     </div>
+    </DashboardPage>
   );
 }
 
