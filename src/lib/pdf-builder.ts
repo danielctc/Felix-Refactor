@@ -30,6 +30,11 @@ interface ReportData {
   comparisonTable: TableRow[];
   recommendations: ListItem[];
   references?: string;
+  demoAvailability?: {
+    title: string;
+    badge: string;
+    description: string;
+  };
 }
 
 /**
@@ -181,6 +186,24 @@ function extractReportData(element: any): ReportData {
     }
   }
   
+  // Extract Demo Availability
+  let demoAvailability = undefined;
+  const demoCards = element.querySelectorAll('.flex.flex-col.p-6.space-y-2');
+  for (const card of demoCards) {
+    const titleEl = card.querySelector('h3');
+    if (titleEl?.textContent?.includes('Demo availability')) {
+      const badgeEl = card.querySelector('.rounded-full span');
+      const descEl = card.querySelector('p.text-sm.text-muted-foreground');
+      
+      demoAvailability = {
+        title: sanitizeTextForPdf(titleEl.textContent?.trim() || ''),
+        badge: sanitizeTextForPdf(badgeEl?.textContent?.trim() || ''),
+        description: sanitizeTextForPdf(descEl?.textContent?.trim() || '')
+      };
+      break;
+    }
+  }
+  
   return {
     title,
     subtitle,
@@ -192,7 +215,8 @@ function extractReportData(element: any): ReportData {
     keyFindings,
     comparisonTable,
     recommendations,
-    references
+    references,
+    demoAvailability
   };
 }
 
@@ -747,6 +771,51 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
     pdf.text('Page 7', pageWidth / 2, pageHeight - 10, { align: 'center' });
+  }
+  
+  // --- DEMO AVAILABILITY PAGE ---
+  if (data.demoAvailability) {
+    pdf.addPage();
+    
+    pdf.setFillColor(255, 255, 255);
+    pdf.rect(0, 0, pageWidth, pageHeight, 'F');
+    
+    pdf.setFillColor(0, 0, 0);
+    pdf.rect(0, 0, pageWidth, 6, 'F');
+    
+    let currentY = margin + 5;
+    
+    // Title and Badge on same line
+    pdf.setFontSize(20);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(data.demoAvailability.title, margin, currentY);
+    
+    // Badge
+    const badgeX = margin + pdf.getTextWidth(data.demoAvailability.title) + 8;
+    pdf.setFillColor(255, 191, 0);
+    pdf.roundedRect(badgeX, currentY - 5, 35, 6, 1.5, 1.5, 'F');
+    pdf.setFontSize(8);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(0, 0, 0);
+    pdf.text(data.demoAvailability.badge, badgeX + 2, currentY - 1);
+    
+    currentY += 12;
+    
+    pdf.setFillColor(59, 130, 246);
+    pdf.rect(margin, currentY, 45, 2, 'F');
+    currentY += 10;
+    
+    // Description
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(100, 116, 139);
+    const descLines = pdf.splitTextToSize(data.demoAvailability.description, contentWidth);
+    pdf.text(descLines, margin, currentY);
+    
+    pdf.setFontSize(8);
+    pdf.setTextColor(148, 163, 184);
+    pdf.text('Page 8', pageWidth / 2, pageHeight - 10, { align: 'center' });
   }
   
   // Page 1 footer
