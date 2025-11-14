@@ -589,6 +589,7 @@ export type Database = {
         Row: {
           c1_response: Json
           created_at: string | null
+          expires_at: string | null
           featured_type: string | null
           hash: string
           is_confidential: boolean | null
@@ -605,6 +606,7 @@ export type Database = {
         Insert: {
           c1_response: Json
           created_at?: string | null
+          expires_at?: string | null
           featured_type?: string | null
           hash: string
           is_confidential?: boolean | null
@@ -621,6 +623,7 @@ export type Database = {
         Update: {
           c1_response?: Json
           created_at?: string | null
+          expires_at?: string | null
           featured_type?: string | null
           hash?: string
           is_confidential?: boolean | null
@@ -636,7 +639,7 @@ export type Database = {
         }
         Relationships: []
       }
-      design_tokens: {
+      design_system: {
         Row: {
           created_at: string | null
           id: string
@@ -776,6 +779,36 @@ export type Database = {
           layout_data?: Json
           name?: string
           page_route?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      model_strategies: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_default: boolean | null
+          performance_score: number | null
+          report_type: string
+          strategy: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          performance_score?: number | null
+          report_type: string
+          strategy: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          performance_score?: number | null
+          report_type?: string
+          strategy?: string
           updated_at?: string | null
         }
         Relationships: []
@@ -958,12 +991,14 @@ export type Database = {
           id: string
           is_active: boolean
           is_template: boolean | null
+          last_used_at: string | null
           practice_area: string | null
           prompt_key: string
           scope: string
           sha256: string
           tenant_id: string | null
           type: string | null
+          usage_count: number | null
           version: string
         }
         Insert: {
@@ -972,12 +1007,14 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_template?: boolean | null
+          last_used_at?: string | null
           practice_area?: string | null
           prompt_key?: string
           scope: string
           sha256: string
           tenant_id?: string | null
           type?: string | null
+          usage_count?: number | null
           version: string
         }
         Update: {
@@ -986,15 +1023,138 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_template?: boolean | null
+          last_used_at?: string | null
           practice_area?: string | null
           prompt_key?: string
           scope?: string
           sha256?: string
           tenant_id?: string | null
           type?: string | null
+          usage_count?: number | null
           version?: string
         }
         Relationships: []
+      }
+      prompt_ab_test_results: {
+        Row: {
+          completion_time_seconds: number | null
+          created_at: string
+          id: string
+          prompt_id: string
+          quality_score: number | null
+          report_id: string
+          test_id: string
+          user_feedback: number | null
+          variant: string
+        }
+        Insert: {
+          completion_time_seconds?: number | null
+          created_at?: string
+          id?: string
+          prompt_id: string
+          quality_score?: number | null
+          report_id: string
+          test_id: string
+          user_feedback?: number | null
+          variant: string
+        }
+        Update: {
+          completion_time_seconds?: number | null
+          created_at?: string
+          id?: string
+          prompt_id?: string
+          quality_score?: number | null
+          report_id?: string
+          test_id?: string
+          user_feedback?: number | null
+          variant?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompt_ab_test_results_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: false
+            referencedRelation: "prompt"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prompt_ab_test_results_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "report"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prompt_ab_test_results_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "prompt_ab_tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prompt_ab_tests: {
+        Row: {
+          confidence_level: number | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          end_date: string | null
+          id: string
+          name: string
+          prompt_a_id: string
+          prompt_b_id: string
+          start_date: string | null
+          status: string
+          target_sample_size: number | null
+          updated_at: string
+        }
+        Insert: {
+          confidence_level?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          name: string
+          prompt_a_id: string
+          prompt_b_id: string
+          start_date?: string | null
+          status?: string
+          target_sample_size?: number | null
+          updated_at?: string
+        }
+        Update: {
+          confidence_level?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          name?: string
+          prompt_a_id?: string
+          prompt_b_id?: string
+          start_date?: string | null
+          status?: string
+          target_sample_size?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompt_ab_tests_prompt_a_id_fkey"
+            columns: ["prompt_a_id"]
+            isOneToOne: false
+            referencedRelation: "prompt"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prompt_ab_tests_prompt_b_id_fkey"
+            columns: ["prompt_b_id"]
+            isOneToOne: false
+            referencedRelation: "prompt"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       prompt_experiments: {
         Row: {
@@ -1097,20 +1257,36 @@ export type Database = {
       }
       report: {
         Row: {
+          chart_generation_failed: boolean | null
+          contamination_detected: string[] | null
           content: Json | null
           control_frame_version: string | null
           created_at: string | null
           credits_used: number | null
           detail_level: string | null
           display_type: string | null
+          error_message: string | null
+          expires_at: string | null
           featured_type: string | null
           file_sha256: string | null
           file_status: string | null
+          generation_count: number | null
+          generation_strategy: string | null
+          has_charts: boolean | null
           id: string
           is_confidential: boolean | null
+          is_public: boolean | null
           is_sticky: boolean | null
+          last_retry_at: string | null
+          layout_id: string | null
+          layout_version: string | null
+          needs_regeneration: boolean | null
+          original_slug: string | null
+          prompt_id: string | null
           report_type: string | null
+          retry_count: number | null
           rube_insights_count: number | null
+          shared_at: string | null
           slug: string
           status: Database["public"]["Enums"]["report_status"] | null
           sticky_order: number | null
@@ -1121,22 +1297,39 @@ export type Database = {
           tool_results_summary: Json | null
           updated_at: string | null
           user_id: string | null
+          wizard_id: string | null
         }
         Insert: {
+          chart_generation_failed?: boolean | null
+          contamination_detected?: string[] | null
           content?: Json | null
           control_frame_version?: string | null
           created_at?: string | null
           credits_used?: number | null
           detail_level?: string | null
           display_type?: string | null
+          error_message?: string | null
+          expires_at?: string | null
           featured_type?: string | null
           file_sha256?: string | null
           file_status?: string | null
+          generation_count?: number | null
+          generation_strategy?: string | null
+          has_charts?: boolean | null
           id?: string
           is_confidential?: boolean | null
+          is_public?: boolean | null
           is_sticky?: boolean | null
+          last_retry_at?: string | null
+          layout_id?: string | null
+          layout_version?: string | null
+          needs_regeneration?: boolean | null
+          original_slug?: string | null
+          prompt_id?: string | null
           report_type?: string | null
+          retry_count?: number | null
           rube_insights_count?: number | null
+          shared_at?: string | null
           slug: string
           status?: Database["public"]["Enums"]["report_status"] | null
           sticky_order?: number | null
@@ -1147,22 +1340,39 @@ export type Database = {
           tool_results_summary?: Json | null
           updated_at?: string | null
           user_id?: string | null
+          wizard_id?: string | null
         }
         Update: {
+          chart_generation_failed?: boolean | null
+          contamination_detected?: string[] | null
           content?: Json | null
           control_frame_version?: string | null
           created_at?: string | null
           credits_used?: number | null
           detail_level?: string | null
           display_type?: string | null
+          error_message?: string | null
+          expires_at?: string | null
           featured_type?: string | null
           file_sha256?: string | null
           file_status?: string | null
+          generation_count?: number | null
+          generation_strategy?: string | null
+          has_charts?: boolean | null
           id?: string
           is_confidential?: boolean | null
+          is_public?: boolean | null
           is_sticky?: boolean | null
+          last_retry_at?: string | null
+          layout_id?: string | null
+          layout_version?: string | null
+          needs_regeneration?: boolean | null
+          original_slug?: string | null
+          prompt_id?: string | null
           report_type?: string | null
+          retry_count?: number | null
           rube_insights_count?: number | null
+          shared_at?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["report_status"] | null
           sticky_order?: number | null
@@ -1173,8 +1383,128 @@ export type Database = {
           tool_results_summary?: Json | null
           updated_at?: string | null
           user_id?: string | null
+          wizard_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "report_layout_id_fkey"
+            columns: ["layout_id"]
+            isOneToOne: false
+            referencedRelation: "report_layouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: false
+            referencedRelation: "prompt"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_wizard_id_fkey"
+            columns: ["wizard_id"]
+            isOneToOne: false
+            referencedRelation: "custom_wizards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      report_audit_log: {
+        Row: {
+          action: string
+          changes: Json | null
+          created_at: string
+          id: string
+          ip_address: string | null
+          metadata: Json | null
+          report_id: string
+          report_slug: string
+          user_agent: string | null
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          changes?: Json | null
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          report_id: string
+          report_slug: string
+          user_agent?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          changes?: Json | null
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          report_id?: string
+          report_slug?: string
+          user_agent?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_audit_log_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "report"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      report_components: {
+        Row: {
+          component_config: Json
+          component_type: string
+          created_at: string | null
+          data_source: Json | null
+          grid_position: Json
+          id: string
+          is_active: boolean | null
+          layout_id: string | null
+          styling: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          component_config?: Json
+          component_type: string
+          created_at?: string | null
+          data_source?: Json | null
+          grid_position?: Json
+          id?: string
+          is_active?: boolean | null
+          layout_id?: string | null
+          styling?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          component_config?: Json
+          component_type?: string
+          created_at?: string | null
+          data_source?: Json | null
+          grid_position?: Json
+          id?: string
+          is_active?: boolean | null
+          layout_id?: string | null
+          styling?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_components_layout_id_fkey"
+            columns: ["layout_id"]
+            isOneToOne: false
+            referencedRelation: "report_layouts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       report_context_bundle: {
         Row: {
@@ -1254,6 +1584,87 @@ export type Database = {
         }
         Relationships: []
       }
+      report_generation_queue: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          error_message: string | null
+          id: string
+          priority: number | null
+          processing_time_seconds: number | null
+          request_body: Json
+          retry_count: number | null
+          slug: string
+          started_at: string | null
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          priority?: number | null
+          processing_time_seconds?: number | null
+          request_body: Json
+          retry_count?: number | null
+          slug: string
+          started_at?: string | null
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          priority?: number | null
+          processing_time_seconds?: number | null
+          request_body?: Json
+          retry_count?: number | null
+          slug?: string
+          started_at?: string | null
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      report_layouts: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          is_template: boolean | null
+          name: string
+          page_structure: Json
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_template?: boolean | null
+          name: string
+          page_structure?: Json
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_template?: boolean | null
+          name?: string
+          page_structure?: Json
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       report_progress: {
         Row: {
           charts_generated: number | null
@@ -1266,6 +1677,7 @@ export type Database = {
           sections_total: number | null
           slug: string
           stage: string
+          started_at: string | null
           tool_calls_completed: number | null
           tool_calls_total: number | null
           updated_at: string | null
@@ -1281,6 +1693,7 @@ export type Database = {
           sections_total?: number | null
           slug: string
           stage: string
+          started_at?: string | null
           tool_calls_completed?: number | null
           tool_calls_total?: number | null
           updated_at?: string | null
@@ -1296,6 +1709,7 @@ export type Database = {
           sections_total?: number | null
           slug?: string
           stage?: string
+          started_at?: string | null
           tool_calls_completed?: number | null
           tool_calls_total?: number | null
           updated_at?: string | null
@@ -1368,6 +1782,33 @@ export type Database = {
           updated_at?: string | null
           visualization_score?: number | null
           word_count?: number | null
+        }
+        Relationships: []
+      }
+      report_themes: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          theme_config: Json
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          theme_config?: Json
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          theme_config?: Json
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1472,6 +1913,51 @@ export type Database = {
           is_active?: boolean
           name?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      report_versions: {
+        Row: {
+          change_description: string | null
+          content: Json | null
+          created_at: string
+          created_by: string | null
+          detail_level: string | null
+          id: string
+          metadata: Json | null
+          report_id: string
+          report_slug: string
+          report_type: string | null
+          title: string | null
+          version_number: number
+        }
+        Insert: {
+          change_description?: string | null
+          content?: Json | null
+          created_at?: string
+          created_by?: string | null
+          detail_level?: string | null
+          id?: string
+          metadata?: Json | null
+          report_id: string
+          report_slug: string
+          report_type?: string | null
+          title?: string | null
+          version_number: number
+        }
+        Update: {
+          change_description?: string | null
+          content?: Json | null
+          created_at?: string
+          created_by?: string | null
+          detail_level?: string | null
+          id?: string
+          metadata?: Json | null
+          report_id?: string
+          report_slug?: string
+          report_type?: string | null
+          title?: string | null
+          version_number?: number
         }
         Relationships: []
       }
@@ -1855,7 +2341,50 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      bulk_fix_report_type_mismatches: {
+        Args: never
+        Returns: {
+          fixed_count: number
+          report_slugs: string[]
+        }[]
+      }
+      calculate_ab_test_stats: {
+        Args: { test_id_param: string }
+        Returns: {
+          avg_completion_time: number
+          avg_quality_score: number
+          avg_user_feedback: number
+          sample_size: number
+          variant: string
+        }[]
+      }
+      calculate_queue_priority: { Args: { p_user_id: string }; Returns: number }
       deduct_user_token: { Args: { _user_id: string }; Returns: boolean }
+      detect_report_type_mismatches: {
+        Args: never
+        Returns: {
+          current_report_type: string
+          report_id: string
+          report_slug: string
+          wizard_id: string
+          wizard_type: string
+        }[]
+      }
+      fix_report_type_mismatch: {
+        Args: { p_report_id: string }
+        Returns: boolean
+      }
+      get_queue_statistics: {
+        Args: never
+        Returns: {
+          avg_processing_time_seconds: number
+          avg_wait_time_seconds: number
+          total_completed_today: number
+          total_failed_today: number
+          total_processing: number
+          total_queued: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1870,6 +2399,21 @@ export type Database = {
       increment_featured_content_views: {
         Args: { content_id: string }
         Returns: undefined
+      }
+      increment_prompt_usage: {
+        Args: { p_prompt_id?: string; p_wizard_id?: string }
+        Returns: undefined
+      }
+      log_report_action: {
+        Args: {
+          _action: string
+          _changes?: Json
+          _metadata?: Json
+          _report_id: string
+          _report_slug: string
+          _user_id: string
+        }
+        Returns: string
       }
     }
     Enums: {
@@ -1888,7 +2432,7 @@ export type Database = {
         | "end_user"
         | "superadmin"
       profile_status: "pending" | "active" | "disabled"
-      report_status: "draft" | "published" | "archived"
+      report_status: "draft" | "published" | "archived" | "failed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2033,7 +2577,7 @@ export const Constants = {
         "superadmin",
       ],
       profile_status: ["pending", "active", "disabled"],
-      report_status: ["draft", "published", "archived"],
+      report_status: ["draft", "published", "archived", "failed"],
     },
   },
 } as const
