@@ -34,7 +34,7 @@ export function AnalyticsSnapshot({ className }: AnalyticsSnapshotProps) {
   return (
     <Card className={cn("flex flex-col justify-between p-6 border bg-gradient-to-br from-primary/5 via-background to-accent/5", className)}>
       <div className="space-y-3">
-        <Badge variant="outline" className="border-primary/40 text-primary">
+        <Badge variant="outline-hero" className="w-fit">
           Analytics
         </Badge>
         <h3 className="text-xl font-semibold tracking-tight">Report Insights</h3>

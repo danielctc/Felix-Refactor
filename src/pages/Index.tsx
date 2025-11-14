@@ -315,7 +315,7 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
         return (
           <section className={`${baseClasses} ${gridSpan} flex flex-col rounded-3xl border bg-card/90 p-6 shadow-md hover-scale`} style={style} data-bento={componentId}>
             <div className="space-y-3">
-              <Badge variant="outline" className="border-primary/40 text-primary">
+              <Badge variant="outline-hero" className="w-fit">
                 Build faster
               </Badge>
               <h2 className="text-2xl font-semibold tracking-tight">Quick starts & templates</h2>
@@ -366,7 +366,7 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
         return (
           <aside className={`${baseClasses} ${gridSpan} flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md`} style={style} data-bento={componentId}>
             <div className="space-y-3">
-              <Badge variant="outline" className="border-accent/40 text-accent-foreground">
+              <Badge variant="outline-hero" className="w-fit">
                 Resources
               </Badge>
               <h3 className="text-xl font-semibold tracking-tight">Getting Started</h3>
@@ -420,7 +420,7 @@ function IndexContent({ previewMode, setPreviewMode, isEditMode, setIsEditMode }
         return (
           <aside className={`${baseClasses} ${gridSpan} flex flex-col justify-between rounded-3xl border bg-card/80 p-6 shadow-md`} style={style} data-bento={componentId}>
             <div className="space-y-3">
-              <Badge variant="outline" className="border-secondary/40 text-secondary-foreground">
+              <Badge variant="outline-hero" className="w-fit">
                 Partner spotlight
               </Badge>
               <h3 className="text-xl font-semibold tracking-tight">Activate trusted delivery partners</h3>
