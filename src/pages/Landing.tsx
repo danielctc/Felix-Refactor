@@ -360,14 +360,14 @@ const Landing = () => {
                   Sign in with your Compare the Cloud credentials to start building governed reports.
                 </p>
               </div>
-              <div className="mt-6 flex flex-col gap-3">
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
                 <Button size="lg" variant="hero" onClick={handlePrimaryCta}>
                   Sign in
                 </Button>
-                <Button size="lg" variant="outline" onClick={handleSecondaryCta}>
+                <Button size="lg" variant="outline-hero" onClick={handleSecondaryCta}>
                   Explore reports
                 </Button>
-                <Button variant="link" className="text-primary" onClick={handleAltCta}>
+                <Button variant="underline-hero" onClick={handleAltCta}>
                   View dashboards
                 </Button>
               </div>
