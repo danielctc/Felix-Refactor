@@ -157,7 +157,8 @@ export function ComponentConfigPanel({
           <div className="space-y-2">
             <Label>Background Color</Label>
             <Input
-              value={component.styling.backgroundColor || ""}
+              type="color"
+              value={component.styling.backgroundColor || "#ffffff"}
               onChange={(e) => {
                 onUpdate({
                   styling: {
@@ -166,23 +167,87 @@ export function ComponentConfigPanel({
                   },
                 });
               }}
-              placeholder="transparent"
+              className="h-10"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Border Color</Label>
+            <Input
+              type="color"
+              value={component.styling.borderColor || "#e2e8f0"}
+              onChange={(e) => {
+                onUpdate({
+                  styling: {
+                    ...component.styling,
+                    borderColor: (e.target as any).value,
+                  },
+                });
+              }}
+              className="h-10"
             />
           </div>
 
           <div className="space-y-2">
             <Label>Border Radius</Label>
-            <Input
-              value={component.styling.borderRadius || ""}
-              onChange={(e) => {
+            <div className="flex items-center gap-2">
+              <Slider
+                value={[parseInt(component.styling.borderRadius?.replace('px', '') || '8')]}
+                onValueChange={([value]) => {
+                  onUpdate({
+                    styling: {
+                      ...component.styling,
+                      borderRadius: `${value}px`,
+                    },
+                  });
+                }}
+                min={0}
+                max={32}
+                step={1}
+                className="flex-1"
+              />
+              <span className="text-sm text-muted-foreground w-12 text-right">
+                {component.styling.borderRadius || '8px'}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Padding</Label>
+            <div className="flex items-center gap-2">
+              <Slider
+                value={[parseInt(component.styling.padding?.replace('px', '') || '16')]}
+                onValueChange={([value]) => {
+                  onUpdate({
+                    styling: {
+                      ...component.styling,
+                      padding: `${value}px`,
+                    },
+                  });
+                }}
+                min={0}
+                max={48}
+                step={4}
+                className="flex-1"
+              />
+              <span className="text-sm text-muted-foreground w-12 text-right">
+                {component.styling.padding || '16px'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label>Shadow</Label>
+            <Switch
+              checked={!!component.styling.shadow}
+              onCheckedChange={(checked) => {
                 onUpdate({
                   styling: {
                     ...component.styling,
-                    borderRadius: (e.target as any).value,
+                    shadow: checked ? '0 4px 6px -1px rgba(0, 0, 0, 0.1)' : undefined,
                   },
                 });
               }}
-              placeholder="8px"
             />
           </div>
         </div>
