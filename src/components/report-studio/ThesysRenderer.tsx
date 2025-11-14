@@ -1835,11 +1835,43 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'Grid':
       const cols = props.cols || 1;
+      
+      // Group InlineHeaders with their following chart
+      const groupedChildren: ThesysComponent[][] = [];
+      let currentGroup: ThesysComponent[] = [];
+      
+      props.children?.forEach((child: ThesysComponent, i: number) => {
+        if (child.component === 'InlineHeader') {
+          // Start a new group with the header
+          if (currentGroup.length > 0) {
+            groupedChildren.push(currentGroup);
+          }
+          currentGroup = [child];
+        } else if (child.component?.includes('Chart')) {
+          // Add chart to current group and close it
+          currentGroup.push(child);
+          groupedChildren.push(currentGroup);
+          currentGroup = [];
+        } else {
+          // Other components
+          currentGroup.push(child);
+        }
+      });
+      
+      // Push any remaining group
+      if (currentGroup.length > 0) {
+        groupedChildren.push(currentGroup);
+      }
+      
       return (
         <div key={key} className="grid grid-cols-1 gap-4">
-          {props.children?.map((child: ThesysComponent, i: number) => 
-            renderComponent(child, `${key}-grid-${i}`)
-          )}
+          {groupedChildren.map((group, groupIndex) => (
+            <div key={`group-${groupIndex}`} className="space-y-4">
+              {group.map((child, childIndex) => 
+                renderComponent(child, `${key}-grid-${groupIndex}-${childIndex}`)
+              )}
+            </div>
+          ))}
         </div>
       );
 
