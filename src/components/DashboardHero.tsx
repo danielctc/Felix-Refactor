@@ -43,10 +43,7 @@ export const DashboardHero = ({ className }: DashboardHeroProps) => {
       )}
     >
       <div className="space-y-4">
-        <Badge 
-          variant="outline" 
-          className="border-2 border-transparent bg-clip-padding text-primary [background-clip:padding-box,border-box] [background-origin:padding-box,border-box] [background-image:linear-gradient(hsl(var(--card)),hsl(var(--card))),var(--gradient-hero)]"
-        >
+        <Badge variant="outline-hero" className="w-fit">
           Analyst workspace
         </Badge>
         <div className="space-y-3">
