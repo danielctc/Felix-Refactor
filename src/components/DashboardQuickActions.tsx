@@ -114,7 +114,7 @@ export function DashboardQuickActions({
       {displayedFeatured.length > 0 && (
         <div>
           <h2 className="text-2xl font-semibold mb-6">Featured Wizards</h2>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2">
             {displayedFeatured.map((wizard) => {
               const content = (
                 <Card className="h-full transition-shadow hover:shadow-md cursor-pointer border-primary/20">
@@ -156,7 +156,7 @@ export function DashboardQuickActions({
       {displayedPopular.length > 0 && (
         <div>
           <h2 className="text-2xl font-semibold mb-6">Quick Start Wizards</h2>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2">
             {displayedPopular.map((wizard) => {
               const content = (
                 <Card className="h-full transition-shadow hover:shadow-md cursor-pointer">
