@@ -155,7 +155,13 @@ export function ReportLayoutDesigner({
         .select()
         .single()) as { data: any; error: any };
 
-      if (layoutError) throw layoutError;
+      if (layoutError) {
+        console.error("Layout save error:", layoutError);
+        if (layoutError.code === '42501') {
+          throw new Error("Permission denied: You don't have admin privileges to save layouts.");
+        }
+        throw new Error(`Failed to save layout: ${layoutError.message}`);
+      }
 
       // Save components
       const { error: componentsError } = await supabase
@@ -173,19 +179,26 @@ export function ReportLayoutDesigner({
           }))
         );
 
-      if (componentsError) throw componentsError;
+      if (componentsError) {
+        console.error("Components save error:", componentsError);
+        if (componentsError.code === '42501') {
+          throw new Error("Permission denied: You don't have admin privileges to save components.");
+        }
+        throw new Error(`Failed to save components: ${componentsError.message}`);
+      }
 
       toast({
         title: "Layout saved",
-        description: "Your layout has been saved successfully",
+        description: `Your layout "${layoutName}" has been saved successfully`,
       });
 
       onSave?.(layout.id);
     } catch (error) {
       console.error("Error saving layout:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to save layout";
       toast({
-        title: "Error",
-        description: "Failed to save layout",
+        title: "Error saving layout",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

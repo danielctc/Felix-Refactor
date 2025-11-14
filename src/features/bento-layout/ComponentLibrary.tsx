@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useState, ChangeEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import type { ComponentLibraryItem, ComponentType } from "./types";
 
 const COMPONENT_LIBRARY: ComponentLibraryItem[] = [
@@ -92,6 +95,27 @@ const iconMap: Record<string, any> = {
   Layout,
 };
 
+// Helper function to get icon name for component type
+function getIconForType(type: string): string {
+  const typeToIcon: Record<string, string> = {
+    chart: "BarChart3",
+    text: "FileText",
+    card: "Square",
+    table: "Table",
+    image: "ImageIcon",
+    metric: "TrendingUp",
+    divider: "Minus",
+    container: "Layout",
+    "techfit-map": "BarChart3",
+    "signal-curve": "TrendingUp",
+    "capability-ladder": "BarChart3",
+    "value-map": "BarChart3",
+    "feature-priority-grid": "BarChart3",
+    "signal-horizon": "BarChart3",
+  };
+  return typeToIcon[type] || "Square";
+}
+
 interface DraggableComponentProps {
   item: ComponentLibraryItem;
 }
@@ -139,7 +163,33 @@ interface ComponentLibraryProps {
 export function ComponentLibrary({ onComponentSelect }: ComponentLibraryProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredComponents = COMPONENT_LIBRARY.filter(
+  // Fetch components from database
+  const { data: dbComponents, isLoading } = useQuery({
+    queryKey: ["component-library"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("component_library")
+        .select("*")
+        .eq("is_active", true)
+        .order("name");
+      if (error) throw error;
+      
+      // Map database components to ComponentLibraryItem format
+      return data.map((comp): ComponentLibraryItem => ({
+        type: comp.component_type as ComponentType,
+        label: comp.name,
+        icon: getIconForType(comp.component_type),
+        description: comp.description || "",
+        defaultConfig: (comp.schema as Record<string, any>) || {},
+        defaultGridPosition: { col_span: 6, row_span: 2, order: 0 },
+      }));
+    },
+  });
+
+  // Combine hardcoded and database components
+  const allComponents = [...COMPONENT_LIBRARY, ...(dbComponents || [])];
+  
+  const filteredComponents = allComponents.filter(
     (item) =>
       item.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.description.toLowerCase().includes(searchQuery.toLowerCase())
@@ -160,16 +210,26 @@ export function ComponentLibrary({ onComponentSelect }: ComponentLibraryProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="space-y-2">
-          {filteredComponents.map((item) => (
-            <DraggableComponent key={item.type} item={item} />
-          ))}
-        </div>
-
-        {filteredComponents.length === 0 && (
-          <div className="text-center py-8 text-muted-foreground">
-            <p>No components found</p>
+        {isLoading ? (
+          <div className="space-y-2">
+            {[...Array(8)].map((_, i) => (
+              <Skeleton key={i} className="h-20" />
+            ))}
           </div>
+        ) : (
+          <>
+            <div className="space-y-2">
+              {filteredComponents.map((item, index) => (
+                <DraggableComponent key={`${item.type}-${index}`} item={item} />
+              ))}
+            </div>
+
+            {filteredComponents.length === 0 && (
+              <div className="text-center py-8 text-muted-foreground">
+                <p>No components found</p>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
