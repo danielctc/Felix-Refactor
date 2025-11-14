@@ -286,28 +286,70 @@ function inlineChartPlaceholders(content: any): any {
                 
                 console.log(`[ChartPlacement]   Looking for: type=${typeVariants.join(' or ')}, keywords=${titleKeywords.join(',')}`);
                 
-                const chartIndex = allCharts.findIndex(chart => {
-                  // Must match chart type (V1 or V2)
-                  if (!typeVariants.includes(chart.chartType)) return false;
+                // Improved chart matching with scoring
+                let bestMatch = -1;
+                let bestScore = 0;
+                
+                allCharts.forEach((chart, idx) => {
+                  let score = 0;
                   
-                  // Score based on keyword matches in data
-                  const score = titleKeywords.reduce((acc, keyword) => {
-                    return acc + (chart.dataKeywords.includes(keyword) ? 1 : 0);
-                  }, 0);
+                  // Type match: 100 points for exact match
+                  if (typeVariants.includes(chart.chartType)) {
+                    score += 100;
+                    
+                    // Keyword scoring: up to 50 additional points
+                    const keywordScore = titleKeywords.reduce((acc, keyword) => {
+                      return acc + (chart.dataKeywords.includes(keyword) ? 1 : 0);
+                    }, 0);
+                    
+                    const keywordBonus = titleKeywords.length > 0 
+                      ? (keywordScore / titleKeywords.length) * 50 
+                      : 25; // Give some points if no keywords to compare
+                    
+                    score += keywordBonus;
+                    
+                    console.log(`[ChartPlacement]     ${chart.chartType}: type_match=100, keyword_bonus=${keywordBonus.toFixed(0)}, total=${score.toFixed(0)}`);
+                  }
                   
-                  console.log(`[ChartPlacement]     ${chart.chartType}: score=${score}/${titleKeywords.length}`);
-                  
-                  // Match if any keyword matches, or if it's the first of this type
-                  return score > 0 || titleKeywords.length === 0;
+                  if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = idx;
+                  }
                 });
                 
-                if (chartIndex !== -1) {
-                  const matchedChart = allCharts[chartIndex];
-                  console.log(`[ChartPlacement] ✓ Inserting chart: ${matchedChart.component}`);
+                // Accept match if score is at least 75 (type match + some keywords)
+                if (bestMatch !== -1 && bestScore >= 75) {
+                  const matchedChart = allCharts[bestMatch];
+                  console.log(`[ChartPlacement] ✓ Inserting chart: ${matchedChart.component} (score: ${bestScore.toFixed(0)})`);
                   result.push(matchedChart);
-                  allCharts.splice(chartIndex, 1); // Remove so it's not reused
+                  allCharts.splice(bestMatch, 1); // Remove so it's not reused
                 } else {
-                  console.warn(`[ChartPlacement] ✗ No chart match for "${titlePattern}"`);
+                  console.warn(`[ChartPlacement] ✗ No chart match for "${titlePattern}" (best score: ${bestScore.toFixed(0)})`);
+                  
+                  // Add fallback component for missing charts
+                  result.push({
+                    component: 'Alert',
+                    props: {
+                      variant: 'default',
+                      className: 'my-4 border-yellow-500/50 bg-yellow-500/5',
+                      children: [
+                        {
+                          component: 'AlertTitle',
+                          props: { 
+                            children: '⚠️ Chart Unavailable',
+                            className: 'text-yellow-700 dark:text-yellow-400'
+                          }
+                        },
+                        {
+                          component: 'AlertDescription',
+                          props: { 
+                            children: `The ${chartType} "${titlePattern}" could not be generated. Try regenerating this report with more specific context or select different sections.`,
+                            className: 'text-yellow-600 dark:text-yellow-500'
+                          }
+                        }
+                      ]
+                    }
+                  });
                 }
                 
                 lastIndex = matchIndex + fullMatch.length;
@@ -1090,11 +1132,11 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         console.log('[ThesysRenderer] Content after heading:', contentAfterHeading);
         
         // Parse lines
-        const lines = contentAfterHeading.split('\n').map(l => l.trim()).filter(Boolean);
+        const lines = contentAfterHeading.split('\n').map((l: string) => l.trim()).filter(Boolean);
         const listItems: string[] = [];
         const introLines: string[] = [];
         
-        lines.forEach(line => {
+        lines.forEach((line: string) => {
           // Check if it's a list item (starts with -, *, •, or number.)
           if (line.match(/^[-*•]\s+/) || line.match(/^\d+\.\s+/)) {
             const cleanItem = line.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, '');
