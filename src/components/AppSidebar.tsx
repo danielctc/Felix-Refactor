@@ -27,6 +27,7 @@ import {
   Store,
   AlertTriangle,
   ArrowLeftRight,
+  TestTube,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -136,6 +137,7 @@ const adminSections = [
     items: [
       { title: "App Settings", url: "/admin/settings", icon: Settings },
       { title: "Admin Tools", url: "/admin/tools", icon: Wrench },
+      { title: "Test Bot", url: "/test-bot", icon: TestTube },
       { title: "Edge Function Errors", url: "/admin/edge-function-errors", icon: AlertTriangle },
     ],
   },

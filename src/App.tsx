@@ -60,6 +60,7 @@ import TechChartsDemo from "./pages/TechChartsDemo";
 import AdminPerplexityTest from "./pages/AdminPerplexityTest";
 import ChartAudit from "./pages/admin/ChartAudit";
 import MyReports from "./pages/MyReports";
+import TestBot from "./pages/TestBot";
 import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
@@ -141,6 +142,7 @@ const App = () => {
             <Route path="/admin/chart-audit" element={<ChartAudit />} />
             <Route path="/admin/oxford-reports" element={<OxfordReports />} />
             <Route path="/admin/ai-model-routing" element={<AIModelRouting />} />
+            <Route path="/test-bot" element={<TestBot />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
             <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />
