@@ -138,6 +138,53 @@ function ReportWizardContent() {
     loadWizard();
   }, [searchParams.get("wizardId"), searchParams.get("wizardSlug"), searchParams.get("type"), navigate, toast]);
 
+  // Real-time status updates - listen to dashboard changes
+  useEffect(() => {
+    if (!progressStage || progressStage === 'complete' || progressStage === 'error') {
+      return;
+    }
+
+    const reportSlug = searchParams.get('slug');
+    if (!reportSlug) return;
+
+    console.log('[ReportWizard] Setting up real-time listener for slug:', reportSlug);
+
+    const channel = supabase
+      .channel(`dashboard:${reportSlug}`)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'dashboard',
+        filter: `slug=eq.${reportSlug}`
+      }, (payload) => {
+        console.log('[ReportWizard] Dashboard update received:', payload);
+        const status = (payload.new as any).processing_status;
+        
+        if (status === 'failed') {
+          setProgressStage('error');
+          setProgressError((payload.new as any).processing_error || 'Report generation failed');
+          toast({
+            title: "Report Generation Failed",
+            description: (payload.new as any).processing_error || 'Please try again',
+            variant: "destructive"
+          });
+        } else if (status === 'completed') {
+          setProgressStage('complete');
+          toast({
+            title: "Report Ready! 🎉",
+            description: "Your report has been generated successfully"
+          });
+          setTimeout(() => navigate(`/reports`), 500);
+        }
+      })
+      .subscribe();
+    
+    return () => {
+      console.log('[ReportWizard] Cleaning up real-time listener');
+      supabase.removeChannel(channel);
+    };
+  }, [progressStage, searchParams, navigate, toast]);
+
   const handleCancelGeneration = () => {
     setProgressStage(null);
     setProgressError(undefined);
