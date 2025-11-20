@@ -128,7 +128,7 @@ export function ReportProgressModal({
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription className="ml-2">
-                <strong>Please do not close this page.</strong> Report generation may take 15-20 minutes for Maximum Detail reports as we gather real-time market intelligence. Standard reports complete in 3-5 minutes.
+                You can navigate away if needed - we'll notify you when your report is ready. Stay here to watch real-time progress. Reports typically complete in 3-5 minutes (15-20 minutes for Maximum Detail).
               </AlertDescription>
             </Alert>
           )}
