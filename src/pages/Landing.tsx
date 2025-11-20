@@ -8,104 +8,77 @@ import { Badge } from "@/components/ui/badge";
 import { HeroArtwork } from "@/components/HeroArtwork";
 import { useAppSettings } from "@/components/useAppSettings";
 import ctcLogo from "@/assets/ctc-logo.png";
-
-const heroStats = [
-  {
-    label: "Comparisons delivered",
-    value: "4,200+",
-    description: "Across UK enterprise cloud transformations in the last 12 months.",
-  },
-  {
-    label: "Average build time",
-    value: "<5 minutes",
-    description: "From prompt to shareable Canvas dashboard backed by our analysis engine.",
-  },
-  {
-    label: "Decision confidence",
-    value: "95%",
-    description: "Leaders rated outputs as guidance-ready for board conversations.",
-  },
-] as const;
-
+const heroStats = [{
+  label: "Comparisons delivered",
+  value: "4,200+",
+  description: "Across UK enterprise cloud transformations in the last 12 months."
+}, {
+  label: "Average build time",
+  value: "<5 minutes",
+  description: "From prompt to shareable Canvas dashboard backed by our analysis engine."
+}, {
+  label: "Decision confidence",
+  value: "95%",
+  description: "Leaders rated outputs as guidance-ready for board conversations."
+}] as const;
 interface FeatureHighlight {
   title: string;
   description: string;
   detail: string;
   icon: LucideIcon;
 }
-
-const featureHighlights: FeatureHighlight[] = [
-  {
-    title: "Guided comparisons",
-    description:
-      "Blend owned evidence, Reddit sentiment, and partner telemetry to surface balanced recommendations for any report type.",
-    detail: "Comparison, Vendor, Technology, and Practice flows tailored for UK buyers.",
-    icon: Sparkles,
-  },
-  {
-    title: "Governed partner network",
-    description:
-      "Automatically surface the best partners with tier, freshness, and evidence scoring — with safeguards for sponsored slots.",
-    detail: "Max two sponsored placements, auto-hide stale profiles, and manual veto queues out-of-the-box.",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Cost and risk intelligence",
-    description:
-      "Expose the metrics that matter: £ per seat, £ per 1k requests, protected Gbps, migration banding, and licence predictability.",
-    detail: "Each report captures assumptions, unknowns, and remediation actions so nothing is left ambiguous.",
-    icon: LineChart,
-  },
-  {
-    title: "Multi-channel delivery",
-    description:
-      "Canvas view, signed PDF export, and scheduled Resend emails keep leadership and delivery teams aligned effortlessly.",
-    detail: "Cache reports for 30 days with p95 < 1.5s and refresh when a major update lands.",
-    icon: Globe2,
-  },
-];
-
+const featureHighlights: FeatureHighlight[] = [{
+  title: "Guided comparisons",
+  description: "Blend owned evidence, Reddit sentiment, and partner telemetry to surface balanced recommendations for any report type.",
+  detail: "Comparison, Vendor, Technology, and Practice flows tailored for UK buyers.",
+  icon: Sparkles
+}, {
+  title: "Governed partner network",
+  description: "Automatically surface the best partners with tier, freshness, and evidence scoring — with safeguards for sponsored slots.",
+  detail: "Max two sponsored placements, auto-hide stale profiles, and manual veto queues out-of-the-box.",
+  icon: ShieldCheck
+}, {
+  title: "Cost and risk intelligence",
+  description: "Expose the metrics that matter: £ per seat, £ per 1k requests, protected Gbps, migration banding, and licence predictability.",
+  detail: "Each report captures assumptions, unknowns, and remediation actions so nothing is left ambiguous.",
+  icon: LineChart
+}, {
+  title: "Multi-channel delivery",
+  description: "Canvas view, signed PDF export, and scheduled Resend emails keep leadership and delivery teams aligned effortlessly.",
+  detail: "Cache reports for 30 days with p95 < 1.5s and refresh when a major update lands.",
+  icon: Globe2
+}];
 interface WorkflowStep {
   title: string;
   description: string;
   icon: LucideIcon;
 }
-
-const workflowSteps: WorkflowStep[] = [
-  {
-    title: "Frame the decision",
-    description:
-      "Pick a comparison focus, lock the UK scope, and add weighting for cost, sentiment, and capability in seconds.",
-    icon: Compass,
-  },
-  {
-    title: "Review the build",
-    description:
-      "The analysis engine assembles evidence, sentiment, and partner matches. Tweak prompts or override cost inputs before publishing.",
-    icon: Timer,
-  },
-  {
-    title: "Share and iterate",
-    description:
-      "Export to PDF, trigger the email summary, or collaborate live in Canvas with stakeholders and partners.",
-    icon: Share2,
-  },
-];
-
+const workflowSteps: WorkflowStep[] = [{
+  title: "Frame the decision",
+  description: "Pick a comparison focus, lock the UK scope, and add weighting for cost, sentiment, and capability in seconds.",
+  icon: Compass
+}, {
+  title: "Review the build",
+  description: "The analysis engine assembles evidence, sentiment, and partner matches. Tweak prompts or override cost inputs before publishing.",
+  icon: Timer
+}, {
+  title: "Share and iterate",
+  description: "Export to PDF, trigger the email summary, or collaborate live in Canvas with stakeholders and partners.",
+  icon: Share2
+}];
 const testimonial = {
-  quote:
-    "Felix helps us stand up comparison reports in under five minutes. The evidence trail means we can brief the board with confidence while keeping delivery teams aligned.",
+  quote: "Felix helps us stand up comparison reports in under five minutes. The evidence trail means we can brief the board with confidence while keeping delivery teams aligned.",
   name: "Amelia Cooper",
-  role: "Interim CIO, UK Retail Group",
+  role: "Interim CIO, UK Retail Group"
 };
-
 const Landing = () => {
   const navigate = useNavigate();
   const [authLoading, setAuthLoading] = useState(true);
-  const { data: appSettings, isPending: settingsPending } = useAppSettings();
-
+  const {
+    data: appSettings,
+    isPending: settingsPending
+  } = useAppSettings();
   const loginUrl = appSettings?.loginUrl ?? "/auth";
-
   useEffect(() => {
     let isMounted = true;
     const supabase = getSupabaseClient();
@@ -113,8 +86,11 @@ const Landing = () => {
       setAuthLoading(false);
       return;
     }
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({
+      data: {
+        session
+      }
+    }) => {
       if (!isMounted) return;
       // Only redirect if we're actually on the landing page root path
       // Don't interfere with navigation to other routes
@@ -124,12 +100,10 @@ const Landing = () => {
         setAuthLoading(false);
       }
     });
-
     return () => {
       isMounted = false;
     };
   }, [navigate]);
-
   const handleNavigate = (target: string) => {
     if (target.startsWith("http")) {
       window.location.href = target;
@@ -137,34 +111,22 @@ const Landing = () => {
       navigate(target);
     }
   };
-
   const handlePrimaryCta = () => handleNavigate(loginUrl);
   const handleSecondaryCta = () => navigate("/reports");
   const handleAltCta = () => navigate("/dashboards");
-
   const isPageLoading = authLoading || settingsPending;
-
   const stats = useMemo(() => heroStats, []);
   const heroImageUrl = appSettings?.heroImageUrl ?? undefined;
   const heroImageAlt = appSettings?.heroImageAlt ?? undefined;
   const heroVideoUrl = appSettings?.heroVideoUrl ?? undefined;
-  const secondaryImageUrl =
-    appSettings?.landingSecondaryImageUrl ?? appSettings?.heroImageUrl ?? undefined;
-  const secondaryImageAlt =
-    appSettings?.landingSecondaryImageAlt ??
-      appSettings?.heroImageAlt ??
-      "Felix tile artwork";
-
+  const secondaryImageUrl = appSettings?.landingSecondaryImageUrl ?? appSettings?.heroImageUrl ?? undefined;
+  const secondaryImageAlt = appSettings?.landingSecondaryImageAlt ?? appSettings?.heroImageAlt ?? "Felix tile artwork";
   if (isPageLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
+    return <div className="flex min-h-screen items-center justify-center">
         <div className="text-lg font-medium text-muted-foreground">Preparing Canvas…</div>
-      </div>
-    );
+      </div>;
   }
-
-  return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-background via-background to-muted/40">
+  return <div className="flex min-h-screen flex-col bg-gradient-to-b from-background via-background to-muted/40">
       <header className="border-b bg-background/90 backdrop-blur">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-2">
@@ -197,7 +159,9 @@ const Landing = () => {
                     Build <span className="highlight-hero">decision-ready</span> comparisons in under five minutes
                   </h1>
                   <p className="max-w-2xl text-lg text-muted-foreground">
-                    Felix blends your owned evidence with Reddit sentiment and Compare the Cloud analyst data to create rapid, repeatable buyer guidance.
+                    Felix blends your owned evidence with social sentiment and Compare the Cloud analyst data to create rapid, repeatable buyer guidance.
+
+
                   </p>
                 </div>
               </div>
@@ -215,29 +179,17 @@ const Landing = () => {
               </div>
 
               <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {stats.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-2xl border border-border/60 bg-background/90 p-4 shadow-inner"
-                  >
+                {stats.map(stat => <div key={stat.label} className="rounded-2xl border border-border/60 bg-background/90 p-4 shadow-inner">
                     <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
                     <p className="mt-2 text-2xl font-semibold text-foreground">{stat.value}</p>
                     <p className="mt-1 text-sm text-muted-foreground">{stat.description}</p>
-                  </div>
-                ))}
+                  </div>)}
               </div>
             </article>
 
             <div className="order-2 md:col-span-6 lg:col-span-5 lg:row-span-2">
               <div className="relative h-full">
-                <HeroArtwork
-                  imageUrl={heroImageUrl}
-                  videoUrl={heroVideoUrl}
-                  imageAlt={heroImageAlt}
-                  isLoading={settingsPending}
-                  size="fill"
-                  className="h-full shadow-xl"
-                />
+                <HeroArtwork imageUrl={heroImageUrl} videoUrl={heroVideoUrl} imageAlt={heroImageAlt} isLoading={settingsPending} size="fill" className="h-full shadow-xl" />
                 <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-2xl bg-background/90 px-4 py-3 text-sm text-foreground shadow-lg">
                   <p className="font-semibold">See Felix in action</p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -258,7 +210,9 @@ const Landing = () => {
                 Blend public sentiment, analyst evidence, and your own inputs. Felix keeps partner slots governed and prompts structured so every build is consistent.
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <svg width="0" height="0" style={{ position: 'absolute' }}>
+                <svg width="0" height="0" style={{
+                position: 'absolute'
+              }}>
                   <defs>
                     <linearGradient id="icon-gradient-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="hsl(45 100% 50%)" />
@@ -266,19 +220,16 @@ const Landing = () => {
                     </linearGradient>
                   </defs>
                 </svg>
-                {featureHighlights.map((feature) => (
-                  <div
-                    key={feature.title}
-                    className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-background/90 p-4"
-                  >
-                    <feature.icon className="h-6 w-6" style={{ stroke: 'url(#icon-gradient-stroke)' }} />
+                {featureHighlights.map(feature => <div key={feature.title} className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-background/90 p-4">
+                    <feature.icon className="h-6 w-6" style={{
+                  stroke: 'url(#icon-gradient-stroke)'
+                }} />
                     <div className="space-y-1">
                       <h3 className="text-lg font-semibold">{feature.title}</h3>
                       <p className="text-sm text-muted-foreground">{feature.description}</p>
                     </div>
                     <p className="text-xs text-muted-foreground/80">{feature.detail}</p>
-                  </div>
-                ))}
+                  </div>)}
               </div>
             </section>
 
@@ -287,7 +238,9 @@ const Landing = () => {
                 How it works
               </Badge>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight">Three steps to analyst-ready guidance</h2>
-              <svg width="0" height="0" style={{ position: 'absolute' }}>
+              <svg width="0" height="0" style={{
+              position: 'absolute'
+            }}>
                 <defs>
                   <linearGradient id="icon-gradient-steps" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stopColor="hsl(45 100% 50%)" />
@@ -296,10 +249,11 @@ const Landing = () => {
                 </defs>
               </svg>
               <div className="mt-6 space-y-5">
-                {workflowSteps.map((step, index) => (
-                  <div key={step.title} className="flex gap-4">
+                {workflowSteps.map((step, index) => <div key={step.title} className="flex gap-4">
                     <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-yellow-500/10 to-orange-500/10">
-                      <step.icon className="h-5 w-5" style={{ stroke: 'url(#icon-gradient-steps)' }} />
+                      <step.icon className="h-5 w-5" style={{
+                    stroke: 'url(#icon-gradient-steps)'
+                  }} />
                     </div>
                     <div className="space-y-1">
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -308,20 +262,13 @@ const Landing = () => {
                       <h3 className="text-lg font-semibold">{step.title}</h3>
                       <p className="text-sm text-muted-foreground">{step.description}</p>
                     </div>
-                  </div>
-                ))}
+                  </div>)}
               </div>
             </section>
 
             <div className="order-5 md:col-span-6 lg:col-span-3">
               <div className="relative h-full">
-                <HeroArtwork
-                  imageUrl={secondaryImageUrl}
-                  imageAlt={secondaryImageAlt}
-                  isLoading={settingsPending}
-                  size="portrait"
-                  className="h-full shadow-xl"
-                />
+                <HeroArtwork imageUrl={secondaryImageUrl} imageAlt={secondaryImageAlt} isLoading={settingsPending} size="portrait" className="h-full shadow-xl" />
                 <div className="pointer-events-none absolute inset-x-6 bottom-6 z-10 flex flex-col gap-1 rounded-2xl bg-background/92 px-4 py-3 text-xs text-muted-foreground">
                   <span className="text-sm font-semibold text-foreground">Analyst evidence hub</span>
                   <span>
@@ -389,8 +336,6 @@ const Landing = () => {
           </div>
         </div>
       </footer>
-    </div>
-  );
+    </div>;
 };
-
 export default Landing;
