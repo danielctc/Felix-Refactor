@@ -2503,13 +2503,41 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
   };
   console.log('[ThesysRenderer] After inlineChartPlaceholders');
   
-  // Check for root-level metadata (demo_availability, partners, etc.)
+  // Check for root-level metadata (demo_availability, partners, innovation_analysis, etc.)
   const hasRootLevelDemo = (data as any).demo_availability && typeof (data as any).demo_availability === 'object';
+  const hasInnovationAnalysis = (data as any).innovation_analysis && 
+                                typeof (data as any).innovation_analysis === 'object' &&
+                                Array.isArray((data as any).innovation_analysis.models) &&
+                                (data as any).innovation_analysis.models.length > 0;
   
   return (
     <div className="report-canvas">
       <div className="report-body">
         {renderComponent(processedData.component, 'root')}
+        
+        {/* Render Innovation Analysis Section (Perplexity-powered models) */}
+        {hasInnovationAnalysis && (
+          <div className="my-12 space-y-8">
+            <div className="text-center space-y-2">
+              <h2 className="text-3xl font-bold">
+                {(data as any).innovation_analysis.title || 'Innovation & Strategic Analysis'}
+              </h2>
+              {(data as any).innovation_analysis.subtitle && (
+                <p className="text-muted-foreground">{(data as any).innovation_analysis.subtitle}</p>
+              )}
+            </div>
+            <div className="grid gap-8">
+              {(data as any).innovation_analysis.models.map((model: any, index: number) => (
+                <div key={`innovation-${index}`}>
+                  {renderComponent(
+                    { component: model.component, props: model },
+                    `innovation-${index}`
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         
         {/* Render root-level demo_availability if present */}
         {hasRootLevelDemo && (

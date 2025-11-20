@@ -4000,6 +4000,140 @@ If you need to show configuration options or settings, use a Table or List compo
     processedC1Data = sanitizeObject(processedC1Data, subject);
     console.log(`[${requestId}] ✅ Sanitized output (preserving subject: "${subject}")`);
 
+    // Generate Innovation Models using Perplexity (parallel execution)
+    console.log(`[${requestId}] 🚀 Generating innovation models with Perplexity...`);
+    const innovationStartTime = Date.now();
+    
+    // Extract relevant data from report for analysis
+    const reportSubject = subject || 'Technology Analysis';
+    const subjectWords = reportSubject.split(/\s+vs\s+|\s+and\s+|\s*,\s*/i);
+    const vendors = subjectWords.length > 1 ? subjectWords : [reportSubject, 'Market Leader', 'Challenger'];
+    const theme = reportSubject;
+    const capabilities = [`${reportSubject} Implementation`, `${reportSubject} Integration`, `${reportSubject} Management`];
+    const features = [`Core ${reportSubject} Features`, `Advanced Analytics`, `User Experience`, `Security & Compliance`];
+    const signals = [`${reportSubject} Market Trends`, `Innovation Indicators`, `Adoption Signals`];
+    
+    // Generate all innovation models in parallel for performance
+    const innovationPromises = [
+      // TechFit Map
+      adminSupabase.functions.invoke('analyze-techfit', {
+        body: { vendors: vendors.slice(0, 5), context: `${reportSubject} technology assessment` }
+      }),
+      
+      // Signal Curve
+      adminSupabase.functions.invoke('analyze-signal-curve', {
+        body: { theme, region: 'UK', timeWindow: '12 months' }
+      }),
+      
+      // Value Map
+      adminSupabase.functions.invoke('analyze-value-map', {
+        body: { options: vendors.slice(0, 5), context: `Value assessment for ${reportSubject}` }
+      }),
+      
+      // Capability Ladder
+      adminSupabase.functions.invoke('analyze-capability-ladder', {
+        body: { capabilities, context: `Capability maturity for ${reportSubject}` }
+      }),
+      
+      // Feature Priority Grid
+      adminSupabase.functions.invoke('analyze-feature-priority', {
+        body: { features, context: `Feature prioritisation for ${reportSubject}` }
+      }),
+      
+      // Signal Horizon
+      adminSupabase.functions.invoke('analyze-signal-horizon', {
+        body: { signals, context: `Future trends and signals for ${reportSubject}` }
+      })
+    ];
+    
+    try {
+      const innovationResults = await Promise.all(innovationPromises);
+      const innovationDuration = Date.now() - innovationStartTime;
+      console.log(`[${requestId}] ✅ Innovation models generated in ${(innovationDuration / 1000).toFixed(1)}s`);
+      
+      // Create innovation model components with UK English explanations
+      const innovationModels = [];
+      
+      // TechFit Map
+      if (innovationResults[0]?.data && !innovationResults[0]?.error) {
+        innovationModels.push({
+          component: 'TechFitMap',
+          data: innovationResults[0].data.vendors || [],
+          xLabel: innovationResults[0].data.axis?.x_label || 'Customer Proof',
+          yLabel: innovationResults[0].data.axis?.y_label || 'Execution Strength',
+          title: `${reportSubject} Technology Fit Analysis`,
+          showExplanation: true
+        });
+      }
+      
+      // Signal Curve
+      if (innovationResults[1]?.data && !innovationResults[1]?.error) {
+        innovationModels.push({
+          component: 'SignalCurve',
+          data: innovationResults[1].data.signals || [],
+          theme: reportSubject,
+          showExplanation: true
+        });
+      }
+      
+      // Value Map
+      if (innovationResults[2]?.data && !innovationResults[2]?.error) {
+        innovationModels.push({
+          component: 'ValueMap',
+          data: innovationResults[2].data.options || [],
+          showExplanation: true
+        });
+      }
+      
+      // Capability Ladder
+      if (innovationResults[3]?.data && !innovationResults[3]?.error) {
+        innovationModels.push({
+          component: 'CapabilityLadder',
+          data: innovationResults[3].data.capabilities || [],
+          title: `${reportSubject} Capability Maturity`,
+          showExplanation: true
+        });
+      }
+      
+      // Feature Priority Grid
+      if (innovationResults[4]?.data && !innovationResults[4]?.error) {
+        innovationModels.push({
+          component: 'FeaturePriorityGrid',
+          data: innovationResults[4].data.features || [],
+          showExplanation: true
+        });
+      }
+      
+      // Signal Horizon
+      if (innovationResults[5]?.data && !innovationResults[5]?.error) {
+        innovationModels.push({
+          component: 'SignalHorizon',
+          data: innovationResults[5].data.signals || [],
+          showExplanation: true
+        });
+      }
+      
+      // Distribute innovation models throughout the report content
+      if (innovationModels.length > 0 && typeof processedC1Data === 'object' && processedC1Data !== null) {
+        // Insert innovation models at strategic points in the report
+        if (!processedC1Data.innovation_analysis) {
+          processedC1Data.innovation_analysis = {};
+        }
+        
+        // Add a dedicated innovation section
+        processedC1Data.innovation_analysis = {
+          title: 'Innovation & Strategic Analysis',
+          subtitle: 'Advanced analytical models powered by real-time market intelligence',
+          models: innovationModels
+        };
+        
+        console.log(`[${requestId}] ✅ Added ${innovationModels.length} innovation models to report`);
+      }
+    } catch (innovationError) {
+      console.error(`[${requestId}] ⚠️ Innovation model generation failed:`, innovationError);
+      // Continue with report generation even if innovation models fail
+    }
+
     // Update final progress
     await adminSupabase
       .from('report_progress')
@@ -4010,7 +4144,7 @@ If you need to show configuration options or settings, use a Table or List compo
         current_section: 'Report complete',
         sections_complete: isMaximumDetail ? sections.length : 1,
         sections_total: isMaximumDetail ? sections.length : 1,
-        charts_generated: processedC1Data?.charts?.length || 0,
+        charts_generated: (processedC1Data?.charts?.length || 0) + (processedC1Data?.innovation_analysis?.models?.length || 0),
         estimated_time_remaining: 0,
         updated_at: new Date().toISOString()
       });
