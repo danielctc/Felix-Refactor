@@ -3,13 +3,30 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 interface CapabilityLadderProps {
   data: Array<{
-    level: string;
-    score: number;
+    level?: string;
+    score?: number;
+    capability?: string;
+    description?: string;
   }>;
   title?: string;
 }
 
 export function CapabilityLadder({ data, title = "Capability Ladder" }: CapabilityLadderProps) {
+  if (!data || data.length === 0) {
+    return (
+      <Card className="h-full">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold">{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="flex items-center justify-center h-[260px] text-muted-foreground">
+            <p className="text-sm">No capability data available</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className="h-full">
       <CardHeader className="pb-3">
@@ -27,7 +44,10 @@ export function CapabilityLadder({ data, title = "Capability Ladder" }: Capabili
             <BarChart
               width={420}
               height={260}
-              data={data}
+              data={data.map(item => ({
+                level: item.capability || item.level || 'Unknown',
+                score: typeof item.score === 'number' ? item.score : (typeof item.level === 'number' ? item.level : 0)
+              }))}
               margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
