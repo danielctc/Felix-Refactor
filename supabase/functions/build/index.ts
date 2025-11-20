@@ -2320,12 +2320,12 @@ Deno.serve(async (req: Request) => {
         const { data: roles } = await adminSupabase
           .from("user_roles")
           .select("role")
-          .eq("user_id", userId)
+          .eq("user_id", user.id)
           .in("role", ["admin", "superadmin"]);
 
         const isAdmin = roles && roles.length > 0;
         if (!isAdmin) {
-          console.warn(`[${requestId}] Non-admin user ${userId} attempted to rebuild report`);
+          console.warn(`[${requestId}] Non-admin user ${user.id} attempted to rebuild report`);
           return respond(403, { error: "Only admins can regenerate reports" });
         }
         console.log(`[${requestId}] ✓ Admin role verified for rebuild`);
