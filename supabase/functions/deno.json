@@ -1,19 +1,17 @@
 {
   "compilerOptions": {
     "allowJs": true,
-    "lib": ["deno.window", "deno.ns", "esnext", "dom"],
+    "lib": ["deno.window", "deno.ns", "esnext"],
     "strict": false,
     "noImplicitAny": false,
     "skipLibCheck": true,
     "noEmit": true,
-    "noCheck": true,
     "checkJs": false
   },
   "nodeModulesDir": "auto",
   "importMap": "./import_map.json",
   "imports": {
     "@supabase/supabase-js": "npm:@supabase/supabase-js@^2",
-    "openai": "npm:openai@^4.52.5",
     "resend": "npm:resend@^4.0.0"
   },
   "lint": {
