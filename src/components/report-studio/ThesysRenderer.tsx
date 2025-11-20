@@ -317,8 +317,9 @@ function inlineChartPlaceholders(content: any): any {
                   }
                 });
                 
-                // Accept match if score is at least 75 (type match + some keywords)
-                if (bestMatch !== -1 && bestScore >= 75) {
+                // Accept match if score is at least 50 (lowered threshold for better matching)
+                // If type matches but keywords don't match well, still accept it
+                if (bestMatch !== -1 && bestScore >= 50) {
                   const matchedChart = allCharts[bestMatch];
                   console.log(`[ChartPlacement] ✓ Inserting chart: ${matchedChart.component} (score: ${bestScore.toFixed(0)})`);
                   result.push(matchedChart);
@@ -1117,15 +1118,59 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         }
       }
       
-      // Check for demo_availability JSON (more robust)
-      if (markdown.includes('demo_availability')) {
+      // Check for demo_availability JSON - handle both standalone and "Demo & Trial Information" formats
+      if (markdown.includes('demo_availability') || markdown.includes('Demo & Trial Information')) {
         try {
-          // Extract JSON from markdown code blocks or raw JSON
+          // Extract JSON from markdown - handle various formats
           let jsonStr = markdown;
-          const codeBlockMatch = markdown.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+          
+          // Remove any heading text
+          jsonStr = jsonStr.replace(/Demo & Trial Information\s*/i, '');
+          
+          // Try to extract from code block first
+          const codeBlockMatch = jsonStr.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
           if (codeBlockMatch) {
             jsonStr = codeBlockMatch[1];
+          } else {
+            // Try to find raw JSON object using balanced bracket matching
+            const startIdx = jsonStr.indexOf('{');
+            if (startIdx !== -1) {
+              let depth = 0;
+              let inString = false;
+              let escapeNext = false;
+              
+              for (let i = startIdx; i < jsonStr.length; i++) {
+                const char = jsonStr[i];
+                
+                if (escapeNext) {
+                  escapeNext = false;
+                  continue;
+                }
+                
+                if (char === '\\') {
+                  escapeNext = true;
+                  continue;
+                }
+                
+                if (char === '"' && !escapeNext) {
+                  inString = !inString;
+                  continue;
+                }
+                
+                if (!inString) {
+                  if (char === '{') depth++;
+                  if (char === '}') {
+                    depth--;
+                    if (depth === 0) {
+                      jsonStr = jsonStr.substring(startIdx, i + 1);
+                      break;
+                    }
+                  }
+                }
+              }
+            }
           }
+          
           const parsed = JSON.parse(jsonStr.trim());
           if (parsed.demo_availability && typeof parsed.demo_availability === 'object') {
             console.info('[ThesysRenderer] Client-side conversion of demo_availability JSON to component');
