@@ -695,7 +695,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
           )}
           <CardContent className="p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height={500}>
-              <RadarChart data={transformV2Data(chartData)} margin={{ top: 40, right: 40, left: 40, bottom: 40 }}>
+              <RadarChart data={transformV2Data(chartData)} margin={{ top: 60, right: 60, left: 60, bottom: 60 }}>
                 <PolarGrid stroke="hsl(var(--muted-foreground))" opacity={0.3} />
                 <PolarAngleAxis dataKey="name" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                 <PolarRadiusAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
@@ -1139,6 +1139,77 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
           }
         } catch (err) {
           console.error('[ThesysRenderer] Failed to parse demo_availability JSON:', err);
+          // Fall through to render as regular markdown
+        }
+      }
+      
+      // Check for social_sentiment JSON (handle "Structured sentiment block" scenarios)
+      if (markdown.includes('social_sentiment') || markdown.includes('Structured sentiment block')) {
+        try {
+          // Extract JSON from markdown - handle various formats
+          let jsonStr = markdown;
+          
+          // Remove any heading text like "Structured sentiment block"
+          jsonStr = jsonStr.replace(/Structured sentiment block\s*/i, '');
+          
+          // Try to extract from code block first
+          const codeBlockMatch = jsonStr.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+          if (codeBlockMatch) {
+            jsonStr = codeBlockMatch[1];
+          } else {
+            // Try to find raw JSON object
+            const startIdx = jsonStr.indexOf('{');
+            if (startIdx !== -1) {
+              // Use balanced bracket matching
+              let depth = 0;
+              let inString = false;
+              let escapeNext = false;
+              
+              for (let i = startIdx; i < jsonStr.length; i++) {
+                const char = jsonStr[i];
+                
+                if (escapeNext) {
+                  escapeNext = false;
+                  continue;
+                }
+                
+                if (char === '\\') {
+                  escapeNext = true;
+                  continue;
+                }
+                
+                if (char === '"' && !escapeNext) {
+                  inString = !inString;
+                  continue;
+                }
+                
+                if (!inString) {
+                  if (char === '{') depth++;
+                  if (char === '}') {
+                    depth--;
+                    if (depth === 0) {
+                      jsonStr = jsonStr.substring(startIdx, i + 1);
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          
+          const parsed = JSON.parse(jsonStr.trim());
+          if (parsed.social_sentiment && typeof parsed.social_sentiment === 'object') {
+            console.info('[ThesysRenderer] Client-side conversion of social_sentiment JSON to component');
+            return renderComponent(
+              { 
+                component: 'SocialSentiment', 
+                props: { data: parsed.social_sentiment } 
+              },
+              `${key}-social-sentiment`
+            );
+          }
+        } catch (err) {
+          console.error('[ThesysRenderer] Failed to parse social_sentiment JSON:', err);
           // Fall through to render as regular markdown
         }
       }
