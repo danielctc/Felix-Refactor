@@ -7,6 +7,8 @@ import { publishDesign } from "@/lib/thesys/publish";
 export class TestRunner {
   private testRuns: Map<string, TestRun> = new Map();
   private onProgress?: (runs: TestRun[]) => void;
+  private cancelledTests: Set<string> = new Set();
+  private abortControllers: Map<string, AbortController> = new Map();
 
   constructor(onProgress?: (runs: TestRun[]) => void) {
     this.onProgress = onProgress;
@@ -85,6 +87,18 @@ export class TestRunner {
       throw new Error(`Test run not found for wizard: ${wizardSlug}`);
     }
 
+    // Check if cancelled before starting
+    if (this.cancelledTests.has(testRun.wizardId)) {
+      console.log(`Test for ${wizardSlug} was cancelled before starting`);
+      testRun.status = 'skipped';
+      testRun.errors.push('Test cancelled by user');
+      return testRun;
+    }
+
+    // Create abort controller for this test
+    const abortController = new AbortController();
+    this.abortControllers.set(testRun.wizardId, abortController);
+
     testRun.status = 'running';
     testRun.startTime = new Date();
     this.addLog(testRun.wizardId, `Starting test for ${wizardSlug}`);
@@ -103,6 +117,11 @@ export class TestRunner {
 
       this.addLog(testRun.wizardId, 'Wizard data fetched');
 
+      // Check cancellation before generating test data
+      if (this.cancelledTests.has(testRun.wizardId)) {
+        throw new Error('Test cancelled by user');
+      }
+
       const baseTestData = generateTestData(wizard.form_schema, wizard.name);
       const specificData = generateWizardSpecificData(wizardSlug);
       const testData = { ...baseTestData, ...specificData };
@@ -110,6 +129,11 @@ export class TestRunner {
       testRun.testData = testData;
       this.addLog(testRun.wizardId, 'Test data generated');
       this.notifyProgress();
+
+      // Check cancellation before publishing
+      if (this.cancelledTests.has(testRun.wizardId)) {
+        throw new Error('Test cancelled by user');
+      }
 
       this.addLog(testRun.wizardId, 'Constructing report request...');
       
@@ -177,6 +201,18 @@ export class TestRunner {
 
       return testRun;
     } catch (error) {
+      // Handle cancellation gracefully
+      if (error instanceof Error && error.message.includes('cancelled')) {
+        testRun.status = 'skipped';
+        testRun.errors = ['Test cancelled by user'];
+        testRun.endTime = new Date();
+        testRun.durationMs = testRun.startTime
+          ? testRun.endTime.getTime() - testRun.startTime.getTime()
+          : 0;
+        this.addLog(testRun.wizardId, 'Test cancelled by user');
+        return testRun;
+      }
+
       testRun.status = 'failed';
       testRun.errors.push(error instanceof Error ? error.message : 'Unknown error');
       testRun.endTime = new Date();
@@ -187,6 +223,9 @@ export class TestRunner {
       this.addLog(testRun.wizardId, `Test failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
       
       return testRun;
+    } finally {
+      this.abortControllers.delete(testRun.wizardId);
+      this.cancelledTests.delete(testRun.wizardId);
     }
   }
 
@@ -219,5 +258,33 @@ export class TestRunner {
     if (this.onProgress) {
       this.onProgress(this.getTestRuns());
     }
+  }
+
+  public cancelTest(wizardId: string): void {
+    console.log(`Cancelling test for wizard: ${wizardId}`);
+    this.cancelledTests.add(wizardId);
+    
+    // Abort any ongoing requests
+    const controller = this.abortControllers.get(wizardId);
+    if (controller) {
+      controller.abort();
+    }
+    
+    // Update the test run status
+    const testRun = this.testRuns.get(wizardId);
+    if (testRun && testRun.status === 'running') {
+      testRun.status = 'skipped';
+      testRun.endTime = new Date();
+      testRun.durationMs = testRun.startTime
+        ? testRun.endTime.getTime() - testRun.startTime.getTime()
+        : 0;
+      this.addLog(wizardId, 'Test cancelled by user');
+      this.notifyProgress();
+    }
+  }
+
+  public resetCancellations(): void {
+    this.cancelledTests.clear();
+    this.abortControllers.clear();
   }
 }

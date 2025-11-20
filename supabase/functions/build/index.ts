@@ -3702,19 +3702,35 @@ If you need to show configuration options or settings, use a Table or List compo
         let response: Response;
 
         try {
+          // Create abort controller with 3-minute timeout
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 180000); // 3 minutes
+          
+          console.log(`[${requestId}] 🚀 Making API call with 180s timeout...`);
+          
           response = await fetch(endpoint, {
             method: "POST",
             headers: {
               "Authorization": `Bearer ${THESYS_API_KEY}`,
               "Content-Type": "application/json"
             },
-            body: JSON.stringify(c1Payload)
+            body: JSON.stringify(c1Payload),
+            signal: controller.signal
           });
           
+          clearTimeout(timeoutId);
           console.log(`[${requestId}] 📥 Thesys response status: ${response.status}`);
         } catch (err) {
           lastErrorMessage = err instanceof Error ? err.message : String(err);
-          console.error(`Analysis service call failed for ${endpoint}:`, lastErrorMessage);
+          
+          // Distinguish between timeout and other errors
+          if (err instanceof Error && err.name === 'AbortError') {
+            console.error(`[${requestId}] ⏱️ Thesys API call timed out after 180s for ${endpoint}`);
+            lastErrorMessage = 'API call timed out after 3 minutes';
+          } else {
+            console.error(`[${requestId}] Analysis service call failed for ${endpoint}:`, lastErrorMessage);
+          }
+          
           continue;
         }
 
@@ -3884,7 +3900,18 @@ If you need to show configuration options or settings, use a Table or List compo
       }
 
       if (c1Data === undefined) {
-        throw new Error(lastErrorMessage || "Analysis service request failed");
+        console.error(`[${requestId}] ❌ All analysis endpoints failed. Last error: ${lastErrorMessage}`);
+        
+        // Update dashboard status to failed
+        await adminSupabase
+          .from('dashboard')
+          .update({ 
+            processing_status: 'failed',
+            processing_error: lastErrorMessage 
+          })
+          .eq('slug', slug);
+          
+        throw new Error(`All analysis endpoints failed: ${lastErrorMessage}`);
       }
 
       console.log("Analysis response received");
