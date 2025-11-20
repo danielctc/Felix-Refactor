@@ -3,38 +3,31 @@ import { TestRun, TestSummary } from "./types";
 import { generateTestData, generateWizardSpecificData } from "./testDataGenerator";
 import { validateReport, waitForReportCompletion } from "./reportValidator";
 
-/**
- * Main test runner that orchestrates wizard testing
- */
 export class TestRunner {
   private testRuns: Map<string, TestRun> = new Map();
-  private onProgress?: (testRun: TestRun) => void;
+  private onProgress?: (runs: TestRun[]) => void;
 
-  constructor(onProgress?: (testRun: TestRun) => void) {
+  constructor(onProgress?: (runs: TestRun[]) => void) {
     this.onProgress = onProgress;
   }
 
-  /**
-   * Run tests for all active wizards
-   */
   async runAllTests(): Promise<TestSummary> {
     const startTime = new Date();
-    
-    // Fetch all active wizards
+    this.testRuns.clear();
+
     const { data: wizards, error } = await supabase
       .from('custom_wizards')
       .select('id, slug, name, form_schema, is_active')
       .eq('is_active', true)
-      .order('name');
+      .eq('is_published', true);
 
     if (error || !wizards) {
       throw new Error(`Failed to fetch wizards: ${error?.message}`);
     }
 
-    // Initialize test runs
-    wizards.forEach(wizard => {
+    wizards.forEach((wizard) => {
       const testRun: TestRun = {
-        id: crypto.randomUUID(),
+        id: wizard.id,
         wizardId: wizard.id,
         wizardSlug: wizard.slug,
         wizardName: wizard.name,
@@ -45,21 +38,36 @@ export class TestRunner {
       this.testRuns.set(wizard.id, testRun);
     });
 
-    // Run tests sequentially (to avoid overwhelming the system)
+    this.notifyProgress();
+
+    const results: TestRun[] = [];
     for (const wizard of wizards) {
-      await this.runSingleTest(wizard.slug);
+      try {
+        const result = await this.runSingleTest(wizard.slug);
+        results.push(result);
+      } catch (error) {
+        console.error(`Test failed for ${wizard.slug}:`, error);
+        const testRun = this.testRuns.get(wizard.id);
+        if (testRun) {
+          testRun.status = 'failed';
+          testRun.errors.push(error instanceof Error ? error.message : 'Unknown error');
+          testRun.endTime = new Date();
+          testRun.durationMs = testRun.startTime 
+            ? testRun.endTime.getTime() - testRun.startTime.getTime() 
+            : 0;
+          results.push(testRun);
+        }
+      }
+      this.notifyProgress();
     }
 
-    // Calculate summary
-    const testRunsArray = Array.from(this.testRuns.values());
     const endTime = new Date();
-    
     const summary: TestSummary = {
-      totalTests: testRunsArray.length,
-      passed: testRunsArray.filter(t => t.status === 'passed').length,
-      failed: testRunsArray.filter(t => t.status === 'failed').length,
-      skipped: testRunsArray.filter(t => t.status === 'skipped').length,
-      totalDurationMs: testRunsArray.reduce((sum, t) => sum + (t.durationMs || 0), 0),
+      totalTests: results.length,
+      passed: results.filter((r) => r.status === 'passed').length,
+      failed: results.filter((r) => r.status === 'failed').length,
+      skipped: results.filter((r) => r.status === 'skipped').length,
+      totalDurationMs: endTime.getTime() - startTime.getTime(),
       startTime,
       endTime,
     };
@@ -67,31 +75,21 @@ export class TestRunner {
     return summary;
   }
 
-  /**
-   * Run test for a single wizard
-   */
   async runSingleTest(wizardSlug: string): Promise<TestRun> {
-    const startTime = Date.now();
-    
-    // Find test run
     const testRun = Array.from(this.testRuns.values()).find(
-      t => t.wizardSlug === wizardSlug
+      (tr) => tr.wizardSlug === wizardSlug
     );
 
     if (!testRun) {
       throw new Error(`Test run not found for wizard: ${wizardSlug}`);
     }
 
-    this.updateTestRun(testRun.wizardId, { 
-      status: 'running',
-      startTime: new Date(),
-      logs: ['Starting test...'],
-    });
+    testRun.status = 'running';
+    testRun.startTime = new Date();
+    this.addLog(testRun.wizardId, `Starting test for ${wizardSlug}`);
+    this.notifyProgress();
 
     try {
-      // Fetch wizard details
-      this.addLog(testRun.wizardId, 'Fetching wizard configuration...');
-      
       const { data: wizard, error: wizardError } = await supabase
         .from('custom_wizards')
         .select('*')
@@ -102,122 +100,110 @@ export class TestRunner {
         throw new Error(`Failed to fetch wizard: ${wizardError?.message}`);
       }
 
-      // Generate test data
-      this.addLog(testRun.wizardId, 'Generating test data...');
-      const testData = {
-        ...generateTestData(wizard.form_schema, wizard.name),
-        ...generateWizardSpecificData(wizardSlug),
-      };
+      this.addLog(testRun.wizardId, 'Wizard data fetched');
 
-      this.updateTestRun(testRun.wizardId, { testData });
+      const baseTestData = generateTestData(wizard.form_schema, wizard.name);
+      const specificData = generateWizardSpecificData(wizardSlug);
+      const testData = { ...baseTestData, ...specificData };
+      
+      testRun.testData = testData;
+      this.addLog(testRun.wizardId, 'Test data generated');
+      this.notifyProgress();
 
-      // Create report via edge function
-      this.addLog(testRun.wizardId, 'Submitting report generation request...');
+      this.addLog(testRun.wizardId, 'Calling generate-report function...');
       
       const reportSlug = `test-${wizardSlug}-${Date.now()}`;
       
-      const { data: generateData, error: generateError } = await supabase.functions.invoke(
+      const { data: functionData, error: functionError } = await supabase.functions.invoke(
         'generate-report',
         {
           body: {
+            wizard_slug: wizardSlug,
+            form_data: testData,
             slug: reportSlug,
-            wizardId: wizard.id,
-            formData: testData,
-            reportType: wizard.wizard_type || 'custom',
+            is_test: true,
           },
         }
       );
 
-      if (generateError) {
-        throw new Error(`Report generation failed: ${generateError.message}`);
+      if (functionError) {
+        throw new Error(`Report generation failed: ${functionError.message}`);
       }
 
-      this.updateTestRun(testRun.wizardId, { 
-        reportSlug,
-        reportId: generateData?.reportId,
-      });
+      this.addLog(testRun.wizardId, `Report generation initiated: ${reportSlug}`);
+      testRun.reportSlug = reportSlug;
+      testRun.reportUrl = `/reports/${reportSlug}`;
+      this.notifyProgress();
 
-      // Wait for completion
-      this.addLog(testRun.wizardId, 'Waiting for report generation...');
-      
-      const completion = await waitForReportCompletion(reportSlug);
-      
-      if (!completion.completed) {
-        throw new Error(`Report generation ${completion.status}: ${completion.error || 'Unknown error'}`);
+      this.addLog(testRun.wizardId, 'Waiting for report to complete...');
+      const completionResult = await waitForReportCompletion(reportSlug, 300000);
+
+      if (!completionResult.completed) {
+        throw new Error(
+          completionResult.error || `Report generation timeout or failed with status: ${completionResult.status}`
+        );
       }
 
-      // Validate report
-      this.addLog(testRun.wizardId, 'Validating report...');
-      
+      this.addLog(testRun.wizardId, 'Report generation completed');
+
+      this.addLog(testRun.wizardId, 'Validating report structure...');
       const validationResult = await validateReport(reportSlug);
-      
-      this.updateTestRun(testRun.wizardId, { validationResult });
+      testRun.validationResult = validationResult;
 
       if (!validationResult.valid) {
-        throw new Error(`Validation failed: ${validationResult.errors.join(', ')}`);
+        testRun.status = 'failed';
+        testRun.errors.push(...validationResult.errors);
+        this.addLog(testRun.wizardId, `Validation failed: ${validationResult.errors.join(', ')}`);
+      } else {
+        testRun.status = 'passed';
+        this.addLog(testRun.wizardId, 'All validations passed');
       }
 
-      // Test passed
-      const durationMs = Date.now() - startTime;
-      this.updateTestRun(testRun.wizardId, {
-        status: 'passed',
-        endTime: new Date(),
-        durationMs,
-      });
-      
-      this.addLog(testRun.wizardId, `✅ Test passed in ${durationMs}ms`);
+      testRun.endTime = new Date();
+      testRun.durationMs = testRun.endTime.getTime() - testRun.startTime.getTime();
 
+      return testRun;
     } catch (error) {
-      const durationMs = Date.now() - startTime;
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      testRun.status = 'failed';
+      testRun.errors.push(error instanceof Error ? error.message : 'Unknown error');
+      testRun.endTime = new Date();
+      testRun.durationMs = testRun.startTime
+        ? testRun.endTime.getTime() - testRun.startTime.getTime()
+        : 0;
       
-      this.updateTestRun(testRun.wizardId, {
-        status: 'failed',
-        endTime: new Date(),
-        durationMs,
-        errors: [errorMessage],
-      });
+      this.addLog(testRun.wizardId, `Test failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
       
-      this.addLog(testRun.wizardId, `❌ Test failed: ${errorMessage}`);
+      return testRun;
     }
-
-    return this.testRuns.get(testRun.wizardId)!;
   }
 
-  /**
-   * Get all test runs
-   */
   getTestRuns(): TestRun[] {
     return Array.from(this.testRuns.values());
   }
 
-  /**
-   * Get specific test run
-   */
   getTestRun(wizardId: string): TestRun | undefined {
     return this.testRuns.get(wizardId);
   }
 
-  /**
-   * Update test run
-   */
   private updateTestRun(wizardId: string, updates: Partial<TestRun>) {
     const testRun = this.testRuns.get(wizardId);
     if (testRun) {
       Object.assign(testRun, updates);
-      this.testRuns.set(wizardId, testRun);
-      this.onProgress?.(testRun);
+      this.notifyProgress();
     }
   }
 
-  /**
-   * Add log entry
-   */
   private addLog(wizardId: string, message: string) {
     const testRun = this.testRuns.get(wizardId);
     if (testRun) {
       testRun.logs.push(`[${new Date().toISOString()}] ${message}`);
-      this.onProgress?.(testRun);
+      this.notifyProgress();
+    }
+  }
+
+  private notifyProgress() {
+    if (this.onProgress) {
+      this.onProgress(this.getTestRuns());
     }
   }
 }

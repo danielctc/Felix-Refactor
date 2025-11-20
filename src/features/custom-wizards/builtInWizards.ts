@@ -7,7 +7,7 @@ export const builtInWizards = [
   {
     name: "Practice Report - Comprehensive",
     slug: "practice-report-comprehensive",
-    description: "Evaluate and implement best practices across your organization with maturity assessments, challenges, and success metrics",
+    description: "Evaluate and implement best practices across your organisation with maturity assessments, challenges, and success metrics",
     wizard_type: "practice",
     practice_area: null,
     technology: null,
@@ -20,8 +20,8 @@ export const builtInWizards = [
         },
         {
           id: "context",
-          title: "Organizational Context",
-          description: "Tell us about your organization and current state"
+          title: "Organisational Context",
+          description: "Tell us about your organisation and current state"
         },
         {
           id: "goals",
@@ -80,7 +80,7 @@ export const builtInWizards = [
           id: "organizationSize",
           section: "context",
           type: "select",
-          label: "Organization Size",
+          label: "Organisation Size",
           required: true,
           options: [
             { value: "startup", label: "Startup (1-50)" },
@@ -195,11 +195,11 @@ export const builtInWizards = [
 
 ## Key Principles
 1. **Quality over Quantity**: Generate charts only when they add meaningful insight. Each visualization should reveal patterns, gaps, or progress that supports decision-making.
-2. **Depth of Analysis**: For in-depth reports, provide detailed reasoning, implementation considerations, and strategic context. Don't just list best practices—explain their organizational fit and change management implications.
+2. **Depth of Analysis**: For in-depth reports, provide detailed reasoning, implementation considerations, and strategic context. Don't just list best practices—explain their organisational fit and change management implications.
 3. **Flexible Visualization**: Use the appropriate number of charts based on the data richness and insights available. Don't force charts where narrative or frameworks are more effective.
 
 ## Core Analysis Areas
-Analyze: practice area ({{practiceArea}}), current maturity ({{maturityLevel}}), organization size ({{organizationSize}}), current state ({{currentState}}), primary challenges ({{primaryChallenges}}), implementation timeline ({{implementationTimeline}}), and success metrics ({{successMetrics}}).
+Analyse: practice area ({{practiceArea}}), current maturity ({{maturityLevel}}), organisation size ({{organizationSize}}), current state ({{currentState}}), primary challenges ({{primaryChallenges}}), implementation timeline ({{implementationTimeline}}), and success metrics ({{successMetrics}}).
 
 Include: detailed analysis of challenges, recommended practices, implementation roadmap, change management considerations, and success metrics tracking.`,
     is_active: true,
@@ -520,8 +520,8 @@ Include: vendor comparison (if benchmarking enabled), implementation roadmap, ri
       sections: [
         {
           id: "basics",
-          title: "Organization Context",
-          description: "Tell us about your organization and current state"
+          title: "Organisation Context",
+          description: "Tell us about your organisation and current state"
         },
         {
           id: "agile",
@@ -547,7 +547,7 @@ Include: vendor comparison (if benchmarking enabled), implementation roadmap, ri
           id: "organizationSize",
           section: "basics",
           type: "select",
-          label: "Organization Size",
+          label: "Organisation Size",
           required: true,
           options: [
             { value: "startup", label: "Startup (1-50)" },

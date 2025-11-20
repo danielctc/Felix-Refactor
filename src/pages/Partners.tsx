@@ -67,7 +67,7 @@ export default function Partners() {
     <DashboardLayout>
       <DashboardPage
         title="Partners"
-        description="Manage partner organizations and sponsorships."
+        description="Manage partner organisations and sponsorships."
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Main content */}
