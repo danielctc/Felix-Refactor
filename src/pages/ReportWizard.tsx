@@ -11,6 +11,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { ReportProgressModal } from "@/components/ReportProgressModal";
 import { ReportTypeSelector } from "@/features/report-wizard";
+import { 
+  getWizardSlugForReportType, 
+  isValidWizardSlug, 
+  REPORT_TYPE_WIZARD_MAPPING 
+} from "@/features/report-wizard/reportTypeWizardMapping";
 
 function ReportWizardContent() {
   const navigate = useNavigate();
@@ -77,10 +82,16 @@ function ReportWizardContent() {
           });
           navigate("/reports/new");
         } else if (!data) {
-          console.error(`[ReportWizard] No wizard found with slug/id:`, { wizardSlug, wizardId });
+          const validSlugs = Object.values(REPORT_TYPE_WIZARD_MAPPING).join(", ");
+          console.error("[ReportWizard] No wizard found with slug/id:", { 
+            wizardSlug, 
+            wizardId,
+            validSlugs,
+            isValidSlug: wizardSlug ? isValidWizardSlug(wizardSlug) : false
+          });
           toast({
             title: "Wizard not found",
-            description: `Could not find wizard: ${wizardSlug || wizardId}`,
+            description: `Could not find wizard: ${wizardSlug || wizardId}. Valid slugs: ${validSlugs}`,
             variant: "destructive",
           });
           navigate("/reports/new");
@@ -90,15 +101,8 @@ function ReportWizardContent() {
         }
         setIsLoadingWizard(false);
       } else if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
-        // Map report type to wizard slug
-        const wizardMapping: Record<string, string> = {
-          comparison: "comparison-report",
-          vendor: "vendor-assessment-comprehensive",
-          technology: "technology-evaluation",
-          practice: "practice-assessment",
-        };
-        
-        const targetSlug = wizardMapping[typeParam];
+        // Map report type to wizard slug using centralized mapping
+        const targetSlug = getWizardSlugForReportType(typeParam);
         if (targetSlug) {
           setIsLoadingWizard(true);
           console.log(`[ReportWizard] Loading wizard for type ${typeParam} with slug: ${targetSlug}`);

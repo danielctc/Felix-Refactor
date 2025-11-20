@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles, Heart, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { REPORT_TYPE_WIZARD_MAPPING } from "@/features/report-wizard/reportTypeWizardMapping";
 
 interface ReportType {
   id: string;
@@ -54,14 +55,6 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
   
   console.log('[ReportTypeSelector] All templates:', templates);
   
-  // Wizard mapping for the 4 main report types
-  const reportTypeWizardMap: Record<string, string> = {
-    comparison: "comparison-report",
-    vendor: "vendor-assessment-comprehensive",
-    technology: "technology-evaluation",
-    practice: "practice-assessment",
-  };
-  
   // Sort templates: featured first, then by created date
   const sortedTemplates = templates.sort((a, b) => {
     if (a.is_featured && !b.is_featured) return -1;
@@ -70,8 +63,8 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
   });
   
   const handleReportTypeClick = (typeId: string) => {
-    const wizardSlug = reportTypeWizardMap[typeId];
-    console.log('[ReportTypeSelector] Click handler triggered:', { typeId, wizardSlug, reportTypeWizardMap });
+    const wizardSlug = REPORT_TYPE_WIZARD_MAPPING[typeId as keyof typeof REPORT_TYPE_WIZARD_MAPPING];
+    console.log('[ReportTypeSelector] Click handler triggered:', { typeId, wizardSlug, REPORT_TYPE_WIZARD_MAPPING });
     if (wizardSlug) {
       console.log('[ReportTypeSelector] Navigating to wizard URL:', `/reports/new?wizardSlug=${wizardSlug}`);
       navigate(`/reports/new?wizardSlug=${wizardSlug}`);
