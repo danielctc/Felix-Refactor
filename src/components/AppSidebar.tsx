@@ -1,7 +1,5 @@
 import { type ComponentType } from "react";
 import {
-  GaugeCircle,
-  LayoutDashboard,
   FileText,
   Settings,
   LogOut,
@@ -57,22 +55,16 @@ type MainNavItem = {
 
 const mainItems: MainNavItem[] = [
   {
-    title: "Overview",
-    url: "/home",
-    icon: GaugeCircle,
-    exact: true,
-  },
-  {
-    title: "Dashboards",
-    url: "/dashboards",
-    icon: LayoutDashboard,
-    isActive: (pathname) =>
-      pathname === "/dashboards" || pathname.startsWith("/d/"),
-  },
-  {
-    title: "Reports",
-    url: "/reports",
+    title: "My Reports",
+    url: "/my-reports",
     icon: FileText,
+    isActive: (pathname) =>
+      pathname === "/my-reports" || 
+      pathname === "/" || 
+      pathname === "/home" || 
+      pathname === "/reports" || 
+      pathname === "/dashboards" ||
+      pathname.startsWith("/d/"),
   },
   {
     title: "Partners",

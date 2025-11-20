@@ -59,6 +59,8 @@ import TestEnrichmentService from "./pages/TestEnrichmentService";
 import TechChartsDemo from "./pages/TechChartsDemo";
 import AdminPerplexityTest from "./pages/AdminPerplexityTest";
 import ChartAudit from "./pages/admin/ChartAudit";
+import MyReports from "./pages/MyReports";
+import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
 
@@ -89,15 +91,18 @@ const App = () => {
           }>
             <Routes>
             <Route path="/" element={<Landing />} />
-            <Route path="/home" element={<Index />} />
+            <Route path="/my-reports" element={<MyReports />} />
+            {/* Redirect old routes to new unified page */}
+            <Route path="/home" element={<Navigate to="/my-reports" replace />} />
+            <Route path="/dashboards" element={<Navigate to="/my-reports" replace />} />
+            <Route path="/reports" element={<Navigate to="/my-reports" replace />} />
+            <Route path="/reports/templates" element={<Navigate to="/my-reports" replace />} />
+            {/* Keep functional routes */}
             <Route path="/auth" element={<Auth />} />
             <Route path="/pending-approval" element={<PendingApproval />} />
             <Route path="/d/:slug" element={<Dashboard />} />
-            <Route path="/dashboards" element={<Dashboards />} />
-            <Route path="/reports/templates" element={<ReportTemplates />} />
             <Route path="/reports/new" element={<ReportWizard />} />
             <Route path="/reports/:slug" element={<Report />} />
-            <Route path="/reports" element={<Reports />} />
             <Route path="/partners" element={<PartnersDirectory />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/admin/seo" element={<AdminSEO />} />
