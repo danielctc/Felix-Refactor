@@ -307,10 +307,10 @@ function ReportWizardContent() {
                           console.log('[ReportWizard] Report generated successfully:', report);
                           setProgressStage("complete");
                           toast({
-                            title: "Report generated!",
-                            description: "Your custom report has been created successfully.",
+                            title: "Report is generating!",
+                            description: "Redirecting you to your reports page to track progress...",
                           });
-                          setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+                          setTimeout(() => navigate('/reports'), 500);
                         } else {
                           console.error('[ReportWizard] buildReport returned null');
                           setProgressStage("error");
@@ -376,10 +376,10 @@ function ReportWizardContent() {
                         if (report) {
                           setProgressStage("complete");
                           toast({
-                            title: "Report generated!",
-                            description: "Your custom report has been created successfully.",
+                            title: "Report is generating!",
+                            description: "Redirecting you to your reports page to track progress...",
                           });
-                          setTimeout(() => navigate(`/d/${report.slug}`), 1000);
+                          setTimeout(() => navigate('/reports'), 500);
                         }
                       } catch (error: any) {
                         console.error("Error:", error);
