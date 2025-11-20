@@ -3,15 +3,33 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 interface SignalHorizonProps {
   data: Array<{
-    name: string;
-    socialMomentum: number;
-    llmCuriosity: number;
-    confidence: number;
+    name?: string;
+    signal?: string;
+    socialMomentum?: number;
+    momentum?: number;
+    llmCuriosity?: number;
+    curiosity?: number;
+    confidence?: number;
   }>;
   title?: string;
 }
 
 export function SignalHorizon({ data, title = "Signal Horizon" }: SignalHorizonProps) {
+  if (!data || data.length === 0) {
+    return (
+      <Card className="h-full">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold">{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="flex items-center justify-center h-[260px] text-muted-foreground">
+            <p className="text-sm">No signal data available</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className="h-full">
       <CardHeader className="pb-3">
@@ -58,17 +76,23 @@ export function SignalHorizon({ data, title = "Signal Horizon" }: SignalHorizonP
                 cursor={{ strokeDasharray: "3 3" }}
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
+                    const item = payload[0].payload;
+                    const name = item.name || item.signal || 'Unknown';
+                    const socialMomentum = item.socialMomentum ?? item.momentum ?? 0;
+                    const llmCuriosity = item.llmCuriosity ?? item.curiosity ?? 0;
+                    const confidence = item.confidence ?? 50;
+                    
                     return (
                       <div className="bg-background border border-border rounded-lg p-2 shadow-lg">
-                        <p className="font-semibold">{payload[0].payload.name}</p>
+                        <p className="font-semibold">{name}</p>
                         <p className="text-xs text-muted-foreground">
-                          Social: {payload[0].payload.socialMomentum}
+                          Social: {socialMomentum}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          LLM: {payload[0].payload.llmCuriosity}
+                          LLM: {llmCuriosity}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Confidence: {payload[0].payload.confidence}
+                          Confidence: {confidence}
                         </p>
                       </div>
                     );
@@ -77,7 +101,12 @@ export function SignalHorizon({ data, title = "Signal Horizon" }: SignalHorizonP
                 }}
               />
               <Scatter 
-                data={data} 
+                data={data.map(item => ({
+                  name: item.name || item.signal,
+                  socialMomentum: item.socialMomentum ?? item.momentum ?? 0,
+                  llmCuriosity: item.llmCuriosity ?? item.curiosity ?? 0,
+                  confidence: item.confidence ?? 50
+                }))} 
                 fill="hsl(var(--primary))" 
               />
             </ScatterChart>

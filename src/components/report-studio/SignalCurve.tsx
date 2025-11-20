@@ -12,6 +12,21 @@ interface SignalCurveProps {
 }
 
 export function SignalCurve({ data, theme = "Technology", title = "Signal Curve" }: SignalCurveProps) {
+  if (!data || data.length === 0) {
+    return (
+      <Card className="h-full">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold">{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="flex items-center justify-center h-[260px] text-muted-foreground">
+            <p className="text-sm">No curve data available</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className="h-full">
       <CardHeader className="pb-3">
