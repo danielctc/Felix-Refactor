@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { categorizeError, formatErrorForLogging } from "./error-categorizer.ts";
 
 interface LogErrorParams {
   functionName: string;
@@ -23,6 +24,7 @@ export async function logEdgeFunctionError({
 
     const errorMessage = error instanceof Error ? error.message : String(error);
     const errorStack = error instanceof Error ? error.stack : null;
+    const categorizedError = formatErrorForLogging(error);
 
     await supabase.from("edge_function_errors").insert({
       function_name: functionName,
@@ -32,12 +34,14 @@ export async function logEdgeFunctionError({
       user_id: userId,
       metadata: {
         ...metadata,
+        ...categorizedError,
         timestamp: new Date().toISOString(),
         errorType: error instanceof Error ? error.constructor.name : typeof error,
       },
     });
 
-    console.error(`[${functionName}] Error logged:`, errorMessage);
+    const { category, severity } = categorizeError(error);
+    console.error(`[${functionName}] [${category}] [${severity}] Error logged:`, errorMessage);
   } catch (logError) {
     // Don't let logging errors break the function
     console.error("Failed to log error to database:", logError);
