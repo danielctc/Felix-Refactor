@@ -52,7 +52,7 @@ import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import * as Icons from "lucide-react";
-import { Play, ListOrdered, Settings, ExternalLink } from 'lucide-react';
+import { Play, ListOrdered, Settings, ExternalLink, Calendar } from 'lucide-react';
 import ReactMarkdown from "react-markdown";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, RadarChart, Radar, RadialBar, RadialBarChart,
@@ -1904,6 +1904,27 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'GanttChart':
       // === PROJECT TIMELINE VISUALIZATION ===
       // Displays phases, sprints, and milestones on a timeline
+      
+      // Ensure we have some data to render
+      if (!props.phases && !props.milestones && !props.sprints && !props.startDate) {
+        return (
+          <Card key={key}>
+            <CardHeader>
+              <CardTitle>{props.title || 'Implementation Roadmap (UK)'}</CardTitle>
+              {props.description && <CardDescription>{props.description}</CardDescription>}
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 space-y-3">
+                <Calendar className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <p className="text-muted-foreground">
+                  Timeline data is currently being generated. Please refresh or check back later.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
+      
       return (
         <GanttChart
           key={key}
