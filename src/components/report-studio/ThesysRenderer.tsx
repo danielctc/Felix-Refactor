@@ -744,13 +744,17 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
       // Calculate total for percentage
       const total = pieData.reduce((sum: number, item: any) => sum + item.value, 0);
       
+      // Generate fallback title if missing
+      const pieTitle = props.title || `Distribution: ${pieData.map((d: any) => d.name).join(' vs ')}`;
+      
       return (
         <Card key={key} className="mb-8 pdf-break-before pdf-no-break">
-          {props.title && (
-            <CardHeader>
-              <CardTitle>{props.title}</CardTitle>
-            </CardHeader>
-          )}
+          <CardHeader>
+            <CardTitle>{pieTitle}</CardTitle>
+            {props.description && (
+              <CardDescription className="mt-2">{props.description}</CardDescription>
+            )}
+          </CardHeader>
           <CardContent className="p-chart pt-chart-top">
             <ResponsiveContainer width="100%" height={500}>
               <PieChart margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
@@ -1575,10 +1579,17 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'PieChart':
       const pieChartData = props.data && props.data.length > 0 ? props.data : EXAMPLE_PIE_DATA;
       const PIE_CHART_COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
+      
+      // Generate fallback title if missing
+      const v1PieTitle = props.title || `Distribution: ${pieChartData.map((d: any) => d[props.nameKey || 'name']).join(' vs ')}`;
+      
       return (
         <Card key={key} className="report-section pdf-break-before pdf-no-break">
           <CardHeader>
-            {props.title && <CardTitle>{props.title}</CardTitle>}
+            <CardTitle>{v1PieTitle}</CardTitle>
+            {props.description && (
+              <CardDescription className="mt-2">{props.description}</CardDescription>
+            )}
             {!props.data && <CardDescription className="text-xs text-muted-foreground">Example data shown</CardDescription>}
           </CardHeader>
           <CardContent className="h-[450px] p-chart pt-chart-top">
