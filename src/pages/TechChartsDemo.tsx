@@ -210,10 +210,10 @@ export default function TechChartsDemo() {
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground space-y-2">
                 <p>
-                  <strong>Purpose:</strong> Show progressive maturity stages from ad-hoc to optimized.
+                  <strong>Purpose:</strong> Show progressive maturity stages from ad-hoc to optimised.
                 </p>
                 <p>
-                  <strong>Use Case:</strong> Assess organizational or technology maturity across standardized
+                  <strong>Use Case:</strong> Assess organisational or technology maturity across standardised
                   capability levels.
                 </p>
                 <p>

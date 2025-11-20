@@ -164,7 +164,7 @@ async function generateSingleSection(
   const messages = [
     {
       role: "system",
-      content: `You are an expert analyst generating a detailed section of a comprehensive report.
+      content: `You are an expert analyst generating a detailed section of a comprehensive report using UK English spelling.
       
 ${detailPromptInstructions}
 

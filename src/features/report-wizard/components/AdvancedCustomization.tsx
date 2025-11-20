@@ -494,7 +494,7 @@ export function AdvancedCustomization<T = any>({ form }: AdvancedCustomizationPr
                     />
                   </FormControl>
                   <FormDescription>
-                    Chart density is automatically optimized per report type
+                    Chart density is automatically optimised per report type
                   </FormDescription>
                 </FormItem>
               )}

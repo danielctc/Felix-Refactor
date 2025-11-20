@@ -59,7 +59,7 @@ const ChartAudit = () => {
       await refetch();
       toast({
         title: "Scan Complete",
-        description: `Analyzed ${auditResults?.length || 0} reports`,
+        description: `Analysed ${auditResults?.length || 0} reports`,
       });
     } catch (error) {
       toast({
