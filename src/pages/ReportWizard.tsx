@@ -135,8 +135,7 @@ function ReportWizardContent() {
     }
     
     loadWizard();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run once on mount
+  }, [searchParams.get("wizardId"), searchParams.get("wizardSlug"), searchParams.get("type"), navigate, toast]);
 
   const handleCancelGeneration = () => {
     setProgressStage(null);
