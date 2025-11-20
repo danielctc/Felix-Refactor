@@ -31,6 +31,12 @@ import { ComparisonGrid } from "./ComparisonGrid";
 import { RadialProgressChart } from "./RadialProgressChart";
 import { GanttChart } from "./GanttChart";
 import { DemoAvailabilityCard } from "@/features/dashboards/c1/components/DemoAvailabilityCard";
+import { TechFitMapWithExplanation } from "./TechFitMapWithExplanation";
+import { SignalCurveWithExplanation } from "./SignalCurveWithExplanation";
+import { ValueMapWithExplanation } from "./ValueMapWithExplanation";
+import { CapabilityLadderWithExplanation } from "./CapabilityLadderWithExplanation";
+import { FeaturePriorityGridWithExplanation } from "./FeaturePriorityGridWithExplanation";
+import { SignalHorizonWithExplanation } from "./SignalHorizonWithExplanation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -1718,6 +1724,26 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'AnalystOpinion':
     case 'AnalystOpinionBlock':
       return <AnalystOpinionBlock key={key} quotes={props.quotes || props.data} title={props.title} />;
+    
+    // Innovation Models (Perplexity-powered charts with UK English explanations)
+    case 'TechFitMap':
+      return <TechFitMapWithExplanation key={key} data={props.data} xLabel={props.xLabel} yLabel={props.yLabel} title={props.title} showExplanation={props.showExplanation !== false} />;
+    
+    case 'SignalCurve':
+      return <SignalCurveWithExplanation key={key} data={props.data} theme={props.theme} showExplanation={props.showExplanation !== false} />;
+    
+    case 'ValueMap':
+      return <ValueMapWithExplanation key={key} data={props.data} showExplanation={props.showExplanation !== false} />;
+    
+    case 'CapabilityLadder':
+      return <CapabilityLadderWithExplanation key={key} data={props.data} title={props.title} showExplanation={props.showExplanation !== false} />;
+    
+    case 'FeaturePriorityGrid':
+    case 'FeaturePriority':
+      return <FeaturePriorityGridWithExplanation key={key} data={props.data} showExplanation={props.showExplanation !== false} />;
+    
+    case 'SignalHorizon':
+      return <SignalHorizonWithExplanation key={key} data={props.data} showExplanation={props.showExplanation !== false} />;
     
     case 'ComparisonGrid':
       return (
