@@ -3,7 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, CheckCircle2, AlertCircle, Brain, Sparkles, FileCheck, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, CheckCircle2, AlertCircle, Brain, Sparkles, FileCheck, Clock, XCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 interface ReportProgress {
   slug: string;
@@ -23,6 +26,7 @@ interface ReportProgress {
 interface ReportProgressTrackerProps {
   reportSlug: string;
   onComplete?: () => void;
+  onCancel?: () => void;
   queuePosition?: number | null;
   estimatedMinutes?: number | null;
 }
@@ -51,9 +55,60 @@ const stageDescriptions = {
   complete: 'Your report is ready to view',
 };
 
-export function ReportProgressTracker({ reportSlug, onComplete, queuePosition, estimatedMinutes }: ReportProgressTrackerProps) {
+export function ReportProgressTracker({ 
+  reportSlug, 
+  onComplete, 
+  onCancel,
+  queuePosition, 
+  estimatedMinutes 
+}: ReportProgressTrackerProps) {
   const [progress, setProgress] = useState<ReportProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const handleCancelReport = async () => {
+    if (!window.confirm('Are you sure you want to cancel this report? This action cannot be undone.')) {
+      return;
+    }
+
+    setIsCancelling(true);
+    try {
+      const { error: updateError } = await supabase
+        .from('dashboard')
+        .update({
+          processing_status: 'failed',
+          processing_error: 'Cancelled by user',
+          updated_at: new Date().toISOString()
+        })
+        .eq('slug', reportSlug);
+
+      if (updateError) {
+        throw updateError;
+      }
+
+      toast({
+        title: "Report Cancelled",
+        description: "You can create a new report anytime"
+      });
+
+      if (onCancel) {
+        onCancel();
+      } else {
+        navigate('/reports');
+      }
+    } catch (err) {
+      console.error('Failed to cancel report:', err);
+      toast({
+        title: "Failed to Cancel",
+        description: "Please try again or contact support",
+        variant: "destructive"
+      });
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   useEffect(() => {
     // Initial fetch
@@ -212,8 +267,39 @@ export function ReportProgressTracker({ reportSlug, onComplete, queuePosition, e
         </div>
       )}
 
+      {/* Action Buttons */}
+      {!isComplete && (
+        <div className="pt-4 border-t flex gap-2">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => navigate('/reports')}
+          >
+            View Reports Page
+          </Button>
+          <Button
+            variant="outline"
+            className="flex-1 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+            onClick={handleCancelReport}
+            disabled={isCancelling}
+          >
+            {isCancelling ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Cancelling...
+              </>
+            ) : (
+              <>
+                <XCircle className="h-4 w-4 mr-2" />
+                Cancel Report
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
       {/* Manual Navigation Button */}
-      {progress.stage === 'complete' && (
+      {isComplete && (
         <div className="pt-4 border-t">
           <a
             href={`/dashboard/${reportSlug}`}
@@ -226,7 +312,7 @@ export function ReportProgressTracker({ reportSlug, onComplete, queuePosition, e
 
       {/* Stage Progress Indicators */}
       <div className="flex items-center justify-between pt-4 border-t">
-        {(['initializing', 'research', 'generation', 'validation', 'complete'] as const).map((stage, index) => {
+        {(['initializing', 'research', 'generation', 'validation', 'complete'] as const).map((stage) => {
           const stageIndex = ['initializing', 'research', 'generation', 'validation', 'complete'].indexOf(progress.stage);
           const currentIndex = ['initializing', 'research', 'generation', 'validation', 'complete'].indexOf(stage);
           const isActive = currentIndex === stageIndex;
