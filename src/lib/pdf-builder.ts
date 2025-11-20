@@ -298,8 +298,8 @@ function extractReportData(element: any): ReportData {
       
       demoAvailability = {
         title: sanitizeTextForPdf(titleText),
-        badge: sanitizeTextForPdf(badgeEl?.textContent?.trim() || ''),
-        description: sanitizeTextForPdf(descEl?.textContent?.trim() || ''),
+        badge: sanitizeTextForPdf((badgeEl as any)?.textContent?.trim() || ''),
+        description: sanitizeTextForPdf((descEl as any)?.textContent?.trim() || ''),
         accessGuidance: sanitizeTextForPdf(accessGuidance),
         contact: sanitizeTextForPdf(contact),
         evidence: evidence.length > 0 ? evidence : undefined
@@ -417,14 +417,17 @@ export async function buildPdfFromContent(element: any, filename: string): Promi
   
   // Add CTC logo to bottom left corner
   try {
-    const logoImg = document.querySelector('img[src*="ctc-logo"]') as HTMLImageElement;
-    if (logoImg && logoImg.complete) {
-      const logoWidth = 30; // Width in PDF units
-      const logoHeight = (logoImg.naturalHeight / logoImg.naturalWidth) * logoWidth; // Maintain aspect ratio
-      const logoX = margin + 5; // Left padding
-      const logoY = pageHeight - margin - logoHeight - 5; // Bottom padding
-      
-      pdf.addImage(logoImg.src, 'PNG', logoX, logoY, logoWidth, logoHeight);
+    const doc = (globalThis as any).document;
+    if (doc) {
+      const logoImg = doc.querySelector('img[src*="ctc-logo"]') as any;
+      if (logoImg && logoImg.complete) {
+        const logoWidth = 30; // Width in PDF units
+        const logoHeight = (logoImg.naturalHeight / logoImg.naturalWidth) * logoWidth; // Maintain aspect ratio
+        const logoX = margin + 5; // Left padding
+        const logoY = pageHeight - margin - logoHeight - 5; // Bottom padding
+        
+        pdf.addImage(logoImg.src, 'PNG', logoX, logoY, logoWidth, logoHeight);
+      }
     }
   } catch (error) {
     console.warn('Could not add logo to PDF:', error);
