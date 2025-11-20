@@ -630,7 +630,7 @@ Your output should focus on comprehensive TEXT content with complete component d
     
     const targetChartCount = foundPlaceholders.length || 10;
     
-    const chartSystemPrompt = `You are a data visualization specialist. Generate EXACTLY ${targetChartCount} LARGE STANDALONE VISUAL CHARTS.
+    const chartSystemPrompt = `You are a data visualisation specialist using UK English spelling. Generate EXACTLY ${targetChartCount} LARGE STANDALONE VISUAL CHARTS.
 
 CRITICAL REQUIREMENTS:
 1. YOU MUST GENERATE EXACTLY ${targetChartCount} CHARTS${foundPlaceholders.length > 0 ? ' WITH THESE EXACT TITLES' : ''}
@@ -1048,10 +1048,10 @@ async function generateChartExplanations(
 ): Promise<Map<string, string>> {
   const explanations = new Map<string, string>();
   
-  const systemPrompt = `You are a technical writing specialist. Generate concise, professional 2-3 sentence explanations for data visualizations.
+  const systemPrompt = `You are a technical writing specialist using UK English spelling. Generate concise, professional 2-3 sentence explanations for data visualisations.
   
 Format: Brief context sentence + what the chart shows + why it matters.
-Example: "Cost structures vary significantly across deployment models. This comparison shows pricing tiers and feature availability at each level. Understanding these differences helps optimize budget allocation."`;
+Example: "Cost structures vary significantly across deployment models. This comparison shows pricing tiers and feature availability at each level. Understanding these differences helps optimise budget allocation."`;
 
   const userPrompt = `Subject: ${subject}
 
@@ -1554,7 +1554,7 @@ const SECTION_TEMPLATES = {
     { id: 'features', name: 'Key Features', focus: 'Major features, unique capabilities (500 words max)' },
     { id: 'implementation', name: 'Implementation Guide', focus: 'Setup, configuration, getting started (500 words max)' },
     { id: 'integration', name: 'Integration Patterns', focus: 'API usage, integration approaches (500 words max)' },
-    { id: 'performance', name: 'Performance Analysis', focus: 'Benchmarks, optimization strategies (500 words max)' },
+    { id: 'performance', name: 'Performance Analysis', focus: 'Benchmarks, optimisation strategies (500 words max)' },
     { id: 'scalability', name: 'Scalability & Limits', focus: 'Scaling strategies, known limitations (500 words max)' },
     { id: 'security', name: 'Security Features', focus: 'Security controls, best practices (500 words max)' },
     { id: 'ecosystem', name: 'Ecosystem & Community', focus: 'Community support, plugin ecosystem (500 words max)' },
@@ -1756,7 +1756,7 @@ function generateTokenBudgetInstructions(
 
   return `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-TOKEN BUDGET OPTIMIZATION
+TOKEN BUDGET OPTIMISATION
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Total Output Budget: ${baseTargetTokens} tokens (~${Math.floor(baseTargetTokens * 0.75)} words)
@@ -1764,10 +1764,10 @@ Sections: ${sectionCount}
 Per Section: ${tokensPerSection} tokens
 
 ALLOCATION PER SECTION:
-- Charts/Visualizations: ${chartTokenBudget} tokens (60%) ← PRIORITY
+- Charts/Visualisations: ${chartTokenBudget} tokens (60%) ← PRIORITY
 - Text/Narrative: ${textTokenBudget} tokens (40%)
 
-OPTIMIZATION STRATEGY:
+OPTIMISATION STRATEGY:
 1. **Chart-First Approach**: Generate charts before writing text
 2. **Compact Text**: Use bullet points, tables, and concise prose
 3. **No Redundancy**: Don't repeat chart data in text

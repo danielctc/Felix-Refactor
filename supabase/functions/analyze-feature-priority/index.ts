@@ -49,6 +49,8 @@ Analyse features on two axes:
 - Importance: Business/user impact (0-100)
 - Delight: User satisfaction/wow factor (0-100)
 
+Use UK English spelling throughout your response.
+
 Return ONLY valid JSON matching this structure:
 {
   "features": [

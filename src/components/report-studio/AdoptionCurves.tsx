@@ -218,7 +218,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
                   </li>
                 </ul>
                 <p className="text-sm italic border-l-2 border-primary/50 pl-3 py-1">
-                  Organizations can use S-Curve positioning to make strategic timing decisions—entering too early risks wasted investment, while entering too late means missed opportunities.
+                  Organisations can use S-Curve positioning to make strategic timing decisions—entering too early risks wasted investment, while entering too late means missed opportunities.
                 </p>
               </AccordionContent>
             </AccordionItem>

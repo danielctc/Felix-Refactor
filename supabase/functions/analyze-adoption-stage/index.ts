@@ -109,14 +109,16 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const systemPrompt = `You are a technology adoption analyst with access to real-time market data, specializing in determining where technologies sit on the adoption lifecycle curve.
+    const systemPrompt = `You are a technology adoption analyst with access to real-time market data, specialising in determining where technologies sit on the adoption lifecycle curve.
 
-Given a technology, analyze its current adoption stage using the Rogers' Diffusion of Innovations framework:
+Given a technology, analyse its current adoption stage using the Rogers' Diffusion of Innovations framework:
 - Innovators (2.5%): Technology enthusiasts, risk-takers, first to adopt
 - Early Adopters (13.5%): Visionaries, opinion leaders, willing to take calculated risks
 - Early Majority (34%): Pragmatists, need proven results before adopting
 - Late Majority (34%): Conservatives, adopt when it becomes standard
-- Laggards (16%): Skeptics, adopt only when forced or no alternatives exist
+- Laggards (16%): Sceptics, adopt only when forced or no alternatives exist
+
+Use UK English spelling throughout your response.
 
 Return a JSON object with this EXACT structure:
 {
@@ -131,7 +133,7 @@ Return a JSON object with this EXACT structure:
     "marketSignals": ["signal1", "signal2", "signal3"],
     "competitiveSignals": ["signal1", "signal2", "signal3"]
   },
-  "reasoning": "string (2-3 sentences explaining your analysis)",
+  "reasoning": "string (2-3 sentences explaining your analysis in UK English)",
   "dataPoints": {
     "sCurve": [
       { "stage": "Innovators", "value": number (0-100) },

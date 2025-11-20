@@ -49,6 +49,8 @@ Analyse signals on two axes:
 - Social momentum: Community engagement, discussion volume (0-100)
 - AI curiosity: Research interest, development activity (0-100)
 
+Use UK English spelling throughout your response.
+
 Return ONLY valid JSON matching this structure:
 {
   "signals": [

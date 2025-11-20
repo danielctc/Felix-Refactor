@@ -36,7 +36,7 @@ export function CapabilityLadder({ data, title = "Capability Ladder" }: Capabili
         <div className="mb-4">
           <h3 className="text-lg font-semibold tracking-tight">Maturity levels</h3>
           <p className="text-xs text-muted-foreground mt-1 leading-snug">
-            Progressive capability stages from ad-hoc to optimized
+            Progressive capability stages from ad-hoc to optimised
           </p>
         </div>
         <div className="w-full overflow-x-auto">

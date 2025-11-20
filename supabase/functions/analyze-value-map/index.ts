@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
       throw new Error('PERPLEXITY_API_KEY not configured');
     }
 
-    const systemPrompt = `You are analyzing strategic options or projects.
+    const systemPrompt = `You are analysing strategic options or projects.
 
 Task:
 For each option, score on three 0–100 scales:
@@ -48,6 +48,8 @@ For each option, score on three 0–100 scales:
 - Traction: existing market adoption or momentum (0 if brand new, 100 if widely adopted).
 
 Provide a brief note explaining each score.
+
+Use UK English spelling throughout your response.
 
 Return only valid JSON:
 

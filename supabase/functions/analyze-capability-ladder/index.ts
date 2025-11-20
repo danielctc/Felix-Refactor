@@ -51,6 +51,8 @@ Analyse capabilities and assign maturity levels from 0-100, where:
 - 61-80: Managed
 - 81-100: Optimised
 
+Use UK English spelling throughout your response.
+
 Return ONLY valid JSON matching this structure:
 {
   "capabilities": [

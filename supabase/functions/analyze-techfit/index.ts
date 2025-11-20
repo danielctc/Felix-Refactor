@@ -56,6 +56,8 @@ Steps:
 
 If you lack public information, give a cautious estimate and state that in notes.
 
+Use UK English spelling throughout your response.
+
 Return only valid JSON in this shape:
 
 { "axis": { "x_label": "Customer proof", "y_label": "Execution strength" },
