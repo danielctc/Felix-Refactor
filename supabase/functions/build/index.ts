@@ -2510,6 +2510,41 @@ Deno.serve(async (req: Request) => {
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // PHASE 0: INITIALIZE DASHBOARD ENTRY
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    console.log(`[${requestId}] 📝 Creating initial dashboard entry for slug: ${slug}`);
+    try {
+      const { error: dashboardInitError } = await adminSupabase
+        .from("dashboard")
+        .upsert(
+          {
+            slug,
+            hash: '', // Will be updated later
+            c1_response: { status: 'initializing' },
+            processing_status: 'processing',
+            processing_error: null,
+            tenant_id,
+            owner_id: user.id,
+            is_confidential,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "slug" }
+        );
+
+      if (dashboardInitError) {
+        console.error(`[${requestId}] Failed to create dashboard entry:`, dashboardInitError);
+        throw new Error(`Dashboard initialization failed: ${dashboardInitError.message}`);
+      }
+      
+      console.log(`[${requestId}] ✅ Dashboard entry created successfully`);
+    } catch (dashErr) {
+      console.error(`[${requestId}] Exception creating dashboard:`, dashErr);
+      throw dashErr;
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // PHASE 1: REAL-TIME TOOL INTEGRATION & PROGRESS TRACKING
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     
