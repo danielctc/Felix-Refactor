@@ -957,6 +957,39 @@ export type Database = {
         }
         Relationships: []
       }
+      performance_logs: {
+        Row: {
+          created_at: string
+          function_name: string
+          id: string
+          metadata: Json
+          request_id: string
+          stages: Json
+          total_duration_ms: number
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          function_name: string
+          id?: string
+          metadata?: Json
+          request_id: string
+          stages?: Json
+          total_duration_ms: number
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          function_name?: string
+          id?: string
+          metadata?: Json
+          request_id?: string
+          stages?: Json
+          total_duration_ms?: number
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string | null

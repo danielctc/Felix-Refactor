@@ -7,6 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Loader2, CheckCircle2, AlertCircle, Brain, Sparkles, FileCheck, Clock, XCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface ReportProgress {
   slug: string;
@@ -69,9 +80,6 @@ export function ReportProgressTracker({
   const { toast } = useToast();
 
   const handleCancelReport = async () => {
-    if (!window.confirm('Are you sure you want to cancel this report? This action cannot be undone.')) {
-      return;
-    }
 
     setIsCancelling(true);
     try {
@@ -277,24 +285,41 @@ export function ReportProgressTracker({
           >
             View Reports Page
           </Button>
-          <Button
-            variant="outline"
-            className="flex-1 text-destructive hover:bg-destructive hover:text-destructive-foreground"
-            onClick={handleCancelReport}
-            disabled={isCancelling}
-          >
-            {isCancelling ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Cancelling...
-              </>
-            ) : (
-              <>
-                <XCircle className="h-4 w-4 mr-2" />
-                Cancel Report
-              </>
-            )}
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="flex-1 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                disabled={isCancelling}
+              >
+                {isCancelling ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Cancelling...
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="h-4 w-4 mr-2" />
+                    Cancel Report
+                  </>
+                )}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Cancel Report Generation?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to cancel this report? This action cannot be undone and you'll need to start over if you want to generate this report later.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep Generating</AlertDialogCancel>
+                <AlertDialogAction onClick={handleCancelReport} className="bg-destructive hover:bg-destructive/90">
+                  Cancel Report
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       )}
 
