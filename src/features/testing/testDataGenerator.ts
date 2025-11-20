@@ -4,56 +4,52 @@
 export function generateTestData(formSchema: any, wizardName: string): Record<string, any> {
   const data: Record<string, any> = {};
   
-  if (!formSchema?.sections) {
+  if (!formSchema?.fields) {
     return data;
   }
 
-  formSchema.sections.forEach((section: any) => {
-    if (!section.fields) return;
-
-    section.fields.forEach((field: any) => {
-      const fieldId = field.id;
-      
-      switch (field.type) {
-        case 'text':
-          data[fieldId] = generateTextValue(field, wizardName);
-          break;
-          
-        case 'textarea':
-          data[fieldId] = generateTextareaValue(field, wizardName);
-          break;
-          
-        case 'select':
-          data[fieldId] = field.options?.[0]?.value || '';
-          break;
-          
-        case 'multiselect':
-        case 'checkbox':
-          const checkboxValues = field.options?.slice(0, 2).map((o: any) => o.value) || [];
-          data[fieldId] = checkboxValues;
-          break;
-          
-        case 'radio':
-          data[fieldId] = field.options?.[0]?.value || '';
-          break;
-          
-        case 'number':
-          data[fieldId] = field.min || 100;
-          break;
-          
-        case 'date':
-          data[fieldId] = new Date().toISOString().split('T')[0];
-          break;
-          
-        case 'switch':
-        case 'toggle':
-          data[fieldId] = true;
-          break;
-          
-        default:
-          data[fieldId] = `Test ${field.label || fieldId}`;
-      }
-    });
+  formSchema.fields.forEach((field: any) => {
+    const fieldId = field.id;
+    
+    switch (field.type) {
+      case 'text':
+        data[fieldId] = generateTextValue(field, wizardName);
+        break;
+        
+      case 'textarea':
+        data[fieldId] = generateTextareaValue(field, wizardName);
+        break;
+        
+      case 'select':
+        data[fieldId] = field.options?.[0]?.value || '';
+        break;
+        
+      case 'multiselect':
+      case 'checkbox':
+        const checkboxValues = field.options?.slice(0, 2).map((o: any) => o.value) || [];
+        data[fieldId] = checkboxValues;
+        break;
+        
+      case 'radio':
+        data[fieldId] = field.options?.[0]?.value || '';
+        break;
+        
+      case 'number':
+        data[fieldId] = field.min || 100;
+        break;
+        
+      case 'date':
+        data[fieldId] = new Date().toISOString().split('T')[0];
+        break;
+        
+      case 'switch':
+      case 'toggle':
+        data[fieldId] = true;
+        break;
+        
+      default:
+        data[fieldId] = `Test ${field.label || fieldId}`;
+    }
   });
   
   return data;
