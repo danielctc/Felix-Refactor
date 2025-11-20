@@ -110,18 +110,30 @@ export class TestRunner {
       this.addLog(testRun.wizardId, 'Test data generated');
       this.notifyProgress();
 
-      this.addLog(testRun.wizardId, 'Calling generate-report function...');
+      this.addLog(testRun.wizardId, 'Constructing report request...');
       
       const reportSlug = `test-${wizardSlug}-${Date.now()}`;
       
+      // Build the subject/prompt from the form data
+      const subject = this.buildSubjectFromFormData(wizard.name, testData);
+      
+      this.addLog(testRun.wizardId, 'Calling build function...');
+      
       const { data: functionData, error: functionError } = await supabase.functions.invoke(
-        'generate-report',
+        'build',
         {
           body: {
-            wizard_slug: wizardSlug,
-            form_data: testData,
             slug: reportSlug,
-            is_test: true,
+            subject: subject,
+            system_prompt_override: wizard.system_prompt || '',
+            report_type: wizard.wizard_type || 'practice',
+            is_confidential: false,
+            meta: {
+              wizard_id: wizard.id,
+              wizard_slug: wizardSlug,
+              is_test: true,
+              test_data: testData,
+            },
           },
         }
       );
@@ -175,6 +187,31 @@ export class TestRunner {
       
       return testRun;
     }
+  }
+
+  /**
+   * Build a descriptive subject/prompt from form data
+   */
+  private buildSubjectFromFormData(wizardName: string, formData: Record<string, any>): string {
+    const parts: string[] = [`Generate a comprehensive ${wizardName} report`];
+    
+    // Add key fields to the subject
+    Object.entries(formData).forEach(([key, value]) => {
+      if (!value || key === 'isConfidential' || key === 'additionalContext') return;
+      
+      const stringValue = Array.isArray(value) ? value.join(', ') : String(value);
+      if (stringValue.trim()) {
+        const readableKey = key.replace(/([A-Z])/g, ' $1').trim().toLowerCase();
+        parts.push(`${readableKey}: ${stringValue}`);
+      }
+    });
+    
+    // Add additional context if present
+    if (formData.additionalContext) {
+      parts.push(`Additional context: ${formData.additionalContext}`);
+    }
+    
+    return parts.join('. ') + '.';
   }
 
   getTestRuns(): TestRun[] {
