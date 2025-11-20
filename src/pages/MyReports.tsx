@@ -9,6 +9,7 @@ import { ReportTemplateCard } from "@/components/ReportTemplateCard";
 import { ReportsGrid } from "@/features/reports/ReportsGrid";
 import { useWizardTemplates } from "@/features/custom-wizards";
 import { useNavigate } from "react-router-dom";
+import { REPORT_TYPE_WIZARD_MAPPING } from "@/features/report-wizard/reportTypeWizardMapping";
 
 const MAIN_REPORT_TYPES = [
   {
@@ -16,28 +17,28 @@ const MAIN_REPORT_TYPES = [
     name: "Comparison Report",
     description: "Compare multiple technologies, vendors, or solutions side-by-side with detailed analysis.",
     examples: ["Tech Stack Comparison", "Vendor Selection", "Platform Evaluation"],
-    slug: "comparison-report"
+    slug: REPORT_TYPE_WIZARD_MAPPING.comparison
   },
   {
     id: "vendor",
     name: "Vendor Assessment",
     description: "Deep dive into a specific vendor's capabilities, market position, and offerings.",
     examples: ["Vendor Due Diligence", "Partner Evaluation", "Supplier Analysis"],
-    slug: "vendor-assessment"
+    slug: REPORT_TYPE_WIZARD_MAPPING.vendor
   },
   {
     id: "technology",
     name: "Technology Analysis",
     description: "Comprehensive analysis of a technology, including adoption trends and recommendations.",
     examples: ["Tech Feasibility", "Adoption Readiness", "Technology Roadmap"],
-    slug: "technology-assessment"
+    slug: REPORT_TYPE_WIZARD_MAPPING.technology
   },
   {
     id: "practice",
     name: "Practice Assessment",
     description: "Evaluate business practices, processes, and methodologies for optimization.",
     examples: ["Process Audit", "Practice Maturity", "Capability Assessment"],
-    slug: "practice-assessment"
+    slug: REPORT_TYPE_WIZARD_MAPPING.practice
   }
 ];
 
