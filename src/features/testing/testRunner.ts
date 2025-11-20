@@ -130,8 +130,12 @@ export class TestRunner {
           test_data: testData,
         },
         context: [{
+          id: `test-context-${Date.now()}`,
           title: "Test Data",
+          source_url: "internal://test-bot",
+          captured_at: new Date().toISOString(),
           excerpt: JSON.stringify(testData, null, 2),
+          tags: ["test", "automated", wizardSlug],
           metadata: {
             is_test_data: true,
             wizard_slug: wizardSlug,
