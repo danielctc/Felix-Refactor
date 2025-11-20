@@ -159,6 +159,8 @@ export function useReportBuilder() {
     setReportData(null);
 
     let publishPayload: PublishPayloadType | null = null;
+    const maxWaitTime = 10 * 60 * 1000; // 10 minutes maximum
+    const startTime = Date.now();
 
     try {
       const slug = options.slug.trim();
@@ -254,7 +256,13 @@ export function useReportBuilder() {
 
       console.log(`📋 [useReportBuilder:${requestId}] Payload:`, publishPayload);
 
-      const result = await publishDesign(publishPayload);
+      // Wrap publishDesign with overall timeout
+      const buildPromise = publishDesign(publishPayload);
+      const overallTimeout = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Report generation exceeded 10 minute limit')), maxWaitTime)
+      );
+
+      const result = await Promise.race([buildPromise, overallTimeout]) as Awaited<typeof buildPromise>;
 
       clearTimeout(warningTimeout);
       console.log(`📥 [useReportBuilder:${requestId}] publishDesign result:`, result);

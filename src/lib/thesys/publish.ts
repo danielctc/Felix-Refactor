@@ -124,33 +124,118 @@ export async function publishDesign(
 
   console.log("📤 [publishDesign] Invoking build function with payload:", payload);
   
-  // Set a timeout for the function call (5 minutes)
-  const timeoutPromise = new Promise((_, reject) => {
-    setTimeout(() => reject(new Error("Report generation timed out after 5 minutes")), 5 * 60 * 1000);
-  });
+  try {
+    // Set a timeout for the function call (5 minutes)
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error("Report generation timed out after 5 minutes")), 5 * 60 * 1000);
+    });
 
-  const invokePromise = supabase.functions.invoke("build", {
-    body: payload,
-  });
+    const invokePromise = supabase.functions.invoke("build", {
+      body: payload,
+    });
 
-  const { data, error } = await Promise.race([invokePromise, timeoutPromise]) as Awaited<typeof invokePromise>;
+    const { data, error } = await Promise.race([invokePromise, timeoutPromise]) as Awaited<typeof invokePromise>;
 
-  console.log("📥 [publishDesign] Response received:", { data, error });
+    console.log("📥 [publishDesign] Response received:", { data, error });
 
-  if (error) {
-    console.error("❌ [publishDesign] Error from build function:", error);
-    const message =
-      error instanceof Error
-        ? error.message
-        : (error as FunctionsError)?.message ?? "Failed to publish design";
-    throw new Error(message);
+    if (error) {
+      console.error("❌ [publishDesign] Error from build function:", error);
+      
+      // Log error to edge_function_errors table
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const { error: logError } = await supabase.from('edge_function_errors').insert([{
+          function_name: 'build',
+          error_message: error instanceof Error ? error.message : String(error),
+          error_stack: error instanceof Error ? error.stack : undefined,
+          user_id: user?.id,
+          metadata: { 
+            slug,
+            reportType: payload.report_type as string
+          } as any
+        }]);
+        
+        if (logError) {
+          console.error('Failed to log edge function error:', logError);
+        }
+      } catch (logErr) {
+        console.error('Exception while logging error:', logErr);
+      }
+      
+      // Mark dashboard as failed
+      try {
+        const { error: updateError } = await supabase
+          .from('dashboard')
+          .update({ 
+            processing_status: 'failed',
+            processing_error: error instanceof Error ? error.message : String(error),
+            updated_at: new Date().toISOString()
+          })
+          .eq('slug', slug);
+        
+        if (updateError) {
+          console.error('Failed to update dashboard status:', updateError);
+        }
+      } catch (updateErr) {
+        console.error('Exception while updating dashboard:', updateErr);
+      }
+      
+      const message =
+        error instanceof Error
+          ? error.message
+          : (error as FunctionsError)?.message ?? "Failed to publish design";
+      throw new Error(message);
+    }
+
+    if (!data) {
+      console.error("❌ [publishDesign] No data returned from build function");
+      
+      // Mark as failed
+      try {
+        const { error: updateError } = await supabase
+          .from('dashboard')
+          .update({ 
+            processing_status: 'failed',
+            processing_error: 'Build function returned no data',
+            updated_at: new Date().toISOString()
+          })
+          .eq('slug', slug);
+        
+        if (updateError) {
+          console.error('Failed to update dashboard status:', updateError);
+        }
+      } catch (updateErr) {
+        console.error('Exception while updating dashboard:', updateErr);
+      }
+      
+      throw new Error("Build function returned no data");
+    }
+
+    console.log("✅ [publishDesign] Successfully received data from build function");
+    return (data ?? {}) as PublishDesignResult;
+    
+  } catch (error) {
+    // Handle timeout or other errors
+    console.error("❌ [publishDesign] Exception during build:", error);
+    
+    // Mark dashboard as failed
+    try {
+      const { error: updateError } = await supabase
+        .from('dashboard')
+        .update({ 
+          processing_status: 'failed',
+          processing_error: error instanceof Error ? error.message : 'Unknown error',
+          updated_at: new Date().toISOString()
+        })
+        .eq('slug', slug);
+      
+      if (updateError) {
+        console.error('Failed to update dashboard status:', updateError);
+      }
+    } catch (updateErr) {
+      console.error('Exception while updating dashboard:', updateErr);
+    }
+    
+    throw error;
   }
-
-  if (!data) {
-    console.error("❌ [publishDesign] No data returned from build function");
-    throw new Error("Build function returned no data");
-  }
-
-  console.log("✅ [publishDesign] Successfully received data from build function");
-  return (data ?? {}) as PublishDesignResult;
 }
