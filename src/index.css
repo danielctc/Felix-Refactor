@@ -55,8 +55,8 @@ All colors MUST be HSL.
 
     /* Spacing tokens for consistent layout */
     --spacing-card-padding: 1.5rem;     /* 24px - standard card padding */
-    --spacing-chart-padding: 2.5rem;    /* 40px - chart container padding */
-    --spacing-chart-padding-top: 2rem;  /* 32px - chart top padding */
+    --spacing-chart-padding: 3rem;      /* 48px - chart container padding for better breathing room */
+    --spacing-chart-padding-top: 2.5rem;  /* 40px - chart top padding */
     --spacing-section: 2rem;            /* 32px - section spacing */
     --spacing-element: 1rem;            /* 16px - element spacing */
     --spacing-tight: 0.75rem;           /* 12px - tight spacing */
