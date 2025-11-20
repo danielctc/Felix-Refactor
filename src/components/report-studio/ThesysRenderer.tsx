@@ -1738,22 +1738,116 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     
     // Innovation Models (Perplexity-powered charts with UK English explanations)
     case 'TechFitMap':
+      if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
+        return (
+          <Card key={key}>
+            <CardHeader>
+              <CardTitle>{props.title || 'Technology Fit Analysis'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 space-y-3">
+                <Icons.Grid3x3 className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <p className="text-muted-foreground">TechFit Map data is being generated.</p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       return <TechFitMapWithExplanation key={key} data={props.data} xLabel={props.xLabel} yLabel={props.yLabel} title={props.title} showExplanation={props.showExplanation !== false} />;
     
     case 'SignalCurve':
+      if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
+        return (
+          <Card key={key}>
+            <CardHeader>
+              <CardTitle>{props.title || 'Signal Curve Analysis'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 space-y-3">
+                <Icons.Activity className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <p className="text-muted-foreground">Signal Curve data is being generated.</p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       return <SignalCurveWithExplanation key={key} data={props.data} theme={props.theme} showExplanation={props.showExplanation !== false} />;
     
     case 'ValueMap':
+      if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
+        return (
+          <Card key={key}>
+            <CardHeader>
+              <CardTitle>{props.title || 'Value Map'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 space-y-3">
+                <Icons.Target className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <p className="text-muted-foreground">Value Map data is being generated.</p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       return <ValueMapWithExplanation key={key} data={props.data} showExplanation={props.showExplanation !== false} />;
     
     case 'CapabilityLadder':
+      // Handle missing data gracefully
+      if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
+        return (
+          <Card key={key}>
+            <CardHeader>
+              <CardTitle>{props.title || 'Capability Maturity Assessment'}</CardTitle>
+              {props.description && <CardDescription>{props.description}</CardDescription>}
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 space-y-3">
+                <Icons.TrendingUp className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <p className="text-muted-foreground">
+                  Capability assessment data is being generated. Check back shortly.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       return <CapabilityLadderWithExplanation key={key} data={props.data} title={props.title} showExplanation={props.showExplanation !== false} />;
     
     case 'FeaturePriorityGrid':
     case 'FeaturePriority':
+      if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
+        return (
+          <Card key={key}>
+            <CardHeader>
+              <CardTitle>{props.title || 'Feature Priority Grid'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 space-y-3">
+                <Icons.Grid3x3 className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <p className="text-muted-foreground">Feature Priority data is being generated.</p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       return <FeaturePriorityGridWithExplanation key={key} data={props.data} showExplanation={props.showExplanation !== false} />;
     
     case 'SignalHorizon':
+      if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
+        return (
+          <Card key={key}>
+            <CardHeader>
+              <CardTitle>{props.title || 'Signal Horizon'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 space-y-3">
+                <Icons.Telescope className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <p className="text-muted-foreground">Signal Horizon data is being generated.</p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       return <SignalHorizonWithExplanation key={key} data={props.data} showExplanation={props.showExplanation !== false} />;
     
     case 'ComparisonGrid':
@@ -2436,6 +2530,25 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'AdoptionCurves':
+      // Handle missing data gracefully
+      if (!props.analysis && !props.benchmarkAnalysis) {
+        return (
+          <Card key={key}>
+            <CardHeader>
+              <CardTitle>{props.title || 'Adoption Analysis'}</CardTitle>
+              {props.description && <CardDescription>{props.description}</CardDescription>}
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 space-y-3">
+                <Icons.LineChart className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <p className="text-muted-foreground">
+                  Adoption curve analysis is being generated. Check back shortly.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       return (
         <AdoptionCurves
           key={key}
