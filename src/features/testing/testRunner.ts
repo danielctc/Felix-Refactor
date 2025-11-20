@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TestRun, TestSummary } from "./types";
 import { generateTestData, generateWizardSpecificData } from "./testDataGenerator";
 import { validateReport, waitForReportCompletion } from "./reportValidator";
+import { publishDesign } from "@/lib/thesys/publish";
 
 export class TestRunner {
   private testRuns: Map<string, TestRun> = new Map();
@@ -114,33 +115,29 @@ export class TestRunner {
       
       const reportSlug = `test-${wizardSlug}-${Date.now()}`;
       
-      // Build the subject/prompt from the form data
-      const subject = this.buildSubjectFromFormData(wizard.name, testData);
+      this.addLog(testRun.wizardId, 'Calling publishDesign...');
       
-      this.addLog(testRun.wizardId, 'Calling build function...');
-      
-      const { data: functionData, error: functionError } = await supabase.functions.invoke(
-        'build',
-        {
-          body: {
-            slug: reportSlug,
-            subject: subject,
-            system_prompt_override: wizard.system_prompt || '',
-            report_type: wizard.wizard_type || 'practice',
-            is_confidential: false,
-            meta: {
-              wizard_id: wizard.id,
-              wizard_slug: wizardSlug,
-              is_test: true,
-              test_data: testData,
-            },
-          },
-        }
-      );
-
-      if (functionError) {
-        throw new Error(`Report generation failed: ${functionError.message}`);
-      }
+      const result = await publishDesign({
+        slug: reportSlug,
+        subject: wizard.name,
+        reportType: wizard.wizard_type || 'practice',
+        systemPromptOverride: wizard.system_prompt || undefined,
+        isConfidential: false,
+        meta: {
+          wizard_id: wizard.id,
+          wizard_slug: wizardSlug,
+          is_test: true,
+          test_data: testData,
+        },
+        context: [{
+          title: "Test Data",
+          excerpt: JSON.stringify(testData, null, 2),
+          metadata: {
+            is_test_data: true,
+            wizard_slug: wizardSlug,
+          }
+        }],
+      });
 
       this.addLog(testRun.wizardId, `Report generation initiated: ${reportSlug}`);
       testRun.reportSlug = reportSlug;
@@ -189,30 +186,6 @@ export class TestRunner {
     }
   }
 
-  /**
-   * Build a descriptive subject/prompt from form data
-   */
-  private buildSubjectFromFormData(wizardName: string, formData: Record<string, any>): string {
-    const parts: string[] = [`Generate a comprehensive ${wizardName} report`];
-    
-    // Add key fields to the subject
-    Object.entries(formData).forEach(([key, value]) => {
-      if (!value || key === 'isConfidential' || key === 'additionalContext') return;
-      
-      const stringValue = Array.isArray(value) ? value.join(', ') : String(value);
-      if (stringValue.trim()) {
-        const readableKey = key.replace(/([A-Z])/g, ' $1').trim().toLowerCase();
-        parts.push(`${readableKey}: ${stringValue}`);
-      }
-    });
-    
-    // Add additional context if present
-    if (formData.additionalContext) {
-      parts.push(`Additional context: ${formData.additionalContext}`);
-    }
-    
-    return parts.join('. ') + '.';
-  }
 
   getTestRuns(): TestRun[] {
     return Array.from(this.testRuns.values());
