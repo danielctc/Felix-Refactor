@@ -21,6 +21,7 @@ export function TestBotPanel() {
     setIsRunning(true);
     setTestRuns([]);
     setSummary(null);
+    runner.resetCancellations();
 
     try {
       const result = await runner.runAllTests();
@@ -34,6 +35,11 @@ export function TestBotPanel() {
     } finally {
       setIsRunning(false);
     }
+  };
+
+  const handleCancelTest = (wizardId: string) => {
+    runner.cancelTest(wizardId);
+    toast.info("Test cancelled");
   };
 
   const handleCleanup = async () => {
@@ -149,22 +155,35 @@ export function TestBotPanel() {
                         <div className="text-sm text-muted-foreground">{testRun.wizardSlug}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {testRun.durationMs && (
-                        <span className="text-sm text-muted-foreground">
-                          {Math.round(testRun.durationMs / 1000)}s
-                        </span>
-                      )}
-                      {getStatusBadge(testRun.status)}
-                      {testRun.reportSlug && (
-                        <Button asChild variant="outline" size="sm">
-                          <Link to={`/reports/${testRun.reportSlug}`} target="_blank">
-                            <ExternalLink className="h-3 w-3 mr-1" />
-                            View Report
-                          </Link>
-                        </Button>
-                      )}
-                    </div>
+                  <div className="flex items-center gap-2">
+                    {testRun.durationMs && (
+                      <span className="text-sm text-muted-foreground">
+                        {Math.round(testRun.durationMs / 1000)}s
+                      </span>
+                    )}
+                    {getStatusBadge(testRun.status)}
+                    
+                    {testRun.status === 'running' && (
+                      <Button 
+                        onClick={() => handleCancelTest(testRun.wizardId)} 
+                        variant="outline" 
+                        size="sm"
+                        className="text-red-500 hover:text-red-600"
+                      >
+                        <XCircle className="h-3 w-3 mr-1" />
+                        Cancel
+                      </Button>
+                    )}
+                    
+                    {testRun.reportSlug && (
+                      <Button asChild variant="outline" size="sm">
+                        <Link to={`/reports/${testRun.reportSlug}`} target="_blank">
+                          <ExternalLink className="h-3 w-3 mr-1" />
+                          View Report
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
                   </div>
 
                   {testRun.validationResult && (
