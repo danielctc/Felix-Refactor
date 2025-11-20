@@ -101,12 +101,12 @@ function MyReportsContent() {
           </div>
         </section>
 
-        {/* Section 2: Specialized Report Templates */}
+        {/* Section 2: Specialised Report Templates */}
         <section>
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-2">
               <Sparkles className="h-5 w-5 text-purple-500" />
-              <h2 className="text-2xl font-bold">Specialized Report Templates</h2>
+              <h2 className="text-2xl font-bold">Specialised Report Templates</h2>
             </div>
             <p className="text-muted-foreground">
               Pre-configured wizards for specific use cases and industries
