@@ -34,21 +34,40 @@ function ReportWizardContent() {
 
   // Auto-load wizard from URL parameters
   useEffect(() => {
-    const wizardId = searchParams.get("wizardId");
-    const wizardSlug = searchParams.get("wizardSlug");
-    const typeParam = searchParams.get("type");
-    
-    // Handle custom wizard by ID or slug
-    if (wizardId || wizardSlug) {
-      setIsLoadingWizard(true);
-      console.log('[ReportWizard] Loading wizard via URL param:', { wizardId, wizardSlug });
+    async function loadWizard() {
+      // Force session refresh before loading wizard
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        console.log("[ReportWizard] Session check:", { 
+          hasSession: !!session, 
+          userId: session?.user?.id,
+          error: sessionError 
+        });
+        
+        if (!session) {
+          console.log("[ReportWizard] No session, attempting refresh...");
+          await supabase.auth.refreshSession();
+        }
+      } catch (err) {
+        console.error("[ReportWizard] Session verification failed:", err);
+      }
+
+      const wizardId = searchParams.get("wizardId");
+      const wizardSlug = searchParams.get("wizardSlug");
+      const typeParam = searchParams.get("type");
       
-      const queryBuilder = wizardId
-        ? supabase.from("custom_wizards").select("*").eq("is_active", true).eq("is_published", true).eq("id", wizardId)
-        : supabase.from("custom_wizards").select("*").eq("is_active", true).eq("is_published", true).eq("slug", wizardSlug);
-      
-      queryBuilder.maybeSingle().then(({ data, error }) => {
+      // Handle custom wizard by ID or slug
+      if (wizardId || wizardSlug) {
+        setIsLoadingWizard(true);
+        console.log('[ReportWizard] Loading wizard via URL param:', { wizardId, wizardSlug });
+        
+        const queryBuilder = wizardId
+          ? supabase.from("custom_wizards").select("*").eq("is_active", true).eq("is_published", true).eq("id", wizardId)
+          : supabase.from("custom_wizards").select("*").eq("is_active", true).eq("is_published", true).eq("slug", wizardSlug);
+        
+        const { data, error } = await queryBuilder.maybeSingle();
         console.log('[ReportWizard] Wizard query result:', { data, error, queriedSlug: wizardSlug, queriedId: wizardId });
+        
         if (error) {
           console.error("[ReportWizard] Database error loading wizard:", error);
           toast({
@@ -70,46 +89,48 @@ function ReportWizardContent() {
           setCustomWizard(data);
         }
         setIsLoadingWizard(false);
-      });
-    } else if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
-      // Map report type to wizard slug
-      const wizardMapping: Record<string, string> = {
-        comparison: "comparison-report",
-        vendor: "vendor-assessment-comprehensive",
-        technology: "technology-evaluation",
-        practice: "practice-assessment",
-      };
-      
-      const targetSlug = wizardMapping[typeParam];
-      if (targetSlug) {
-        setIsLoadingWizard(true);
-        console.log(`[ReportWizard] Loading wizard for type ${typeParam} with slug: ${targetSlug}`);
+      } else if (typeParam && ["comparison", "vendor", "technology", "practice"].includes(typeParam)) {
+        // Map report type to wizard slug
+        const wizardMapping: Record<string, string> = {
+          comparison: "comparison-report",
+          vendor: "vendor-assessment-comprehensive",
+          technology: "technology-evaluation",
+          practice: "practice-assessment",
+        };
         
-        supabase
-          .from("custom_wizards")
-          .select("*")
-          .eq("is_active", true)
-          .eq("is_published", true)
-          .eq("slug", targetSlug)
-          .maybeSingle()
-          .then(({ data, error }) => {
-            console.log(`[ReportWizard] Query result for ${targetSlug}:`, { data, error, hasData: !!data });
-            if (error || !data) {
-              console.error(`No wizard found for ${typeParam}:`, error);
-              toast({
-                title: "Wizard not found",
-                description: `Could not load ${typeParam} wizard`,
-                variant: "destructive",
-              });
-              navigate("/reports/new");
-            } else {
-              console.log(`[ReportWizard] Loaded wizard for ${typeParam}:`, data.name);
-              setCustomWizard(data);
-            }
-            setIsLoadingWizard(false);
-          });
+        const targetSlug = wizardMapping[typeParam];
+        if (targetSlug) {
+          setIsLoadingWizard(true);
+          console.log(`[ReportWizard] Loading wizard for type ${typeParam} with slug: ${targetSlug}`);
+          
+          const { data, error } = await supabase
+            .from("custom_wizards")
+            .select("*")
+            .eq("is_active", true)
+            .eq("is_published", true)
+            .eq("slug", targetSlug)
+            .maybeSingle();
+            
+          console.log(`[ReportWizard] Query result for ${targetSlug}:`, { data, error, hasData: !!data });
+          
+          if (error || !data) {
+            console.error(`No wizard found for ${typeParam}:`, error);
+            toast({
+              title: "Wizard not found",
+              description: `Could not load ${typeParam} wizard`,
+              variant: "destructive",
+            });
+            navigate("/reports/new");
+          } else {
+            console.log(`[ReportWizard] Loaded wizard for ${typeParam}:`, data.name);
+            setCustomWizard(data);
+          }
+          setIsLoadingWizard(false);
+        }
       }
     }
+    
+    loadWizard();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Run once on mount
 
