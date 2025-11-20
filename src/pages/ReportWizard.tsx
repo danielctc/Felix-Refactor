@@ -16,6 +16,7 @@ import {
   isValidWizardSlug, 
   REPORT_TYPE_WIZARD_MAPPING 
 } from "@/features/report-wizard/reportTypeWizardMapping";
+import { checkReportSystemHealth } from "@/lib/reportHealthCheck";
 
 function ReportWizardContent() {
   const navigate = useNavigate();
@@ -253,6 +254,19 @@ function ReportWizardContent() {
                       onSubmit={async (wizardData) => {
                       try {
                         console.log('[ReportWizard] Custom wizard submission:', wizardData);
+                        
+                        // Check system health before starting
+                        const healthCheck = await checkReportSystemHealth();
+                        if (!healthCheck.isHealthy) {
+                          console.error('[ReportWizard] System health check failed:', healthCheck.message);
+                          toast({
+                            title: "System Temporarily Unavailable",
+                            description: healthCheck.message,
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        
                         setProgressStage("validating");
                         
                         // Track wizard usage
@@ -339,6 +353,18 @@ function ReportWizardContent() {
                       schema={processedSchema}
                       onSubmit={async (wizardData) => {
                       try {
+                        // Check system health before starting
+                        const healthCheck = await checkReportSystemHealth();
+                        if (!healthCheck.isHealthy) {
+                          console.error('[ReportWizard] System health check failed:', healthCheck.message);
+                          toast({
+                            title: "System Temporarily Unavailable",
+                            description: healthCheck.message,
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        
                         setProgressStage("validating");
                         
                         // Track wizard usage
