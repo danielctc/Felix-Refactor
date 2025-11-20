@@ -8,6 +8,7 @@ export interface TestRun {
   endTime?: Date;
   reportId?: string;
   reportSlug?: string;
+  reportUrl?: string;
   errors: string[];
   logs: string[];
   durationMs?: number;

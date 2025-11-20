@@ -6,7 +6,7 @@
 export interface PracticeEnhancementConfig {
   practiceArea: string;
   maturityLevel: string;
-  organizationSize: string;
+  organisationSize: string;
   challenges: string[];
   timeline: string;
   additionalContext?: string;
@@ -17,7 +17,7 @@ export interface PracticeEnhancementConfig {
  * This pushes the AI to generate more comprehensive, detailed content
  */
 export function enhancePracticePrompt(config: PracticeEnhancementConfig): string {
-  const { practiceArea, maturityLevel, organizationSize, challenges, timeline } = config;
+  const { practiceArea, maturityLevel, organisationSize, challenges, timeline } = config;
   
   return `
 ## COMPREHENSIVE CONTENT REQUIREMENTS
@@ -39,7 +39,7 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
 
 2. **Current State Assessment** (250+ words)
    - Detailed analysis of ${maturityLevel} maturity level
-   - ${organizationSize} organization-specific considerations
+   - ${organisationSize} organisation-specific considerations
    - Gap analysis framework
    - Readiness assessment criteria
    - Resource requirements evaluation
@@ -69,8 +69,8 @@ export function enhancePracticePrompt(config: PracticeEnhancementConfig): string
    - Training and enablement schedule
    - Include an AreaChartV2 showing adoption curve
    
-   **Phase 3: Scale & Optimize (Months ${timeline === '3-6 months' ? '5-6' : timeline === '6-12 months' ? '9-12' : '3'}+)**
-   - Organization-wide rollout plan
+   **Phase 3: Scale & Optimise (Months ${timeline === '3-6 months' ? '5-6' : timeline === '6-12 months' ? '9-12' : '3'}+)**
+   - Organisation-wide rollout plan
    - Advanced capability development
    - Governance and standards enforcement
    - Continuous improvement process
@@ -196,7 +196,7 @@ Create detailed adoption plans that include:
 ### Quality Standards
 
 - **No placeholder text** - Every section must have unique, specific content
-- **No generic advice** - Tailor ALL content to ${practiceArea} + ${organizationSize} + ${maturityLevel}
+- **No generic advice** - Tailor ALL content to ${practiceArea} + ${organisationSize} + ${maturityLevel}
 - **Quantify everything** - Use specific numbers, percentages, timeframes
 - **Be prescriptive** - Tell them exactly what to do, not just what to consider
 - **Include trade-offs** - Explain pros/cons of different approaches
@@ -210,9 +210,9 @@ Create detailed adoption plans that include:
 - "For more information, consult"
 
 ✅ INSTEAD use:
-- "Organizations like yours should..."
+- "Organisations like yours should..."
 - "Based on ${maturityLevel} maturity, you must..."
-- "For ${organizationSize} companies, the optimal approach is..."
+- "For ${organisationSize} companies, the optimal approach is..."
 - "Specific steps for your situation..."
 
 ## FINAL VALIDATION
@@ -226,7 +226,7 @@ Before considering the report complete, verify:
 - [ ] 5-6 Steps components show processes and timelines
 - [ ] 8-10 MiniCard components display key metrics
 - [ ] No orphaned InlineHeaders (every header followed by content)
-- [ ] All recommendations are specific to ${practiceArea} + ${maturityLevel} + ${organizationSize}
+- [ ] All recommendations are specific to ${practiceArea} + ${maturityLevel} + ${organisationSize}
 - [ ] Timeline is actionable with week-by-week and month-by-month milestones
 - [ ] Quick wins are identified for first 30 days
 - [ ] 90-day review checkpoints are defined
@@ -246,7 +246,7 @@ export function buildPracticeContext(config: PracticeEnhancementConfig): string 
   const contextItems = [
     `Practice Area: ${config.practiceArea}`,
     `Current Maturity: ${config.maturityLevel}`,
-    `Organization Size: ${config.organizationSize}`,
+    `Organisation Size: ${config.organisationSize}`,
     `Implementation Timeline: ${config.timeline}`,
     `Primary Challenges: ${config.challenges.join(', ')}`,
   ];

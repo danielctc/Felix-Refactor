@@ -7,6 +7,7 @@ import { DashboardAuthProvider, useDashboardAuth } from "@/features/dashboards/a
 import { UserProfileButton } from "@/components/UserProfileButton";
 import { cn } from "@/lib/utils";
 import ctcLogo from "@/assets/ctc-logo.png";
+import felixBackground from "@/assets/Felix_background_extract.png";
 import type { Database } from "@/integrations/supabase/types";
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -45,7 +46,17 @@ function DashboardLayoutShell({
     return (
       <SidebarProvider>
         <AppSidebar />
-        <main className="relative flex min-h-screen w-full flex-col bg-background">
+        <main 
+          className="relative flex min-h-screen w-full flex-col bg-background"
+          style={{
+            backgroundImage: `url(${felixBackground})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundAttachment: 'fixed'
+          }}
+        >
+          <div className="absolute inset-0 bg-background/95 backdrop-blur-sm" />
+          <div className="relative z-10 flex min-h-screen w-full flex-col">
           <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <SidebarTrigger className="h-8 w-8" />
             <Link to="/home" className="flex flex-1 items-center gap-3 hover:opacity-80 transition-opacity">
@@ -61,6 +72,7 @@ function DashboardLayoutShell({
               {footerContent}
             </footer>
           )}
+          </div>
         </main>
       </SidebarProvider>
     );
@@ -68,7 +80,17 @@ function DashboardLayoutShell({
 
   // Regular users get burger menu
   return (
-    <main className="relative flex min-h-screen w-full flex-col bg-background">
+    <main 
+      className="relative flex min-h-screen w-full flex-col bg-background"
+      style={{
+        backgroundImage: `url(${felixBackground})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundAttachment: 'fixed'
+      }}
+    >
+      <div className="absolute inset-0 bg-background/95 backdrop-blur-sm" />
+      <div className="relative z-10 flex min-h-screen w-full flex-col">
       <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <BurgerMenu />
         <Link to="/home" className="flex flex-1 items-center gap-3 hover:opacity-80 transition-opacity">
@@ -84,6 +106,7 @@ function DashboardLayoutShell({
           {footerContent}
         </footer>
       )}
+      </div>
     </main>
   );
 }
