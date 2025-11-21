@@ -1051,12 +1051,12 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const markdown = props.textMarkdown || '';
       
       // Check for AdoptionCurves placeholder or JSON payload
-      if (markdown.includes('CHART_PLACEHOLDER:AdoptionCurves') || markdown.includes('AdoptionCurves payload') || (markdown.includes('"analysis"') && markdown.includes('"technology"'))) {
+      if (markdown.includes('CHART_PLACEHOLDER') || markdown.includes('AdoptionCurves payload') || (markdown.includes('"analysis"') && markdown.includes('"technology"'))) {
         try {
           let jsonStr = '';
           
-          // First remove any AdoptionCurves placeholders
-          let cleanedMarkdown = markdown.replace(/\{\{CHART_PLACEHOLDER:AdoptionCurves:[^}]+\}\}\s*/g, '');
+          // First remove ANY chart placeholders (not just AdoptionCurves)
+          let cleanedMarkdown = markdown.replace(/\{\{CHART_PLACEHOLDER:[^}]+\}\}\s*/g, '');
           
           // First try to extract from markdown code fence
           const codeFenceMatch = cleanedMarkdown.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
