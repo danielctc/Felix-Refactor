@@ -498,15 +498,56 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
     const isolationInstructions = generateContentIsolationInstructions(subject);
     console.log(`[${requestId}] 🛡️ Added content isolation instructions for subject: "${subject}"`);
     
-    const contentSystemPrompt = `${systemPrompt}
+    const contentSystemPrompt = `You are a technical writing specialist using UK English spelling.
+Generate comprehensive ${reportType} report content for "${subject}" with INLINE V2 CHART COMPONENTS.
+
+${reportTypeFocus}
 
 ${isolationInstructions}
 
-CONTENT GENERATION PHASE:
-You are generating TEXT CONTENT with structured data for components.
+CRITICAL CHART GENERATION REQUIREMENTS:
+- Generate ${expectedChartCount} charts DIRECTLY as V2 components in the content tree
+- Use: RadarChartV2, BarChartV2, LineChartV2, PieChartV2
+- Place charts naturally throughout sections (NOT at the end)
+- DO NOT use placeholder text like {{CHART_PLACEHOLDER}}
 
-CRITICAL: When including specialized components, provide COMPLETE data structures, NOT placeholder text:
+CHART FORMAT (insert directly into sections):
+{
+  "component": "Card",
+  "props": {
+    "children": [
+      {
+        "component": "Header",
+        "props": {
+          "title": "Descriptive Chart Title",
+          "subtitle": "What this chart shows"
+        }
+      },
+      {
+        "component": "BarChartV2",
+        "props": {
+          "chartData": {
+            "data": {
+              "labels": ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024"],
+              "series": [
+                {"category": "Revenue", "values": [100, 150, 200, 250]},
+                {"category": "Growth", "values": [80, 120, 180, 220]}
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}
 
+CHART DATA REQUIREMENTS:
+- RadarChartV2: 5-8 axes, 2-3 series with realistic values 0-100
+- BarChartV2: 5-10 categories, 1-3 series with business metrics
+- LineChartV2: 8-12 time points (quarters/months), 2-3 trend lines
+- PieChartV2: 4-8 segments with percentages adding to 100
+
+OTHER COMPONENTS (use as before):
 1. **AdoptionCurves** - Generate full adoption analysis data:
    {
      "analysis": {
@@ -548,14 +589,12 @@ CRITICAL: When including specialized components, provide COMPLETE data structure
    }
 
 - Include detailed analysis, insights, and recommendations
-- Include tables, lists, and structured data  
+- Include tables, lists, and structured data
 - Include MiniCards for KPIs and metrics
 - NEVER output placeholder text like "This placeholder will render..."
 - ALWAYS generate complete data structures with realistic values
-- For large visual charts (RadarChart, BarChart, LineChart, PieChart), place placeholders: {{CHART_PLACEHOLDER:RadarChart:Title}}
-- Visual charts will be generated separately by Claude and inserted at placeholders
 
-Your output should focus on comprehensive TEXT content with complete component data and strategically placed chart placeholders.`;
+Your output should be comprehensive content with ${expectedChartCount} embedded V2 charts distributed naturally.`;
 
     const contentMessages = buildThesysMessages(
       contentSystemPrompt,
@@ -609,119 +648,37 @@ Your output should focus on comprehensive TEXT content with complete component d
     
     console.log(`[${requestId}] ✅ GPT-5 content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
     
-    // ========== PHASE 2: Extract Placeholders and Generate Charts with Claude ==========
-    const chartStartTime = Date.now();
+    // ========== VALIDATION: Check Chart Generation ==========
+    const chartCount = countV2Charts(contentJSON);
+    const placeholderCount = countPlaceholders(contentJSON);
     
-    // Extract placeholders from GPT-5 content to guide Claude's chart generation
-    const foundPlaceholders = findAllPlaceholders(contentJSON);
-    console.log(`[${requestId}] Found ${foundPlaceholders.length} chart placeholders in GPT-5 content`);
+    console.log(`[${requestId}] 📊 Chart Validation:`);
+    console.log(`[${requestId}]   - V2 Charts generated: ${chartCount}`);
+    console.log(`[${requestId}]   - Placeholders remaining: ${placeholderCount}`);
+    console.log(`[${requestId}]   - Expected charts: ${expectedChartCount}`);
     
-    // Log each placeholder so we know what Claude needs to generate
-    foundPlaceholders.forEach((p, i) => {
-      console.log(`[${requestId}]   Placeholder ${i + 1}: ${p.type} - "${p.title}"`);
-    });
-    
-    const contentSummary = JSON.stringify(contentJSON, null, 2).slice(0, 10000);
-    
-    // Build list of required charts from placeholders
-    const requiredChartsList = foundPlaceholders.length > 0
-      ? foundPlaceholders.map((p, i) => `${i + 1}. ${p.type}: "${p.title}"`).join('\n')
-      : '- 3 RadarChart (capabilities, features, comparisons)\n- 3 BarChart (pricing, metrics, distributions)\n- 2 LineChart (trends, growth)\n- 2 PieChart (market share, segments)';
-    
-    const targetChartCount = foundPlaceholders.length || 10;
-    
-    const chartSystemPrompt = `You are a data visualisation specialist using UK English spelling. Generate EXACTLY ${targetChartCount} LARGE STANDALONE VISUAL CHARTS.
-
-CRITICAL REQUIREMENTS:
-1. YOU MUST GENERATE EXACTLY ${targetChartCount} CHARTS${foundPlaceholders.length > 0 ? ' WITH THESE EXACT TITLES' : ''}
-2. Each chart is a complete standalone Card component with Header + Chart
-3. Use these chart types: RadarChart, BarChart, LineChart, PieChart
-
-4. STRICT Thesys format for EACH chart:
-   {
-     "component": "Card",
-     "props": {
-       "children": [
-         {
-           "component": "Header",
-           "props": {
-             "title": "${foundPlaceholders.length > 0 ? 'EXACT TITLE FROM REQUIRED LIST BELOW' : 'Specific Descriptive Title'}",
-             "subtitle": "What metrics/comparison this shows"
-           }
-         },
-         {
-           "component": "RadarChart",
-           "props": {
-             "chartData": {
-               "data": {
-                 "labels": ["Label1", "Label2", "Label3", "Label4", "Label5"],
-                 "series": [
-                   {"category": "Series1", "values": [85, 90, 75, 88, 92]},
-                   {"category": "Series2", "values": [70, 85, 90, 75, 80]}
-                 ]
-               }
-             }
-           }
-         }
-       ]
-     }
-   }
-
-5. Chart Data Requirements:
-   - RadarChart: 5-8 axes, 2-3 series
-   - BarChart: 5-10 categories, 1-3 series
-   - LineChart: 8-12 time points, 2-3 series
-   - PieChart: 4-8 segments
-   - Use realistic, business-relevant data points
-
-${foundPlaceholders.length > 0 ? `6. REQUIRED CHARTS (you MUST generate ALL with EXACT titles):\n${requiredChartsList}` : '6. Generate diverse charts distributed across types'}
-
-7. Return ONLY: {"charts": [chart1, chart2, ...chart${targetChartCount}]}`;
-
-    const chartUserMessage = `Generate EXACTLY ${targetChartCount} visual charts for "${subject}". Extract data from content:\n${contentSummary}${foundPlaceholders.length > 0 ? `\n\nYou MUST generate charts with these EXACT titles:\n${requiredChartsList}` : ''}`;
-
-    const charts = await generateChartsWithTimeout(
-      requestId,
-      subject,
-      contentJSON,
-      contentSummary,
-      chartSystemPrompt,
-      chartUserMessage,
-      120000 // 2 minute timeout
-    );
-    
-    const chartDuration = Date.now() - chartStartTime;
-    console.log(`[${requestId}] ✅ Chart generation complete (${(chartDuration / 1000).toFixed(1)}s) - ${charts.length} charts`);
-    
-    // Validate chart count and retry if necessary
-    if (foundPlaceholders.length > 0 && charts.length < foundPlaceholders.length * 0.7) {
-      console.warn(`[${requestId}] ⚠️ Only got ${charts.length}/${foundPlaceholders.length} requested charts (< 70%). Attempting retry...`);
-      const retryResult = await retryChartGeneration({
-        requestId,
-        subject,
-        contentData: contentJSON,
-        placeholders: foundPlaceholders
+    if (placeholderCount > 0) {
+      console.warn(`[${requestId}] ⚠️ WARNING: ${placeholderCount} placeholders remain in content`);
+      const placeholders = findAllPlaceholders(contentJSON);
+      placeholders.forEach(p => {
+        console.warn(`[${requestId}]   - Unresolved: ${p.type} "${p.title}"`);
       });
-      if (retryResult.charts.length > charts.length) {
-        console.log(`[${requestId}] ✅ Retry improved chart count: ${charts.length} → ${retryResult.charts.length}`);
-        charts.push(...retryResult.charts);
-      }
     }
     
-    // ========== PHASE 3: Merge (NO explanations) ==========
-    if (charts.length === 0) {
-      console.warn(`[${requestId}] ⚠️ No charts generated, returning content only`);
-      return contentJSON;
+    if (chartCount < expectedChartCount * 0.5) {
+      console.warn(`[${requestId}] ⚠️ Low chart count: ${chartCount}/${expectedChartCount} (< 50%)`);
     }
     
-    console.log(`[${requestId}] 🔀 Merging ${charts.length} charts into content (no explanations)`);
+    const hasCharts = chartCount > 0;
+    const hasPlaceholders = placeholderCount > 0;
+    const chartGenerationFailed = placeholderCount > 0 || chartCount === 0;
     
-    // Simple merge without explanations
-    const mergedContent = mergeContentAndCharts(contentJSON, charts, new Map());
-    const finalContent = processAdoptionCurvesData(mergedContent);
+    console.log(`[${requestId}] 📝 Database flags: has_v2_charts=${hasCharts}, has_placeholders=${hasPlaceholders}, chart_generation_failed=${chartGenerationFailed}`);
+    
+    const finalContent = processAdoptionCurvesData(contentJSON);
     
     const totalDuration = Date.now() - startTime;
-    console.log(`[${requestId}] ✅ Hybrid generation complete (${(totalDuration / 1000).toFixed(1)}s) - ${charts.length} charts integrated`);
+    console.log(`[${requestId}] ✅ Single-phase GPT-5 generation complete (${(totalDuration / 1000).toFixed(1)}s)`);
     
     return finalContent;
     
@@ -730,6 +687,54 @@ ${foundPlaceholders.length > 0 ? `6. REQUIRED CHARTS (you MUST generate ALL with
     console.error(`[${requestId}] ❌ Hybrid generation failed after ${(totalDuration / 1000).toFixed(1)}s:`, error.message);
     throw error;
   }
+}
+
+// Helper: Count V2 chart components in content
+function countV2Charts(obj: any): number {
+  if (!obj || typeof obj !== 'object') return 0;
+  
+  const chartComponents = ['RadarChartV2', 'BarChartV2', 'LineChartV2', 'PieChartV2', 'AreaChartV2'];
+  let count = 0;
+  
+  if (obj.component && chartComponents.includes(obj.component)) {
+    count++;
+  }
+  
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      count += countV2Charts(item);
+    }
+  } else {
+    for (const value of Object.values(obj)) {
+      count += countV2Charts(value);
+    }
+  }
+  
+  return count;
+}
+
+// Helper: Count placeholder text in content
+function countPlaceholders(obj: any): number {
+  if (!obj || typeof obj !== 'object') return 0;
+  
+  if (typeof obj === 'string') {
+    const matches = obj.match(/\{\{CHART_PLACEHOLDER:[^}]+\}\}/g);
+    return matches ? matches.length : 0;
+  }
+  
+  let count = 0;
+  
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      count += countPlaceholders(item);
+    }
+  } else {
+    for (const value of Object.values(obj)) {
+      count += countPlaceholders(value);
+    }
+  }
+  
+  return count;
 }
 
 function validateChartGeneration(content: any): boolean {
