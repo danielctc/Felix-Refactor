@@ -13,7 +13,6 @@
   "importMap": "./import_map.json",
   "imports": {
     "@supabase/supabase-js": "npm:@supabase/supabase-js@^2",
-    "openai": "npm:openai@^4.52.5",
     "resend": "npm:resend@^4.0.0"
   },
   "lint": {
