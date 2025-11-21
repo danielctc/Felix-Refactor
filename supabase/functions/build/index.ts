@@ -499,7 +499,7 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
     console.log(`[${requestId}] 🛡️ Added content isolation instructions for subject: "${subject}"`);
     
     const contentSystemPrompt = `You are a technical writing specialist using UK English spelling.
-Generate comprehensive ${reportType} report content for "${subject}" with INLINE V2 CHART COMPONENTS.
+Generate comprehensive ${report_type} report content for "${subject}" with INLINE V2 CHART COMPONENTS.
 
 ${reportTypeFocus}
 
