@@ -207,9 +207,11 @@ async function fetchWithTimeout(
 interface HybridGenerationOptions {
   requestId: string;
   subject: string;
-  systemPrompt: string;
+  report_type: string;
+  expectedChartCount: number;
   userMessage: string;
   controlFrame: Record<string, unknown> | null;
+  detailLevel?: string;
 }
 
 // Timeout wrapper for chart generation with fallback
@@ -484,7 +486,7 @@ function extractChartsFromResponse(chartJSON: any): any[] {
 
 // Hybrid AI: GPT-5 content + Claude charts (NO explanations to avoid JSON errors)
 async function generateWithHybridAI(options: HybridGenerationOptions): Promise<any> {
-  const { requestId, subject, systemPrompt, userMessage, controlFrame } = options;
+  const { requestId, subject, report_type, expectedChartCount, userMessage, controlFrame, detailLevel } = options;
   const startTime = Date.now();
   
   console.log(`[${requestId}] 🔄 Starting hybrid AI generation (GPT-5 content + Claude charts)`);
@@ -497,6 +499,40 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
     const { generateContentIsolationInstructions } = await import('./report-type-validator.ts');
     const isolationInstructions = generateContentIsolationInstructions(subject);
     console.log(`[${requestId}] 🛡️ Added content isolation instructions for subject: "${subject}"`);
+    
+    // Define report type focus descriptions
+    const reportTypeFocusMap: Record<string, string> = {
+      technology: `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TECHNOLOGY REPORT FOCUS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Analyze technical capabilities, architecture, performance metrics, implementation 
+patterns, ecosystem integration, and strategic adoption recommendations.`,
+      
+      vendor: `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VENDOR ASSESSMENT FOCUS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Evaluate vendor capabilities, competitive positioning, pricing models, 
+implementation complexity, support quality, and total cost of ownership.`,
+      
+      comparison: `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMPARISON REPORT FOCUS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Compare solutions side-by-side across features, pricing, performance, 
+ease of use, support, and strategic fit for different use cases.`,
+      
+      practice: `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BEST PRACTICE GUIDE FOCUS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Document proven implementation patterns, strategic guidance, common pitfalls, 
+optimization strategies, and actionable recommendations.`
+    };
+
+    const reportTypeFocus = reportTypeFocusMap[report_type] 
+      || 'Comprehensive analysis with strategic recommendations';
     
     const contentSystemPrompt = `You are a technical writing specialist using UK English spelling.
 Generate comprehensive ${report_type} report content for "${subject}" with INLINE V2 CHART COMPONENTS.
@@ -3690,12 +3726,21 @@ If you need to show configuration options or settings, use a Table or List compo
       // Check execution time before expensive operation
       checkExecutionTime();
       
+      // Calculate expected chart count using existing helper
+      const smartChartCount = calculateSmartChartCount(
+        resolvedReportType,
+        customization?.maxDetailLevel,
+        included_sections?.length || 10
+      );
+      
       processedC1Data = await generateWithHybridAI({
         requestId,
         subject: sanitizedSubject,
-        systemPrompt: sanitizedSystemPrompt,
+        report_type: resolvedReportType || 'technology',
+        expectedChartCount: smartChartCount,
         userMessage: sanitizedExtendedUserMessage,
-        controlFrame: ENABLE_CONTROL_FRAME ? controlFrameContent : null
+        controlFrame: ENABLE_CONTROL_FRAME ? controlFrameContent : null,
+        detailLevel: detail_level || 'balanced'
       });
       
       console.log(`[${requestId}] ✅ Hybrid generation complete with integrated charts`);
