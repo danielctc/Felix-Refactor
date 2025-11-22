@@ -25,6 +25,7 @@ import AdminDesignSystem from "./pages/AdminDesignSystem";
 import AdminChartSystem from "./pages/AdminChartSystem";
 import AdminPartners from "./pages/AdminPartners";
 import AdminReports from "./pages/AdminReports";
+import AdminProducts from "./pages/AdminProducts";
 
 import GeneratePlaceholderImages from "./pages/GeneratePlaceholderImages";
 import ReportStudio from "./pages/ReportStudio";
@@ -61,6 +62,12 @@ import AdminPerplexityTest from "./pages/AdminPerplexityTest";
 import ChartAudit from "./pages/admin/ChartAudit";
 import MyReports from "./pages/MyReports";
 import TestBot from "./pages/TestBot";
+import PremiumDeepResearch from "./pages/PremiumDeepResearch";
+import PremiumDeepResearchDetail from "./pages/PremiumDeepResearchDetail";
+import PremiumProspects from "./pages/PremiumProspects";
+import PremiumProspectDetail from "./pages/PremiumProspectDetail";
+import PremiumLeadEnrichment from "./pages/PremiumLeadEnrichment";
+import PremiumMonitors from "./pages/PremiumMonitors";
 import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
@@ -140,6 +147,7 @@ const App = () => {
             <Route path="/admin/featured-content" element={<AdminFeaturedContent />} />
             <Route path="/admin/perplexity-test" element={<AdminPerplexityTest />} />
             <Route path="/admin/chart-audit" element={<ChartAudit />} />
+            <Route path="/admin/products" element={<AdminProducts />} />
             <Route path="/admin/oxford-reports" element={<OxfordReports />} />
             <Route path="/admin/ai-model-routing" element={<AIModelRouting />} />
             <Route path="/test-bot" element={<TestBot />} />
@@ -148,6 +156,12 @@ const App = () => {
             <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />
             <Route path="/test-enrichment-service" element={<TestEnrichmentService />} />
             <Route path="/tech-charts-demo" element={<TechChartsDemo />} />
+            <Route path="/premium/deep-research" element={<PremiumDeepResearch />} />
+            <Route path="/premium/deep-research/:reportId" element={<PremiumDeepResearchDetail />} />
+            <Route path="/premium/prospects" element={<PremiumProspects />} />
+            <Route path="/premium/prospects/:listId" element={<PremiumProspectDetail />} />
+            <Route path="/premium/lead-enrichment" element={<PremiumLeadEnrichment />} />
+            <Route path="/premium/monitors" element={<PremiumMonitors />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
             </Routes>

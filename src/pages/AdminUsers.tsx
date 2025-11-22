@@ -1,6 +1,6 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-import { AdminUsersTable } from "@/features/admin/users";
+import { AdminPremiumToggleTable, AdminUsersTable } from "@/features/admin/users";
 
 const AdminUsers = () => {
   return (
@@ -13,7 +13,10 @@ const AdminUsers = () => {
           { label: "User approvals" },
         ]}
       >
-        <AdminUsersTable />
+        <div className="space-y-6">
+          <AdminPremiumToggleTable />
+          <AdminUsersTable />
+        </div>
       </DashboardPage>
     </DashboardLayout>
   );
