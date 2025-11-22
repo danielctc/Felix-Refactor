@@ -24,9 +24,11 @@ type ProductAccess = {
 async function buildSupabaseForRequest(req: Request) {
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  return createClient(supabaseUrl, supabaseKey, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const authHeader = req.headers.get("Authorization");
+  
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: authHeader ? { Authorization: authHeader } : {} },
   });
 }
 
