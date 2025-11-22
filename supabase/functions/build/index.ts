@@ -711,10 +711,108 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
     
     console.log(`[${requestId}] 📝 Database flags: has_v2_charts=${hasCharts}, has_placeholders=${hasPlaceholders}, chart_generation_failed=${chartGenerationFailed}`);
     
-    const finalContent = processAdoptionCurvesData(contentJSON);
+    // ========== PHASE 2: Generate Missing Charts if Needed ==========
+    let processedContent = contentJSON;
+    
+    if (placeholderCount > 0 || chartCount === 0) {
+      console.log(`[${requestId}] 📊 Generating charts to replace ${placeholderCount} placeholders...`);
+      
+      try {
+        // Build a summary of the content for chart generation context
+        const contentSummary = JSON.stringify(contentJSON).substring(0, 2000);
+        
+        // Build chart generation prompt that matches the placeholders
+        const placeholders = findAllPlaceholders(contentJSON);
+        const chartRequests = placeholders.map(p => 
+          `${p.type}: "${p.title}"`
+        ).join('\n');
+        
+        const chartSystemPrompt = `You are a data visualization specialist generating ${report_type} charts.
+Generate ${placeholderCount || expectedChartCount} charts as V2 components to match the following requirements:
+
+${chartRequests || `Generate ${expectedChartCount} relevant charts for a ${report_type} report about "${subject}"`}
+
+CRITICAL REQUIREMENTS:
+- Output a JSON object with a "charts" array
+- Each chart must be a complete V2 component: RadarChartV2, BarChartV2, LineChartV2, PieChartV2, AreaChartV2
+- Each chart should be wrapped in a Card with a Header
+- Use realistic data with proper labels and series
+- Match chart types to the placeholder types where possible
+
+CHART FORMAT:
+{
+  "charts": [
+    {
+      "component": "Card",
+      "props": {
+        "children": [
+          {
+            "component": "Header",
+            "props": {
+              "title": "Chart Title",
+              "subtitle": "What this shows"
+            }
+          },
+          {
+            "component": "BarChartV2",
+            "props": {
+              "chartData": {
+                "data": {
+                  "labels": ["Q1", "Q2", "Q3", "Q4"],
+                  "series": [
+                    {"category": "Metric", "values": [100, 150, 200, 250]}
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}`;
+
+        const chartUserMessage = `Generate ${placeholderCount || expectedChartCount} charts for this ${report_type} report about "${subject}".
+
+Content context: ${contentSummary}
+
+Requirements:
+${chartRequests || 'Generate relevant charts based on the report type and subject'}`;
+
+        const charts = await generateChartsWithTimeout(
+          requestId,
+          subject,
+          contentJSON,
+          contentSummary,
+          chartSystemPrompt,
+          chartUserMessage,
+          120000 // 2 minute timeout
+        );
+        
+        console.log(`[${requestId}] ✅ Generated ${charts.length} charts`);
+        
+        if (charts.length > 0) {
+          // Merge charts into content
+          const explanations = new Map<string, string>();
+          processedContent = mergeContentAndCharts(contentJSON, charts, explanations);
+          console.log(`[${requestId}] ✅ Charts merged into content`);
+        } else {
+          console.warn(`[${requestId}] ⚠️ No charts generated, using content as-is`);
+        }
+      } catch (chartError) {
+        console.error(`[${requestId}] ❌ Chart generation failed:`, chartError.message);
+        console.warn(`[${requestId}] ⚠️ Continuing without charts`);
+        processedContent = contentJSON;
+      }
+    } else {
+      console.log(`[${requestId}] ✅ Content already has ${chartCount} V2 charts, no additional generation needed`);
+      processedContent = contentJSON;
+    }
+    
+    const finalContent = processAdoptionCurvesData(processedContent);
     
     const totalDuration = Date.now() - startTime;
-    console.log(`[${requestId}] ✅ Single-phase GPT-5 generation complete (${(totalDuration / 1000).toFixed(1)}s)`);
+    console.log(`[${requestId}] ✅ Hybrid generation complete (${(totalDuration / 1000).toFixed(1)}s)`);
     
     return finalContent;
     
