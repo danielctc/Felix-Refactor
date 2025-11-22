@@ -5,6 +5,32 @@ import {
   getUserAndType,
 } from "../_shared/permissions.ts";
 
+type RequestBody = {
+  title: string;
+  question: string;
+  time_focus?: string;
+  target_audience?: string;
+};
+
+type ParallelTaskResponse = {
+  output?: {
+    report_markdown?: string;
+    summary?: string;
+    charts?: Array<{
+      title: string;
+      type: string;
+      labels: string[];
+      values: number[];
+    }>;
+  };
+  data?: {
+    report_markdown?: string;
+    reportMarkdown?: string;
+    summary?: string;
+    charts?: Array<unknown>;
+  };
+};
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -35,8 +61,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = await req.json();
-    const { title, question, time_focus, target_audience } = body ?? {};
+    const body = await req.json() as RequestBody;
+    const { title, question, time_focus, target_audience } = body;
 
     if (!title || !question) {
       return new Response(JSON.stringify({ error: "Missing title or question" }), {
@@ -95,15 +121,15 @@ Deno.serve(async (req) => {
           },
         },
       },
-    });
+    }) as ParallelTaskResponse;
 
-    const output = parallelResponse?.output ?? parallelResponse?.data ?? parallelResponse;
+    const output = parallelResponse?.output ?? parallelResponse?.data ?? {};
 
     await supabase
       .from("research_reports")
       .update({
         status: "complete",
-        result_markdown: output?.report_markdown ?? output?.reportMarkdown ?? null,
+        result_markdown: output?.report_markdown ?? null,
         summary_text: output?.summary ?? null,
         chart_data: output?.charts ?? null,
         raw_response: parallelResponse,

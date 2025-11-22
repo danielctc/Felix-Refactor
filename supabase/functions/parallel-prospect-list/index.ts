@@ -5,17 +5,48 @@ import {
   getUserAndType,
 } from "../_shared/permissions.ts";
 
+type ProspectMatch = {
+  name?: string;
+  company_name?: string;
+  website?: string;
+  description?: string;
+  location?: string;
+};
+
+type RequestBody = {
+  name: string;
+  entity_type?: string;
+  location?: string;
+  filters?: unknown[];
+  match_limit?: number;
+  description: string;
+};
+
+type FindAllResponse = {
+  matches?: ProspectMatch[];
+  results?: ProspectMatch[];
+  data?: ProspectMatch[];
+};
+
+type EnrichmentResponse = {
+  output?: {
+    description?: string;
+    sector?: string;
+    funding_round?: string;
+    funding_amount?: number;
+  };
+  data?: {
+    description?: string;
+    sector?: string;
+    funding_round?: string;
+    funding_amount?: number;
+  };
+};
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-};
-
-type ProspectMatch = {
-  name?: string;
-  website?: string;
-  description?: string;
-  location?: string;
 };
 
 Deno.serve(async (req) => {
@@ -42,8 +73,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = await req.json();
-    const { name, entity_type, location, filters, match_limit, description } = body ?? {};
+    const body = await req.json() as RequestBody;
+    const { name, entity_type, location, filters, match_limit, description } = body;
 
     if (!name || !description) {
       return new Response(JSON.stringify({ error: "Missing name or description" }), {
@@ -82,7 +113,7 @@ Deno.serve(async (req) => {
       },
       generator: "core",
       match_limit: match_limit ?? 50,
-    });
+    }) as FindAllResponse;
 
     const matches: ProspectMatch[] =
       findAllResponse?.matches ?? findAllResponse?.results ?? findAllResponse?.data ?? [];
@@ -121,14 +152,14 @@ Deno.serve(async (req) => {
             },
           },
         },
-      });
+      }) as EnrichmentResponse;
 
       const enriched = enrichment?.output ?? enrichment?.data ?? {};
 
       await supabase
         .from("prospect_list_rows")
         .update({
-          description: enriched.description ?? row.description ?? null,
+          description: enriched.description ?? null,
           sector: enriched.sector ?? null,
           funding_round: enriched.funding_round ?? null,
           funding_amount: enriched.funding_amount ?? null,

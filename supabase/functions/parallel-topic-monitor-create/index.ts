@@ -5,6 +5,17 @@ import {
   getUserAndType,
 } from "../_shared/permissions.ts";
 
+type RequestBody = {
+  name: string;
+  query: string;
+  frequency: string;
+};
+
+type MonitorRunResponse = {
+  id?: string;
+  monitor_run_id?: string;
+};
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -35,8 +46,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = await req.json();
-    const { name, query, frequency } = body ?? {};
+    const body = await req.json() as RequestBody;
+    const { name, query, frequency } = body;
 
     if (!name || !query || !frequency) {
       return new Response(JSON.stringify({ error: "Missing name, query, or frequency" }), {
@@ -49,7 +60,7 @@ Deno.serve(async (req) => {
       name,
       query,
       frequency,
-    });
+    }) as MonitorRunResponse;
 
     const { data: monitor, error: monitorError } = await supabase
       .from("topic_monitors")
