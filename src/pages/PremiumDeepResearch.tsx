@@ -123,8 +123,8 @@ export default function PremiumDeepResearch() {
         title="Deep research"
         description="Premium ultra-processor research reports with chart-ready outputs."
         breadcrumbs={[
-          { label: "Premium", href: "/premium/deep-research" },
-          { label: "Reports" },
+          { label: "Premium", href: "/premium" },
+          { label: "Deep Research" },
         ]}
         actions={
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
