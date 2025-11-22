@@ -81,20 +81,11 @@ const ThemeManager = () => {
   const location = useLocation();
   
   React.useEffect(() => {
-    const darkModeRoutes = [
-      '/my-reports', 
-      '/reports', 
-      '/d/', 
-      '/admin', 
-      '/test', 
-      '/settings',
-      '/report-studio',
-      '/dashboards',
-      '/premium'
-    ];
-    const isDarkRoute = darkModeRoutes.some(route => location.pathname.startsWith(route));
+    // Only apply dark mode to report canvas view (the generated reports)
+    // Keep all other pages in light mode for consistency
+    const isReportCanvas = location.pathname.startsWith('/reports/') && !location.pathname.includes('/new');
     
-    if (isDarkRoute) {
+    if (isReportCanvas) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
@@ -111,7 +102,7 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider 
         attribute="class" 
-        defaultTheme="dark" 
+        defaultTheme="light" 
         enableSystem={false}
         storageKey="felix-theme"
       >
