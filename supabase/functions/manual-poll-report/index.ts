@@ -76,11 +76,11 @@ Deno.serve(async (req) => {
     }
 
     const data = await result.json() as any;
-    console.log(`[manual-poll] Full Parallel API response:`, JSON.stringify(data));
-    console.log(`[manual-poll] Parallel API status:`, data.status);
+    const status = data.run?.status || data.status;
+    console.log(`[manual-poll] Parallel API status:`, status);
 
     // Update based on status
-    if (data.status === "completed") {
+    if (status === "completed") {
       console.log(`[manual-poll] Report completed, storing output`);
       const { error: updateError } = await supabase
         .from("research_reports")
@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-    } else if (data.status === "failed") {
+    } else if (status === "failed") {
       await supabase
         .from("research_reports")
         .update({
@@ -142,9 +142,9 @@ Deno.serve(async (req) => {
 
       return new Response(JSON.stringify({ 
         success: true, 
-        status: data.status,
-        progress: data.progress,
-        message: "Report still processing" 
+        status: status,
+        progress: data.progress || data.run?.metadata,
+        message: "Report still processing"
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
