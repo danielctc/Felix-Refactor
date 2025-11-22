@@ -80,20 +80,7 @@ import { Navigate } from "react-router-dom";
 const queryClient = new QueryClient();
 
 const ThemeManager = () => {
-  const location = useLocation();
-  
-  React.useEffect(() => {
-    // Only apply dark mode to report canvas view (the generated reports)
-    // Keep all other pages in light mode for consistency
-    const isReportCanvas = location.pathname.startsWith('/reports/') && !location.pathname.includes('/new');
-    
-    if (isReportCanvas) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [location.pathname]);
-  
+  // Reports now respect user's theme preference instead of forcing dark mode
   return null;
 };
 
