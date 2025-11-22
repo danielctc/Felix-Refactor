@@ -101,6 +101,16 @@ Deno.serve(async (req) => {
         });
       }
 
+      // Process charts asynchronously (don't wait for it)
+      console.log(`[manual-poll] Triggering chart processing for report ${report.id}`);
+      supabase.functions.invoke("process-report-charts", {
+        body: { reportId: report.id }
+      }).then(() => {
+        console.log(`[manual-poll] Chart processing initiated`);
+      }).catch((err) => {
+        console.error(`[manual-poll] Chart processing failed:`, err);
+      });
+
       return new Response(JSON.stringify({ 
         success: true, 
         status: "completed",
