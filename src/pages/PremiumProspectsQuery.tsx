@@ -2,28 +2,42 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { Loader2, Lightbulb } from "lucide-react";
+import { Loader2, Copy, ArrowRight } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+
+const CATEGORIES = [
+  "Business Intelligence",
+  "Small & Medium Businesses", 
+  "Investing Sourcing",
+  "Hobbies/Miscellaneous",
+  "Academics/Research"
+];
+
+const EXAMPLE_QUERIES = [
+  "Find all companies founded after 2020, and whose founders are former Google researchers.",
+  "Small to medium UK technology companies, and their Marketing directors names and email address",
+  "Healthcare startups with Series A funding and 20-50 employees in London",
+  "B2B SaaS companies in fintech with revenue $5M-$20M and offices in Europe"
+];
 
 export default function PremiumProspectsQuery() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [datasetName, setDatasetName] = useState("");
   const [query, setQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
 
   const createMutation = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.functions.invoke("parallel-prospect-query", {
         body: {
-          name: datasetName,
           query: query,
+          category: selectedCategory,
         },
       });
 
@@ -46,18 +60,7 @@ export default function PremiumProspectsQuery() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!datasetName.trim()) {
-      toast({
-        title: "Dataset Name Required",
-        description: "Please provide a name for your dataset",
-        variant: "destructive",
-      });
-      return;
-    }
-
+  const handleSubmit = () => {
     if (!query.trim()) {
       toast({
         title: "Query Required",
@@ -73,88 +76,88 @@ export default function PremiumProspectsQuery() {
   return (
     <DashboardLayout>
       <DashboardPage
-        title="Create Dataset from Query"
-        description="Describe what companies you're looking for and we'll find and enrich them for you"
+        title="Build a dataset from the web"
+        description="Define your search criteria, and get back a structured table of matches"
         breadcrumbs={[
           { label: "Premium", href: "/premium" },
           { label: "Prospects", href: "/premium/prospects" },
-          { label: "Create from Query" },
+          { label: "FindAll" },
         ]}
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Info Card */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-start gap-3">
-                <Lightbulb className="h-5 w-5 text-primary mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium mb-1">How it works</p>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Describe the type of companies you want to find. We'll search, validate, and enrich them with
-                    company details, contacts, funding data, and more.
-                  </p>
-                  <div className="mt-3 space-y-1">
-                    <p className="text-xs font-medium text-muted-foreground">Example queries:</p>
-                    <ul className="text-xs text-muted-foreground space-y-0.5 ml-4">
-                      <li>• "UK AI startups with Series A funding and 20-50 employees"</li>
-                      <li>• "Healthcare companies founded by former FAANG engineers"</li>
-                      <li>• "B2B SaaS in fintech with $5M-$20M revenue and offices in London"</li>
-                    </ul>
-                  </div>
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* Main Query Card */}
+          <Card className="border-2">
+            <CardContent className="pt-6 pb-4">
+              <div className="space-y-4">
+                <Textarea
+                  placeholder="Find all"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="min-h-[100px] text-base resize-none border-0 p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+                
+                <div className="flex items-center justify-end">
+                  <Button 
+                    onClick={handleSubmit}
+                    disabled={createMutation.isPending || !query.trim()}
+                    className="rounded-full"
+                  >
+                    {createMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ArrowRight className="h-4 w-4" />
+                    )}
+                  </Button>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Query Form */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Dataset Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="dataset-name">Dataset Name</Label>
-                <Input
-                  id="dataset-name"
-                  placeholder="e.g., UK Climate Tech Series A"
-                  value={datasetName}
-                  onChange={(e) => setDatasetName(e.target.value)}
-                  className="mt-2"
-                />
-              </div>
+          {/* Category Filters */}
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((category) => (
+              <Badge
+                key={category}
+                variant={selectedCategory === category ? "default" : "outline"}
+                className="cursor-pointer hover:bg-primary/10 transition-colors"
+                onClick={() => setSelectedCategory(category === selectedCategory ? "" : category)}
+              >
+                {category}
+              </Badge>
+            ))}
+          </div>
 
-              <div>
-                <Label htmlFor="query">Search Query</Label>
-                <Textarea
-                  id="query"
-                  placeholder="Describe the companies you want to find..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="mt-2 min-h-[120px]"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Be as specific as possible about company stage, location, industry, size, and any other criteria
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Submit */}
-          <Button
-            type="submit"
-            disabled={createMutation.isPending || !datasetName.trim() || !query.trim()}
-            className="w-full md:w-auto"
-          >
-            {createMutation.isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Creating Dataset...
-              </>
-            ) : (
-              "Create Dataset"
-            )}
-          </Button>
-        </form>
+          {/* Example Queries */}
+          <div>
+            <p className="text-sm font-medium text-muted-foreground mb-3">Example queries:</p>
+            <div className="space-y-2">
+              {EXAMPLE_QUERIES.map((example, idx) => (
+                <div
+                  key={idx}
+                  className="group flex items-start gap-2 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
+                  onClick={() => setQuery(example)}
+                >
+                  <p className="text-sm flex-1">{example}</p>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="opacity-0 group-hover:opacity-100 transition-opacity h-auto p-1"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigator.clipboard.writeText(example);
+                      toast({
+                        title: "Copied",
+                        description: "Query copied to clipboard",
+                      });
+                    }}
+                  >
+                    <Copy className="h-3 w-3" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </DashboardPage>
     </DashboardLayout>
   );
