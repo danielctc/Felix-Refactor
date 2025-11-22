@@ -13,6 +13,8 @@ import { REPORT_TYPE_WIZARD_MAPPING } from "@/features/report-wizard/reportTypeW
 import { useWizardTemplates } from "@/features/custom-wizards";
 import { usePremiumStatus } from "@/hooks/usePremiumStatus";
 import { cn } from "@/lib/utils";
+import heroOfficeScene from "@/assets/hero-office-scene.jpg";
+import workflowOfficeScene from "@/assets/workflow-office-scene.jpg";
 
 const MAIN_REPORT_TYPES = [
   {
@@ -135,7 +137,23 @@ function MyReportsContent() {
       title="My Reports"
       description="Create guided reports, use quick start templates, or view your generated reports"
     >
-      <div className="space-y-12">
+      {/* Decorative background images - top right corner */}
+      <div className="fixed top-20 right-0 w-1/3 h-1/3 pointer-events-none overflow-hidden opacity-0 animate-fade-in z-0" style={{ animationDelay: '200ms', animationFillMode: 'forwards' }}>
+        <img 
+          src={heroOfficeScene} 
+          alt="" 
+          className="absolute -top-10 -right-10 w-80 h-80 object-cover rounded-3xl opacity-15 animate-float"
+          style={{ animationDuration: '8s', animationDelay: '0s' }}
+        />
+        <img 
+          src={workflowOfficeScene} 
+          alt="" 
+          className="absolute top-32 right-10 w-64 h-64 object-cover rounded-3xl opacity-10 animate-float"
+          style={{ animationDuration: '10s', animationDelay: '1s' }}
+        />
+      </div>
+      
+      <div className="space-y-12 relative z-10">
         {/* Section 1: Guided Report Builds */}
         <section>
           <div className="mb-6">
