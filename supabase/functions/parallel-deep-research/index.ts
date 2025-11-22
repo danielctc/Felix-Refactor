@@ -33,14 +33,26 @@ async function buildSupabaseForRequest(req: Request) {
 }
 
 async function getUserAndType(
-  supabase: any
+  supabase: any,
+  authHeader: string | null
 ): Promise<{ userId: string; userType: UserType; isPremium: boolean } | null> {
+  if (!authHeader) {
+    console.error("[getUserAndType] No authorization header");
+    return null;
+  }
+
+  // Extract token from "Bearer <token>" format
+  const token = authHeader.replace('Bearer ', '').trim();
+  
   const {
     data: { user },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getUser(token);
 
-  if (!user || error) return null;
+  if (!user || error) {
+    console.error("[getUserAndType] Auth error:", error);
+    return null;
+  }
 
   const { data: profile, error: profileError } = await supabase
     .from("user_profiles")
@@ -48,7 +60,10 @@ async function getUserAndType(
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (profileError || !profile) return null;
+  if (profileError || !profile) {
+    console.error("[getUserAndType] Profile error:", profileError);
+    return null;
+  }
 
   return {
     userId: user.id,
@@ -91,6 +106,30 @@ async function canUseProduct(
   return true;
 }
 
+async function getReferenceSources(supabase: any): Promise<string[]> {
+  try {
+    const { data: sources, error } = await supabase
+      .from("reference_sources")
+      .select("name, domain, description")
+      .eq("is_active", true)
+      .eq("auto_include", true)
+      .order("priority", { ascending: false })
+      .limit(5);
+
+    if (error) {
+      console.warn("[getReferenceSources] Error:", error);
+      return [];
+    }
+
+    return sources?.map((s: any) => 
+      `${s.name} (https://${s.domain}) - ${s.description || 'Preferred source'}`
+    ) || [];
+  } catch (err) {
+    console.error("[getReferenceSources] Exception:", err);
+    return [];
+  }
+}
+
 type RequestBody = {
   title: string;
   question: string;
@@ -129,10 +168,16 @@ Deno.serve(async (req) => {
   }
 
   try {
+    console.log(`[parallel-deep-research] Request received`);
     const supabase = await buildSupabaseForRequest(req);
-    const user = await getUserAndType(supabase);
+    const authHeader = req.headers.get("Authorization");
+    console.log(`[parallel-deep-research] Auth header present: ${!!authHeader}`);
+
+    const user = await getUserAndType(supabase, authHeader);
+    console.log(`[parallel-deep-research] User authenticated: ${!!user}, type: ${user?.userType}`);
 
     if (!user) {
+      console.error("[parallel-deep-research] Authentication failed");
       return new Response(JSON.stringify({ error: "Unauthorised" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -157,8 +202,30 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Fetch reference sources
+    const referenceSources = await getReferenceSources(supabase);
+    const sourcesContext = referenceSources.length > 0
+      ? `\n\nPREFERRED SOURCES (must be cited if relevant):\n${referenceSources.join('\n')}\n`
+      : '';
+
     const categoryContext = report_category ? `\nCategory: ${report_category}` : '';
-    const prompt = `You are generating a comprehensive deep research report in UK English.${categoryContext}\n\nTitle: ${title}\nQuestion: ${question}\nTime focus: ${time_focus ?? "not specified"}\nAudience: ${target_audience ?? "general"}\n\nProvide a detailed research report with:\n- Executive summary\n- In-depth analysis with inline citations [source_name[index]][reference_number]\n- Key findings and trends\n- Data-driven insights\n- Recommendations\n\nUse markdown formatting with proper headings, bullet points, and cite all sources with numbered references at the end.`;
+    const prompt = `You are generating a comprehensive deep research report in UK English.${categoryContext}${sourcesContext}
+
+Title: ${title}
+Question: ${question}
+Time focus: ${time_focus ?? "not specified"}
+Audience: ${target_audience ?? "general"}
+
+IMPORTANT: Always check and cite preferred sources listed above when they contain relevant information. Include www.comparethecloud.net in your research.
+
+Provide a detailed research report with:
+- Executive summary
+- In-depth analysis with inline citations [source_name[index]][reference_number]
+- Key findings and trends with citations from preferred sources
+- Data-driven insights
+- Recommendations
+
+Use markdown formatting with proper headings, bullet points, and cite all sources with numbered references at the end. Prioritize citations from preferred sources.`;
 
     const { data: reportRow, error: insertError} = await supabase
       .from("research_reports")
