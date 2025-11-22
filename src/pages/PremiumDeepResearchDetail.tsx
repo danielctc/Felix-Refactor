@@ -121,14 +121,70 @@ export default function PremiumDeepResearchDetail() {
   const renderContentWithCharts = () => {
     if (!reportMarkdown) return null;
 
-    // Split by major headings
+    // If no charts extracted, just render markdown normally
+    if (!chartData || chartData.length === 0) {
+      return (
+        <div className="prose prose-slate dark:prose-invert max-w-none">
+          <ReactMarkdown
+            components={{
+              a: ({ node, ...props }) => (
+                <a {...props} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer" />
+              ),
+              h1: ({ node, ...props }) => (
+                <h1 {...props} className="text-3xl font-bold mt-8 mb-4" />
+              ),
+              h2: ({ node, ...props }) => (
+                <h2 {...props} className="text-2xl font-bold mt-6 mb-3" />
+              ),
+              h3: ({ node, ...props }) => (
+                <h3 {...props} className="text-xl font-bold mt-4 mb-2" />
+              ),
+              p: ({ node, ...props }) => (
+                <p {...props} className="mb-4 leading-7" />
+              ),
+              ul: ({ node, ...props }) => (
+                <ul {...props} className="list-disc pl-6 mb-4 space-y-2" />
+              ),
+              ol: ({ node, ...props }) => (
+                <ol {...props} className="list-decimal pl-6 mb-4 space-y-2" />
+              ),
+              li: ({ node, ...props }) => (
+                <li {...props} className="leading-7" />
+              ),
+              blockquote: ({ node, ...props }) => (
+                <blockquote {...props} className="border-l-4 border-primary pl-4 italic my-4" />
+              ),
+              code: ({ node, ...props }) => (
+                <code {...props} className="bg-muted px-1 py-0.5 rounded text-sm" />
+              ),
+            }}
+          >
+            {reportMarkdown}
+          </ReactMarkdown>
+        </div>
+      );
+    }
+
+    // Split by h2 headings to insert charts between sections
     const sections = reportMarkdown.split(/(?=^## )/m);
+    const chartsPerSection = Math.ceil(chartData.length / Math.max(sections.length - 1, 1));
+    let chartIndex = 0;
     
-    return sections.map((section, index) => {
-      const chart = chartData[index];
+    return sections.map((section, sectionIndex) => {
+      // Determine how many charts to show after this section
+      const chartsToShow = [];
+      const startIdx = chartIndex;
+      const endIdx = Math.min(chartIndex + chartsPerSection, chartData.length);
+      
+      for (let i = startIdx; i < endIdx; i++) {
+        if (chartData[i]) {
+          chartsToShow.push(chartData[i]);
+        }
+      }
+      chartIndex = endIdx;
       
       return (
-        <div key={index}>
+        <div key={sectionIndex}>
           <div className="prose prose-slate dark:prose-invert max-w-none">
             <ReactMarkdown
               components={{
@@ -168,15 +224,21 @@ export default function PremiumDeepResearchDetail() {
             </ReactMarkdown>
           </div>
           
-          {chart && (
-            <div className="my-8 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
+          {chartsToShow.map((chart, idx) => (
+            <div key={`${sectionIndex}-${idx}`} className="my-8 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
               <h3 className="text-lg font-semibold mb-4 text-red-600 dark:text-red-400">{chart.title}</h3>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={chart.data} layout={chart.layout}>
+                <BarChart data={chart.data} layout={chart.layout || 'horizontal'}>
                   {chart.layout === 'vertical' ? (
                     <>
                       <XAxis type="number" stroke="hsl(var(--foreground))" />
-                      <YAxis type="category" dataKey={chart.xAxisKey} stroke="hsl(var(--foreground))" width={120} />
+                      <YAxis 
+                        type="category" 
+                        dataKey={chart.xAxisKey} 
+                        stroke="hsl(var(--foreground))" 
+                        width={150}
+                        tick={{ fontSize: 12 }}
+                      />
                     </>
                   ) : (
                     <>
@@ -189,6 +251,7 @@ export default function PremiumDeepResearchDetail() {
                       backgroundColor: "hsl(var(--card))",
                       border: "2px solid #ef4444",
                       borderRadius: "6px",
+                      color: "hsl(var(--foreground))",
                     }}
                   />
                   <Bar 
@@ -199,7 +262,7 @@ export default function PremiumDeepResearchDetail() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          )}
+          ))}
         </div>
       );
     });
