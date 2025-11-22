@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
       supabase,
       user.userType,
       user.isPremium,
-      "prospect_dataset_query"
+      "prospect_dataset_enriched"
     );
     if (!allowed) {
       console.error("[parallel-prospect-query] Forbidden for user type:", user.userType);
