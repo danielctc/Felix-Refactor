@@ -1,15 +1,18 @@
 import { Link } from "react-router-dom";
-import { FileText, Zap, TrendingUp, Sparkles } from "lucide-react";
+import { FileText, Zap, TrendingUp, Sparkles, Crown, Lock, CheckCircle2, Users, Bell, FileSearch } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { ReportTypeCard } from "@/components/report-studio/ReportTypeCard";
 import { ReportTemplateCard } from "@/components/ReportTemplateCard";
 import { ReportsGrid } from "@/features/reports/ReportsGrid";
 import { useNavigate } from "react-router-dom";
 import { REPORT_TYPE_WIZARD_MAPPING } from "@/features/report-wizard/reportTypeWizardMapping";
 import { useWizardTemplates } from "@/features/custom-wizards";
+import { usePremiumStatus } from "@/hooks/usePremiumStatus";
+import { cn } from "@/lib/utils";
 
 const MAIN_REPORT_TYPES = [
   {
@@ -42,8 +45,65 @@ const MAIN_REPORT_TYPES = [
   }
 ];
 
+const PREMIUM_FEATURES = [
+  {
+    id: "deep-research",
+    name: "Deep Research",
+    description: "Ultra-processor research reports with chart-ready outputs and comprehensive analysis.",
+    icon: FileSearch,
+    route: "/premium/deep-research",
+    features: [
+      "Ultra-processor engine",
+      "Chart-ready data exports",
+      "Custom time focus",
+      "Audience targeting",
+    ],
+  },
+  {
+    id: "prospects",
+    name: "Enriched Prospects",
+    description: "FindAll-powered prospect discovery with automatic enrichment and company insights.",
+    icon: Users,
+    route: "/premium/prospects",
+    features: [
+      "AI-powered discovery",
+      "Auto-enrichment",
+      "Sector classification",
+      "Funding data",
+    ],
+  },
+  {
+    id: "monitors",
+    name: "Topic Monitoring",
+    description: "Real-time tracking of topics, trends, and market developments with alerts.",
+    icon: Bell,
+    route: "/premium/monitors",
+    features: [
+      "Real-time alerts",
+      "Custom frequencies",
+      "Event aggregation",
+      "Source citations",
+    ],
+  },
+  {
+    id: "enrichment",
+    name: "Lead Enrichment",
+    description: "Bulk lead enrichment with company data, contact details, and firmographic information.",
+    icon: Zap,
+    route: "/premium/lead-enrichment",
+    features: [
+      "Bulk processing",
+      "Contact discovery",
+      "Firmographic data",
+      "CSV import/export",
+    ],
+  },
+];
+
 function MyReportsContent() {
   const navigate = useNavigate();
+  const { data: premiumStatus } = usePremiumStatus();
+  const userIsPremium = premiumStatus?.isPremium ?? false;
 
   // Fetch all templates
   const { data: allTemplates = [], isPending: loadingTemplates } = useWizardTemplates({
@@ -152,6 +212,92 @@ function MyReportsContent() {
                 </p>
               </CardContent>
             </Card>
+          )}
+        </section>
+
+        {/* Section 2.5: Premium Features */}
+        <section>
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-2">
+              <Crown className="h-5 w-5 text-amber-500" />
+              <h2 className="text-2xl font-bold">Premium Features</h2>
+              <Badge variant="secondary" className="ml-2 bg-gradient-to-r from-amber-400 to-orange-500 text-white">
+                Premium
+              </Badge>
+            </div>
+            <p className="text-muted-foreground">
+              Advanced research and analytics tools available with premium access
+            </p>
+          </div>
+          
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {PREMIUM_FEATURES.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <Card
+                  key={feature.id}
+                  className={cn(
+                    "relative overflow-hidden border-2 transition-all",
+                    !userIsPremium && "opacity-60 cursor-not-allowed border-muted",
+                    userIsPremium && "hover:shadow-lg cursor-pointer border-amber-200"
+                  )}
+                  onClick={() => userIsPremium && navigate(feature.route)}
+                >
+                  {!userIsPremium && (
+                    <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-orange-500/10 backdrop-blur-[1px] z-10 flex items-center justify-center">
+                      <Badge className="bg-amber-500 text-white">
+                        <Lock className="h-3 w-3 mr-1" />
+                        Premium Only
+                      </Badge>
+                    </div>
+                  )}
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <Icon className="h-8 w-8 text-amber-500" />
+                      {userIsPremium && (
+                        <Badge variant="outline" className="text-xs">Active</Badge>
+                      )}
+                    </div>
+                    <CardTitle className="text-lg">{feature.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      {feature.description}
+                    </p>
+                    <ul className="text-xs text-muted-foreground space-y-1">
+                      {feature.features.map((f, i) => (
+                        <li key={i} className="flex items-center gap-1">
+                          <CheckCircle2 className="h-3 w-3 text-emerald-500 flex-shrink-0" />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+          
+          {!userIsPremium && (
+            <div className="mt-6 p-6 rounded-lg border-2 border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50">
+              <div className="flex items-start gap-4">
+                <div className="p-3 rounded-full bg-amber-500/10">
+                  <Crown className="h-6 w-6 text-amber-500" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold mb-2">Unlock Premium Features</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Get access to deep research reports, enriched prospect lists, topic monitoring, and bulk lead enrichment.
+                  </p>
+                  <Button 
+                    onClick={() => navigate("/settings/billing")}
+                    className="bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600"
+                  >
+                    Upgrade to Premium
+                  </Button>
+                </div>
+              </div>
+            </div>
           )}
         </section>
 

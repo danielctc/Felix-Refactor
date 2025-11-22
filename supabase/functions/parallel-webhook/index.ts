@@ -1,0 +1,157 @@
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-parallel-signature",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, supabaseKey);
+
+  try {
+    // Verify webhook signature if secret is configured
+    const webhookSecret = Deno.env.get("PARALLEL_WEBHOOK_SECRET");
+    if (webhookSecret) {
+      const signature = req.headers.get("x-parallel-signature");
+      if (!signature) {
+        console.warn("[parallel-webhook] No signature provided");
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // Note: Implement actual signature verification based on Parallel API docs
+      // For now, just check if signature exists
+    }
+
+    const payload = await req.json() as any;
+    const { run_id, status, output, error: apiError, progress } = payload;
+
+    console.log(`[parallel-webhook] Received: run_id=${run_id}, status=${status}`);
+
+    if (!run_id) {
+      return new Response(JSON.stringify({ error: "Missing run_id" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Check if this is a research report
+    const { data: research } = await supabase
+      .from("research_reports")
+      .select("id")
+      .eq("run_id", run_id)
+      .maybeSingle();
+
+    if (research) {
+      if (status === "completed") {
+        await supabase
+          .from("research_reports")
+          .update({
+            status: "complete",
+            result_markdown: output?.report_markdown,
+            summary_text: output?.summary,
+            chart_data: output?.charts,
+            raw_response: output,
+            progress_percentage: 100,
+            progress_stage: "complete",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", research.id);
+        console.log(`[parallel-webhook] Research ${research.id} completed`);
+      } else if (status === "failed") {
+        await supabase
+          .from("research_reports")
+          .update({
+            status: "failed",
+            progress_stage: "failed",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", research.id);
+        console.log(`[parallel-webhook] Research ${research.id} failed`);
+      } else if (status === "running" && progress) {
+        await supabase
+          .from("research_reports")
+          .update({
+            progress_percentage: progress.percentage || 0,
+            progress_stage: progress.stage || "processing",
+            status: "running",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", research.id);
+      }
+
+      return new Response(JSON.stringify({ received: true, type: "research" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Check if this is a prospect list
+    const { data: list } = await supabase
+      .from("prospect_lists")
+      .select("id")
+      .eq("run_id", run_id)
+      .maybeSingle();
+
+    if (list) {
+      if (status === "completed") {
+        const matches = output?.matches || output?.results || [];
+
+        // Insert all matches
+        for (const match of matches) {
+          await supabase.from("prospect_list_rows").insert({
+            prospect_list_id: list.id,
+            company_name: match.name || match.company_name,
+            website: match.website,
+            description: match.description,
+            location: match.location,
+            sector: match.sector,
+            funding_round: match.funding_round,
+            funding_amount: match.funding_amount,
+          });
+        }
+
+        await supabase
+          .from("prospect_lists")
+          .update({
+            status: "complete",
+            result_count: matches.length,
+            raw_response: output,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", list.id);
+        console.log(`[parallel-webhook] Prospect list ${list.id} completed`);
+      } else if (status === "failed") {
+        await supabase
+          .from("prospect_lists")
+          .update({
+            status: "failed",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", list.id);
+        console.log(`[parallel-webhook] Prospect list ${list.id} failed`);
+      }
+
+      return new Response(JSON.stringify({ received: true, type: "prospect_list" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Run ID not found in any table
+    console.warn(`[parallel-webhook] Unknown run_id: ${run_id}`);
+    return new Response(JSON.stringify({ received: true, type: "unknown" }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("[parallel-webhook]", error);
+    return new Response(JSON.stringify({ error: "Webhook processing failed" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
