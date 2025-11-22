@@ -45,6 +45,15 @@ async function getUserAndType(
     return null;
   }
 
+  // Check if user has admin or superadmin role
+  const { data: roles } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .in("role", ["admin", "superadmin"]);
+
+  const isAdmin = roles && roles.length > 0;
+
   // Query user profile
   const { data: profile, error: profileError } = await supabase
     .from("user_profiles")
@@ -57,10 +66,17 @@ async function getUserAndType(
     return null;
   }
 
+  // If user has admin/superadmin role, use that as their userType
+  // Otherwise use the user_type from their profile
+  const userType = isAdmin ? "admin" : profile.user_type;
+
+  // Admins automatically get premium
+  const isPremium = isAdmin || !!profile.is_premium;
+
   return {
     userId: user.id,
-    userType: profile.user_type as UserType,
-    isPremium: !!profile.is_premium,
+    userType: userType as UserType,
+    isPremium,
   };
 }
 
