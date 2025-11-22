@@ -45,40 +45,42 @@ Deno.serve(async (req) => {
           const data = await result.json() as any;
 
           if (data.status === "completed") {
-            const output = data.output || data.data || {};
-            await supabase
+            console.log(`[poller] Report ${report.id} completed, storing output`);
+            const { error: updateError } = await supabase
               .from("research_reports")
               .update({
                 status: "complete",
-                result_markdown: output.report_markdown,
-                summary_text: output.summary,
-                chart_data: output.charts,
-                raw_response: data,
-                progress_percentage: 100,
+                output_data: data,
                 progress_stage: "complete",
+                completed_at: new Date().toISOString(),
                 updated_at: new Date().toISOString(),
               })
               .eq("id", report.id);
-            tasksPolled++;
+            
+            if (updateError) {
+              console.error(`[poller] Failed to update report ${report.id}:`, updateError);
+            } else {
+              tasksPolled++;
+            }
           } else if (data.status === "failed") {
+            console.log(`[poller] Report ${report.id} failed`);
             await supabase
               .from("research_reports")
               .update({
                 status: "failed",
                 progress_stage: "failed",
+                error_message: data.error || "Task failed",
                 updated_at: new Date().toISOString(),
               })
               .eq("id", report.id);
             tasksPolled++;
           } else if (data.status === "running" || data.status === "queued") {
-            // Update progress if available
             const updates: any = {
-              last_polled_at: new Date().toISOString(),
               status: "running",
+              updated_at: new Date().toISOString(),
             };
-            if (data.progress) {
-              updates.progress_percentage = data.progress.percentage || 0;
-              updates.progress_stage = data.progress.stage || "processing";
+            if (data.progress?.stage) {
+              updates.progress_stage = data.progress.stage;
             }
             await supabase
               .from("research_reports")
@@ -137,7 +139,6 @@ Deno.serve(async (req) => {
               .update({
                 status: "complete",
                 result_count: matches.length,
-                raw_response: data,
                 updated_at: new Date().toISOString(),
               })
               .eq("id", list.id);
@@ -155,8 +156,8 @@ Deno.serve(async (req) => {
             await supabase
               .from("prospect_lists")
               .update({
-                last_polled_at: new Date().toISOString(),
                 status: "running",
+                updated_at: new Date().toISOString(),
               })
               .eq("id", list.id);
             tasksPolled++;
@@ -262,7 +263,8 @@ Deno.serve(async (req) => {
             await supabase
               .from("lead_enrichment_jobs")
               .update({
-                last_polled_at: new Date().toISOString(),
+                status: "processing",
+                updated_at: new Date().toISOString(),
               })
               .eq("id", job.id);
             tasksPolled++;
