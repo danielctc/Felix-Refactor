@@ -13,7 +13,6 @@ import workflowOfficeScene from "@/assets/workflow-office-scene.jpg";
 import ctaOfficeScene from "@/assets/cta-office-scene.jpg";
 import featuresOfficeScene from "@/assets/features-office-scene.jpg";
 import testimonialOfficeScene from "@/assets/testimonial-office-scene.jpg";
-import secondaryOfficeScene from "@/assets/secondary-office-scene.jpg";
 import "@/styles/landing.css";
 
 const heroStats = [
@@ -141,8 +140,6 @@ const Landing = () => {
   const heroImageUrl = appSettings?.heroImageUrl ?? heroOfficeScene;
   const heroImageAlt = appSettings?.heroImageAlt ?? "Professional analyst using Felix to build comparison reports";
   const heroVideoUrl = appSettings?.heroVideoUrl ?? undefined;
-  const secondaryImageUrl = appSettings?.landingSecondaryImageUrl ?? secondaryOfficeScene;
-  const secondaryImageAlt = appSettings?.landingSecondaryImageAlt ?? "Analyst reviewing Felix workflow and evidence";
 
   if (isPageLoading) {
     return (
@@ -229,20 +226,14 @@ const Landing = () => {
               </div>
             </div>
 
-            {/* Secondary Hero Image */}
-            <div className="md:col-span-5">
+            {/* Features Image */}
+            <div className="md:col-span-5 mt-6">
               <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden">
                 <img 
-                  src={secondaryImageUrl}
-                  alt={secondaryImageAlt}
+                  src={featuresOfficeScene}
+                  alt="Professional using Felix features"
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-x-6 bottom-6 z-10 rounded-xl bg-white/95 backdrop-blur px-4 py-3">
-                  <p className="font-semibold text-gray-900">Trusted by analysts</p>
-                  <p className="text-xs text-gray-600 mt-1">
-                    Join UK enterprise teams building governed comparisons daily.
-                  </p>
-                </div>
               </div>
             </div>
 
@@ -270,17 +261,6 @@ const Landing = () => {
                 ))}
               </div>
             </section>
-
-            {/* Features Image */}
-            <div className="md:col-span-5 mt-6">
-              <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden">
-                <img 
-                  src={featuresOfficeScene}
-                  alt="Professional using Felix features"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
 
             {/* How it Works */}
             <section className="md:col-span-12 card-hero card-padding-lg mt-6">
