@@ -21,39 +21,31 @@ type ProductAccess = {
   premium_only: boolean;
 };
 
-async function buildSupabaseForRequest(req: Request) {
+async function buildSupabaseClient() {
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-  const authHeader = req.headers.get("Authorization");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   
-  return createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: authHeader ? { Authorization: authHeader } : {} },
-  });
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error("Missing Supabase configuration");
+  }
+  
+  return createClient(supabaseUrl, serviceRoleKey);
 }
 
 async function getUserAndType(
   supabase: any,
-  authHeader: string | null
+  token: string
 ): Promise<{ userId: string; userType: UserType; isPremium: boolean } | null> {
-  if (!authHeader) {
-    console.error("[getUserAndType] No authorization header");
+  // Authenticate with token (already validated by Supabase via verify_jwt)
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+
+  if (authError || !user) {
+    console.error("[getUserAndType] Auth error:", authError);
     return null;
   }
 
-  // Extract token from "Bearer <token>" format
-  const token = authHeader.replace('Bearer ', '').trim();
-  
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser(token);
-
-  if (!user || error) {
-    console.error("[getUserAndType] Auth error:", error);
-    return null;
-  }
-
+  // Query user profile
   const { data: profile, error: profileError } = await supabase
     .from("user_profiles")
     .select("user_type, is_premium")
@@ -169,16 +161,29 @@ Deno.serve(async (req) => {
 
   try {
     console.log(`[parallel-deep-research] Request received`);
-    const supabase = await buildSupabaseForRequest(req);
+    
+    // Check for authorization header
     const authHeader = req.headers.get("Authorization");
-    console.log(`[parallel-deep-research] Auth header present: ${!!authHeader}`);
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      console.error("[parallel-deep-research] Missing or invalid authorization header");
+      return new Response(JSON.stringify({ error: "Unauthorized: Missing authorization header" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
-    const user = await getUserAndType(supabase, authHeader);
+    // Create Supabase client with service role key
+    const supabase = await buildSupabaseClient();
+    
+    // Extract token and authenticate
+    const token = authHeader.replace("Bearer ", "");
+    const user = await getUserAndType(supabase, token);
+    
     console.log(`[parallel-deep-research] User authenticated: ${!!user}, type: ${user?.userType}`);
 
     if (!user) {
       console.error("[parallel-deep-research] Authentication failed");
-      return new Response(JSON.stringify({ error: "Unauthorised" }), {
+      return new Response(JSON.stringify({ error: "Unauthorized: Invalid token" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
