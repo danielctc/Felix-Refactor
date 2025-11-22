@@ -264,7 +264,7 @@ All colors MUST be HSL.
 
   /* Professional Report Design System */
   
-  /* Report Canvas - Very dark charcoal background */
+  /* Report Canvas - Adapts to theme */
   .report-canvas {
     position: relative;
     margin-left: auto;
@@ -272,9 +272,9 @@ All colors MUST be HSL.
     max-width: 72rem;
     border-radius: 32px;
     border: 1px solid hsl(var(--border) / 0.4);
-    background-color: #1a1a1a;
+    background-color: hsl(var(--background));
     padding: 1rem 1.5rem;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
   }
 
   @media (min-width: 640px) {
@@ -291,7 +291,7 @@ All colors MUST be HSL.
 
   .dark .report-canvas {
     border-color: hsl(var(--border) / 0.5);
-    background-color: #1a1a1a;
+    background-color: hsl(222 47% 11%);
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
   }
 
@@ -315,14 +315,15 @@ All colors MUST be HSL.
     gap: 1rem;
     border-radius: 32px;
     border: 1px solid hsl(var(--border) / 0.4);
-    background-color: hsl(var(--background) / 0.7);
+    background-color: hsl(var(--card));
     padding: 1.5rem;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
   }
 
   .dark .report-section {
     border-color: hsl(var(--border) / 0.5);
-    background-color: rgb(15 23 42 / 0.6);
+    background-color: hsl(var(--card) / 0.9);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
   }
 
   .report-section__header h3 {
@@ -351,14 +352,15 @@ All colors MUST be HSL.
     gap: 1rem;
     border-radius: 32px;
     border: 1px solid hsl(var(--border) / 0.4);
-    background-color: hsl(var(--background) / 0.7);
+    background-color: hsl(var(--card));
     padding: 1.5rem;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
   }
 
   .dark .report-prose {
     border-color: hsl(var(--border) / 0.5);
-    background-color: rgb(15 23 42 / 0.6);
+    background-color: hsl(var(--card) / 0.9);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
   }
 
   /* Executive Summary */
@@ -368,9 +370,14 @@ All colors MUST be HSL.
     gap: 1.25rem;
     border-radius: 24px;
     border: 1px solid hsl(var(--border) / 0.4);
-    background-color: hsl(var(--background) / 0.8);
+    background-color: hsl(var(--card));
     padding: 1.5rem;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 0 0 1px hsl(var(--border) / 0.4);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 0 0 1px hsl(var(--border) / 0.4);
+  }
+
+  .dark .executive-summary {
+    background-color: hsl(var(--card) / 0.9);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 0 0 1px hsl(var(--border) / 0.4);
   }
 
   .executive-summary__heading {
@@ -479,9 +486,14 @@ All colors MUST be HSL.
     margin-bottom: 2rem;
     border-radius: 28px;
     border: 1px solid hsl(var(--border) / 0.4);
-    background-color: hsl(var(--card) / 0.95);
+    background-color: hsl(var(--card));
     padding: 2rem;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+  }
+
+  .dark .report-body > .card:first-of-type .card-header {
+    background-color: hsl(var(--card) / 0.95);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
   }
 
   /* Chart padding utilities */
