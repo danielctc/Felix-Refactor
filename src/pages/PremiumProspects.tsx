@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Sparkles, FileSpreadsheet, Search } from "lucide-react";
+import { Plus, Sparkles, FileSpreadsheet, Search, Loader2, AlertCircle } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Badge } from "@/components/ui/badge";
@@ -8,37 +8,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
-const lists = [
-  {
-    id: "list-1",
-    name: "UK climate tech Series A",
-    status: "complete",
-    source: "findall",
-    resultCount: 50,
-    createdAt: "2025-11-20",
-  },
-  {
-    id: "list-2",
-    name: "Conference leads May",
-    status: "complete",
-    source: "upload",
-    resultCount: 12,
-    createdAt: "2025-11-18",
-  },
-];
-
-const statusVariant: Record<string, "default" | "secondary" | "outline"> = {
-  complete: "default",
+const statusVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
+  completed: "default",
   queued: "secondary",
   running: "secondary",
-  failed: "outline",
+  failed: "destructive",
 };
 
 export default function PremiumProspects() {
-  const canUseProduct = true;
   const navigate = useNavigate();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  // Fetch prospect lists from the database
+  const { data: lists, isLoading, error } = useQuery({
+    queryKey: ["prospect-lists"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("prospect_lists")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data;
+    },
+  });
 
   return (
     <DashboardLayout>
@@ -130,38 +126,56 @@ export default function PremiumProspects() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-border text-sm">
-                  <thead className="bg-muted/50">
-                    <tr>
-                      <th className="px-4 py-2 text-left font-medium text-muted-foreground">Name</th>
-                      <th className="px-4 py-2 text-left font-medium text-muted-foreground">Status</th>
-                      <th className="px-4 py-2 text-left font-medium text-muted-foreground">Source</th>
-                      <th className="px-4 py-2 text-left font-medium text-muted-foreground">Results</th>
-                      <th className="px-4 py-2 text-left font-medium text-muted-foreground">Created</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {lists.map((list) => (
-                      <tr key={list.id} className="hover:bg-muted/50 transition-colors">
-                        <td className="px-4 py-2 font-medium">
-                          <Link to={`/premium/prospects/${list.id}`} className="text-primary hover:underline">
-                            {list.name}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-2">
-                          <Badge variant={statusVariant[list.status] ?? "outline"}>{list.status}</Badge>
-                        </td>
-                        <td className="px-4 py-2 capitalize">{list.source}</td>
-                        <td className="px-4 py-2">{list.resultCount}</td>
-                        <td className="px-4 py-2">
-                          {new Date(list.createdAt).toLocaleDateString("en-GB")}
-                        </td>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  <span className="ml-2 text-muted-foreground">Loading datasets...</span>
+                </div>
+              ) : error ? (
+                <div className="flex items-center justify-center py-12 text-destructive">
+                  <AlertCircle className="h-5 w-5 mr-2" />
+                  Failed to load datasets
+                </div>
+              ) : !lists || lists.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                  <FileSpreadsheet className="h-12 w-12 mb-4 opacity-50" />
+                  <p className="text-lg font-medium mb-1">No datasets yet</p>
+                  <p className="text-sm">Create your first dataset to get started</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-border text-sm">
+                    <thead className="bg-muted/50">
+                      <tr>
+                        <th className="px-4 py-2 text-left font-medium text-muted-foreground">Name</th>
+                        <th className="px-4 py-2 text-left font-medium text-muted-foreground">Status</th>
+                        <th className="px-4 py-2 text-left font-medium text-muted-foreground">Source</th>
+                        <th className="px-4 py-2 text-left font-medium text-muted-foreground">Results</th>
+                        <th className="px-4 py-2 text-left font-medium text-muted-foreground">Created</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {lists.map((list) => (
+                        <tr key={list.id} className="hover:bg-muted/50 transition-colors">
+                          <td className="px-4 py-2 font-medium">
+                            <Link to={`/premium/prospects/${list.id}`} className="text-primary hover:underline">
+                              {list.name}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-2">
+                            <Badge variant={statusVariant[list.status] ?? "outline"}>{list.status}</Badge>
+                          </td>
+                          <td className="px-4 py-2 capitalize">{list.source_type}</td>
+                          <td className="px-4 py-2">{list.result_count}</td>
+                          <td className="px-4 py-2">
+                            {new Date(list.created_at).toLocaleDateString("en-GB")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

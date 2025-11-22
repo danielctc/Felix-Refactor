@@ -1483,6 +1483,107 @@ export type Database = {
         }
         Relationships: []
       }
+      prospect_lists: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          match_limit: number | null
+          name: string
+          query_text: string
+          result_count: number | null
+          run_id: string | null
+          source_type: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          match_limit?: number | null
+          name: string
+          query_text: string
+          result_count?: number | null
+          run_id?: string | null
+          source_type?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          match_limit?: number | null
+          name?: string
+          query_text?: string
+          result_count?: number | null
+          run_id?: string | null
+          source_type?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      prospect_results: {
+        Row: {
+          company_name: string | null
+          created_at: string
+          description: string | null
+          enriched_data: Json | null
+          funding_amount: number | null
+          funding_round: string | null
+          id: string
+          list_id: string
+          location: string | null
+          name: string | null
+          row_number: number | null
+          sector: string | null
+          website: string | null
+        }
+        Insert: {
+          company_name?: string | null
+          created_at?: string
+          description?: string | null
+          enriched_data?: Json | null
+          funding_amount?: number | null
+          funding_round?: string | null
+          id?: string
+          list_id: string
+          location?: string | null
+          name?: string | null
+          row_number?: number | null
+          sector?: string | null
+          website?: string | null
+        }
+        Update: {
+          company_name?: string | null
+          created_at?: string
+          description?: string | null
+          enriched_data?: Json | null
+          funding_amount?: number | null
+          funding_round?: string | null
+          id?: string
+          list_id?: string
+          location?: string | null
+          name?: string | null
+          row_number?: number | null
+          sector?: string | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospect_results_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "prospect_lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reference_sources: {
         Row: {
           auto_include: boolean | null
