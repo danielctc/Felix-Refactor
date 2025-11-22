@@ -85,9 +85,9 @@ Deno.serve(async (req) => {
       const { error: updateError } = await supabase
         .from("research_reports")
         .update({
-          status: "complete",
+          status: "completed",
           output_data: data,
-          progress_stage: "complete",
+          progress_stage: "completed",
           completed_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
@@ -103,8 +103,8 @@ Deno.serve(async (req) => {
 
       return new Response(JSON.stringify({ 
         success: true, 
-        status: "complete",
-        message: "Report updated successfully" 
+        status: "completed",
+        message: "Report updated successfully"
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
