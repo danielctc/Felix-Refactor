@@ -47,12 +47,31 @@ export function ReportTypeCard({
   }[identity.imagery.pattern];
 
   // Map report types to animated backgrounds
-  const AnimatedBackground = {
+  // First check if id is one of the main report types
+  let AnimatedBackground = {
     comparison: PurplePinkBackground,
     vendor: BlueTealBackground,
     technology: BlueTealBackground,
     practice: GoldOrangeBackground,
   }[id] || null;
+  
+  // If no match, use the identity's base type or cycle through backgrounds
+  if (!AnimatedBackground) {
+    const baseType = identity.id || id;
+    AnimatedBackground = {
+      comparison: PurplePinkBackground,
+      vendor: BlueTealBackground,
+      technology: BlueTealBackground,
+      practice: GoldOrangeBackground,
+    }[baseType] || null;
+    
+    // If still no match, cycle based on name hash for visual variety
+    if (!AnimatedBackground) {
+      const backgrounds = [BlueTealBackground, PurplePinkBackground, GoldOrangeBackground];
+      const hash = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+      AnimatedBackground = backgrounds[hash % backgrounds.length];
+    }
+  }
 
   return (
     <Card
