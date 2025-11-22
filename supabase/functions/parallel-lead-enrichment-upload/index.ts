@@ -41,9 +41,9 @@ async function getUserAndType(
   if (!user || error) return null;
 
   const { data: profile, error: profileError } = await supabase
-    .from("users")
+    .from("user_profiles")
     .select("user_type, is_premium")
-    .eq("id", user.id)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (profileError || !profile) return null;
@@ -92,25 +92,17 @@ async function canUseProduct(
 type LeadInput = {
   company_name?: string;
   website?: string;
+  notes?: string;
+  [key: string]: any;
 };
 
 type RequestBody = {
   name: string;
   leads: LeadInput[];
-};
-
-type EnrichmentResponse = {
-  output?: {
-    description?: string;
-    sector?: string;
-    funding_round?: string;
-    funding_amount?: number;
-  };
-  data?: {
-    description?: string;
-    sector?: string;
-    funding_round?: string;
-    funding_amount?: number;
+  mapping?: {
+    company_name?: string;
+    website?: string;
+    notes?: string;
   };
 };
 
@@ -145,98 +137,128 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json() as RequestBody;
-    const { name, leads } = body;
+    const { name, leads, mapping = {} } = body;
 
-    if (!name || !Array.isArray(leads)) {
+    if (!name || !Array.isArray(leads) || leads.length === 0) {
       return new Response(JSON.stringify({ error: "Missing name or leads" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const { data: listRow, error: listError } = await supabase
-      .from("prospect_lists")
+    // Create lead enrichment job
+    const { data: job, error: jobError } = await supabase
+      .from("lead_enrichment_jobs")
       .insert({
         user_id: user.userId,
         name,
-        query_text: `upload: ${name}`,
-        source_type: "upload",
-        status: "running",
+        status: "queued",
+        uploaded_file_name: name,
+        uploaded_row_count: leads.length,
+        mapping_config: mapping,
       })
       .select("id")
       .maybeSingle();
 
-    if (listError || !listRow) {
-      console.error("[parallel-lead-enrichment-upload] list create error", listError);
-      return new Response(JSON.stringify({ error: "Failed to save list" }), {
+    if (jobError || !job) {
+      console.error("[parallel-lead-enrichment-upload] job create error", jobError);
+      return new Response(JSON.stringify({ error: "Failed to create job" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    let processed = 0;
+    // Insert all rows
+    const rowsToInsert = leads.map((lead, index) => ({
+      job_id: job.id,
+      row_number: index + 1,
+      original_data: lead,
+      company_name: lead.company_name || null,
+      website: lead.website || null,
+      enrichment_status: "pending",
+    }));
 
-    for (const lead of leads as LeadInput[]) {
-      const { data: row, error: insertRowError } = await supabase
-        .from("prospect_list_rows")
-        .insert({
-          prospect_list_id: listRow.id,
-          company_name: lead.company_name ?? null,
-          website: lead.website ?? null,
-        })
-        .select("id, company_name, website")
-        .maybeSingle();
+    const { error: rowsError } = await supabase
+      .from("lead_enrichment_rows")
+      .insert(rowsToInsert);
 
-      if (insertRowError || !row) {
-        console.error("[parallel-lead-enrichment-upload] row insert error", insertRowError);
-        continue;
-      }
+    if (rowsError) {
+      console.error("[parallel-lead-enrichment-upload] rows insert error", rowsError);
+      return new Response(JSON.stringify({ error: "Failed to insert rows" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
-      const enrichment = await parallelPost("/v1/tasks/runs", {
-        processor: "lite",
-        input: `Provide a concise UK English description, sector, funding round and funding amount for ${row.company_name ?? "this company"}. Website: ${row.website ?? "unknown"}.`,
-        task_spec: {
-          output_schema: {
-            json_schema: {
-              type: "object",
-              properties: {
-                description: { type: "string" },
-                sector: { type: "string" },
-                funding_round: { type: "string" },
-                funding_amount: { type: "number" },
+    // Prepare batch enrichment request
+    const enrichmentInput = leads.map(lead => ({
+      company_name: lead.company_name || "",
+      website: lead.website || "",
+    }));
+
+    // Call Parallel Task API for batch enrichment
+    const parallelResponse = await parallelPost("/v1/tasks/runs", {
+      processor: "core",
+      input: `Enrich these ${leads.length} companies with comprehensive business information including industry, employee count, headquarters location, revenue range, description, contact details, LinkedIn URL, and founding year.`,
+      task_spec: {
+        input_data: enrichmentInput,
+        output_schema: {
+          json_schema: {
+            type: "object",
+            properties: {
+              companies: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    company_name: { type: "string" },
+                    website: { type: "string" },
+                    industry: { type: "string" },
+                    employee_count: { type: "string" },
+                    headquarters: { type: "string" },
+                    revenue_range: { type: "string" },
+                    description: { type: "string" },
+                    contact_email: { type: "string" },
+                    contact_phone: { type: "string" },
+                    linkedin_url: { type: "string" },
+                    founded_year: { type: "string" },
+                  },
+                },
               },
             },
           },
         },
-      }) as EnrichmentResponse;
+      },
+    }) as any;
 
-      const enriched = enrichment?.output ?? enrichment?.data ?? {};
+    const runId = parallelResponse?.id || parallelResponse?.run_id;
 
+    if (!runId) {
+      console.error("[parallel-lead-enrichment-upload] No run_id from Parallel", parallelResponse);
       await supabase
-        .from("prospect_list_rows")
-        .update({
-          description: enriched.description ?? null,
-          sector: enriched.sector ?? null,
-          funding_round: enriched.funding_round ?? null,
-          funding_amount: enriched.funding_amount ?? null,
-          extra_data: enrichment,
-        })
-        .eq("id", row.id);
-
-      processed += 1;
+        .from("lead_enrichment_jobs")
+        .update({ status: "failed" })
+        .eq("id", job.id);
+      return new Response(JSON.stringify({ error: "Failed to start enrichment" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
+    // Update job with run_id and status
     await supabase
-      .from("prospect_lists")
+      .from("lead_enrichment_jobs")
       .update({
-        status: "complete",
-        result_count: processed,
+        run_id: runId,
+        status: "processing",
         updated_at: new Date().toISOString(),
       })
-      .eq("id", listRow.id);
+      .eq("id", job.id);
 
-    return new Response(JSON.stringify({ listId: listRow.id, status: "complete" }), {
-      status: 200,
+    console.log(`[parallel-lead-enrichment-upload] Job ${job.id} created with run_id ${runId}`);
+
+    return new Response(JSON.stringify({ jobId: job.id, status: "processing" }), {
+      status: 202,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {

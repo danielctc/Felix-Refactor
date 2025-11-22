@@ -67,6 +67,7 @@ import PremiumDeepResearchDetail from "./pages/PremiumDeepResearchDetail";
 import PremiumProspects from "./pages/PremiumProspects";
 import PremiumProspectDetail from "./pages/PremiumProspectDetail";
 import PremiumLeadEnrichment from "./pages/PremiumLeadEnrichment";
+import PremiumLeadEnrichmentDetail from "./pages/PremiumLeadEnrichmentDetail";
 import PremiumMonitors from "./pages/PremiumMonitors";
 import { Navigate } from "react-router-dom";
 
@@ -161,6 +162,7 @@ const App = () => {
             <Route path="/premium/prospects" element={<PremiumProspects />} />
             <Route path="/premium/prospects/:listId" element={<PremiumProspectDetail />} />
             <Route path="/premium/lead-enrichment" element={<PremiumLeadEnrichment />} />
+            <Route path="/premium/lead-enrichment/:jobId" element={<PremiumLeadEnrichmentDetail />} />
             <Route path="/premium/monitors" element={<PremiumMonitors />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

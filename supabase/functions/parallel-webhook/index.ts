@@ -142,6 +142,91 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Check if this is a lead enrichment job
+    const { data: enrichJob } = await supabase
+      .from("lead_enrichment_jobs")
+      .select("id")
+      .eq("run_id", run_id)
+      .maybeSingle();
+
+    if (enrichJob) {
+      if (status === "completed") {
+        const companies = output?.companies || [];
+
+        const { data: rows } = await supabase
+          .from("lead_enrichment_rows")
+          .select("id, row_number")
+          .eq("job_id", enrichJob.id)
+          .order("row_number");
+
+        let enriched = 0;
+        let failed = 0;
+
+        if (rows) {
+          for (let i = 0; i < rows.length; i++) {
+            const enrichmentData = companies[i] || {};
+
+            if (enrichmentData.company_name) {
+              await supabase
+                .from("lead_enrichment_rows")
+                .update({
+                  company_name: enrichmentData.company_name,
+                  website: enrichmentData.website,
+                  industry: enrichmentData.industry,
+                  employee_count: enrichmentData.employee_count,
+                  headquarters: enrichmentData.headquarters,
+                  revenue_range: enrichmentData.revenue_range,
+                  description: enrichmentData.description,
+                  contact_email: enrichmentData.contact_email,
+                  contact_phone: enrichmentData.contact_phone,
+                  linkedin_url: enrichmentData.linkedin_url,
+                  founded_year: enrichmentData.founded_year,
+                  enrichment_status: "enriched",
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id", rows[i].id);
+              enriched++;
+            } else {
+              await supabase
+                .from("lead_enrichment_rows")
+                .update({
+                  enrichment_status: "failed",
+                  enrichment_error: "No data returned",
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id", rows[i].id);
+              failed++;
+            }
+          }
+        }
+
+        await supabase
+          .from("lead_enrichment_jobs")
+          .update({
+            status: "complete",
+            enriched_row_count: enriched,
+            failed_row_count: failed,
+            completed_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", enrichJob.id);
+        console.log(`[parallel-webhook] Lead enrichment job ${enrichJob.id} completed`);
+      } else if (status === "failed") {
+        await supabase
+          .from("lead_enrichment_jobs")
+          .update({
+            status: "failed",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", enrichJob.id);
+        console.log(`[parallel-webhook] Lead enrichment job ${enrichJob.id} failed`);
+      }
+
+      return new Response(JSON.stringify({ received: true, type: "lead_enrichment" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Run ID not found in any table
     console.warn(`[parallel-webhook] Unknown run_id: ${run_id}`);
     return new Response(JSON.stringify({ received: true, type: "unknown" }), {

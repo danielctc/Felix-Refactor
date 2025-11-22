@@ -290,10 +290,12 @@ function MyReportsContent() {
                     Get access to deep research reports, enriched prospect lists, topic monitoring, and bulk lead enrichment.
                   </p>
                   <Button 
-                    onClick={() => navigate("/settings/billing")}
+                    asChild
                     className="bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600"
                   >
-                    Upgrade to Premium
+                    <a href="mailto:success@disruptive.live?subject=Premium%20Access%20Request&body=Hi%2C%0A%0AI%20would%20like%20to%20request%20premium%20access%20to%20unlock%20advanced%20features.%0A%0AThank%20you!">
+                      Upgrade to Premium
+                    </a>
                   </Button>
                 </div>
               </div>

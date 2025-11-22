@@ -783,6 +783,131 @@ export type Database = {
         }
         Relationships: []
       }
+      lead_enrichment_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          enriched_row_count: number | null
+          failed_row_count: number | null
+          id: string
+          last_polled_at: string | null
+          mapping_config: Json | null
+          name: string
+          run_id: string | null
+          status: string
+          updated_at: string | null
+          uploaded_file_name: string | null
+          uploaded_row_count: number | null
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          enriched_row_count?: number | null
+          failed_row_count?: number | null
+          id?: string
+          last_polled_at?: string | null
+          mapping_config?: Json | null
+          name: string
+          run_id?: string | null
+          status?: string
+          updated_at?: string | null
+          uploaded_file_name?: string | null
+          uploaded_row_count?: number | null
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          enriched_row_count?: number | null
+          failed_row_count?: number | null
+          id?: string
+          last_polled_at?: string | null
+          mapping_config?: Json | null
+          name?: string
+          run_id?: string | null
+          status?: string
+          updated_at?: string | null
+          uploaded_file_name?: string | null
+          uploaded_row_count?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      lead_enrichment_rows: {
+        Row: {
+          company_name: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string | null
+          description: string | null
+          employee_count: string | null
+          enrichment_error: string | null
+          enrichment_status: string | null
+          founded_year: string | null
+          headquarters: string | null
+          id: string
+          industry: string | null
+          job_id: string
+          linkedin_url: string | null
+          original_data: Json
+          revenue_range: string | null
+          row_number: number
+          updated_at: string | null
+          website: string | null
+        }
+        Insert: {
+          company_name?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          description?: string | null
+          employee_count?: string | null
+          enrichment_error?: string | null
+          enrichment_status?: string | null
+          founded_year?: string | null
+          headquarters?: string | null
+          id?: string
+          industry?: string | null
+          job_id: string
+          linkedin_url?: string | null
+          original_data?: Json
+          revenue_range?: string | null
+          row_number: number
+          updated_at?: string | null
+          website?: string | null
+        }
+        Update: {
+          company_name?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          description?: string | null
+          employee_count?: string | null
+          enrichment_error?: string | null
+          enrichment_status?: string | null
+          founded_year?: string | null
+          headquarters?: string | null
+          id?: string
+          industry?: string | null
+          job_id?: string
+          linkedin_url?: string | null
+          original_data?: Json
+          revenue_range?: string | null
+          row_number?: number
+          updated_at?: string | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_enrichment_rows_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "lead_enrichment_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       model_strategies: {
         Row: {
           created_at: string | null
