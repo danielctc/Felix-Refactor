@@ -102,6 +102,7 @@ Deno.serve(async (req) => {
 function extractMetricsFromMarkdown(markdown: string): any[] {
   const charts: any[] = [];
   console.log("Starting chart extraction from markdown length:", markdown.length);
+  console.log("First 500 chars of markdown:", markdown.substring(0, 500));
 
   // Chart 1: AI Firm Growth - "5,862 firms in 2024" and growth rates
   const firmData: Map<string, number> = new Map();
@@ -126,6 +127,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     }
   }
   
+  console.log("Firm data extracted:", firmData.size, "entries", Array.from(firmData.entries()));
   if (firmData.size >= 2) {
     const data = Array.from(firmData.entries())
       .map(([year, value]) => ({ year, value, label: year }))
@@ -138,6 +140,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       data
     });
     console.log("Added firm growth chart with", data.length, "data points");
+  } else {
+    console.log("Not enough firm data points:", firmData.size);
   }
 
   // Chart 2: AI Employment Growth - "86,139 people in 2024"
@@ -161,6 +165,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     }
   }
   
+  console.log("Employment data extracted:", empData.size, "entries", Array.from(empData.entries()));
   if (empData.size >= 2) {
     const data = Array.from(empData.entries())
       .map(([year, value]) => ({ year, value, label: year }))
@@ -173,6 +178,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       data
     });
     console.log("Added employment chart with", data.length, "data points");
+  } else {
+    console.log("Not enough employment data points:", empData.size);
   }
 
   // Chart 3: GDP Impact Projections - "£79.3 billion by 2035"
