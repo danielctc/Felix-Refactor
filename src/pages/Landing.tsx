@@ -14,105 +14,89 @@ import ctaOfficeScene from "@/assets/cta-office-scene.jpg";
 import featuresOfficeScene from "@/assets/features-office-scene.jpg";
 import testimonialOfficeScene from "@/assets/testimonial-office-scene.jpg";
 import "@/styles/landing.css";
-
-const heroStats = [
-  {
-    label: "Comparisons delivered",
-    value: "4,200+",
-    description: "Across UK enterprise cloud transformations in the last 12 months."
-  },
-  {
-    label: "Average build time",
-    value: "<5 minutes",
-    description: "From prompt to shareable Canvas dashboard backed by our analysis engine."
-  },
-  {
-    label: "Decision confidence",
-    value: "95%",
-    description: "Leaders rated outputs as guidance-ready for board conversations."
-  }
-] as const;
-
+const heroStats = [{
+  label: "Comparisons delivered",
+  value: "4,200+",
+  description: "Across UK enterprise cloud transformations in the last 12 months."
+}, {
+  label: "Average build time",
+  value: "<5 minutes",
+  description: "From prompt to shareable Canvas dashboard backed by our analysis engine."
+}, {
+  label: "Decision confidence",
+  value: "95%",
+  description: "Leaders rated outputs as guidance-ready for board conversations."
+}] as const;
 interface FeatureHighlight {
   title: string;
   description: string;
   detail: string;
   icon: LucideIcon;
 }
-
-const featureHighlights: FeatureHighlight[] = [
-  {
-    title: "Guided comparisons",
-    description: "Blend owned evidence, Reddit sentiment, and partner telemetry to surface balanced recommendations for any report type.",
-    detail: "Comparison, Vendor, Technology, and Practice flows tailored for UK buyers.",
-    icon: Sparkles
-  },
-  {
-    title: "Governed partner network",
-    description: "Automatically surface the best partners with tier, freshness, and evidence scoring — with safeguards for sponsored slots.",
-    detail: "Max two sponsored placements, auto-hide stale profiles, and manual veto queues out-of-the-box.",
-    icon: ShieldCheck
-  },
-  {
-    title: "Cost and risk intelligence",
-    description: "Expose the metrics that matter: £ per seat, £ per 1k requests, protected Gbps, migration banding, and licence predictability.",
-    detail: "Each report captures assumptions, unknowns, and remediation actions so nothing is left ambiguous.",
-    icon: LineChart
-  },
-  {
-    title: "Multi-channel delivery",
-    description: "Canvas view, signed PDF export, and scheduled Resend emails keep leadership and delivery teams aligned effortlessly.",
-    detail: "Cache reports for 30 days with p95 < 1.5s and refresh when a major update lands.",
-    icon: Globe2
-  }
-];
-
+const featureHighlights: FeatureHighlight[] = [{
+  title: "Guided comparisons",
+  description: "Blend owned evidence, Reddit sentiment, and partner telemetry to surface balanced recommendations for any report type.",
+  detail: "Comparison, Vendor, Technology, and Practice flows tailored for UK buyers.",
+  icon: Sparkles
+}, {
+  title: "Governed partner network",
+  description: "Automatically surface the best partners with tier, freshness, and evidence scoring — with safeguards for sponsored slots.",
+  detail: "Max two sponsored placements, auto-hide stale profiles, and manual veto queues out-of-the-box.",
+  icon: ShieldCheck
+}, {
+  title: "Cost and risk intelligence",
+  description: "Expose the metrics that matter: £ per seat, £ per 1k requests, protected Gbps, migration banding, and licence predictability.",
+  detail: "Each report captures assumptions, unknowns, and remediation actions so nothing is left ambiguous.",
+  icon: LineChart
+}, {
+  title: "Multi-channel delivery",
+  description: "Canvas view, signed PDF export, and scheduled Resend emails keep leadership and delivery teams aligned effortlessly.",
+  detail: "Cache reports for 30 days with p95 < 1.5s and refresh when a major update lands.",
+  icon: Globe2
+}];
 interface WorkflowStep {
   title: string;
   description: string;
   icon: LucideIcon;
 }
-
-const workflowSteps: WorkflowStep[] = [
-  {
-    title: "Frame the decision",
-    description: "Select your comparison focus—vendor assessment, technology evaluation, or practice benchmarking. Lock in the UK market scope and configure weighting preferences for cost sensitivity, community sentiment strength, and capability importance. The wizard captures assumptions and unknowns upfront, ensuring every stakeholder understands the foundation before analysis begins. This structured approach prevents scope creep and keeps the comparison aligned with your strategic objectives.",
-    icon: Compass
-  },
-  {
-    title: "Review the build",
-    description: "Felix's analysis engine synthesizes evidence from analyst contributions, Reddit community discussions, partner telemetry, and your uploaded context bundles. Review auto-matched partners ranked by tier, freshness, and evidence quality. Override cost assumptions, adjust sentiment thresholds, or refine prompts before finalizing. The governance layer ensures sponsored placements remain capped and stale profiles are hidden, maintaining trust in every recommendation surfaced to leadership.",
-    icon: Timer
-  },
-  {
-    title: "Share and iterate",
-    description: "Export decision-ready reports to signed PDF for board presentations, trigger automated email summaries via Resend for stakeholder alignment, or collaborate live in Canvas view with delivery teams and partner contacts. Reports cache for 30 days with sub-2-second load times, and the system flags when major updates warrant regeneration. Version history and audit trails keep compliance teams confident while enabling rapid iteration cycles.",
-    icon: Share2
-  }
-];
-
+const workflowSteps: WorkflowStep[] = [{
+  title: "Frame the decision",
+  description: "Select your comparison focus—vendor assessment, technology evaluation, or practice benchmarking. Lock in the UK market scope and configure weighting preferences for cost sensitivity, community sentiment strength, and capability importance. The wizard captures assumptions and unknowns upfront, ensuring every stakeholder understands the foundation before analysis begins. This structured approach prevents scope creep and keeps the comparison aligned with your strategic objectives.",
+  icon: Compass
+}, {
+  title: "Review the build",
+  description: "Felix's analysis engine synthesizes evidence from analyst contributions, Reddit community discussions, partner telemetry, and your uploaded context bundles. Review auto-matched partners ranked by tier, freshness, and evidence quality. Override cost assumptions, adjust sentiment thresholds, or refine prompts before finalizing. The governance layer ensures sponsored placements remain capped and stale profiles are hidden, maintaining trust in every recommendation surfaced to leadership.",
+  icon: Timer
+}, {
+  title: "Share and iterate",
+  description: "Export decision-ready reports to signed PDF for board presentations, trigger automated email summaries via Resend for stakeholder alignment, or collaborate live in Canvas view with delivery teams and partner contacts. Reports cache for 30 days with sub-2-second load times, and the system flags when major updates warrant regeneration. Version history and audit trails keep compliance teams confident while enabling rapid iteration cycles.",
+  icon: Share2
+}];
 const testimonial = {
   quote: "Felix helps us stand up comparison reports in under five minutes. The evidence trail means we can brief the board with confidence while keeping delivery teams aligned.",
   name: "Amelia Cooper",
   role: "Interim CIO, UK Retail Group"
 };
-
 const Landing = () => {
   const navigate = useNavigate();
   const [authLoading, setAuthLoading] = useState(true);
-  const { data: appSettings, isPending: settingsPending } = useAppSettings();
+  const {
+    data: appSettings,
+    isPending: settingsPending
+  } = useAppSettings();
   const loginUrl = appSettings?.loginUrl ?? "/auth";
-
   useEffect(() => {
     let isMounted = true;
     const supabase = getSupabaseClient();
-
     if (!supabase) {
       setAuthLoading(false);
       return;
     }
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({
+      data: {
+        session
+      }
+    }) => {
       if (!isMounted) return;
       if (session && window.location.pathname === "/") {
         navigate("/my-reports");
@@ -120,12 +104,10 @@ const Landing = () => {
         setAuthLoading(false);
       }
     });
-
     return () => {
       isMounted = false;
     };
   }, [navigate]);
-
   const handleNavigate = (target: string) => {
     if (target.startsWith("http")) {
       window.location.href = target;
@@ -133,24 +115,17 @@ const Landing = () => {
       navigate(target);
     }
   };
-
   const handlePrimaryCta = () => handleNavigate(loginUrl);
-
   const isPageLoading = authLoading || settingsPending;
   const heroImageUrl = appSettings?.heroImageUrl || heroOfficeScene;
   const heroImageAlt = appSettings?.heroImageAlt || "Professional analyst using Felix to build comparison reports";
   const heroVideoUrl = appSettings?.heroVideoUrl || undefined;
-
   if (isPageLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-white">
+    return <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="text-lg font-medium text-gray-600">Preparing Canvas…</div>
-      </div>
-    );
+      </div>;
   }
-
-  return (
-    <div className="flex min-h-screen flex-col gradient-hero-light">
+  return <div className="flex min-h-screen flex-col gradient-hero-light">
       <header className="border-b border-gray-200 bg-white/90 backdrop-blur">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-2">
@@ -196,27 +171,18 @@ const Landing = () => {
               </div>
 
               <div className="mt-8 grid gap-4 sm:grid-cols-3">
-                {heroStats.map(stat => (
-                  <div key={stat.label} className="rounded-xl border border-gray-200 bg-white/80 p-4">
+                {heroStats.map(stat => <div key={stat.label} className="rounded-xl border border-gray-200 bg-white/80 p-4">
                     <p className="text-sm font-medium text-gray-600">{stat.label}</p>
                     <p className="mt-2 text-2xl font-bold text-gray-900">{stat.value}</p>
                     <p className="mt-1 text-sm text-gray-600">{stat.description}</p>
-                  </div>
-                ))}
+                  </div>)}
               </div>
             </article>
 
             {/* Hero Image */}
             <div className="md:col-span-5">
               <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden illustration-dots">
-                <HeroArtwork 
-                  imageUrl={heroImageUrl} 
-                  videoUrl={heroVideoUrl} 
-                  imageAlt={heroImageAlt} 
-                  isLoading={settingsPending} 
-                  size="fill" 
-                  className="h-full"
-                />
+                
                 <div className="absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-xl bg-white/95 backdrop-blur px-4 py-3 shadow-lg">
                   <p className="font-semibold text-gray-900">See Felix in action</p>
                   <p className="mt-1 text-sm text-gray-600">
@@ -229,11 +195,7 @@ const Landing = () => {
             {/* Features Image */}
             <div className="md:col-span-5 mt-6">
               <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden">
-                <img 
-                  src={featuresOfficeScene}
-                  alt="Professional using Felix features"
-                  className="h-full w-full object-cover"
-                />
+                <img src={featuresOfficeScene} alt="Professional using Felix features" className="h-full w-full object-cover" />
               </div>
             </div>
 
@@ -249,16 +211,14 @@ const Landing = () => {
                 Blend public sentiment, analyst evidence, and your own inputs. Felix keeps partner slots governed and prompts structured so every build is consistent.
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                {featureHighlights.map(feature => (
-                  <div key={feature.title} className="rounded-xl border border-gray-200 bg-gradient-to-br from-white to-blue-50/30 p-4 hover-lift">
+                {featureHighlights.map(feature => <div key={feature.title} className="rounded-xl border border-gray-200 bg-gradient-to-br from-white to-blue-50/30 p-4 hover-lift">
                     <div className="icon-circle mb-3">
                       <feature.icon className="h-6 w-6 icon-colored" />
                     </div>
                     <h3 className="text-lg font-semibold text-gray-900">{feature.title}</h3>
                     <p className="mt-2 text-sm text-gray-600">{feature.description}</p>
                     <p className="mt-2 text-xs text-gray-500">{feature.detail}</p>
-                  </div>
-                ))}
+                  </div>)}
               </div>
             </section>
 
@@ -273,8 +233,7 @@ const Landing = () => {
                     Three steps to analyst-ready guidance
                   </h2>
                   <div className="mt-6 space-y-6">
-                    {workflowSteps.map((step, index) => (
-                      <div key={step.title} className="flex gap-4">
+                    {workflowSteps.map((step, index) => <div key={step.title} className="flex gap-4">
                         <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-purple-100">
                           <step.icon className="h-6 w-6 text-blue-600" />
                         </div>
@@ -285,17 +244,12 @@ const Landing = () => {
                           <h3 className="text-lg font-semibold text-gray-900">{step.title}</h3>
                           <p className="text-sm leading-relaxed text-gray-600">{step.description}</p>
                         </div>
-                      </div>
-                    ))}
+                      </div>)}
                   </div>
                 </div>
                 <div className="md:col-span-5">
                   <div className="relative h-full min-h-[500px] rounded-2xl overflow-hidden">
-                    <img 
-                      src={workflowOfficeScene}
-                      alt="Professional using Felix workflow"
-                      className="h-full w-full object-cover"
-                    />
+                    <img src={workflowOfficeScene} alt="Professional using Felix workflow" className="h-full w-full object-cover" />
                     <div className="absolute inset-x-6 bottom-6 z-10 rounded-xl bg-white/95 backdrop-blur px-4 py-3">
                       <span className="text-sm font-semibold text-gray-900">Streamlined workflow</span>
                       <p className="text-xs text-gray-600 mt-1">
@@ -331,11 +285,7 @@ const Landing = () => {
             {/* Testimonial Image */}
             <div className="md:col-span-5 mt-6">
               <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden">
-                <img 
-                  src={testimonialOfficeScene}
-                  alt="Professional analyst testimonial"
-                  className="h-full w-full object-cover"
-                />
+                <img src={testimonialOfficeScene} alt="Professional analyst testimonial" className="h-full w-full object-cover" />
               </div>
             </div>
 
@@ -343,11 +293,7 @@ const Landing = () => {
             <section className="md:col-span-12 mt-6">
               <div className="relative rounded-2xl overflow-hidden card-hero card-padding-lg">
                 <div className="absolute inset-0 opacity-30">
-                  <img 
-                    src={ctaOfficeScene}
-                    alt="Collaborative team using Felix"
-                    className="h-full w-full object-cover"
-                  />
+                  <img src={ctaOfficeScene} alt="Collaborative team using Felix" className="h-full w-full object-cover" />
                 </div>
                 <div className="relative z-10 text-center">
                   <Badge className="w-fit bg-blue-100 text-blue-700 border-blue-200 mx-auto">
@@ -390,8 +336,6 @@ const Landing = () => {
           </div>
         </div>
       </footer>
-    </div>
-  );
+    </div>;
 };
-
 export default Landing;
