@@ -2,6 +2,9 @@ import { ReactNode, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { HeroArtwork } from "@/components/HeroArtwork";
 import type { HeroArtworkSize } from "@/components/HeroArtwork";
+import { BlueTealBackground } from "@/components/ui/animated-backgrounds/BlueTealBackground";
+import { PurplePinkBackground } from "@/components/ui/animated-backgrounds/PurplePinkBackground";
+import { GoldOrangeBackground } from "@/components/ui/animated-backgrounds/GoldOrangeBackground";
 
 interface BentoWithImageProps {
   imageUrl?: string;
@@ -41,6 +44,11 @@ export function BentoWithImage({
     return variants[Math.floor(Math.random() * variants.length)];
   }, [glassmorphism]);
 
+  const BackgroundComponent = 
+    randomGlassmorphism === "blue-teal" ? BlueTealBackground :
+    randomGlassmorphism === "purple-pink" ? PurplePinkBackground :
+    GoldOrangeBackground;
+
   const isHorizontal = imagePosition === 'left' || imagePosition === 'right';
   const imageFirst = imagePosition === 'left' || imagePosition === 'top';
 
@@ -51,7 +59,7 @@ export function BentoWithImage({
   };
 
   const containerClasses = cn(
-    "rounded-3xl overflow-hidden transition-all duration-300",
+    "rounded-3xl overflow-hidden transition-all duration-300 relative",
     glassClasses[randomGlassmorphism],
     "hover:shadow-[0_8px_32px_0_rgba(31,38,135,0.25),inset_0_1px_0_0_rgba(255,255,255,0.05)]",
     isHorizontal ? "flex flex-col lg:flex-row" : "flex flex-col",
@@ -59,12 +67,13 @@ export function BentoWithImage({
   );
 
   const contentClasses = cn(
-    "flex-1 p-6",
+    "flex-1 p-6 relative z-10",
     contentClassName
   );
 
   const imageClasses = cn(
     isHorizontal ? "lg:w-2/5" : "w-full",
+    "relative z-10",
     imageClassName
   );
 
@@ -89,6 +98,7 @@ export function BentoWithImage({
 
   return (
     <div className={containerClasses}>
+      <BackgroundComponent />
       {imageFirst ? (
         <>
           {imageElement}
