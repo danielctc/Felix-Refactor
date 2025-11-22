@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Sparkles, FileSpreadsheet } from "lucide-react";
+import { Plus, Sparkles, FileSpreadsheet, Search } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Badge } from "@/components/ui/badge";
@@ -175,6 +175,17 @@ export default function PremiumProspects() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
+              <Button 
+                className="w-full justify-start" 
+                variant="outline"
+                onClick={() => {
+                  setIsDialogOpen(false);
+                  navigate("/premium/prospects/query");
+                }}
+              >
+                <Search className="h-4 w-4 mr-2" />
+                Create from Query
+              </Button>
               <Button 
                 className="w-full justify-start" 
                 variant="outline"
