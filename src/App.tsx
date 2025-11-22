@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import * as React from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -79,18 +80,24 @@ const queryClient = new QueryClient();
 const App = () => {
   console.log("App.tsx: Rendering App component");
   
-  // Force dark mode globally
-  if (typeof document !== 'undefined') {
-    document.documentElement.classList.add('dark');
-  }
+  // Apply theme based on route
+  React.useEffect(() => {
+    const darkModeRoutes = ['/my-reports', '/reports', '/d/', '/admin', '/test', '/settings'];
+    const isDarkRoute = darkModeRoutes.some(route => window.location.pathname.startsWith(route));
+    
+    if (isDarkRoute) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
   
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider 
         attribute="class" 
-        defaultTheme="dark" 
-        enableSystem={false} 
-        forcedTheme="dark"
+        defaultTheme="light" 
+        enableSystem={false}
         storageKey="felix-theme"
       >
           <Toaster />
