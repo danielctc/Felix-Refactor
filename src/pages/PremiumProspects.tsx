@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Plus, Sparkles, FileSpreadsheet } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const lists = [
   {
@@ -36,6 +37,8 @@ const statusVariant: Record<string, "default" | "secondary" | "outline"> = {
 
 export default function PremiumProspects() {
   const canUseProduct = true;
+  const navigate = useNavigate();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   return (
     <DashboardLayout>
@@ -54,7 +57,7 @@ export default function PremiumProspects() {
                 Enrichment Library
               </Link>
             </Button>
-            <Button>
+            <Button onClick={() => setIsDialogOpen(true)}>
               <Plus className="h-4 w-4 mr-2" />
               New Dataset
             </Button>
@@ -162,6 +165,41 @@ export default function PremiumProspects() {
             </CardContent>
           </Card>
         </div>
+
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create New Dataset</DialogTitle>
+              <DialogDescription>
+                Choose how you'd like to create your dataset
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <Button 
+                className="w-full justify-start" 
+                variant="outline"
+                onClick={() => {
+                  setIsDialogOpen(false);
+                  navigate("/premium/prospects/enrichment-library");
+                }}
+              >
+                <Sparkles className="h-4 w-4 mr-2" />
+                Use Enrichment Template
+              </Button>
+              <Button 
+                className="w-full justify-start" 
+                variant="outline"
+                onClick={() => {
+                  setIsDialogOpen(false);
+                  navigate("/premium/lead-enrichment");
+                }}
+              >
+                <FileSpreadsheet className="h-4 w-4 mr-2" />
+                Upload CSV for Enrichment
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </DashboardPage>
     </DashboardLayout>
   );
