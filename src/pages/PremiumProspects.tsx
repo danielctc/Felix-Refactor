@@ -38,7 +38,7 @@ export default function PremiumProspects() {
         title="Prospect datasets"
         description="FindAll datasets enriched with short company profiles and funding details."
         breadcrumbs={[
-          { label: "Premium", href: "/premium/prospects" },
+          { label: "Premium", href: "/premium" },
           { label: "Prospects" },
         ]}
       >
