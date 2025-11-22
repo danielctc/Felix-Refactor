@@ -39,6 +39,11 @@ export default function PremiumProspects() {
       if (error) throw error;
       return data;
     },
+    refetchInterval: (query) => {
+      // Auto-refresh every 10 seconds if there are any running queries
+      const hasRunning = query.state.data?.some((list: any) => list.status === 'running');
+      return hasRunning ? 10000 : false;
+    },
   });
 
   // Delete mutation
