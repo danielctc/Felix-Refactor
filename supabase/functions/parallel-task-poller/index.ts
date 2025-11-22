@@ -167,6 +167,112 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Poll lead enrichment jobs
+    const { data: pendingJobs } = await supabase
+      .from("lead_enrichment_jobs")
+      .select("id, run_id")
+      .in("status", ["queued", "processing"])
+      .not("run_id", "is", null)
+      .limit(20);
+
+    for (const job of pendingJobs || []) {
+      try {
+        const result = await fetch(
+          `https://api.parallel.ai/v1/tasks/runs/${job.run_id}/result`,
+          {
+            headers: { "x-api-key": apiKey },
+          }
+        );
+
+        if (result.ok) {
+          const data = await result.json() as any;
+
+          if (data.status === "completed") {
+            const companies = data.output?.companies || [];
+
+            // Fetch all rows for this job
+            const { data: rows } = await supabase
+              .from("lead_enrichment_rows")
+              .select("id, row_number")
+              .eq("job_id", job.id)
+              .order("row_number");
+
+            let enriched = 0;
+            let failed = 0;
+
+            if (rows) {
+              for (let i = 0; i < rows.length; i++) {
+                const enrichmentData = companies[i] || {};
+
+                if (enrichmentData.company_name) {
+                  await supabase
+                    .from("lead_enrichment_rows")
+                    .update({
+                      company_name: enrichmentData.company_name,
+                      website: enrichmentData.website,
+                      industry: enrichmentData.industry,
+                      employee_count: enrichmentData.employee_count,
+                      headquarters: enrichmentData.headquarters,
+                      revenue_range: enrichmentData.revenue_range,
+                      description: enrichmentData.description,
+                      contact_email: enrichmentData.contact_email,
+                      contact_phone: enrichmentData.contact_phone,
+                      linkedin_url: enrichmentData.linkedin_url,
+                      founded_year: enrichmentData.founded_year,
+                      enrichment_status: "enriched",
+                      updated_at: new Date().toISOString(),
+                    })
+                    .eq("id", rows[i].id);
+                  enriched++;
+                } else {
+                  await supabase
+                    .from("lead_enrichment_rows")
+                    .update({
+                      enrichment_status: "failed",
+                      enrichment_error: "No data returned",
+                      updated_at: new Date().toISOString(),
+                    })
+                    .eq("id", rows[i].id);
+                  failed++;
+                }
+              }
+            }
+
+            await supabase
+              .from("lead_enrichment_jobs")
+              .update({
+                status: "complete",
+                enriched_row_count: enriched,
+                failed_row_count: failed,
+                completed_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", job.id);
+            tasksPolled++;
+          } else if (data.status === "failed") {
+            await supabase
+              .from("lead_enrichment_jobs")
+              .update({
+                status: "failed",
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", job.id);
+            tasksPolled++;
+          } else {
+            await supabase
+              .from("lead_enrichment_jobs")
+              .update({
+                last_polled_at: new Date().toISOString(),
+              })
+              .eq("id", job.id);
+            tasksPolled++;
+          }
+        }
+      } catch (error) {
+        console.error(`[poller] Failed to poll job ${job.id}:`, error);
+      }
+    }
+
     return new Response(
       JSON.stringify({ success: true, tasksPolled }),
       {
