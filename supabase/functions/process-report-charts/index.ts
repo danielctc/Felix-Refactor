@@ -104,26 +104,34 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
   console.log("Starting chart extraction from markdown length:", markdown.length);
   console.log("First 500 chars of markdown:", markdown.substring(0, 500));
 
-  // Chart 1: AI Firm Growth - "5,862 firms in 2024" and growth rates
+  // Chart 1: AI Firm Growth - looking for "5,800 firms in 2024" or "**5,800** firms"
   const firmData: Map<string, number> = new Map();
-  const firmPattern1 = /(\d{1,3}(?:,\d{3})*)\s+firms?\s+(?:have been identified|identified|in the scope).*?(\d{4})/gi;
-  const firmPattern2 = /(\d{1,3}(?:,\d{3})*)\s+firms?\s+in\s+(\d{4})/gi;
+  // Matches: "over **5,800** firms in 2024" or "5,862 firms in 2024"
+  const firmPattern = /(?:over\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+(?:AI\s+)?(?:firms?|companies)\s+(?:in|for)\s+(\d{4})/gi;
+  const firmGrowthPattern = /(?:growing|increased?)\s+(?:by\s+)?\*{0,2}(\d{1,3})%\*{0,2}[^.]{0,100}?(?:to\s+(?:over\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+(?:firms?|companies)\s+in\s+(\d{4}))/gi;
   
   let match;
-  while ((match = firmPattern1.exec(markdown)) !== null) {
+  while ((match = firmPattern.exec(markdown)) !== null) {
     const count = parseInt(match[1].replace(/,/g, ''));
     const year = match[2];
     if (count > 100) {
       firmData.set(year, Math.max(firmData.get(year) || 0, count));
     }
   }
-  firmPattern1.lastIndex = 0;
   
-  while ((match = firmPattern2.exec(markdown)) !== null) {
-    const count = parseInt(match[1].replace(/,/g, ''));
-    const year = match[2];
-    if (count > 100) {
-      firmData.set(year, Math.max(firmData.get(year) || 0, count));
+  // Extract growth rates to calculate previous year
+  while ((match = firmGrowthPattern.exec(markdown)) !== null) {
+    const growthRate = parseInt(match[1]);
+    const currentCount = parseInt(match[2].replace(/,/g, ''));
+    const year = match[3];
+    if (growthRate > 0 && currentCount > 100) {
+      firmData.set(year, currentCount);
+      // Calculate previous year value
+      const previousCount = Math.round(currentCount / (1 + growthRate / 100));
+      const previousYear = String(parseInt(year) - 1);
+      if (!firmData.has(previousYear) || firmData.get(previousYear)! < previousCount) {
+        firmData.set(previousYear, previousCount);
+      }
     }
   }
   
@@ -144,10 +152,11 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     console.log("Not enough firm data points:", firmData.size);
   }
 
-  // Chart 2: AI Employment Growth - "86,139 people in 2024"
+  // Chart 2: AI Employment Growth - looking for employment numbers
   const empData: Map<string, number> = new Map();
-  const empPattern = /(?:total of\s+)?(\d{1,3}(?:,\d{3})*)\s+(?:people|workers|employees|individuals)\s+(?:in|for)\s+(\d{4})/gi;
-  const empPattern2 = /increased by \d+%,?\s+to a total of\s+(\d{1,3}(?:,\d{3})*)\s+in\s+(\d{4})/gi;
+  // Matches: "total of **86,139** in 2024" or "86,139 people in 2024"
+  const empPattern = /(?:total of\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+(?:people|workers|employees|individuals|AI-related employment)\s+(?:in|for)\s+(\d{4})/gi;
+  const empGrowthPattern = /employment.*?increased?\s+(?:by\s+)?\*{0,2}(\d{1,3})%\*{0,2}[^.]{0,100}?(?:to\s+(?:a total of\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+in\s+(\d{4}))/gi;
   
   while ((match = empPattern.exec(markdown)) !== null) {
     const count = parseInt(match[1].replace(/,/g, ''));
@@ -157,11 +166,18 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     }
   }
   
-  while ((match = empPattern2.exec(markdown)) !== null) {
-    const count = parseInt(match[1].replace(/,/g, ''));
-    const year = match[2];
-    if (count > 10000) {
-      empData.set(year, Math.max(empData.get(year) || 0, count));
+  // Extract growth rates
+  while ((match = empGrowthPattern.exec(markdown)) !== null) {
+    const growthRate = parseInt(match[1]);
+    const currentCount = parseInt(match[2].replace(/,/g, ''));
+    const year = match[3];
+    if (growthRate > 0 && currentCount > 10000) {
+      empData.set(year, currentCount);
+      const previousCount = Math.round(currentCount / (1 + growthRate / 100));
+      const previousYear = String(parseInt(year) - 1);
+      if (!empData.has(previousYear) || empData.get(previousYear)! < previousCount) {
+        empData.set(previousYear, previousCount);
+      }
     }
   }
   
@@ -184,7 +200,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Chart 3: GDP Impact Projections - "£79.3 billion by 2035"
   const gdpData: Map<string, number> = new Map();
-  const gdpPattern = /£(\d+(?:\.\d+)?)\s*billion[^0-9]{0,50}?(?:by|in)\s+(\d{4})/gi;
+  // Matches: "**£79.3 billion**" or "£79.3 billion by 2035"
+  const gdpPattern = /\*{0,2}£(\d+(?:\.\d+)?)\s*billion\*{0,2}[^0-9]{0,50}?(?:by|in|to)\s+(\d{4})/gi;
   
   while ((match = gdpPattern.exec(markdown)) !== null) {
     const value = parseFloat(match[1]);
@@ -208,9 +225,10 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     console.log("Added GDP projection chart with", data.length, "data points");
   }
 
-  // Chart 4: AI Adoption Trends - "from 55% to 75%" or "increased from X% to Y%"
+  // Chart 4: AI Adoption Trends - "from **55%** to **75%**"
   const adoptionData: Array<{category: string, before: number, after: number}> = [];
-  const adoptionPattern = /(?:from|increased from)\s+(\d{1,3})%\s+(?:to|in \d{4} to)\s+(\d{1,3})%/gi;
+  // Matches: "from **55%** in 2023 to **75%** in 2024" or similar
+  const adoptionPattern = /(?:from|increased from)\s+\*{0,2}(\d{1,3})%\*{0,2}\s+(?:in \d{4}\s+)?(?:to|in \d{4} to)\s+\*{0,2}(\d{1,3})%\*{0,2}/gi;
   
   while ((match = adoptionPattern.exec(markdown)) !== null) {
     const before = parseInt(match[1]);
@@ -247,9 +265,10 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     console.log("Added adoption trends chart with", adoptionData.length, "categories");
   }
 
-  // Chart 5: Barriers to AI Adoption - "71% skills" vs "66% computing"
+  // Chart 5: Barriers to AI Adoption - "**71%** of businesses report"
   const barrierData: Array<{barrier: string, percentage: number}> = [];
-  const barrierPattern = /(\d{1,3})%\s+of\s+(?:businesses|companies|firms)\s+(?:report|cite|identify|mention)[^.]{0,100}?(skills?|computing?|infrastructure|data|talent|cost)/gi;
+  // Matches: "**71%** of businesses report a lack of AI skills"
+  const barrierPattern = /\*{0,2}(\d{1,3})%\*{0,2}\s+of\s+(?:businesses|companies|firms)\s+(?:report|cite|identify|mention)[^.]{0,150}?(?:lack of |shortage of |constraint.*?)?(AI\s+)?(skills?|computing|infrastructure|data|talent|cost|power)/gi;
   
   while ((match = barrierPattern.exec(markdown)) !== null) {
     const percentage = parseInt(match[1]);
