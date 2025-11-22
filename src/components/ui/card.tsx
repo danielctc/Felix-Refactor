@@ -1,10 +1,38 @@
 import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("rounded-lg border bg-card text-card-foreground shadow-sm", className)} {...props} />
-));
+const cardVariants = cva(
+  "rounded-lg border shadow-sm transition-all duration-300",
+  {
+    variants: {
+      glassmorphism: {
+        none: "bg-card text-card-foreground",
+        "blue-teal": "glassmorphism-blue-teal text-foreground hover:shadow-[0_8px_32px_0_rgba(31,38,135,0.25),inset_0_1px_0_0_rgba(255,255,255,0.05)]",
+        "purple-pink": "glassmorphism-purple-pink text-foreground hover:shadow-[0_8px_32px_0_rgba(168,85,247,0.25),inset_0_1px_0_0_rgba(255,255,255,0.05)]",
+        "gold-orange": "glassmorphism-gold-orange text-foreground hover:shadow-[0_8px_32px_0_rgba(251,191,36,0.25),inset_0_1px_0_0_rgba(255,255,255,0.05)]",
+      },
+    },
+    defaultVariants: {
+      glassmorphism: "none",
+    },
+  }
+);
+
+export interface CardProps
+  extends React.HTMLAttributes<HTMLDivElement>,
+    VariantProps<typeof cardVariants> {}
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, glassmorphism, ...props }, ref) => (
+    <div 
+      ref={ref} 
+      className={cn(cardVariants({ glassmorphism }), className)} 
+      {...props} 
+    />
+  )
+);
 Card.displayName = "Card";
 
 const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(

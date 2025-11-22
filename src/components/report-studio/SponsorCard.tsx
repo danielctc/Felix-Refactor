@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "lucide-react";
@@ -11,6 +12,11 @@ interface SponsorCardProps {
 }
 
 export function SponsorCard({ title, description, imageUrl, linkUrl, placement }: SponsorCardProps) {
+  const glassmorphism = useMemo(() => {
+    const variants = ['blue-teal', 'purple-pink', 'gold-orange'] as const;
+    return variants[Math.floor(Math.random() * variants.length)];
+  }, []);
+
   const CardWrapper = linkUrl ? 'a' : 'div';
   const cardProps = linkUrl ? {
     href: linkUrl,
@@ -21,7 +27,7 @@ export function SponsorCard({ title, description, imageUrl, linkUrl, placement }
 
   return (
     <CardWrapper {...cardProps}>
-      <Card className="border-primary/20 bg-gradient-to-br from-background to-primary/5">
+      <Card glassmorphism={glassmorphism}>
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1">

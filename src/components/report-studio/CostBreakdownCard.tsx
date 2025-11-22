@@ -1,10 +1,16 @@
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CostBreakdownProps } from "@/features/dashboards/c1/types";
 
 export function CostBreakdownCard({ items, total, currency }: CostBreakdownProps) {
+  const glassmorphism = useMemo(() => {
+    const variants = ['blue-teal', 'purple-pink', 'gold-orange'] as const;
+    return variants[Math.floor(Math.random() * variants.length)];
+  }, []);
+
   return (
-    <Card>
+    <Card glassmorphism={glassmorphism}>
       <CardHeader>
         <CardTitle>Cost Breakdown</CardTitle>
       </CardHeader>
