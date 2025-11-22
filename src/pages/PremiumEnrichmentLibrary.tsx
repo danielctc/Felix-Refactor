@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,8 +112,22 @@ const categories = Array.from(new Set(ENRICHMENT_TEMPLATES.map(t => t.category))
 
 export default function PremiumEnrichmentLibrary() {
   const [selectedCategory, setSelectedCategory] = useState<string>(categories[0]);
+  const navigate = useNavigate();
 
   const filteredTemplates = ENRICHMENT_TEMPLATES.filter(t => t.category === selectedCategory);
+
+  const handleUseTemplate = (template: EnrichmentTemplate) => {
+    navigate('/premium/lead-enrichment', { 
+      state: { 
+        template: {
+          name: template.name,
+          description: template.description,
+          outputFields: template.outputFields,
+          category: template.category
+        }
+      } 
+    });
+  };
 
   return (
     <DashboardLayout>
@@ -201,7 +216,7 @@ export default function PremiumEnrichmentLibrary() {
                       </ul>
                     </div>
 
-                    <Button className="w-full" size="sm">
+                    <Button className="w-full" size="sm" onClick={() => handleUseTemplate(template)}>
                       Use Template
                     </Button>
                   </CardContent>
