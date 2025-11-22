@@ -17,6 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { ProcessReportChartsButton } from "@/components/ProcessReportChartsButton";
 
 type ResearchReport = {
   id: string;
@@ -215,7 +216,7 @@ export default function PremiumDeepResearchDetail() {
           { label: report.title },
         ]}
       >
-        <div className="rounded-lg border bg-card p-4 shadow-sm">
+          <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">
@@ -227,9 +228,17 @@ export default function PremiumDeepResearchDetail() {
                 </p>
               )}
             </div>
-            <Badge variant={statusVariant[report.status] ?? "outline"}>
-              {report.status}
-            </Badge>
+            <div className="flex items-center gap-2">
+              {report.status === "completed" && (
+                <ProcessReportChartsButton 
+                  reportId={report.id}
+                  onSuccess={() => queryClient.invalidateQueries({ queryKey: ["research-report", reportId] })}
+                />
+              )}
+              <Badge variant={statusVariant[report.status] ?? "outline"}>
+                {report.status}
+              </Badge>
+            </div>
           </div>
 
           {report.status === "queued" && (
