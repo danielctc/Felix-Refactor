@@ -25,6 +25,9 @@ import { StickyControls } from "./StickyControls";
 import { useReports, type ReportRow } from "./hooks";
 import { useReportActions } from "./useReportActions";
 import { ReportShareDialog } from "./ReportShareDialog";
+import { BlueTealBackground } from "@/components/ui/animated-backgrounds/BlueTealBackground";
+import { PurplePinkBackground } from "@/components/ui/animated-backgrounds/PurplePinkBackground";
+import { GoldOrangeBackground } from "@/components/ui/animated-backgrounds/GoldOrangeBackground";
 export const REPORT_CACHE_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 const getReportType = (report: ReportRow) => {
@@ -357,6 +360,14 @@ export const ReportsGrid = () => {
           const colors = isDark ? identity.colors.dark : identity.colors.light;
           const typeGradient = isDark ? identity.gradients.dark.card : identity.gradients.light.card;
           
+          // Map report types to animated backgrounds
+          const AnimatedBackground = {
+            comparison: PurplePinkBackground,
+            vendor: BlueTealBackground,
+            technology: BlueTealBackground,
+            practice: GoldOrangeBackground,
+          }[baseType] || null;
+          
           const ttlBadge = getExpiryBadge(report);
           const scopeLabel = getScopeLabel(report);
           const featuredType = (report as any).featured_type;
@@ -367,10 +378,17 @@ export const ReportsGrid = () => {
           const summary = getSummary(report);
           
           return <article key={report.id} className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+                  {/* Full card animated background */}
+                  {AnimatedBackground && (
+                    <div className="absolute inset-0 opacity-50">
+                      <AnimatedBackground />
+                    </div>
+                  )}
+                  
                   {/* Themed header with gradient and icon */}
                   <div 
-                    className="relative h-28 w-full overflow-hidden"
-                    style={{ background: typeGradient }}
+                    className="relative h-28 w-full overflow-hidden z-10"
+                    style={{ background: AnimatedBackground ? 'transparent' : typeGradient }}
                   >
                     {/* Report Type Icon */}
                     <div className="absolute left-4 top-4">
@@ -409,7 +427,7 @@ export const ReportsGrid = () => {
                         {featuredType === 'analyst_pick' ? 'Analyst Pick' : 'Community Pick'}
                       </span>}
                   </div>
-                  <div className="flex flex-1 flex-col gap-4 p-5">
+                  <div className="flex flex-1 flex-col gap-4 p-5 relative z-10">
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-3">
                         <h3 className="text-lg font-semibold leading-tight">
@@ -468,7 +486,7 @@ export const ReportsGrid = () => {
                       {report.stored_path && <div>Stored at {report.stored_path}</div>}
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t bg-muted/40 p-4">
+                  <div className="flex items-center justify-between gap-2 border-t bg-muted/40 p-4 relative z-10">
                     <div className="flex items-center gap-2">
                       <Button size="sm" variant="hero" onClick={() => handleOpen(report)} disabled={isOpeningReport(report.id)}>
                         {isOpeningReport(report.id) ? "Opening..." : "Open in canvas"}
