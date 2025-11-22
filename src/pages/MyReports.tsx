@@ -173,8 +173,8 @@ function MyReportsContent() {
             </p>
           </div>
           {loadingTemplates ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((i) => (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((i) => (
                 <Card key={i} className="animate-pulse">
                   <CardHeader>
                     <div className="h-5 bg-muted rounded w-3/4" />
@@ -187,19 +187,15 @@ function MyReportsContent() {
               ))}
             </div>
           ) : specializedTemplates.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
               {specializedTemplates.map((template) => (
-                <ReportTemplateCard
+                <ReportTypeCard
                   key={template.id}
-                  title={template.name}
+                  id={template.id}
+                  name={template.name}
                   description={template.description}
-                  type="custom-wizard"
-                  reportType={template.wizard_type}
-                  iconName={template.icon_name}
-                  tags={template.tags || []}
-                  isFeatured={template.is_featured}
+                  examples={template.tags?.slice(0, 3) || []}
                   onClick={() => handleTemplateClick(template)}
-                  template={template}
                 />
               ))}
             </div>
@@ -215,7 +211,7 @@ function MyReportsContent() {
           )}
         </section>
 
-        {/* Section 2.5: Premium Features */}
+        {/* Section 3: Premium Features */}
         <section>
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-2">
@@ -301,9 +297,9 @@ function MyReportsContent() {
               </div>
             </div>
           )}
-        </section>
+         </section>
 
-        {/* Section 3: Your Generated Reports */}
+        {/* Section 4: Your Generated Reports */}
         <section>
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-2">

@@ -117,18 +117,20 @@ export default function Premium() {
         <div className="space-y-8">
           {/* Premium Features */}
           <div>
-            <h2 className="text-2xl font-bold mb-4">Premium Tools</h2>
+            <h2 className="text-2xl font-bold mb-4 bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">
+              Premium Tools
+            </h2>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               {PREMIUM_FEATURES.map((feature) => (
                 <Link key={feature.id} to={feature.href}>
-                  <Card className="h-full transition-all hover:shadow-lg hover:border-primary">
+                  <Card className="h-full transition-all hover:shadow-lg border-2 hover:border-amber-400 hover:shadow-amber-200/50 bg-gradient-to-br from-white to-amber-50/30">
                     <CardHeader>
-                      <feature.icon className={`h-8 w-8 mb-2 ${feature.color}`} />
+                      <feature.icon className={`h-8 w-8 mb-2 text-amber-500`} />
                       <CardTitle>{feature.title}</CardTitle>
                       <CardDescription>{feature.description}</CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <Button variant="ghost" className="w-full">
+                      <Button variant="ghost" className="w-full hover:bg-amber-50 hover:text-amber-600">
                         Launch →
                       </Button>
                     </CardContent>
