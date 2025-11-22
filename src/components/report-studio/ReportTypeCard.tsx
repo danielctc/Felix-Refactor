@@ -71,17 +71,18 @@ export function ReportTypeCard({
       }}
       onClick={!isComingSoon ? onClick : undefined}
     >
-      {/* Hero section with animated background */}
+      {/* Full card animated background */}
+      {AnimatedBackground && (
+        <div className="absolute inset-0 opacity-60">
+          <AnimatedBackground />
+        </div>
+      )}
+      {/* Hero section */}
       <div 
-        className="relative h-32 overflow-hidden"
+        className="relative h-32 overflow-hidden z-10"
         style={{ background: AnimatedBackground ? 'transparent' : gradient }}
       >
-        {/* Animated background layer - prioritized when available */}
-        {AnimatedBackground ? (
-          <div className="absolute inset-0">
-            <AnimatedBackground />
-          </div>
-        ) : (
+        {!AnimatedBackground && (
           <>
             {/* Background image if available and no animated background */}
             {asset?.image_url && (
@@ -139,14 +140,14 @@ export function ReportTypeCard({
       </div>
 
       {/* Content */}
-      <CardHeader className="pb-3">
+      <CardHeader className="pb-3 relative z-10">
         <CardTitle className="text-xl">{name}</CardTitle>
         <CardDescription className="text-sm leading-relaxed">
           {description}
         </CardDescription>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="relative z-10">
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Examples
