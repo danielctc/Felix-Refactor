@@ -80,3 +80,6 @@ cron = "*/30 * * * * *"
 
 [functions."parallel-webhook"]
 verify_jwt = false
+
+[functions."manual-poll-report"]
+verify_jwt = true
