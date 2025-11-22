@@ -180,14 +180,23 @@ Deno.serve(async (req) => {
       { betaVersion: "findall-2025-09-15" }
     ) as any;
 
-    const { entity_type, match_conditions } = ingestResponse;
+    console.log(`[parallel-prospect-query] Ingest response:`, JSON.stringify(ingestResponse));
 
-    if (!entity_type || !match_conditions) {
-      console.error("[parallel-prospect-query] Invalid ingest response:", ingestResponse);
-      return new Response(JSON.stringify({ error: "Failed to process query" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    let { entity_type, match_conditions } = ingestResponse;
+
+    // Fallback: if ingest didn't generate match conditions, create a generic one
+    if (!match_conditions || match_conditions.length === 0) {
+      console.log("[parallel-prospect-query] No match conditions from ingest, using generic condition");
+      match_conditions = [
+        {
+          name: "query_match",
+          description: query
+        }
+      ];
+    }
+
+    if (!entity_type) {
+      entity_type = "companies";
     }
 
     // Create prospect list entry
