@@ -104,6 +104,7 @@ type RequestBody = {
   filters?: unknown[];
   match_limit?: number;
   description: string;
+  enrichment_fields?: Record<string, { type: string; description?: string }>;
 };
 
 type FindAllResponse = {
@@ -158,7 +159,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json() as RequestBody;
-    const { name, entity_type, location, filters, match_limit, description } = body;
+    const { name, entity_type, location, filters, match_limit, description, enrichment_fields } = body;
 
     if (!name || !description) {
       return new Response(JSON.stringify({ error: "Missing name or description" }), {
@@ -188,7 +189,29 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Start FindAll with enrichment in schema
+    // Build dynamic schema with base fields + enrichment fields
+    const baseProperties: Record<string, any> = {
+      name: { type: "string" },
+      company_name: { type: "string" },
+      website: { type: "string" },
+      description: { type: "string" },
+      location: { type: "string" },
+      sector: { type: "string" },
+      funding_round: { type: "string" },
+      funding_amount: { type: "number" },
+    };
+
+    // Add custom enrichment fields from request
+    if (enrichment_fields) {
+      for (const [fieldName, fieldConfig] of Object.entries(enrichment_fields)) {
+        baseProperties[fieldName] = {
+          type: fieldConfig.type,
+          description: fieldConfig.description,
+        };
+      }
+    }
+
+    // Start FindAll with dynamic enrichment schema
     const findAllResponse = await parallelPost("/v1beta/findall/runs", {
       objective: description,
       entity_type: entity_type ?? "companies",
@@ -201,16 +224,7 @@ Deno.serve(async (req) => {
       output_schema: {
         json_schema: {
           type: "object",
-          properties: {
-            name: { type: "string" },
-            company_name: { type: "string" },
-            website: { type: "string" },
-            description: { type: "string" },
-            location: { type: "string" },
-            sector: { type: "string" },
-            funding_round: { type: "string" },
-            funding_amount: { type: "number" },
-          },
+          properties: baseProperties,
         },
       },
     }, { betaVersion: "findall-2025-09-15" }) as any;
