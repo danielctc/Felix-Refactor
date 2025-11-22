@@ -220,3 +220,20 @@
 .animate-slide-in {
   animation: slideInUp 0.4s ease-out forwards;
 }
+
+/* Floating animation for decorative images */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  33% {
+    transform: translateY(-10px) translateX(5px);
+  }
+  66% {
+    transform: translateY(5px) translateX(-5px);
+  }
+}
+
+.animate-float {
+  animation: float 8s ease-in-out infinite;
+}
