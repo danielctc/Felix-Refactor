@@ -41,6 +41,17 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Check if user is an admin or superadmin
+    const { data: userRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .in("role", ["admin", "superadmin"]);
+    
+    const isAdmin = userRoles && userRoles.length > 0;
+    
+    console.log(`[parallel-monitor-create] User ${user.id} is admin: ${isAdmin}`);
+
     // Create monitor record
     const { data: monitorRow, error: insertError } = await supabase
       .from("topic_monitors")
@@ -53,6 +64,7 @@ Deno.serve(async (req) => {
         domains: domains || [],
         check_frequency_hours,
         status: "active",
+        is_global: isAdmin, // Admin monitors are visible to all users
       })
       .select("id")
       .single();

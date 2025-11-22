@@ -2653,6 +2653,7 @@ export type Database = {
           description: string | null
           domains: string[] | null
           id: string
+          is_global: boolean | null
           keywords: string[] | null
           last_checked_at: string | null
           name: string
@@ -2668,6 +2669,7 @@ export type Database = {
           description?: string | null
           domains?: string[] | null
           id?: string
+          is_global?: boolean | null
           keywords?: string[] | null
           last_checked_at?: string | null
           name: string
@@ -2683,6 +2685,7 @@ export type Database = {
           description?: string | null
           domains?: string[] | null
           id?: string
+          is_global?: boolean | null
           keywords?: string[] | null
           last_checked_at?: string | null
           name?: string
