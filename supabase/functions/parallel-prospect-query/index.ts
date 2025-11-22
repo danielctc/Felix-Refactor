@@ -173,6 +173,23 @@ Deno.serve(async (req) => {
 
     console.log(`[parallel-prospect-query] Creating dataset for query: ${query}`);
 
+    // Step 1: Call Parallel Ingest API to convert query to structured schema
+    const ingestResponse = await parallelPost(
+      "/v1beta/findall/ingest",
+      { objective: query },
+      { betaVersion: "findall-2025-09-15" }
+    ) as any;
+
+    const { entity_type, match_conditions } = ingestResponse;
+
+    if (!entity_type || !match_conditions) {
+      console.error("[parallel-prospect-query] Invalid ingest response:", ingestResponse);
+      return new Response(JSON.stringify({ error: "Failed to process query" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Create prospect list entry
     const { data: listRow, error: listError } = await supabase
       .from("prospect_lists")
@@ -196,38 +213,23 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Call Parallel API to start FindAll run
+    // Step 2: Call Parallel API to start FindAll run with the structured schema
     const findAllResponse = await parallelPost(
       "/v1beta/findall/runs",
       {
         objective: query,
-        entity_type: "companies",
-        match_conditions: [],
+        entity_type,
+        match_conditions,
         generator: "core",
         match_limit: 50,
-        output_schema: {
-          json_schema: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              company_name: { type: "string" },
-              website: { type: "string" },
-              description: { type: "string" },
-              location: { type: "string" },
-              sector: { type: "string" },
-              funding_round: { type: "string" },
-              funding_amount: { type: "number" },
-            },
-          },
-        },
       },
       { betaVersion: "findall-2025-09-15" }
-    ) as FindAllResponse;
+    ) as any;
 
-    const runId = findAllResponse?.id || findAllResponse?.run_id;
+    const runId = findAllResponse?.findall_id;
 
     if (!runId) {
-      console.error("[parallel-prospect-query] No run_id returned from Parallel");
+      console.error("[parallel-prospect-query] No findall_id returned from Parallel");
       await supabase
         .from("prospect_lists")
         .update({ status: "failed" })
