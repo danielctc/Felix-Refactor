@@ -33,6 +33,8 @@ Deno.serve(async (req) => {
     const now = new Date().toISOString();
 
     for (const monitor of monitors) {
+      if (!monitor.monitor_run_id) continue;
+
       const items = await parallelPost("/v1/monitor/items", {
         monitor_run_id: monitor.monitor_run_id,
         since: monitor.last_checked_at ?? undefined,
