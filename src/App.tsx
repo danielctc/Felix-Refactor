@@ -66,6 +66,7 @@ import TestBot from "./pages/TestBot";
 import PremiumDeepResearch from "./pages/PremiumDeepResearch";
 import PremiumDeepResearchDetail from "./pages/PremiumDeepResearchDetail";
 import PremiumProspects from "./pages/PremiumProspects";
+import PremiumProspectsQuery from "./pages/PremiumProspectsQuery";
 import PremiumProspectDetail from "./pages/PremiumProspectDetail";
 import PremiumEnrichmentLibrary from "./pages/PremiumEnrichmentLibrary";
 import PremiumLeadEnrichment from "./pages/PremiumLeadEnrichment";
@@ -182,6 +183,7 @@ const App = () => {
             <Route path="/premium/monitors" element={<PremiumMonitors />} />
             <Route path="/premium/monitors/:monitorId" element={<PremiumMonitorDetail />} />
             <Route path="/premium/prospects" element={<PremiumProspects />} />
+            <Route path="/premium/prospects/query" element={<PremiumProspectsQuery />} />
             <Route path="/premium/prospects/enrichment-library" element={<PremiumEnrichmentLibrary />} />
             <Route path="/premium/prospects/:listId" element={<PremiumProspectDetail />} />
             <Route path="/premium/lead-enrichment" element={<PremiumLeadEnrichment />} />
