@@ -11,6 +11,8 @@ import ctcLogo from "@/assets/ctc-logo.png";
 import heroOfficeScene from "@/assets/hero-office-scene.jpg";
 import workflowOfficeScene from "@/assets/workflow-office-scene.jpg";
 import ctaOfficeScene from "@/assets/cta-office-scene.jpg";
+import featuresOfficeScene from "@/assets/features-office-scene.jpg";
+import testimonialOfficeScene from "@/assets/testimonial-office-scene.jpg";
 import "@/styles/landing.css";
 
 const heroStats = [
@@ -155,9 +157,6 @@ const Landing = () => {
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-2">
             <img src={ctcLogo} alt="Compare the Cloud" className="h-10" />
-            <span className="hidden text-sm font-medium text-gray-600 sm:inline">
-              Guidance only - Mistakes can be made. Please always check results.
-            </span>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" onClick={handlePrimaryCta} className="border-gray-300 hover:bg-gray-50">
@@ -254,6 +253,17 @@ const Landing = () => {
               </div>
             </section>
 
+            {/* Features Image */}
+            <div className="md:col-span-5 mt-6">
+              <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden">
+                <img 
+                  src={featuresOfficeScene}
+                  alt="Professional using Felix features"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+
             {/* How it Works */}
             <section className="md:col-span-12 card-hero card-padding-lg mt-6">
               <div className="grid gap-8 md:grid-cols-12">
@@ -320,6 +330,17 @@ const Landing = () => {
               </blockquote>
             </section>
 
+            {/* Testimonial Image */}
+            <div className="md:col-span-5 mt-6">
+              <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden">
+                <img 
+                  src={testimonialOfficeScene}
+                  alt="Professional analyst testimonial"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+
             {/* CTA Section */}
             <section className="md:col-span-12 mt-6">
               <div className="relative rounded-2xl overflow-hidden card-hero card-padding-lg">
@@ -354,15 +375,20 @@ const Landing = () => {
       </main>
 
       <footer className="border-t border-gray-200 bg-white/90 py-6">
-        <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 text-sm text-gray-600 sm:flex-row">
-          <span>© {new Date().getFullYear()} Compare the Cloud. All rights reserved.</span>
-          <div className="flex gap-4">
-            <button onClick={() => handleNavigate("/privacy")} className="hover:text-blue-600">
-              Privacy
-            </button>
-            <button onClick={() => handleNavigate("/terms")} className="hover:text-blue-600">
-              Terms
-            </button>
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col items-center justify-between gap-4 text-sm text-gray-600 sm:flex-row">
+            <span>© {new Date().getFullYear()} Compare the Cloud. All rights reserved.</span>
+            <div className="flex gap-4">
+              <button onClick={() => handleNavigate("/privacy")} className="hover:text-blue-600">
+                Privacy
+              </button>
+              <button onClick={() => handleNavigate("/terms")} className="hover:text-blue-600">
+                Terms
+              </button>
+            </div>
+          </div>
+          <div className="mt-4 text-center text-xs text-gray-500">
+            Guidance only - Mistakes can be made. Please always check results.
           </div>
         </div>
       </footer>
