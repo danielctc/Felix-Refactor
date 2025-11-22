@@ -27,6 +27,43 @@ export default function PremiumLeadEnrichment() {
     notes: "",
   });
 
+  const enrichMutation = useMutation({
+    mutationFn: async () => {
+      // Map rows to lead format
+      const leads = parsedData.map(row => ({
+        company_name: row[mappings.company_name] || "",
+        website: row[mappings.website] || "",
+        notes: row[mappings.notes] || "",
+        ...row, // Include all original data
+      }));
+
+      const { data, error } = await supabase.functions.invoke("parallel-lead-enrichment-upload", {
+        body: {
+          name: fileName,
+          leads,
+          mapping: mappings,
+        },
+      });
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Enrichment Started",
+        description: `Processing ${parsedData.length} leads. You'll be redirected to the results page.`,
+      });
+      navigate(`/premium/lead-enrichment/${data.jobId}`);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Enrichment Failed",
+        description: error.message || "Failed to start enrichment",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Check premium access
   if (!premiumStatus?.isPremium) {
     return (
@@ -120,43 +157,6 @@ export default function PremiumLeadEnrichment() {
 
     reader.readAsText(file);
   };
-
-  const enrichMutation = useMutation({
-    mutationFn: async () => {
-      // Map rows to lead format
-      const leads = parsedData.map(row => ({
-        company_name: row[mappings.company_name] || "",
-        website: row[mappings.website] || "",
-        notes: row[mappings.notes] || "",
-        ...row, // Include all original data
-      }));
-
-      const { data, error } = await supabase.functions.invoke("parallel-lead-enrichment-upload", {
-        body: {
-          name: fileName,
-          leads,
-          mapping: mappings,
-        },
-      });
-
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Enrichment Started",
-        description: `Processing ${parsedData.length} leads. You'll be redirected to the results page.`,
-      });
-      navigate(`/premium/lead-enrichment/${data.jobId}`);
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Enrichment Failed",
-        description: error.message || "Failed to start enrichment",
-        variant: "destructive",
-      });
-    },
-  });
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
