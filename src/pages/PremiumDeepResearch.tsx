@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { ProcessReportChartsButton } from "@/components/ProcessReportChartsButton";
 
 type ResearchReport = {
   id: string;
@@ -235,9 +236,17 @@ export default function PremiumDeepResearch() {
                       {report.question}
                     </p>
                   </div>
-                  <Badge variant={statusVariant[report.status] ?? "outline"}>
-                    {report.status}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    {report.status === "completed" && (
+                      <ProcessReportChartsButton 
+                        reportId={report.id}
+                        onSuccess={() => queryClient.invalidateQueries({ queryKey: ["research-reports"] })}
+                      />
+                    )}
+                    <Badge variant={statusVariant[report.status] ?? "outline"}>
+                      {report.status}
+                    </Badge>
+                  </div>
                 </div>
                 <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
                   <span>Created {new Date(report.created_at).toLocaleDateString("en-GB")}</span>
