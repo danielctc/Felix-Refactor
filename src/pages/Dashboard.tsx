@@ -25,6 +25,7 @@ import { ReportProgressIndicator } from "@/components/ReportProgressIndicator";
 import { WizardComponentRenderer } from "@/features/custom-wizards";
 import { C1_THEMES } from "@/features/dashboards/c1/themes";
 import { getSupabaseClient } from "@/lib/supabase-safe";
+import { supabase } from "@/integrations/supabase/client";
 import {
   fetchDashboardBySlug,
 } from "@/lib/reports";
@@ -196,29 +197,54 @@ export default function Dashboard() {
 
   const rebuildError = rebuildMutation.error as { message?: string } | null;
 
-  const topicMonitors = [
-    { id: "mon-1", name: "AI policy changes", query: "major AI regulation updates worldwide", frequency: "daily", status: "active" },
-    { id: "mon-2", name: "Hydrogen storage", query: "solid state hydrogen storage startups", frequency: "weekly", status: "active" },
-  ];
+  // Fetch real topic monitors
+  const { data: topicMonitors = [] } = useQuery({
+    queryKey: ["topic-monitors"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("topic_monitors")
+        .select("*")
+        .order("created_at", { ascending: false });
 
-  const topicEvents = [
-    {
-      id: "evt-1",
-      title: "UK consults on foundation model regulation",
-      url: "https://example.com/fm-regulation",
-      snippet: "Government launches a consultation on licensing framework for advanced AI models.",
-      event_date: "2025-11-21",
-      topic_name: "AI policy changes",
+      if (error) throw error;
+      return data || [];
     },
-    {
-      id: "evt-2",
-      title: "New hydrogen storage pilot in Teesside",
-      url: "https://example.com/hydrogen-teesside",
-      snippet: "Consortium funds a 50MWh solid-state hydrogen demonstration.",
-      event_date: "2025-11-19",
-      topic_name: "Hydrogen storage",
+    refetchInterval: 30000, // Refresh every 30 seconds
+  });
+
+  // Fetch real monitor updates (recent events)
+  const { data: topicEvents = [] } = useQuery({
+    queryKey: ["monitor-updates-recent"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("monitor_updates")
+        .select(`
+          id,
+          title,
+          source_url,
+          summary,
+          published_at,
+          monitor_id,
+          topic_monitors (
+            name
+          )
+        `)
+        .order("published_at", { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      
+      return (data || []).map(update => ({
+        id: update.id,
+        title: update.title,
+        url: update.source_url || "#",
+        snippet: update.summary,
+        event_date: update.published_at ? new Date(update.published_at).toISOString().split('T')[0] : null,
+        topic_name: update.topic_monitors?.name || "Unknown",
+      }));
     },
-  ];
+    refetchInterval: 30000,
+  });
 
   const handleExport = useCallback(async () => {
     if (!slug || !dashboard || isExporting) return;
@@ -509,28 +535,63 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
-                {topicMonitors.map((monitor) => (
-                  <tr key={monitor.id}>
-                    <td className="px-4 py-2 font-medium text-slate-900">{monitor.name}</td>
-                    <td className="px-4 py-2 text-slate-700">{monitor.query}</td>
-                    <td className="px-4 py-2 capitalize">{monitor.frequency}</td>
-                    <td className="px-4 py-2 capitalize">{monitor.status}</td>
+                {topicMonitors.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
+                      No topic monitors yet. Premium users can add topics to monitor.
+                    </td>
                   </tr>
-                ))}
+                ) : (
+                  topicMonitors.map((monitor) => (
+                    <tr key={monitor.id}>
+                      <td className="px-4 py-2 font-medium text-slate-900">{monitor.name}</td>
+                      <td className="px-4 py-2 text-slate-700">
+                        {monitor.description || "Monitoring updates"}
+                      </td>
+                      <td className="px-4 py-2 capitalize">
+                        {monitor.check_frequency_hours ? 
+                          monitor.check_frequency_hours === 24 ? "Daily" : 
+                          monitor.check_frequency_hours === 168 ? "Weekly" : 
+                          `Every ${monitor.check_frequency_hours}h` 
+                          : "Daily"}
+                      </td>
+                      <td className="px-4 py-2">
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                          monitor.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                        }`}>
+                          {monitor.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
           <ul className="mt-4 space-y-3">
-            {topicEvents.map((event) => (
-              <li key={event.id} className="rounded border border-slate-200 bg-white p-3">
-                <p className="text-xs text-slate-500">{new Date(event.event_date).toLocaleDateString('en-GB')}</p>
-                <a href={event.url} className="block text-sm font-semibold text-slate-900">
-                  {event.title}
-                </a>
-                <p className="mt-1 text-sm text-slate-700">{event.snippet}</p>
-                <p className="mt-1 text-xs text-slate-500">{event.topic_name}</p>
+            {topicEvents.length === 0 ? (
+              <li className="rounded border border-slate-200 bg-white p-6 text-center text-slate-500">
+                No recent updates. Check back soon!
               </li>
-            ))}
+            ) : (
+              topicEvents.map((event) => (
+                <li key={event.id} className="rounded border border-slate-200 bg-white p-3">
+                  <p className="text-xs text-slate-500">
+                    {event.event_date ? new Date(event.event_date).toLocaleDateString('en-GB') : 'Date unknown'}
+                  </p>
+                  <a 
+                    href={event.url} 
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-sm font-semibold text-slate-900 hover:text-primary"
+                  >
+                    {event.title}
+                  </a>
+                  <p className="mt-1 text-sm text-slate-700">{event.snippet}</p>
+                  <p className="mt-1 text-xs text-slate-500">{event.topic_name}</p>
+                </li>
+              ))
+            )}
           </ul>
         </section>
 
