@@ -33,53 +33,66 @@ Deno.serve(async (req) => {
     const now = new Date().toISOString();
 
     for (const monitor of monitors) {
-      if (!monitor.monitor_run_id) continue;
+      if (!monitor.monitor_run_id) {
+        console.warn(
+          "[parallel-topic-monitor-poller] skipping monitor without run id",
+          monitor.id,
+        );
+        continue;
+      }
 
-      const items = await parallelPost("/v1/monitor/items", {
-        monitor_run_id: monitor.monitor_run_id,
-        since: monitor.last_checked_at ?? undefined,
-      });
-
-      const events = items?.events ?? items?.data ?? [];
-
-      const seenUrls = new Set<string>();
-      const eventBatch = [];
-
-      for (const event of events) {
-        const url = event.url ?? event.link ?? null;
-
-        if (url) {
-          if (seenUrls.has(url)) continue;
-          seenUrls.add(url);
-        }
-
-        eventBatch.push({
-          topic_monitor_id: monitor.id,
-          title: event.title ?? "Update",
-          url,
-          snippet: event.snippet ?? event.summary ?? null,
-          event_date: event.event_date ?? event.date ?? now,
-          raw_data: event,
+      try {
+        const items = await parallelPost("/v1/monitor/items", {
+          monitor_run_id: monitor.monitor_run_id,
+          since: monitor.last_checked_at ?? undefined,
         });
-      }
 
-      if (eventBatch.length > 0) {
-        const { error: upsertError } = await supabase
-          .from("topic_monitor_events")
-          .upsert(eventBatch, { onConflict: "topic_monitor_id,url" });
+        const events = items?.events ?? items?.data ?? [];
 
-        if (upsertError) {
-          console.error(
-            "[parallel-topic-monitor-poller] failed to upsert topic monitor events",
-            upsertError,
-          );
+        const seenUrls = new Set<string>();
+        const eventBatch = [] as Array<Record<string, unknown>>;
+
+        for (const event of events) {
+          const url = event.url ?? event.link ?? null;
+
+          if (url) {
+            if (seenUrls.has(url)) continue;
+            seenUrls.add(url);
+          }
+
+          eventBatch.push({
+            topic_monitor_id: monitor.id,
+            title: event.title ?? "Update",
+            url,
+            snippet: event.snippet ?? event.summary ?? null,
+            event_date: event.event_date ?? event.date ?? now,
+            raw_data: event,
+          });
         }
-      }
 
-      await supabase
-        .from("topic_monitors")
-        .update({ last_checked_at: now })
-        .eq("id", monitor.id);
+        if (eventBatch.length > 0) {
+          const { error: upsertError } = await supabase
+            .from("topic_monitor_events")
+            .upsert(eventBatch, { onConflict: "topic_monitor_id,url" });
+
+          if (upsertError) {
+            console.error(
+              "[parallel-topic-monitor-poller] failed to upsert topic monitor events",
+              { monitorId: monitor.id, error: upsertError },
+            );
+          }
+        }
+
+        await supabase
+          .from("topic_monitors")
+          .update({ last_checked_at: now })
+          .eq("id", monitor.id);
+      } catch (error) {
+        console.error(
+          "[parallel-topic-monitor-poller] failed to process monitor",
+          { monitorId: monitor.id, error },
+        );
+      }
     }
 
     return new Response(JSON.stringify({ status: "ok" }), {
