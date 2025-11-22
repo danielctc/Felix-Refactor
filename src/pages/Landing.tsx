@@ -181,9 +181,8 @@ const Landing = () => {
 
             {/* Hero Image */}
             <div className="md:col-span-5">
-              <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden illustration-dots">
-                
-                
+              <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden">
+                <img src={heroImageUrl} alt={heroImageAlt} className="h-full w-full object-cover" />
               </div>
             </div>
 
