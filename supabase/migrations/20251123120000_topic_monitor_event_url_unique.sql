@@ -1,0 +1,3 @@
+ALTER TABLE topic_monitor_events
+ADD CONSTRAINT topic_monitor_events_topic_monitor_id_url_unique
+UNIQUE (topic_monitor_id, url);

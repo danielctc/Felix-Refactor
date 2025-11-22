@@ -42,18 +42,18 @@ Deno.serve(async (req) => {
 
       const events = items?.events ?? items?.data ?? [];
 
+      const seenUrls = new Set<string>();
+      const eventBatch = [];
+
       for (const event of events) {
         const url = event.url ?? event.link ?? null;
-        const existing = await supabase
-          .from("topic_monitor_events")
-          .select("id")
-          .eq("topic_monitor_id", monitor.id)
-          .eq("url", url)
-          .maybeSingle();
 
-        if (existing.data) continue;
+        if (url) {
+          if (seenUrls.has(url)) continue;
+          seenUrls.add(url);
+        }
 
-        await supabase.from("topic_monitor_events").insert({
+        eventBatch.push({
           topic_monitor_id: monitor.id,
           title: event.title ?? "Update",
           url,
@@ -61,6 +61,19 @@ Deno.serve(async (req) => {
           event_date: event.event_date ?? event.date ?? now,
           raw_data: event,
         });
+      }
+
+      if (eventBatch.length > 0) {
+        const { error: upsertError } = await supabase
+          .from("topic_monitor_events")
+          .upsert(eventBatch, { onConflict: "topic_monitor_id,url" });
+
+        if (upsertError) {
+          console.error(
+            "[parallel-topic-monitor-poller] failed to upsert topic monitor events",
+            upsertError,
+          );
+        }
       }
 
       await supabase
