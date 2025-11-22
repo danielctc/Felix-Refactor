@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LucideIcon } from "lucide-react";
@@ -15,8 +16,13 @@ interface QuickStatsCardProps {
 }
 
 export function QuickStatsCard({ title, stats }: QuickStatsCardProps) {
+  const glassmorphism = useMemo(() => {
+    const variants = ['blue-teal', 'purple-pink', 'gold-orange'] as const;
+    return variants[Math.floor(Math.random() * variants.length)];
+  }, []);
+
   return (
-    <Card>
+    <Card glassmorphism={glassmorphism}>
       <CardHeader className="space-y-2">
         <Badge variant="outline-hero" className="w-fit">
           {title}

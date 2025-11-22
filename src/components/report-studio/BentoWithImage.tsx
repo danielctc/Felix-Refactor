@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { HeroArtwork } from "@/components/HeroArtwork";
 import type { HeroArtworkSize } from "@/components/HeroArtwork";
@@ -14,6 +14,7 @@ interface BentoWithImageProps {
   className?: string;
   contentClassName?: string;
   imageClassName?: string;
+  glassmorphism?: 'blue-teal' | 'purple-pink' | 'gold-orange';
 }
 
 /**
@@ -30,14 +31,29 @@ export function BentoWithImage({
   children,
   className,
   contentClassName,
-  imageClassName
+  imageClassName,
+  glassmorphism
 }: BentoWithImageProps) {
   
+  const randomGlassmorphism = useMemo(() => {
+    if (glassmorphism) return glassmorphism;
+    const variants = ['blue-teal', 'purple-pink', 'gold-orange'] as const;
+    return variants[Math.floor(Math.random() * variants.length)];
+  }, [glassmorphism]);
+
   const isHorizontal = imagePosition === 'left' || imagePosition === 'right';
   const imageFirst = imagePosition === 'left' || imagePosition === 'top';
 
+  const glassClasses = {
+    'blue-teal': 'glassmorphism-blue-teal',
+    'purple-pink': 'glassmorphism-purple-pink',
+    'gold-orange': 'glassmorphism-gold-orange',
+  };
+
   const containerClasses = cn(
-    "rounded-3xl border bg-card/90 overflow-hidden shadow-md",
+    "rounded-3xl overflow-hidden transition-all duration-300",
+    glassClasses[randomGlassmorphism],
+    "hover:shadow-[0_8px_32px_0_rgba(31,38,135,0.25),inset_0_1px_0_0_rgba(255,255,255,0.05)]",
     isHorizontal ? "flex flex-col lg:flex-row" : "flex flex-col",
     className
   );
