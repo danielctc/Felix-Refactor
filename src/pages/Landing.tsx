@@ -137,9 +137,9 @@ const Landing = () => {
   const handlePrimaryCta = () => handleNavigate(loginUrl);
 
   const isPageLoading = authLoading || settingsPending;
-  const heroImageUrl = appSettings?.heroImageUrl ?? heroOfficeScene;
-  const heroImageAlt = appSettings?.heroImageAlt ?? "Professional analyst using Felix to build comparison reports";
-  const heroVideoUrl = appSettings?.heroVideoUrl ?? undefined;
+  const heroImageUrl = appSettings?.heroImageUrl || heroOfficeScene;
+  const heroImageAlt = appSettings?.heroImageAlt || "Professional analyst using Felix to build comparison reports";
+  const heroVideoUrl = appSettings?.heroVideoUrl || undefined;
 
   if (isPageLoading) {
     return (
