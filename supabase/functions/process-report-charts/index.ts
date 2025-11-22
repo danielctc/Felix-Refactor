@@ -103,11 +103,9 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
   const charts: any[] = [];
   console.log("Starting chart extraction from markdown length:", markdown.length);
 
-  // Pattern 1: Firm counts - "5,862 firms in 2024" matches exactly
+  // Chart 1: AI Firm Growth - "5,862 firms in 2024" and growth rates
   const firmData: Map<string, number> = new Map();
-  // Pattern: "5,862 firms have been identified within the scope of this 2024"
   const firmPattern1 = /(\d{1,3}(?:,\d{3})*)\s+firms?\s+(?:have been identified|identified|in the scope).*?(\d{4})/gi;
-  // Pattern: "increase of 58% from 3,713 firms in 2023"
   const firmPattern2 = /(\d{1,3}(?:,\d{3})*)\s+firms?\s+in\s+(\d{4})/gi;
   
   let match;
@@ -134,30 +132,27 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       .sort((a, b) => parseInt(a.year) - parseInt(b.year));
     charts.push({
       type: 'bar',
-      title: 'AI Firm Growth',
+      title: 'AI Firm Growth Over Time',
       dataKey: 'value',
       xAxisKey: 'label',
       data
     });
-    console.log("Added firm growth chart with", data.length, "data points:", data);
+    console.log("Added firm growth chart with", data.length, "data points");
   }
 
-  // Pattern 2: Employment - "86,139 in 2024" or "increased by 34%, to a total of 86,139"
+  // Chart 2: AI Employment Growth - "86,139 people in 2024"
   const empData: Map<string, number> = new Map();
-  // Look for patterns like "86,139 in 2024" or "total of 86,139 in 2024"
-  const empPattern = /(?:total of\s+)?(\d{1,3}(?:,\d{3})*)\s+in\s+(\d{4})/gi;
+  const empPattern = /(?:total of\s+)?(\d{1,3}(?:,\d{3})*)\s+(?:people|workers|employees|individuals)\s+(?:in|for)\s+(\d{4})/gi;
+  const empPattern2 = /increased by \d+%,?\s+to a total of\s+(\d{1,3}(?:,\d{3})*)\s+in\s+(\d{4})/gi;
   
   while ((match = empPattern.exec(markdown)) !== null) {
     const count = parseInt(match[1].replace(/,/g, ''));
     const year = match[2];
-    // Filter for employment-sized numbers (typically 10k+)
     if (count > 10000 && count < 200000) {
       empData.set(year, Math.max(empData.get(year) || 0, count));
     }
   }
   
-  // Also look for the pattern "increased by X%, to a total of Y in 2024"
-  const empPattern2 = /increased by \d+%,?\s+to a total of\s+(\d{1,3}(?:,\d{3})*)\s+in\s+(\d{4})/gi;
   while ((match = empPattern2.exec(markdown)) !== null) {
     const count = parseInt(match[1].replace(/,/g, ''));
     const year = match[2];
@@ -177,10 +172,10 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       xAxisKey: 'label',
       data
     });
-    console.log("Added employment chart with", data.length, "data points:", data);
+    console.log("Added employment chart with", data.length, "data points");
   }
 
-  // Pattern 3: GDP projections - "£79.3 billion by 2035"
+  // Chart 3: GDP Impact Projections - "£79.3 billion by 2035"
   const gdpData: Map<string, number> = new Map();
   const gdpPattern = /£(\d+(?:\.\d+)?)\s*billion[^0-9]{0,50}?(?:by|in)\s+(\d{4})/gi;
   
@@ -203,37 +198,110 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       xAxisKey: 'label',
       data
     });
-    console.log("Added GDP chart with", data.length, "data points:", data);
+    console.log("Added GDP projection chart with", data.length, "data points");
   }
 
-  // Pattern 4: Regional percentages - "75% of registered office locations"
+  // Chart 4: AI Adoption Trends - "from 55% to 75%" or "increased from X% to Y%"
+  const adoptionData: Array<{category: string, before: number, after: number}> = [];
+  const adoptionPattern = /(?:from|increased from)\s+(\d{1,3})%\s+(?:to|in \d{4} to)\s+(\d{1,3})%/gi;
+  
+  while ((match = adoptionPattern.exec(markdown)) !== null) {
+    const before = parseInt(match[1]);
+    const after = parseInt(match[2]);
+    if (before > 0 && after > before && after <= 100) {
+      const contextStart = Math.max(0, match.index - 100);
+      const contextEnd = Math.min(markdown.length, match.index + match[0].length + 50);
+      const context = markdown.substring(contextStart, contextEnd).toLowerCase();
+      
+      let category = "AI Adoption";
+      if (context.includes("generative ai") || context.includes("gen ai")) {
+        category = "Generative AI";
+      } else if (context.includes("overall") || context.includes("general")) {
+        category = "Overall AI";
+      }
+      
+      adoptionData.push({ category, before, after });
+    }
+  }
+  
+  if (adoptionData.length >= 1) {
+    const data = adoptionData.map(item => [
+      { category: item.category, year: "Before", percentage: item.before },
+      { category: item.category, year: "After", percentage: item.after }
+    ]).flat();
+    
+    charts.push({
+      type: 'bar',
+      title: 'AI Adoption Trends (%)',
+      dataKey: 'percentage',
+      xAxisKey: 'year',
+      data
+    });
+    console.log("Added adoption trends chart with", adoptionData.length, "categories");
+  }
+
+  // Chart 5: Barriers to AI Adoption - "71% skills" vs "66% computing"
+  const barrierData: Array<{barrier: string, percentage: number}> = [];
+  const barrierPattern = /(\d{1,3})%\s+of\s+(?:businesses|companies|firms)\s+(?:report|cite|identify|mention)[^.]{0,100}?(skills?|computing?|infrastructure|data|talent|cost)/gi;
+  
+  while ((match = barrierPattern.exec(markdown)) !== null) {
+    const percentage = parseInt(match[1]);
+    const barrier = match[2].toLowerCase();
+    
+    if (percentage > 10 && percentage <= 100) {
+      let barrierName = barrier;
+      if (barrier.includes("skill")) barrierName = "Skills Gap";
+      else if (barrier.includes("comput") || barrier.includes("infrastructure")) barrierName = "Computing Resources";
+      else if (barrier.includes("data")) barrierName = "Data Quality";
+      else if (barrier.includes("cost")) barrierName = "Cost";
+      else if (barrier.includes("talent")) barrierName = "Talent Shortage";
+      
+      barrierData.push({ barrier: barrierName, percentage });
+    }
+  }
+  
+  // Deduplicate barriers
+  const uniqueBarriers = new Map<string, number>();
+  barrierData.forEach(item => {
+    if (!uniqueBarriers.has(item.barrier) || uniqueBarriers.get(item.barrier)! < item.percentage) {
+      uniqueBarriers.set(item.barrier, item.percentage);
+    }
+  });
+  
+  if (uniqueBarriers.size >= 2) {
+    const data = Array.from(uniqueBarriers.entries())
+      .map(([barrier, percentage]) => ({ barrier, percentage }))
+      .sort((a, b) => b.percentage - a.percentage);
+    charts.push({
+      type: 'bar',
+      title: 'Barriers to AI Adoption (%)',
+      dataKey: 'percentage',
+      xAxisKey: 'barrier',
+      layout: 'vertical',
+      data
+    });
+    console.log("Added barriers chart with", data.length, "data points");
+  }
+
+  // Chart 6: Regional Distribution - "75% in London"
   const regData: Array<{region: string, percentage: number}> = [];
-  // Pattern: "75% of registered office locations" or "approximately 75%"
-  const regPattern = /(?:approximately\s+)?(\d{1,2})%\s+(?:of|in|account for).*?(?:London[^.]{0,80}?(?:South East|East of England)|registered office locations)/gi;
+  const regPattern = /(?:approximately\s+)?(\d{1,3})%\s+(?:of|in|account for).*?(?:London[^.]{0,80}?(?:South East|East of England)|registered office locations)/gi;
   
   while ((match = regPattern.exec(markdown)) !== null) {
     const percentage = parseInt(match[1]);
     if (percentage > 10 && percentage <= 100) {
-      // Extract the region description
       const contextStart = Math.max(0, match.index - 50);
       const contextEnd = Math.min(markdown.length, match.index + match[0].length + 100);
       const context = markdown.substring(contextStart, contextEnd);
       
       if (context.includes("London") || context.includes("South East")) {
-        regData.push({
-          region: "London, SE & East",
-          percentage
-        });
+        regData.push({ region: "London, SE & East", percentage });
       } else {
-        regData.push({
-          region: "Other regions",
-          percentage: 100 - percentage
-        });
+        regData.push({ region: "Other Regions", percentage: 100 - percentage });
       }
     }
   }
   
-  // Deduplicate and ensure we have at least 2 data points
   const uniqueRegions = new Map<string, number>();
   regData.forEach(item => {
     if (!uniqueRegions.has(item.region) || uniqueRegions.get(item.region)! < item.percentage) {
@@ -248,15 +316,15 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     }));
     charts.push({
       type: 'bar',
-      title: 'Regional Distribution (%)',
+      title: 'Regional Distribution of AI Firms (%)',
       dataKey: 'percentage',
       xAxisKey: 'region',
       layout: 'vertical',
       data
     });
-    console.log("Added regional chart with", data.length, "data points:", data);
+    console.log("Added regional distribution chart with", data.length, "data points");
   }
 
   console.log(`Extracted ${charts.length} total charts from markdown`);
-  return charts.slice(0, 5);
+  return charts.slice(0, 6);
 }

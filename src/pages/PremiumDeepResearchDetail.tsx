@@ -117,7 +117,7 @@ export default function PremiumDeepResearchDetail() {
   const summary = outputData?.summary || report.question;
   const chartData = outputData?.chart_data || [];
 
-  // Split markdown into sections for inline chart insertion
+  // Split markdown into sections and distribute charts intelligently
   const renderContentWithCharts = () => {
     if (!reportMarkdown) return null;
 
@@ -165,27 +165,26 @@ export default function PremiumDeepResearchDetail() {
       );
     }
 
-    // Split by h2 headings to insert charts between sections
-    const sections = reportMarkdown.split(/(?=^## )/m);
-    const chartsPerSection = Math.ceil(chartData.length / Math.max(sections.length - 1, 1));
+    // Split by H2 headings to get major sections
+    const sections = reportMarkdown.split(/(?=^## )/m).filter(s => s.trim());
     let chartIndex = 0;
     
     return sections.map((section, sectionIndex) => {
-      // Determine how many charts to show after this section
-      const chartsToShow = [];
-      const startIdx = chartIndex;
-      const endIdx = Math.min(chartIndex + chartsPerSection, chartData.length);
+      // Split section into paragraphs for chart insertion
+      const paragraphs = section.split(/\n\n+/).filter(p => p.trim());
+      const hasHeading = paragraphs[0]?.startsWith('##');
       
-      for (let i = startIdx; i < endIdx; i++) {
-        if (chartData[i]) {
-          chartsToShow.push(chartData[i]);
-        }
-      }
-      chartIndex = endIdx;
+      // Determine how many charts to insert in this section
+      const chartsForSection = Math.floor((chartData.length - chartIndex) / (sections.length - sectionIndex)) || 1;
+      const chartInterval = Math.max(2, Math.floor(paragraphs.length / (chartsForSection + 1)));
       
-      return (
-        <div key={sectionIndex}>
-          <div className="prose prose-slate dark:prose-invert max-w-none">
+      const elements: JSX.Element[] = [];
+      let localChartCount = 0;
+      
+      paragraphs.forEach((paragraph, pIndex) => {
+        // Render the paragraph
+        elements.push(
+          <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-slate dark:prose-invert max-w-none">
             <ReactMarkdown
               components={{
                 a: ({ node, ...props }) => (
@@ -195,10 +194,10 @@ export default function PremiumDeepResearchDetail() {
                   <h1 {...props} className="text-3xl font-bold mt-8 mb-4" />
                 ),
                 h2: ({ node, ...props }) => (
-                  <h2 {...props} className="text-2xl font-bold mt-6 mb-3" />
+                  <h2 {...props} className="text-2xl font-bold mt-8 mb-4" />
                 ),
                 h3: ({ node, ...props }) => (
-                  <h3 {...props} className="text-xl font-bold mt-4 mb-2" />
+                  <h3 {...props} className="text-xl font-bold mt-6 mb-3" />
                 ),
                 p: ({ node, ...props }) => (
                   <p {...props} className="mb-4 leading-7" />
@@ -220,14 +219,26 @@ export default function PremiumDeepResearchDetail() {
                 ),
               }}
             >
-              {section}
+              {paragraph}
             </ReactMarkdown>
           </div>
-          
-          {chartsToShow.map((chart, idx) => (
-            <div key={`${sectionIndex}-${idx}`} className="my-8 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
-              <h3 className="text-lg font-semibold mb-4 text-red-600 dark:text-red-400">{chart.title}</h3>
-              <ResponsiveContainer width="100%" height={300}>
+        );
+        
+        // Insert chart after every chartInterval paragraphs (but not after heading)
+        const shouldInsertChart = 
+          !hasHeading || pIndex > 0 && 
+          (pIndex + 1) % chartInterval === 0 && 
+          localChartCount < chartsForSection && 
+          chartIndex < chartData.length;
+        
+        if (shouldInsertChart) {
+          const chart = chartData[chartIndex];
+          elements.push(
+            <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
+              <h3 className="text-xl font-bold mb-6 text-red-600 dark:text-red-400">
+                {chart.title}
+              </h3>
+              <ResponsiveContainer width="100%" height={350}>
                 <BarChart data={chart.data} layout={chart.layout || 'horizontal'}>
                   {chart.layout === 'vertical' ? (
                     <>
@@ -236,8 +247,8 @@ export default function PremiumDeepResearchDetail() {
                         type="category" 
                         dataKey={chart.xAxisKey} 
                         stroke="hsl(var(--foreground))" 
-                        width={150}
-                        tick={{ fontSize: 12 }}
+                        width={180}
+                        tick={{ fontSize: 13 }}
                       />
                     </>
                   ) : (
@@ -250,21 +261,26 @@ export default function PremiumDeepResearchDetail() {
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
                       border: "2px solid #ef4444",
-                      borderRadius: "6px",
+                      borderRadius: "8px",
                       color: "hsl(var(--foreground))",
+                      padding: "12px",
                     }}
                   />
                   <Bar 
                     dataKey={chart.dataKey} 
                     fill="#ef4444" 
-                    radius={chart.layout === 'vertical' ? [0, 4, 4, 0] : [4, 4, 0, 0]} 
+                    radius={chart.layout === 'vertical' ? [0, 6, 6, 0] : [6, 6, 0, 0]} 
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ))}
-        </div>
-      );
+          );
+          chartIndex++;
+          localChartCount++;
+        }
+      });
+      
+      return <div key={`section-${sectionIndex}`}>{elements}</div>;
     });
   };
 
