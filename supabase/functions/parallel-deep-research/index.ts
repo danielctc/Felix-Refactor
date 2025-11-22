@@ -43,9 +43,9 @@ async function getUserAndType(
   if (!user || error) return null;
 
   const { data: profile, error: profileError } = await supabase
-    .from("users")
+    .from("user_profiles")
     .select("user_type, is_premium")
-    .eq("id", user.id)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (profileError || !profile) return null;
