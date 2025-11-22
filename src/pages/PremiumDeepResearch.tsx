@@ -87,7 +87,7 @@ export default function PremiumDeepResearch() {
     onSuccess: () => {
       toast({
         title: "Research started",
-        description: "Your deep research report is being generated. This typically takes 3-8 minutes.",
+        description: "Your deep research report is being generated in the background. This can take up to an hour for comprehensive reports. You can navigate away - you'll be notified when it's complete.",
       });
       queryClient.invalidateQueries({ queryKey: ["research-reports"] });
       setIsDialogOpen(false);
