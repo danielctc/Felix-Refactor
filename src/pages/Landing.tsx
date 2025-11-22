@@ -183,12 +183,7 @@ const Landing = () => {
             <div className="md:col-span-5">
               <div className="relative h-full min-h-[400px] rounded-2xl overflow-hidden illustration-dots">
                 
-                <div className="absolute inset-x-6 bottom-6 z-10 max-w-sm rounded-xl bg-white/95 backdrop-blur px-4 py-3 shadow-lg">
-                  <p className="font-semibold text-gray-900">See Felix in action</p>
-                  <p className="mt-1 text-sm text-gray-600">
-                    Watch real builds guided by Compare the Cloud analysts.
-                  </p>
-                </div>
+                
               </div>
             </div>
 
