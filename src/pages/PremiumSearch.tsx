@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Loader2, ExternalLink } from "lucide-react";
+import { Search, Loader2, ExternalLink, Lightbulb, TrendingUp, FileSearch, Users } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 type SearchResult = {
   title: string;
@@ -69,19 +70,80 @@ export default function PremiumSearch() {
         ]}
       >
         <div className="space-y-6">
+          {/* What is Semantic Search */}
+          <Alert>
+            <Lightbulb className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Semantic search</strong> understands the meaning and context of your query, not just keywords. 
+              It finds relevant content even when exact words don't match, making research faster and more comprehensive.
+            </AlertDescription>
+          </Alert>
+
+          {/* Use Cases */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <TrendingUp className="h-5 w-5 mb-2 text-primary" />
+                <CardTitle className="text-sm">Market Research</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  "Latest trends in renewable energy adoption in Europe"
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <Users className="h-5 w-5 mb-2 text-primary" />
+                <CardTitle className="text-sm">Competitive Analysis</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  "How are competitors positioning their SaaS products for SMBs?"
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <FileSearch className="h-5 w-5 mb-2 text-primary" />
+                <CardTitle className="text-sm">Technical Research</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  "Best practices for implementing zero-trust security architecture"
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <Lightbulb className="h-5 w-5 mb-2 text-primary" />
+                <CardTitle className="text-sm">Concept Discovery</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  "What are the key challenges in AI model deployment at scale?"
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Search Box */}
           <Card>
             <CardHeader>
               <CardTitle>Search the Web</CardTitle>
               <CardDescription>
-                Enter your search query to find relevant content with AI-powered excerpts
+                Ask questions naturally - semantic search understands context and intent
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <form onSubmit={handleSubmit} className="flex gap-3">
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Enter your search query..."
+                  placeholder="e.g., What are the emerging trends in B2B fintech for 2025?"
                   className="flex-1"
                   disabled={searchMutation.isPending}
                 />
@@ -94,6 +156,37 @@ export default function PremiumSearch() {
                   Search
                 </Button>
               </form>
+              
+              <div className="flex flex-wrap gap-2">
+                <span className="text-xs text-muted-foreground">Try:</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => setQuery("What are the biggest cybersecurity threats facing enterprises today?")}
+                  disabled={searchMutation.isPending}
+                >
+                  Cybersecurity threats
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => setQuery("How is AI transforming customer service in retail?")}
+                  disabled={searchMutation.isPending}
+                >
+                  AI in retail
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => setQuery("What regulations affect cloud data storage in healthcare?")}
+                  disabled={searchMutation.isPending}
+                >
+                  Healthcare compliance
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
