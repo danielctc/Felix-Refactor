@@ -1,21 +1,136 @@
 import { parallelPost } from "../_shared/parallel.ts";
-import {
-  buildSupabaseForRequest,
-  canUseProduct,
-  getUserAndType,
-} from "../_shared/permissions.ts";
+
+type UserType =
+  | "superadmin"
+  | "admin"
+  | "channel_partner"
+  | "vendor"
+  | "distributor"
+  | "end_user";
+
+type UserProfile = {
+  user_type: UserType;
+  is_premium: boolean;
+};
+
+type Product = {
+  id: string;
+};
+
+type ProductAccess = {
+  premium_only: boolean;
+};
+
+async function buildSupabaseForRequest(req: Request) {
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  return createClient(supabaseUrl, supabaseKey, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+}
+
+async function getUserAndType(
+  supabase: any
+): Promise<{ userId: string; userType: UserType; isPremium: boolean } | null> {
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (!user || error) return null;
+
+  const { data: profile, error: profileError } = await supabase
+    .from("users")
+    .select("user_type, is_premium")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) return null;
+
+  return {
+    userId: user.id,
+    userType: profile.user_type as UserType,
+    isPremium: !!profile.is_premium,
+  };
+}
+
+async function canUseProduct(
+  supabase: any,
+  userType: UserType,
+  isPremium: boolean,
+  productKey: string
+): Promise<boolean> {
+  if (userType === "superadmin" || userType === "admin") {
+    return true;
+  }
+
+  const { data: product, error: productError } = await supabase
+    .from("products")
+    .select("id")
+    .eq("product_key", productKey)
+    .maybeSingle();
+
+  if (productError || !product) return false;
+
+  const { data: access, error: accessError } = await supabase
+    .from("product_access_roles")
+    .select("premium_only")
+    .eq("product_id", product.id)
+    .eq("user_type", userType)
+    .maybeSingle();
+
+  if (accessError || !access) return false;
+
+  if (access.premium_only && !isPremium) {
+    return false;
+  }
+
+  return true;
+}
+
+type ProspectMatch = {
+  name?: string;
+  company_name?: string;
+  website?: string;
+  description?: string;
+  location?: string;
+};
+
+type RequestBody = {
+  name: string;
+  entity_type?: string;
+  location?: string;
+  filters?: unknown[];
+  match_limit?: number;
+  description: string;
+};
+
+type FindAllResponse = {
+  matches?: ProspectMatch[];
+  results?: ProspectMatch[];
+  data?: ProspectMatch[];
+};
+
+type EnrichmentResponse = {
+  output?: {
+    description?: string;
+    sector?: string;
+    funding_round?: string;
+    funding_amount?: number;
+  };
+  data?: {
+    description?: string;
+    sector?: string;
+    funding_round?: string;
+    funding_amount?: number;
+  };
+};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-};
-
-type ProspectMatch = {
-  name?: string;
-  website?: string;
-  description?: string;
-  location?: string;
 };
 
 Deno.serve(async (req) => {
@@ -42,8 +157,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = await req.json();
-    const { name, entity_type, location, filters, match_limit, description } = body ?? {};
+    const body = await req.json() as RequestBody;
+    const { name, entity_type, location, filters, match_limit, description } = body;
 
     if (!name || !description) {
       return new Response(JSON.stringify({ error: "Missing name or description" }), {
@@ -82,7 +197,7 @@ Deno.serve(async (req) => {
       },
       generator: "core",
       match_limit: match_limit ?? 50,
-    });
+    }) as FindAllResponse;
 
     const matches: ProspectMatch[] =
       findAllResponse?.matches ?? findAllResponse?.results ?? findAllResponse?.data ?? [];
@@ -121,14 +236,14 @@ Deno.serve(async (req) => {
             },
           },
         },
-      });
+      }) as EnrichmentResponse;
 
       const enriched = enrichment?.output ?? enrichment?.data ?? {};
 
       await supabase
         .from("prospect_list_rows")
         .update({
-          description: enriched.description ?? row.description ?? null,
+          description: enriched.description ?? null,
           sector: enriched.sector ?? null,
           funding_round: enriched.funding_round ?? null,
           funding_amount: enriched.funding_amount ?? null,
