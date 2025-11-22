@@ -269,16 +269,17 @@ export default function PremiumDeepResearchDetail() {
   };
 
   return (
-    <DashboardLayout>
-      <DashboardPage
-        title={report.title}
-        description={summary}
-        breadcrumbs={[
-          { label: "Premium", href: "/premium/deep-research" },
-          { label: "Reports", href: "/premium/deep-research" },
-          { label: report.title },
-        ]}
-      >
+    <DashboardLayout contentClassName="!p-0">
+      <div className="bg-background p-4 md:p-8 min-h-screen">
+        <DashboardPage
+          title={report.title}
+          description={summary}
+          breadcrumbs={[
+            { label: "Premium", href: "/premium/deep-research" },
+            { label: "Reports", href: "/premium/deep-research" },
+            { label: report.title },
+          ]}
+        >
           <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
@@ -364,7 +365,8 @@ export default function PremiumDeepResearchDetail() {
             </>
           )}
         </div>
-      </DashboardPage>
+        </DashboardPage>
+      </div>
     </DashboardLayout>
   );
 }

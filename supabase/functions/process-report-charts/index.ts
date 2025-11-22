@@ -101,145 +101,121 @@ Deno.serve(async (req) => {
 
 function extractMetricsFromMarkdown(markdown: string): any[] {
   const charts: any[] = [];
+  console.log("Starting chart extraction from markdown length:", markdown.length);
 
-  // Pattern 1: Extract firm counts with years (3,713 firms in 2023, 5,862 in 2024)
-  const firmPattern1 = /(\d{1,3}(?:,\d{3})*)\s+firms?\s+(?:in|identified in)\s+(\d{4})/gi;
-  const firmPattern2 = /(\d{4})[^0-9]*?(\d{1,3}(?:,\d{3})*)\s+firms?/gi;
-  const firmMatches = [...markdown.matchAll(firmPattern1), ...markdown.matchAll(firmPattern2)];
-  
-  if (firmMatches.length >= 2) {
-    const firmData: any[] = [];
-    const yearSet = new Set();
-    
-    firmMatches.forEach(match => {
-      let year, count;
-      if (match[0].match(firmPattern1)) {
-        count = parseInt(match[1].replace(/,/g, ''));
-        year = match[2];
-      } else {
-        year = match[1];
-        count = parseInt(match[2].replace(/,/g, ''));
-      }
-      
-      if (year && count && !yearSet.has(year)) {
-        yearSet.add(year);
-        firmData.push({ year, value: count, label: year });
-      }
-    });
-    
-    if (firmData.length >= 2) {
-      charts.push({
-        type: 'bar',
-        title: 'AI Firm Growth Over Time',
-        dataKey: 'value',
-        xAxisKey: 'label',
-        data: firmData.sort((a, b) => parseInt(a.year) - parseInt(b.year))
-      });
+  // Pattern 1: Firm counts - "5,862 firms in 2024" or "3,713 firms in 2023"
+  const firmData: Map<string, number> = new Map();
+  const firmRegex = /(\d{1,3}(?:,\d{3})*)\s+firms?\s+(?:in|identified in|within)\s+(\d{4})/gi;
+  let match;
+  while ((match = firmRegex.exec(markdown)) !== null) {
+    const count = parseInt(match[1].replace(/,/g, ''));
+    const year = match[2];
+    if (!firmData.has(year) || firmData.get(year)! < count) {
+      firmData.set(year, count);
     }
   }
-
-  // Pattern 2: Employment numbers with increase percentages
-  const employmentPattern = /(\d{1,3}(?:,\d{3})*)\s+(?:in\s+)?(\d{4})|(?:to\s+)?(\d{1,3}(?:,\d{3})*)\s+(?:employees?|in AI|employment)/gi;
-  const employmentMatches = [...markdown.matchAll(/(\d{1,3}(?:,\d{3})*)\s+employees?\s+in\s+(\d{4})/gi)];
   
-  if (employmentMatches.length >= 2) {
-    const empData: any[] = [];
-    employmentMatches.forEach(match => {
-      const count = parseInt(match[1].replace(/,/g, ''));
-      const year = match[2];
-      if (year && count) {
-        empData.push({ year, value: count, label: year });
-      }
+  if (firmData.size >= 2) {
+    const data = Array.from(firmData.entries())
+      .map(([year, value]) => ({ year, value, label: year }))
+      .sort((a, b) => parseInt(a.year) - parseInt(b.year));
+    charts.push({
+      type: 'bar',
+      title: 'AI Firm Growth',
+      dataKey: 'value',
+      xAxisKey: 'label',
+      data
     });
-    
-    if (empData.length >= 2) {
-      charts.push({
-        type: 'bar',
-        title: 'AI Employment Growth',
-        dataKey: 'value',
-        xAxisKey: 'label',
-        data: empData.sort((a, b) => parseInt(a.year) - parseInt(b.year))
-      });
-    }
+    console.log("Added firm growth chart with", data.length, "data points");
   }
 
-  // Pattern 3: GDP projections (£79.3 billion by 2035)
-  const gdpPattern = /£(\d+(?:\.\d+)?)\s*billion.*?(?:by|in)\s+(\d{4})/gi;
-  const gdpMatches = [...markdown.matchAll(gdpPattern)];
-  
-  if (gdpMatches.length >= 2) {
-    const gdpData: any[] = [];
-    gdpMatches.forEach(match => {
-      const value = parseFloat(match[1]);
-      const year = match[2];
-      if (year && value) {
-        gdpData.push({ year, value, label: year });
+  // Pattern 2: Employment - "86,139 in 2024" or "64,539 employees in 2023"
+  const empData: Map<string, number> = new Map();
+  const empRegex = /(\d{1,3}(?:,\d{3})*)\s+(?:employees?|in\s+(?:AI|employment))\s+in\s+(\d{4})|in\s+(\d{4})[^0-9]{0,50}?(\d{1,3}(?:,\d{3})*)\s+(?:employees?)/gi;
+  while ((match = empRegex.exec(markdown)) !== null) {
+    let count, year;
+    if (match[1] && match[2]) {
+      count = parseInt(match[1].replace(/,/g, ''));
+      year = match[2];
+    } else if (match[3] && match[4]) {
+      year = match[3];
+      count = parseInt(match[4].replace(/,/g, ''));
+    }
+    if (year && count && count > 1000) {
+      if (!empData.has(year) || empData.get(year)! < count) {
+        empData.set(year, count);
       }
-    });
-    
-    if (gdpData.length >= 2) {
-      charts.push({
-        type: 'bar',
-        title: 'Projected GDP Impact (£ Billion)',
-        dataKey: 'value',
-        xAxisKey: 'label',
-        data: gdpData.sort((a, b) => parseInt(a.year) - parseInt(b.year))
-      });
     }
   }
-
-  // Pattern 4: Regional percentages (75% in London, SE & East)
-  const regionalPattern = /(\d{1,2})%\s+(?:of|in|concentrated in|account for)\s+([\w\s,&]+?)(?:\.|,|regions?)/gi;
-  const regionalMatches = [...markdown.matchAll(regionalPattern)];
   
-  if (regionalMatches.length >= 2) {
-    const regData: any[] = [];
-    regionalMatches.slice(0, 3).forEach(match => {
-      const percentage = parseInt(match[1]);
-      const region = match[2].trim().substring(0, 30);
-      if (percentage && region) {
-        regData.push({ region, percentage, label: region });
-      }
+  if (empData.size >= 2) {
+    const data = Array.from(empData.entries())
+      .map(([year, value]) => ({ year, value, label: year }))
+      .sort((a, b) => parseInt(a.year) - parseInt(b.year));
+    charts.push({
+      type: 'bar',
+      title: 'AI Employment Growth',
+      dataKey: 'value',
+      xAxisKey: 'label',
+      data
     });
-    
-    if (regData.length >= 2) {
-      charts.push({
-        type: 'bar',
-        title: 'Regional Distribution',
-        dataKey: 'percentage',
-        xAxisKey: 'region',
-        layout: 'vertical',
-        data: regData
-      });
-    }
+    console.log("Added employment chart with", data.length, "data points");
   }
 
-  // Pattern 5: Growth rates (58% increase, 34% growth)
-  const growthPattern = /(\d{1,3})%\s+(?:increase|growth|rise).*?(?:from|in)\s+(\d{4})\s+to\s+(\d{4})/gi;
-  const growthMatches = [...markdown.matchAll(growthPattern)];
-  
-  if (growthMatches.length >= 2) {
-    const growthData: any[] = [];
-    growthMatches.forEach(match => {
-      const percentage = parseInt(match[1]);
-      const fromYear = match[2];
-      const toYear = match[3];
-      growthData.push({ 
-        period: `${fromYear}-${toYear}`,
-        percentage,
-        label: `${fromYear}-${toYear}`
-      });
-    });
-    
-    if (growthData.length >= 2) {
-      charts.push({
-        type: 'bar',
-        title: 'Year-over-Year Growth Rates',
-        dataKey: 'percentage',
-        xAxisKey: 'label',
-        data: growthData
-      });
+  // Pattern 3: GDP projections - "£79.3 billion by 2035"
+  const gdpData: Map<string, number> = new Map();
+  const gdpRegex = /£(\d+(?:\.\d+)?)\s*billion[^0-9]{0,50}?(?:by|in)\s+(\d{4})|(?:by|in)\s+(\d{4})[^0-9£]{0,50}?£(\d+(?:\.\d+)?)\s*billion/gi;
+  while ((match = gdpRegex.exec(markdown)) !== null) {
+    let value, year;
+    if (match[1] && match[2]) {
+      value = parseFloat(match[1]);
+      year = match[2];
+    } else if (match[3] && match[4]) {
+      year = match[3];
+      value = parseFloat(match[4]);
     }
+    if (year && value) {
+      gdpData.set(year, value);
+    }
+  }
+  
+  if (gdpData.size >= 2) {
+    const data = Array.from(gdpData.entries())
+      .map(([year, value]) => ({ year, value, label: year }))
+      .sort((a, b) => parseInt(a.year) - parseInt(b.year));
+    charts.push({
+      type: 'bar',
+      title: 'Projected GDP Impact (£ Billion)',
+      dataKey: 'value',
+      xAxisKey: 'label',
+      data
+    });
+    console.log("Added GDP chart with", data.length, "data points");
+  }
+
+  // Pattern 4: Regional percentages - "75% of ... in London"
+  const regData: Array<{region: string, percentage: number}> = [];
+  const regRegex = /(\d{1,2})%\s+(?:of|in|account for|concentrated in)\s+([^.]{10,60}?)(?:\.|,|\s+regions?|\s+still)/gi;
+  while ((match = regRegex.exec(markdown)) !== null) {
+    const percentage = parseInt(match[1]);
+    let region = match[2].trim();
+    // Clean up region name
+    region = region.replace(/\s+the\s+/gi, ' ').replace(/\s+registered office locations/gi, '').trim();
+    if (percentage > 5 && percentage <= 100 && region.length < 50) {
+      regData.push({ region: region.substring(0, 40), percentage });
+    }
+  }
+  
+  if (regData.length >= 2) {
+    charts.push({
+      type: 'bar',
+      title: 'Regional Distribution (%)',
+      dataKey: 'percentage',
+      xAxisKey: 'region',
+      layout: 'vertical',
+      data: regData.slice(0, 4)
+    });
+    console.log("Added regional chart with", regData.length, "data points");
   }
 
   console.log(`Extracted ${charts.length} charts from markdown`);
