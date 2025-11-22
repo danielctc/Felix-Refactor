@@ -8,6 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { HeroArtwork } from "@/components/HeroArtwork";
 import { useAppSettings } from "@/components/useAppSettings";
 import ctcLogo from "@/assets/ctc-logo.png";
+import heroOfficeScene from "@/assets/hero-office-scene.jpg";
+import workflowOfficeScene from "@/assets/workflow-office-scene.jpg";
+import ctaOfficeScene from "@/assets/cta-office-scene.jpg";
 import "@/styles/landing.css";
 
 const heroStats = [
@@ -71,17 +74,17 @@ interface WorkflowStep {
 const workflowSteps: WorkflowStep[] = [
   {
     title: "Frame the decision",
-    description: "Pick a comparison focus, lock the UK scope, and add weighting for cost, sentiment, and capability in seconds.",
+    description: "Select your comparison focus—vendor assessment, technology evaluation, or practice benchmarking. Lock in the UK market scope and configure weighting preferences for cost sensitivity, community sentiment strength, and capability importance. The wizard captures assumptions and unknowns upfront, ensuring every stakeholder understands the foundation before analysis begins. This structured approach prevents scope creep and keeps the comparison aligned with your strategic objectives.",
     icon: Compass
   },
   {
     title: "Review the build",
-    description: "The analysis engine assembles evidence, sentiment, and partner matches. Tweak prompts or override cost inputs before publishing.",
+    description: "Felix's analysis engine synthesizes evidence from analyst contributions, Reddit community discussions, partner telemetry, and your uploaded context bundles. Review auto-matched partners ranked by tier, freshness, and evidence quality. Override cost assumptions, adjust sentiment thresholds, or refine prompts before finalizing. The governance layer ensures sponsored placements remain capped and stale profiles are hidden, maintaining trust in every recommendation surfaced to leadership.",
     icon: Timer
   },
   {
     title: "Share and iterate",
-    description: "Export to PDF, trigger the email summary, or collaborate live in Canvas with stakeholders and partners.",
+    description: "Export decision-ready reports to signed PDF for board presentations, trigger automated email summaries via Resend for stakeholder alignment, or collaborate live in Canvas view with delivery teams and partner contacts. Reports cache for 30 days with sub-2-second load times, and the system flags when major updates warrant regeneration. Version history and audit trails keep compliance teams confident while enabling rapid iteration cycles.",
     icon: Share2
   }
 ];
@@ -132,11 +135,11 @@ const Landing = () => {
   const handlePrimaryCta = () => handleNavigate(loginUrl);
 
   const isPageLoading = authLoading || settingsPending;
-  const heroImageUrl = appSettings?.heroImageUrl ?? undefined;
-  const heroImageAlt = appSettings?.heroImageAlt ?? undefined;
+  const heroImageUrl = appSettings?.heroImageUrl ?? heroOfficeScene;
+  const heroImageAlt = appSettings?.heroImageAlt ?? "Professional analyst using Felix to build comparison reports";
   const heroVideoUrl = appSettings?.heroVideoUrl ?? undefined;
-  const secondaryImageUrl = appSettings?.landingSecondaryImageUrl ?? appSettings?.heroImageUrl ?? undefined;
-  const secondaryImageAlt = appSettings?.landingSecondaryImageAlt ?? appSettings?.heroImageAlt ?? "Felix tile artwork";
+  const secondaryImageUrl = appSettings?.landingSecondaryImageUrl ?? workflowOfficeScene;
+  const secondaryImageAlt = appSettings?.landingSecondaryImageAlt ?? "Analyst reviewing Felix workflow and evidence";
 
   if (isPageLoading) {
     return (
@@ -252,49 +255,50 @@ const Landing = () => {
             </section>
 
             {/* How it Works */}
-            <section className="md:col-span-5 card-hero card-padding-lg mt-6">
-              <Badge className="w-fit bg-purple-100 text-purple-700 border-purple-200">
-                How it works
-              </Badge>
-              <h2 className="mt-4 text-2xl font-bold text-light-heading">
-                Three steps to analyst-ready guidance
-              </h2>
-              <div className="mt-6 space-y-5">
-                {workflowSteps.map((step, index) => (
-                  <div key={step.title} className="flex gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-purple-100">
-                      <step.icon className="h-6 w-6 text-blue-600" />
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Step {index + 1}
+            <section className="md:col-span-12 card-hero card-padding-lg mt-6">
+              <div className="grid gap-8 md:grid-cols-12">
+                <div className="md:col-span-7">
+                  <Badge className="w-fit bg-purple-100 text-purple-700 border-purple-200">
+                    How it works
+                  </Badge>
+                  <h2 className="mt-4 text-2xl font-bold text-light-heading">
+                    Three steps to analyst-ready guidance
+                  </h2>
+                  <div className="mt-6 space-y-6">
+                    {workflowSteps.map((step, index) => (
+                      <div key={step.title} className="flex gap-4">
+                        <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-purple-100">
+                          <step.icon className="h-6 w-6 text-blue-600" />
+                        </div>
+                        <div className="space-y-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Step {index + 1}
+                          </p>
+                          <h3 className="text-lg font-semibold text-gray-900">{step.title}</h3>
+                          <p className="text-sm leading-relaxed text-gray-600">{step.description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="md:col-span-5">
+                  <div className="relative h-full min-h-[500px] rounded-2xl overflow-hidden">
+                    <img 
+                      src={workflowOfficeScene}
+                      alt="Professional using Felix workflow"
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-x-6 bottom-6 z-10 rounded-xl bg-white/95 backdrop-blur px-4 py-3">
+                      <span className="text-sm font-semibold text-gray-900">Streamlined workflow</span>
+                      <p className="text-xs text-gray-600 mt-1">
+                        From decision framing to stakeholder alignment in under five minutes.
                       </p>
-                      <h3 className="text-lg font-semibold text-gray-900">{step.title}</h3>
-                      <p className="text-sm text-gray-600">{step.description}</p>
                     </div>
                   </div>
-                ))}
+                </div>
               </div>
             </section>
 
-            {/* Secondary Image */}
-            <div className="md:col-span-5 mt-6">
-              <div className="relative h-full min-h-[300px] rounded-2xl overflow-hidden">
-                <HeroArtwork 
-                  imageUrl={secondaryImageUrl} 
-                  imageAlt={secondaryImageAlt} 
-                  isLoading={settingsPending} 
-                  size="portrait" 
-                  className="h-full"
-                />
-                <div className="absolute inset-x-6 bottom-6 z-10 rounded-xl bg-white/95 backdrop-blur px-4 py-3">
-                  <span className="text-sm font-semibold text-gray-900">Analyst evidence hub</span>
-                  <p className="text-xs text-gray-600 mt-1">
-                    Surface scored partner contributions, telemetry, and sentiment without leaving Felix.
-                  </p>
-                </div>
-              </div>
-            </div>
 
             {/* Testimonial */}
             <section className="md:col-span-7 card-hero card-padding-lg mt-6">
@@ -317,21 +321,32 @@ const Landing = () => {
             </section>
 
             {/* CTA Section */}
-            <section className="md:col-span-12 card-hero card-padding-lg mt-6 text-center">
-              <Badge className="w-fit bg-blue-100 text-blue-700 border-blue-200 mx-auto">
-                Ready to explore?
-              </Badge>
-              <h2 className="mt-4 text-3xl font-bold text-light-heading">Get started today</h2>
-              <p className="mt-3 text-light-body max-w-xl mx-auto">
-                Sign in with your Compare the Cloud credentials to start building governed reports.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-                <Button size="lg" onClick={handlePrimaryCta} className="bg-blue-600 hover:bg-blue-700 text-white">
-                  Sign in
-                </Button>
-                <Button size="lg" variant="outline" onClick={() => navigate("/my-reports")} className="border-gray-300 hover:bg-gray-50">
-                  Explore reports
-                </Button>
+            <section className="md:col-span-12 mt-6">
+              <div className="relative rounded-2xl overflow-hidden card-hero card-padding-lg">
+                <div className="absolute inset-0 opacity-30">
+                  <img 
+                    src={ctaOfficeScene}
+                    alt="Collaborative team using Felix"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="relative z-10 text-center">
+                  <Badge className="w-fit bg-blue-100 text-blue-700 border-blue-200 mx-auto">
+                    Ready to explore?
+                  </Badge>
+                  <h2 className="mt-4 text-3xl font-bold text-light-heading">Get started today</h2>
+                  <p className="mt-3 text-light-body max-w-xl mx-auto">
+                    Sign in with your Compare the Cloud credentials to start building governed reports that deliver decision-ready guidance in under five minutes.
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+                    <Button size="lg" onClick={handlePrimaryCta} className="bg-blue-600 hover:bg-blue-700 text-white">
+                      Sign in
+                    </Button>
+                    <Button size="lg" variant="outline" onClick={() => navigate("/my-reports")} className="border-gray-300 hover:bg-gray-50">
+                      Explore reports
+                    </Button>
+                  </div>
+                </div>
               </div>
             </section>
           </div>
