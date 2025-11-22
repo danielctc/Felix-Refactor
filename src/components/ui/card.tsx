@@ -2,6 +2,9 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
+import { BlueTealBackground } from "@/components/ui/animated-backgrounds/BlueTealBackground";
+import { PurplePinkBackground } from "@/components/ui/animated-backgrounds/PurplePinkBackground";
+import { GoldOrangeBackground } from "@/components/ui/animated-backgrounds/GoldOrangeBackground";
 
 const cardVariants = cva(
   "rounded-lg border shadow-sm transition-all duration-300",
@@ -25,13 +28,26 @@ export interface CardProps
     VariantProps<typeof cardVariants> {}
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ className, glassmorphism, ...props }, ref) => (
-    <div 
-      ref={ref} 
-      className={cn(cardVariants({ glassmorphism }), className)} 
-      {...props} 
-    />
-  )
+  ({ className, glassmorphism, children, ...props }, ref) => {
+    const BackgroundComponent = 
+      glassmorphism === "blue-teal" ? BlueTealBackground :
+      glassmorphism === "purple-pink" ? PurplePinkBackground :
+      glassmorphism === "gold-orange" ? GoldOrangeBackground :
+      null;
+
+    return (
+      <div 
+        ref={ref} 
+        className={cn(cardVariants({ glassmorphism }), "relative overflow-hidden", className)} 
+        {...props}
+      >
+        {BackgroundComponent && <BackgroundComponent />}
+        <div className="relative z-10">
+          {children}
+        </div>
+      </div>
+    );
+  }
 );
 Card.displayName = "Card";
 
