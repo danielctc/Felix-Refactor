@@ -5,6 +5,9 @@ import { useTheme } from "next-themes";
 import { getReportTypeIdentity } from "@/features/report-types/visual-identity";
 import { useReportTypeAsset } from "@/features/report-types/hooks";
 import { TechGridPattern, DotsPattern, GeometricPattern, SplitPattern } from "./patterns";
+import { BlueTealBackground } from "@/components/ui/animated-backgrounds/BlueTealBackground";
+import { PurplePinkBackground } from "@/components/ui/animated-backgrounds/PurplePinkBackground";
+import { GoldOrangeBackground } from "@/components/ui/animated-backgrounds/GoldOrangeBackground";
 
 interface ReportTypeCardProps {
   id: string;
@@ -43,6 +46,14 @@ export function ReportTypeCard({
     waves: DotsPattern, // Fallback to dots
   }[identity.imagery.pattern];
 
+  // Map report types to animated backgrounds
+  const AnimatedBackground = {
+    comparison: PurplePinkBackground,
+    vendor: BlueTealBackground,
+    technology: BlueTealBackground,
+    practice: GoldOrangeBackground,
+  }[id] || null;
+
   return (
     <Card
       className={cn(
@@ -60,42 +71,53 @@ export function ReportTypeCard({
       }}
       onClick={!isComingSoon ? onClick : undefined}
     >
-      {/* Hero section with image or gradient */}
+      {/* Hero section with animated background */}
       <div 
         className="relative h-32 overflow-hidden"
         style={{ background: gradient }}
       >
+        {/* Animated background layer */}
+        {AnimatedBackground && (
+          <div className="absolute inset-0 opacity-70">
+            <AnimatedBackground />
+          </div>
+        )}
+
         {/* Background image if available */}
         {asset?.image_url && (
-          <div className="absolute inset-0">
+          <div className="absolute inset-0 z-10">
             <img 
               src={asset.image_url} 
               alt={`${name} visual`}
               className="h-full w-full object-cover"
-              style={{ opacity: isDark ? 0.7 : 0.8 }}
+              style={{ opacity: isDark ? 0.5 : 0.6 }}
             />
             {/* Overlay gradient for text readability */}
             <div 
               className="absolute inset-0"
               style={{ 
-                background: `linear-gradient(135deg, hsl(${colors.primary} / 0.3) 0%, hsl(${colors.secondary} / 0.2) 100%)`
+                background: `linear-gradient(135deg, hsl(${colors.primary} / 0.4) 0%, hsl(${colors.secondary} / 0.3) 100%)`
               }}
             />
           </div>
         )}
         
-        {/* Pattern overlay (subtle) */}
-        <div className="absolute inset-0" style={{ opacity: asset?.image_url ? 0.3 : 1 }}>
-          <PatternComponent color={`hsl(${colors.primary})`} opacity={isDark ? 0.15 : 0.1} />
-        </div>
+        {/* Pattern overlay (subtle) - only if no animated background */}
+        {!AnimatedBackground && (
+          <div className="absolute inset-0 z-10" style={{ opacity: asset?.image_url ? 0.3 : 1 }}>
+            <PatternComponent color={`hsl(${colors.primary})`} opacity={isDark ? 0.15 : 0.1} />
+          </div>
+        )}
         
         {/* Icon */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
           <div 
-            className="rounded-2xl p-4 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110"
+            className="rounded-2xl p-4 backdrop-blur-md transition-transform duration-300 group-hover:scale-110"
             style={{ 
-              background: asset?.image_url ? 'rgba(0, 0, 0, 0.3)' : heroGradient,
-              boxShadow: `0 8px 32px hsl(${colors.primary} / 0.3)`,
+              background: AnimatedBackground 
+                ? 'rgba(0, 0, 0, 0.4)' 
+                : (asset?.image_url ? 'rgba(0, 0, 0, 0.3)' : heroGradient),
+              boxShadow: `0 8px 32px hsl(${colors.primary} / 0.4)`,
             }}
           >
             <Icon 
@@ -109,7 +131,7 @@ export function ReportTypeCard({
         {isComingSoon && (
           <Badge 
             variant="secondary" 
-            className="absolute right-3 top-3 shadow-lg"
+            className="absolute right-3 top-3 shadow-lg z-20"
           >
             Coming Soon
           </Badge>
