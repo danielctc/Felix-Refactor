@@ -3,7 +3,7 @@ import * as React from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import Landing from "./pages/Landing";
 import Index from "./pages/Index";
@@ -77,32 +77,48 @@ import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
 
-const App = () => {
-  console.log("App.tsx: Rendering App component");
+const ThemeManager = () => {
+  const location = useLocation();
   
-  // Apply theme based on route
   React.useEffect(() => {
-    const darkModeRoutes = ['/my-reports', '/reports', '/d/', '/admin', '/test', '/settings'];
-    const isDarkRoute = darkModeRoutes.some(route => window.location.pathname.startsWith(route));
+    const darkModeRoutes = [
+      '/my-reports', 
+      '/reports', 
+      '/d/', 
+      '/admin', 
+      '/test', 
+      '/settings',
+      '/report-studio',
+      '/dashboards',
+      '/premium'
+    ];
+    const isDarkRoute = darkModeRoutes.some(route => location.pathname.startsWith(route));
     
     if (isDarkRoute) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  }, []);
+  }, [location.pathname]);
+  
+  return null;
+};
+
+const App = () => {
+  console.log("App.tsx: Rendering App component");
   
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider 
         attribute="class" 
-        defaultTheme="light" 
+        defaultTheme="dark" 
         enableSystem={false}
         storageKey="felix-theme"
       >
           <Toaster />
           <Sonner />
         <BrowserRouter>
+          <ThemeManager />
           <Suspense fallback={
             <div className="flex min-h-screen items-center justify-center bg-background">
               <div className="text-lg text-foreground">Loading application...</div>
