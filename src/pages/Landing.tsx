@@ -219,17 +219,6 @@ const Landing = () => {
             {/* How it Works */}
             <section className="md:col-span-12 card-hero card-padding-lg mt-6">
               <div className="grid gap-8 md:grid-cols-12">
-                <div className="md:col-span-5">
-                  <div className="relative h-full min-h-[500px] rounded-2xl overflow-hidden">
-                    <img src={workflowOfficeScene} alt="Professional using Felix workflow" className="h-full w-full object-cover" />
-                    <div className="absolute inset-x-6 bottom-6 z-10 rounded-xl bg-white/95 backdrop-blur px-4 py-3">
-                      <span className="text-sm font-semibold text-gray-900">Streamlined workflow</span>
-                      <p className="text-xs text-gray-600 mt-1">
-                        From decision framing to stakeholder alignment in under five minutes.
-                      </p>
-                    </div>
-                  </div>
-                </div>
                 <div className="md:col-span-7">
                   <Badge className="w-fit bg-purple-100 text-purple-700 border-purple-200">
                     How it works
@@ -250,6 +239,17 @@ const Landing = () => {
                           <p className="text-sm leading-relaxed text-gray-600">{step.description}</p>
                         </div>
                       </div>)}
+                  </div>
+                </div>
+                <div className="md:col-span-5">
+                  <div className="relative h-full min-h-[500px] rounded-2xl overflow-hidden">
+                    <img src={workflowOfficeScene} alt="Professional using Felix workflow" className="h-full w-full object-cover" />
+                    <div className="absolute inset-x-6 bottom-6 z-10 rounded-xl bg-white/95 backdrop-blur px-4 py-3">
+                      <span className="text-sm font-semibold text-gray-900">Streamlined workflow</span>
+                      <p className="text-xs text-gray-600 mt-1">
+                        From decision framing to stakeholder alignment in under five minutes.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
