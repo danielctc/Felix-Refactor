@@ -28,7 +28,8 @@ import { ReportShareDialog } from "./ReportShareDialog";
 import { BlueTealBackground } from "@/components/ui/animated-backgrounds/BlueTealBackground";
 import { PurplePinkBackground } from "@/components/ui/animated-backgrounds/PurplePinkBackground";
 import { GoldOrangeBackground } from "@/components/ui/animated-backgrounds/GoldOrangeBackground";
-export const REPORT_CACHE_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+// TTL filter disabled - show all reports regardless of age
+export const REPORT_CACHE_TTL_SECONDS = Number.MAX_SAFE_INTEGER; // Show all reports
 
 const getReportType = (report: ReportRow) => {
   // Priority 1: Admin override (display_type)
