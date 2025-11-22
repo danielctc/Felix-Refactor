@@ -1,6 +1,22 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parallelPost } from "../_shared/parallel.ts";
 
+type MonitorEvent = {
+  title?: string;
+  url?: string;
+  link?: string;
+  snippet?: string;
+  summary?: string;
+  event_date?: string;
+  date?: string;
+  [key: string]: unknown;
+};
+
+type MonitorItemsResponse = {
+  events?: MonitorEvent[];
+  data?: MonitorEvent[];
+};
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -45,9 +61,9 @@ Deno.serve(async (req) => {
         const items = await parallelPost("/v1/monitor/items", {
           monitor_run_id: monitor.monitor_run_id,
           since: monitor.last_checked_at ?? undefined,
-        });
+        }) as MonitorItemsResponse;
 
-        const events = items?.events ?? items?.data ?? [];
+        const events: MonitorEvent[] = items?.events ?? items?.data ?? [];
 
         const seenUrls = new Set<string>();
         const eventBatch = [] as Array<Record<string, unknown>>;

@@ -8,6 +8,19 @@ type UserType =
   | "distributor"
   | "end_user";
 
+type UserProfile = {
+  user_type: UserType;
+  is_premium: boolean;
+};
+
+type Product = {
+  id: string;
+};
+
+type ProductAccess = {
+  premium_only: boolean;
+};
+
 export async function buildSupabaseForRequest(req: Request) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -17,7 +30,7 @@ export async function buildSupabaseForRequest(req: Request) {
 }
 
 export async function getUserAndType(
-  supabase: ReturnType<typeof createClient>
+  supabase: any
 ): Promise<{ userId: string; userType: UserType; isPremium: boolean } | null> {
   const {
     data: { user },
@@ -42,7 +55,7 @@ export async function getUserAndType(
 }
 
 export async function canUseProduct(
-  supabase: ReturnType<typeof createClient>,
+  supabase: any,
   userType: UserType,
   isPremium: boolean,
   productKey: string

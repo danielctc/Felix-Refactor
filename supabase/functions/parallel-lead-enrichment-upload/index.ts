@@ -5,15 +5,35 @@ import {
   getUserAndType,
 } from "../_shared/permissions.ts";
 
+type LeadInput = {
+  company_name?: string;
+  website?: string;
+};
+
+type RequestBody = {
+  name: string;
+  leads: LeadInput[];
+};
+
+type EnrichmentResponse = {
+  output?: {
+    description?: string;
+    sector?: string;
+    funding_round?: string;
+    funding_amount?: number;
+  };
+  data?: {
+    description?: string;
+    sector?: string;
+    funding_round?: string;
+    funding_amount?: number;
+  };
+};
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-};
-
-type LeadInput = {
-  company_name?: string;
-  website?: string;
 };
 
 Deno.serve(async (req) => {
@@ -40,8 +60,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = await req.json();
-    const { name, leads } = body ?? {};
+    const body = await req.json() as RequestBody;
+    const { name, leads } = body;
 
     if (!name || !Array.isArray(leads)) {
       return new Response(JSON.stringify({ error: "Missing name or leads" }), {
@@ -104,7 +124,7 @@ Deno.serve(async (req) => {
             },
           },
         },
-      });
+      }) as EnrichmentResponse;
 
       const enriched = enrichment?.output ?? enrichment?.data ?? {};
 
