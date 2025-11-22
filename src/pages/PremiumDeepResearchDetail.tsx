@@ -1,7 +1,7 @@
 import { useParams, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
-import { Loader2, AlertCircle, Clock, CheckCircle } from "lucide-react";
+import { Loader2, AlertCircle, Clock, CheckCircle, RefreshCw } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -14,7 +14,9 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 type ResearchReport = {
   id: string;
@@ -40,6 +42,7 @@ const statusVariant: Record<string, "default" | "secondary" | "outline" | "destr
 
 export default function PremiumDeepResearchDetail() {
   const { reportId } = useParams();
+  const queryClient = useQueryClient();
 
   const { data: report, isLoading, error } = useQuery<ResearchReport>({
     queryKey: ["research-report", reportId],
@@ -57,6 +60,24 @@ export default function PremiumDeepResearchDetail() {
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       return status === "running" || status === "queued" ? 5000 : false;
+    },
+  });
+
+  const manualPollMutation = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("manual-poll-report", {
+        body: { reportId },
+      });
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      toast.success(data.message || "Report status updated");
+      queryClient.invalidateQueries({ queryKey: ["research-report", reportId] });
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to check report status");
     },
   });
 
@@ -134,9 +155,25 @@ export default function PremiumDeepResearchDetail() {
           {report.status === "running" && (
             <Alert className="mt-4">
               <Loader2 className="h-4 w-4 animate-spin" />
-              <AlertDescription>
-                Research in progress... This typically takes 3-8 minutes.
-                {report.progress_stage && ` Current stage: ${report.progress_stage}`}
+              <AlertDescription className="flex items-center justify-between">
+                <span>
+                  Research in progress... This typically takes 3-8 minutes.
+                  {report.progress_stage && ` Current stage: ${report.progress_stage}`}
+                </span>
+                <Button
+                  onClick={() => manualPollMutation.mutate()}
+                  disabled={manualPollMutation.isPending}
+                  size="sm"
+                  variant="outline"
+                  className="ml-4"
+                >
+                  {manualPollMutation.isPending ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3 w-3" />
+                  )}
+                  <span className="ml-1">Check Status</span>
+                </Button>
               </AlertDescription>
             </Alert>
           )}
