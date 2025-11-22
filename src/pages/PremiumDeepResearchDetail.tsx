@@ -1,6 +1,7 @@
-import { useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
+import { Loader2, AlertCircle, Clock, CheckCircle } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -12,78 +13,185 @@ import {
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { supabase } from "@/integrations/supabase/client";
 
-const mockReport = {
-  id: "rep-1",
-  title: "UK EV market outlook 2026",
-  status: "complete",
-  summary: "Charging network expansion will accelerate through 2026 with policy incentives favouring rapid deployment.",
-  markdown:
-    "## Market size\n\n- Battery electric vehicle registrations rose sharply in 2025.\n- Fleet electrification is led by delivery firms and municipal services.\n\n## Investment view\n\n- Infrastructure funding is concentrating on the Midlands and South East.\n- Battery supply remains the key risk, but local plants are planned.\n\n## Recommended actions\n\n1. Prioritise partnerships with grid operators.\n2. Target investors with net-zero mandates.",
-  charts: [
-    {
-      title: "Projected UK EV registrations",
-      type: "bar",
-      labels: ["2024", "2025", "2026"],
-      values: [320000, 480000, 650000],
-    },
-  ],
-  date: "2025-11-20",
+type ResearchReport = {
+  id: string;
+  user_id: string;
+  title: string;
+  question: string;
+  status: string;
+  run_id: string | null;
+  output_data: any;
+  error_message: string | null;
+  progress_stage: string | null;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
 };
 
-const statusVariant: Record<string, "default" | "secondary" | "outline"> = {
-  complete: "default",
+const statusVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
+  completed: "default",
   running: "secondary",
   queued: "outline",
+  failed: "destructive",
 };
 
 export default function PremiumDeepResearchDetail() {
   const { reportId } = useParams();
-  const report = useMemo(() => mockReport, [reportId]);
+
+  const { data: report, isLoading, error } = useQuery<ResearchReport>({
+    queryKey: ["research-report", reportId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("research_reports")
+        .select("*")
+        .eq("id", reportId)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new Error("Report not found");
+      return data as unknown as ResearchReport;
+    },
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "running" || status === "queued" ? 5000 : false;
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <DashboardPage title="Loading...">
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        </DashboardPage>
+      </DashboardLayout>
+    );
+  }
+
+  if (error || !report) {
+    return (
+      <DashboardLayout>
+        <DashboardPage title="Error">
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              {error?.message || "Report not found"}
+            </AlertDescription>
+          </Alert>
+          <Link to="/premium/deep-research" className="text-primary hover:underline mt-4 inline-block">
+            ← Back to reports
+          </Link>
+        </DashboardPage>
+      </DashboardLayout>
+    );
+  }
+
+  const outputData = report.output_data as any;
+  const reportMarkdown = outputData?.report_markdown || "";
+  const summary = outputData?.summary || report.question;
+  const charts = outputData?.charts || [];
 
   return (
     <DashboardLayout>
       <DashboardPage
         title={report.title}
-        description={report.summary}
+        description={summary}
         breadcrumbs={[
           { label: "Premium", href: "/premium/deep-research" },
           { label: "Reports", href: "/premium/deep-research" },
           { label: report.title },
         ]}
       >
-        <div className="rounded-lg border border-slate-200 bg-white/70 p-4 shadow-sm">
+        <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-600">{new Date(report.date).toLocaleString("en-GB")}</p>
+              <p className="text-sm text-muted-foreground">
+                Created {new Date(report.created_at).toLocaleString("en-GB")}
+              </p>
+              {report.completed_at && (
+                <p className="text-sm text-muted-foreground">
+                  Completed {new Date(report.completed_at).toLocaleString("en-GB")}
+                </p>
+              )}
             </div>
-            <Badge variant={statusVariant[report.status] ?? "outline"}>{report.status}</Badge>
+            <Badge variant={statusVariant[report.status] ?? "outline"}>
+              {report.status}
+            </Badge>
           </div>
-          <div className="mt-4 rounded-md border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-            Report generated with the Parallel Ultra processor. Narrative and charts are optimised for UK English readers.
-          </div>
-          <div className="prose prose-slate mt-6 max-w-none">
-            <ReactMarkdown>{report.markdown}</ReactMarkdown>
-          </div>
-          <div className="mt-6 space-y-6">
-            {report.charts.map((chart) => (
-              <div key={chart.title} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                <h3 className="text-sm font-semibold text-slate-900">{chart.title}</h3>
-                <div className="mt-3 h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={chart.labels.map((label, index) => ({ label, value: chart.values[index] }))}
-                    >
-                      <XAxis dataKey="label" />
-                      <YAxis />
-                      <Tooltip />
-                      <Bar dataKey="value" fill="#4f46e5" radius={4} />
-                    </BarChart>
-                  </ResponsiveContainer>
+
+          {report.status === "queued" && (
+            <Alert className="mt-4">
+              <Clock className="h-4 w-4" />
+              <AlertDescription>
+                Your research is queued. Processing will begin shortly...
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {report.status === "running" && (
+            <Alert className="mt-4">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <AlertDescription>
+                Research in progress... This typically takes 3-8 minutes.
+                {report.progress_stage && ` Current stage: ${report.progress_stage}`}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {report.status === "failed" && (
+            <Alert variant="destructive" className="mt-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Research failed: {report.error_message || "Unknown error"}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {report.status === "completed" && (
+            <>
+              <Alert className="mt-4 border-green-200 bg-green-50">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <AlertDescription className="text-green-800">
+                  Report generated with the Parallel Ultra processor. Narrative and charts are optimised for UK English readers.
+                </AlertDescription>
+              </Alert>
+
+              {reportMarkdown && (
+                <div className="prose prose-slate dark:prose-invert mt-6 max-w-none">
+                  <ReactMarkdown>{reportMarkdown}</ReactMarkdown>
                 </div>
-              </div>
-            ))}
-          </div>
+              )}
+
+              {charts.length > 0 && (
+                <div className="mt-6 space-y-6">
+                  {charts.map((chart: any, index: number) => (
+                    <div key={index} className="rounded-lg border bg-background p-4 shadow-sm">
+                      <h3 className="text-sm font-semibold mb-3">{chart.title}</h3>
+                      <div className="h-64">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={chart.labels?.map((label: string, i: number) => ({
+                              label,
+                              value: chart.values?.[i] || 0,
+                            }))}
+                          >
+                            <XAxis dataKey="label" />
+                            <YAxis />
+                            <Tooltip />
+                            <Bar dataKey="value" fill="hsl(var(--primary))" radius={4} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </div>
       </DashboardPage>
     </DashboardLayout>
