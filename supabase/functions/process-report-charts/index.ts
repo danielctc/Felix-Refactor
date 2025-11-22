@@ -272,9 +272,9 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
   
   while ((match = barrierPattern.exec(markdown)) !== null) {
     const percentage = parseInt(match[1]);
-    const barrier = match[2].toLowerCase();
+    const barrier = match[3]?.toLowerCase() || '';
     
-    if (percentage > 10 && percentage <= 100) {
+    if (percentage > 10 && percentage <= 100 && barrier) {
       let barrierName = barrier;
       if (barrier.includes("skill")) barrierName = "Skills Gap";
       else if (barrier.includes("comput") || barrier.includes("infrastructure")) barrierName = "Computing Resources";
