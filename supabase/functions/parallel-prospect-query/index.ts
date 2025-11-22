@@ -202,10 +202,7 @@ Deno.serve(async (req) => {
       {
         objective: query,
         entity_type: "companies",
-        match_conditions: {
-          location: null,
-          filters: [],
-        },
+        match_conditions: [],
         generator: "core",
         match_limit: 50,
         output_schema: {
