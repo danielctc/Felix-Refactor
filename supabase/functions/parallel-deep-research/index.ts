@@ -176,6 +176,7 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Start the async task with Parallel API
     const parallelResponse = await parallelPost("/v1/tasks/runs", {
       processor: "ultra",
       input: prompt,
@@ -204,26 +205,48 @@ Deno.serve(async (req) => {
           },
         },
       },
-    }) as ParallelTaskResponse;
+    }) as any;
 
-    const output = parallelResponse?.output ?? parallelResponse?.data ?? {};
+    const runId = parallelResponse?.id || parallelResponse?.run_id;
+    
+    if (!runId) {
+      console.error("[parallel-deep-research] no run_id returned from Parallel API");
+      await supabase
+        .from("research_reports")
+        .update({ status: "failed" })
+        .eq("id", reportRow.id);
+      return new Response(JSON.stringify({ error: "Failed to start research task" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
+    // Store run_id and mark as running
     await supabase
       .from("research_reports")
       .update({
-        status: "complete",
-        result_markdown: output?.report_markdown ?? null,
-        summary_text: output?.summary ?? null,
-        chart_data: output?.charts ?? null,
-        raw_response: parallelResponse,
+        status: "running",
+        run_id: runId,
+        progress_stage: "initiated",
         updated_at: new Date().toISOString(),
       })
       .eq("id", reportRow.id);
 
-    return new Response(JSON.stringify({ reportId: reportRow.id, status: "complete" }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    console.log(`[parallel-deep-research] Research started with run_id: ${runId}`);
+
+    // Return immediately with 202 Accepted
+    return new Response(
+      JSON.stringify({
+        reportId: reportRow.id,
+        status: "running",
+        runId: runId,
+        message: "Deep research started. This typically takes 3-8 minutes. Check back shortly for results.",
+      }),
+      {
+        status: 202,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
   } catch (error) {
     console.error("[parallel-deep-research] error", error);
     return new Response(JSON.stringify({ error: "Internal error" }), {
