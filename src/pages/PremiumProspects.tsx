@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Sparkles, FileSpreadsheet, Search, Loader2, AlertCircle } from "lucide-react";
+import { Plus, Sparkles, FileSpreadsheet, Search, Loader2, AlertCircle, Trash2 } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Badge } from "@/components/ui/badge";
@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useQuery } from "@tanstack/react-query";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const statusVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
   completed: "default",
@@ -20,7 +22,10 @@ const statusVariant: Record<string, "default" | "secondary" | "outline" | "destr
 
 export default function PremiumProspects() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [listToDelete, setListToDelete] = useState<string | null>(null);
 
   // Fetch prospect lists from the database
   const { data: lists, isLoading, error } = useQuery({
@@ -35,6 +40,38 @@ export default function PremiumProspects() {
       return data;
     },
   });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (listId: string) => {
+      const { error } = await supabase
+        .from("prospect_lists")
+        .delete()
+        .eq("id", listId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["prospect-lists"] });
+      toast.success("Dataset deleted successfully");
+      setDeleteDialogOpen(false);
+      setListToDelete(null);
+    },
+    onError: () => {
+      toast.error("Failed to delete dataset");
+    },
+  });
+
+  const handleDeleteClick = (listId: string) => {
+    setListToDelete(listId);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (listToDelete) {
+      deleteMutation.mutate(listToDelete);
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -152,6 +189,7 @@ export default function PremiumProspects() {
                         <th className="px-4 py-2 text-left font-medium text-muted-foreground">Source</th>
                         <th className="px-4 py-2 text-left font-medium text-muted-foreground">Results</th>
                         <th className="px-4 py-2 text-left font-medium text-muted-foreground">Created</th>
+                        <th className="px-4 py-2 text-left font-medium text-muted-foreground">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -169,6 +207,19 @@ export default function PremiumProspects() {
                           <td className="px-4 py-2">{list.result_count}</td>
                           <td className="px-4 py-2">
                             {new Date(list.created_at).toLocaleDateString("en-GB")}
+                          </td>
+                          <td className="px-4 py-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteClick(list.id);
+                              }}
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </td>
                         </tr>
                       ))}
@@ -225,6 +276,26 @@ export default function PremiumProspects() {
             </div>
           </DialogContent>
         </Dialog>
+
+        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Dataset</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete this dataset? This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteConfirm}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DashboardPage>
     </DashboardLayout>
   );
