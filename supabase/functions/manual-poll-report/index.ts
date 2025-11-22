@@ -76,6 +76,7 @@ Deno.serve(async (req) => {
     }
 
     const data = await result.json() as any;
+    console.log(`[manual-poll] Full Parallel API response:`, JSON.stringify(data));
     console.log(`[manual-poll] Parallel API status:`, data.status);
 
     // Update based on status
