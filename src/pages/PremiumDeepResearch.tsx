@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Loader2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
@@ -35,10 +36,21 @@ const statusVariant: Record<string, "default" | "secondary" | "outline" | "destr
   failed: "destructive",
 };
 
+const REPORT_CATEGORIES = [
+  { value: "markets-finance", label: "Markets & Investment & Finance" },
+  { value: "companies-products", label: "Companies & Products" },
+  { value: "history-society", label: "History & Society" },
+  { value: "healthcare", label: "Healthcare" },
+  { value: "compliance-regulatory", label: "Compliance & Regulatory" },
+  { value: "science-technology", label: "Science & Technology" },
+  { value: "miscellaneous", label: "Miscellaneous" },
+];
+
 export default function PremiumDeepResearch() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [question, setQuestion] = useState("");
+  const [category, setCategory] = useState("");
   const [timeFocus, setTimeFocus] = useState("");
   const [targetAudience, setTargetAudience] = useState("");
   const { toast } = useToast();
@@ -64,7 +76,7 @@ export default function PremiumDeepResearch() {
   });
 
   const createReportMutation = useMutation({
-    mutationFn: async (payload: { title: string; question: string; time_focus?: string; target_audience?: string }) => {
+    mutationFn: async (payload: { title: string; question: string; report_category?: string; time_focus?: string; target_audience?: string }) => {
       const { data, error } = await supabase.functions.invoke("parallel-deep-research", {
         body: payload,
       });
@@ -81,6 +93,7 @@ export default function PremiumDeepResearch() {
       setIsDialogOpen(false);
       setTitle("");
       setQuestion("");
+      setCategory("");
       setTimeFocus("");
       setTargetAudience("");
     },
@@ -98,6 +111,7 @@ export default function PremiumDeepResearch() {
     createReportMutation.mutate({
       title,
       question,
+      report_category: category || undefined,
       time_focus: timeFocus || undefined,
       target_audience: targetAudience || undefined,
     });
@@ -137,6 +151,21 @@ export default function PremiumDeepResearch() {
                     placeholder="e.g. UK EV market outlook 2026"
                     required
                   />
+                </div>
+                <div>
+                  <Label htmlFor="category">Report Category *</Label>
+                  <Select value={category} onValueChange={setCategory} required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REPORT_CATEGORIES.map((cat) => (
+                        <SelectItem key={cat.value} value={cat.value}>
+                          {cat.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label htmlFor="question">Research Question *</Label>

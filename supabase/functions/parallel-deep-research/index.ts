@@ -92,6 +92,7 @@ async function canUseProduct(
 type RequestBody = {
   title: string;
   question: string;
+  report_category?: string;
   time_focus?: string;
   target_audience?: string;
 };
@@ -145,7 +146,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json() as RequestBody;
-    const { title, question, time_focus, target_audience } = body;
+    const { title, question, report_category, time_focus, target_audience } = body;
 
     if (!title || !question) {
       return new Response(JSON.stringify({ error: "Missing title or question" }), {
@@ -154,14 +155,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    const prompt = `You are generating a deep research report in UK English.\n\nTitle: ${title}\nQuestion: ${question}\nTime focus: ${time_focus ?? "not specified"}\nAudience: ${target_audience ?? "general"}\n\nProvide a detailed report using markdown headings, concise bullet points, a short summary, and chart-friendly data when citing numbers.`;
+    const categoryContext = report_category ? `\nCategory: ${report_category}` : '';
+    const prompt = `You are generating a comprehensive deep research report in UK English.${categoryContext}\n\nTitle: ${title}\nQuestion: ${question}\nTime focus: ${time_focus ?? "not specified"}\nAudience: ${target_audience ?? "general"}\n\nProvide a detailed research report with:\n- Executive summary\n- In-depth analysis with inline citations [source_name[index]][reference_number]\n- Key findings and trends\n- Data-driven insights\n- Recommendations\n\nUse markdown formatting with proper headings, bullet points, and cite all sources with numbered references at the end.`;
 
-    const { data: reportRow, error: insertError } = await supabase
+    const { data: reportRow, error: insertError} = await supabase
       .from("research_reports")
       .insert({
         user_id: user.userId,
         title,
         question,
+        report_category: report_category || null,
+        time_focus: time_focus || null,
+        target_audience: target_audience || null,
         status: "queued",
         processor: "ultra",
       })
@@ -176,33 +181,14 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Start the async task with Parallel API
+    // Start the async task with Parallel API using text schema for markdown with citations
     const parallelResponse = await parallelPost("/v1/tasks/runs", {
       processor: "ultra",
       input: prompt,
       task_spec: {
         output_schema: {
-          json_schema: {
-            type: "object",
-            properties: {
-              report_markdown: { type: "string" },
-              summary: { type: "string" },
-              charts: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    title: { type: "string" },
-                    type: { type: "string" },
-                    labels: { type: "array", items: { type: "string" } },
-                    values: { type: "array", items: { type: "number" } },
-                  },
-                  required: ["title", "type", "labels", "values"],
-                },
-              },
-            },
-            required: ["report_markdown", "summary"],
-          },
+          type: "text",
+          description: "Comprehensive research report in UK English with inline citations and numbered references. Include markdown formatting, executive summary, detailed analysis, key findings, and complete reference list at the end.",
         },
       },
     }) as any;

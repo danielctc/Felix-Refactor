@@ -938,6 +938,53 @@ export type Database = {
         }
         Relationships: []
       }
+      monitor_updates: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          id: string
+          is_read: boolean | null
+          monitor_id: string | null
+          published_at: string | null
+          relevance_score: number | null
+          source_url: string | null
+          summary: string
+          title: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          monitor_id?: string | null
+          published_at?: string | null
+          relevance_score?: number | null
+          source_url?: string | null
+          summary: string
+          title: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          monitor_id?: string | null
+          published_at?: string | null
+          relevance_score?: number | null
+          source_url?: string | null
+          summary?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monitor_updates_monitor_id_fkey"
+            columns: ["monitor_id"]
+            isOneToOne: false
+            referencedRelation: "topic_monitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner: {
         Row: {
           created_at: string | null
@@ -2223,6 +2270,137 @@ export type Database = {
         }
         Relationships: []
       }
+      research_reports: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          error_message: string | null
+          id: string
+          output_data: Json | null
+          processor: string | null
+          progress_stage: string | null
+          question: string
+          report_category: string | null
+          run_id: string | null
+          status: string
+          target_audience: string | null
+          time_focus: string | null
+          title: string
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          output_data?: Json | null
+          processor?: string | null
+          progress_stage?: string | null
+          question: string
+          report_category?: string | null
+          run_id?: string | null
+          status?: string
+          target_audience?: string | null
+          time_focus?: string | null
+          title: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          output_data?: Json | null
+          processor?: string | null
+          progress_stage?: string | null
+          question?: string
+          report_category?: string | null
+          run_id?: string | null
+          status?: string
+          target_audience?: string | null
+          time_focus?: string | null
+          title?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      search_queries: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          filters: Json | null
+          id: string
+          query: string
+          results_count: number | null
+          user_id: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          filters?: Json | null
+          id?: string
+          query: string
+          results_count?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          filters?: Json | null
+          id?: string
+          query?: string
+          results_count?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      search_results: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          excerpt: string | null
+          id: string
+          published_at: string | null
+          query_id: string | null
+          relevance_score: number | null
+          title: string
+          url: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string | null
+          excerpt?: string | null
+          id?: string
+          published_at?: string | null
+          query_id?: string | null
+          relevance_score?: number | null
+          title: string
+          url: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string | null
+          excerpt?: string | null
+          id?: string
+          published_at?: string | null
+          query_id?: string | null
+          relevance_score?: number | null
+          title?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "search_results_query_id_fkey"
+            columns: ["query_id"]
+            isOneToOne: false
+            referencedRelation: "search_queries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seo_settings: {
         Row: {
           canonical_url: string | null
@@ -2365,6 +2543,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      topic_monitors: {
+        Row: {
+          category: string
+          check_frequency_hours: number | null
+          created_at: string | null
+          description: string | null
+          domains: string[] | null
+          id: string
+          keywords: string[] | null
+          last_checked_at: string | null
+          name: string
+          run_id: string | null
+          status: string
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category: string
+          check_frequency_hours?: number | null
+          created_at?: string | null
+          description?: string | null
+          domains?: string[] | null
+          id?: string
+          keywords?: string[] | null
+          last_checked_at?: string | null
+          name: string
+          run_id?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string
+          check_frequency_hours?: number | null
+          created_at?: string | null
+          description?: string | null
+          domains?: string[] | null
+          id?: string
+          keywords?: string[] | null
+          last_checked_at?: string | null
+          name?: string
+          run_id?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       user_profiles: {
         Row: {
