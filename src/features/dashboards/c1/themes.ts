@@ -64,14 +64,14 @@ export const C1_THEMES: Record<C1ThemeType, C1ColorScheme> = {
   },
   thesys: {
     primary: "217 91% 60%",       // Electric blue
-    secondary: "280 85% 65%",     // Purple accent
+    secondary: "210 40% 96%",     // Light gray (light mode friendly)
     accent: "25 95% 60%",         // Orange highlight
-    background: "220 20% 10%",    // Near-black
-    foreground: "0 0% 98%",       // Off-white
+    background: "0 0% 100%",      // White (will adapt to theme)
+    foreground: "222 47% 11%",    // Dark text (will adapt to theme)
     success: "142 71% 45%",       // Green
     warning: "38 92% 50%",        // Orange
     danger: "0 84% 60%",          // Red
-    muted: "220 15% 20%",         // Muted dark
+    muted: "215 16% 47%",         // Muted gray
     chartColors: [
       "217 91% 60%",  // Electric blue
       "280 85% 65%",  // Purple
