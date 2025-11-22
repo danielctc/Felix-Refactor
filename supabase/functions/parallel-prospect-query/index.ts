@@ -8,24 +8,37 @@ type UserType =
   | "distributor"
   | "end_user";
 
-async function buildSupabaseForRequest(req: Request) {
+async function buildSupabaseClient() {
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  return createClient(supabaseUrl, supabaseKey, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-  });
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error("Missing Supabase configuration");
+  }
+  
+  return createClient(supabaseUrl, serviceRoleKey);
 }
 
 async function getUserAndType(
-  supabase: any
+  supabase: any,
+  token: string
 ): Promise<{ userId: string; userType: UserType; isPremium: boolean } | null> {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
 
-  if (!user || error) return null;
+  if (authError || !user) {
+    console.error("[getUserAndType] Auth error:", authError);
+    return null;
+  }
+
+  // Check if user has admin or superadmin role
+  const { data: roles } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .in("role", ["admin", "superadmin"]);
+
+  const isAdmin = roles && roles.length > 0;
 
   const { data: profile, error: profileError } = await supabase
     .from("user_profiles")
@@ -33,12 +46,19 @@ async function getUserAndType(
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (profileError || !profile) return null;
+  if (profileError || !profile) {
+    console.error("[getUserAndType] Profile error:", profileError);
+    return null;
+  }
+
+  // If user has admin/superadmin role, use that as their userType
+  const userType = isAdmin ? "admin" : profile.user_type;
+  const isPremium = isAdmin || !!profile.is_premium;
 
   return {
     userId: user.id,
-    userType: profile.user_type as UserType,
-    isPremium: !!profile.is_premium,
+    userType: userType as UserType,
+    isPremium,
   };
 }
 
@@ -98,11 +118,29 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabase = await buildSupabaseForRequest(req);
-    const user = await getUserAndType(supabase);
+    console.log("[parallel-prospect-query] Request received");
+    
+    // Check for authorization header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      console.error("[parallel-prospect-query] Missing or invalid authorization header");
+      return new Response(JSON.stringify({ error: "Unauthorized: Missing authorization header" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Create Supabase client with service role key
+    const supabase = await buildSupabaseClient();
+    
+    // Extract token and authenticate
+    const token = authHeader.replace("Bearer ", "");
+    const user = await getUserAndType(supabase, token);
+    
+    console.log(`[parallel-prospect-query] User authenticated: ${!!user}, type: ${user?.userType}, premium: ${user?.isPremium}`);
 
     if (!user) {
-      console.error("[parallel-prospect-query] Unauthorized");
+      console.error("[parallel-prospect-query] Authentication failed");
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
