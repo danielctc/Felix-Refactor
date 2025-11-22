@@ -77,6 +77,9 @@ const createUserProfileDefaults = (
   search_credits_refresh_at:
     profile.search_credits_refresh_at ?? new Date().toISOString(),
   advanced_builder_enabled: profile.advanced_builder_enabled ?? false,
+  is_premium: profile.is_premium ?? false,
+  premium_expires_at: profile.premium_expires_at ?? null,
+  user_type: profile.user_type ?? "end_user",
   created_at: profile.created_at ?? new Date().toISOString(),
   updated_at: profile.updated_at ?? new Date().toISOString(),
 });

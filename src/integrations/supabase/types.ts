@@ -990,6 +990,68 @@ export type Database = {
         }
         Relationships: []
       }
+      product_access_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          premium_only: boolean | null
+          product_id: string | null
+          user_type: Database["public"]["Enums"]["user_type"]
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          premium_only?: boolean | null
+          product_id?: string | null
+          user_type: Database["public"]["Enums"]["user_type"]
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          premium_only?: boolean | null
+          product_id?: string | null
+          user_type?: Database["public"]["Enums"]["user_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_access_roles_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          product_key: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          product_key: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          product_key?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string | null
@@ -2188,12 +2250,15 @@ export type Database = {
           email_preferences: Json | null
           id: string
           interest_tags: string[] | null
+          is_premium: boolean | null
           job_title: string | null
+          premium_expires_at: string | null
           search_credits: number | null
           search_credits_refresh_at: string | null
           status: Database["public"]["Enums"]["profile_status"] | null
           updated_at: string | null
           user_id: string
+          user_type: Database["public"]["Enums"]["user_type"] | null
         }
         Insert: {
           advanced_builder_enabled?: boolean
@@ -2203,12 +2268,15 @@ export type Database = {
           email_preferences?: Json | null
           id?: string
           interest_tags?: string[] | null
+          is_premium?: boolean | null
           job_title?: string | null
+          premium_expires_at?: string | null
           search_credits?: number | null
           search_credits_refresh_at?: string | null
           status?: Database["public"]["Enums"]["profile_status"] | null
           updated_at?: string | null
           user_id: string
+          user_type?: Database["public"]["Enums"]["user_type"] | null
         }
         Update: {
           advanced_builder_enabled?: boolean
@@ -2218,12 +2286,15 @@ export type Database = {
           email_preferences?: Json | null
           id?: string
           interest_tags?: string[] | null
+          is_premium?: boolean | null
           job_title?: string | null
+          premium_expires_at?: string | null
           search_credits?: number | null
           search_credits_refresh_at?: string | null
           status?: Database["public"]["Enums"]["profile_status"] | null
           updated_at?: string | null
           user_id?: string
+          user_type?: Database["public"]["Enums"]["user_type"] | null
         }
         Relationships: []
       }
@@ -2508,6 +2579,13 @@ export type Database = {
         | "superadmin"
       profile_status: "pending" | "active" | "disabled"
       report_status: "draft" | "published" | "archived" | "failed"
+      user_type:
+        | "superadmin"
+        | "admin"
+        | "channel_partner"
+        | "vendor"
+        | "distributor"
+        | "end_user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2653,6 +2731,14 @@ export const Constants = {
       ],
       profile_status: ["pending", "active", "disabled"],
       report_status: ["draft", "published", "archived", "failed"],
+      user_type: [
+        "superadmin",
+        "admin",
+        "channel_partner",
+        "vendor",
+        "distributor",
+        "end_user",
+      ],
     },
   },
 } as const

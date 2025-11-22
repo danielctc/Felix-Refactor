@@ -68,3 +68,12 @@ verify_jwt = false
 
 [functions."analyze-signal-horizon"]
 verify_jwt = false
+
+[functions."parallel-task-poller"]
+verify_jwt = false
+
+[functions."parallel-task-poller".schedule]
+cron = "*/30 * * * * *"
+
+[functions."parallel-webhook"]
+verify_jwt = false
