@@ -69,6 +69,9 @@ import PremiumProspectDetail from "./pages/PremiumProspectDetail";
 import PremiumLeadEnrichment from "./pages/PremiumLeadEnrichment";
 import PremiumLeadEnrichmentDetail from "./pages/PremiumLeadEnrichmentDetail";
 import PremiumMonitors from "./pages/PremiumMonitors";
+import PremiumMonitorDetail from "./pages/PremiumMonitorDetail";
+import PremiumSearch from "./pages/PremiumSearch";
+import Premium from "./pages/Premium";
 import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
@@ -157,13 +160,16 @@ const App = () => {
             <Route path="/test-adoption-curves" element={<TestAdoptionCurves />} />
             <Route path="/test-enrichment-service" element={<TestEnrichmentService />} />
             <Route path="/tech-charts-demo" element={<TechChartsDemo />} />
+            <Route path="/premium" element={<Premium />} />
             <Route path="/premium/deep-research" element={<PremiumDeepResearch />} />
             <Route path="/premium/deep-research/:reportId" element={<PremiumDeepResearchDetail />} />
+            <Route path="/premium/search" element={<PremiumSearch />} />
+            <Route path="/premium/monitors" element={<PremiumMonitors />} />
+            <Route path="/premium/monitors/:monitorId" element={<PremiumMonitorDetail />} />
             <Route path="/premium/prospects" element={<PremiumProspects />} />
             <Route path="/premium/prospects/:listId" element={<PremiumProspectDetail />} />
             <Route path="/premium/lead-enrichment" element={<PremiumLeadEnrichment />} />
             <Route path="/premium/lead-enrichment/:jobId" element={<PremiumLeadEnrichmentDetail />} />
-            <Route path="/premium/monitors" element={<PremiumMonitors />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
             </Routes>

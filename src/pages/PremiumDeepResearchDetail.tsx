@@ -91,9 +91,8 @@ export default function PremiumDeepResearchDetail() {
   }
 
   const outputData = report.output_data as any;
-  const reportMarkdown = outputData?.report_markdown || "";
+  const reportMarkdown = outputData?.text || outputData?.report_markdown || "";
   const summary = outputData?.summary || report.question;
-  const charts = outputData?.charts || [];
 
   return (
     <DashboardLayout>
@@ -153,41 +152,52 @@ export default function PremiumDeepResearchDetail() {
 
           {report.status === "completed" && (
             <>
-              <Alert className="mt-4 border-green-200 bg-green-50">
-                <CheckCircle className="h-4 w-4 text-green-600" />
-                <AlertDescription className="text-green-800">
-                  Report generated with the Parallel Ultra processor. Narrative and charts are optimised for UK English readers.
+              <Alert className="mt-4 border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950">
+                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                <AlertDescription className="text-green-800 dark:text-green-300">
+                  Report generated with the Parallel Ultra processor using Deep Research. 
+                  Comprehensive analysis in UK English with inline citations and verified sources.
                 </AlertDescription>
               </Alert>
 
               {reportMarkdown && (
                 <div className="prose prose-slate dark:prose-invert mt-6 max-w-none">
-                  <ReactMarkdown>{reportMarkdown}</ReactMarkdown>
-                </div>
-              )}
-
-              {charts.length > 0 && (
-                <div className="mt-6 space-y-6">
-                  {charts.map((chart: any, index: number) => (
-                    <div key={index} className="rounded-lg border bg-background p-4 shadow-sm">
-                      <h3 className="text-sm font-semibold mb-3">{chart.title}</h3>
-                      <div className="h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={chart.labels?.map((label: string, i: number) => ({
-                              label,
-                              value: chart.values?.[i] || 0,
-                            }))}
-                          >
-                            <XAxis dataKey="label" />
-                            <YAxis />
-                            <Tooltip />
-                            <Bar dataKey="value" fill="hsl(var(--primary))" radius={4} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  ))}
+                  <ReactMarkdown
+                    components={{
+                      a: ({ node, ...props }) => (
+                        <a {...props} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer" />
+                      ),
+                      h1: ({ node, ...props }) => (
+                        <h1 {...props} className="text-3xl font-bold mt-8 mb-4" />
+                      ),
+                      h2: ({ node, ...props }) => (
+                        <h2 {...props} className="text-2xl font-bold mt-6 mb-3" />
+                      ),
+                      h3: ({ node, ...props }) => (
+                        <h3 {...props} className="text-xl font-bold mt-4 mb-2" />
+                      ),
+                      p: ({ node, ...props }) => (
+                        <p {...props} className="mb-4 leading-7" />
+                      ),
+                      ul: ({ node, ...props }) => (
+                        <ul {...props} className="list-disc pl-6 mb-4 space-y-2" />
+                      ),
+                      ol: ({ node, ...props }) => (
+                        <ol {...props} className="list-decimal pl-6 mb-4 space-y-2" />
+                      ),
+                      li: ({ node, ...props }) => (
+                        <li {...props} className="leading-7" />
+                      ),
+                      blockquote: ({ node, ...props }) => (
+                        <blockquote {...props} className="border-l-4 border-primary pl-4 italic my-4" />
+                      ),
+                      code: ({ node, ...props }) => (
+                        <code {...props} className="bg-muted px-1 py-0.5 rounded text-sm" />
+                      ),
+                    }}
+                  >
+                    {reportMarkdown}
+                  </ReactMarkdown>
                 </div>
               )}
             </>
