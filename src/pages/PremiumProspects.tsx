@@ -263,6 +263,21 @@ export default function PremiumProspects() {
                                   <RefreshCw className={`h-4 w-4 ${checkStatusMutation.isPending ? 'animate-spin' : ''}`} />
                                 </Button>
                               )}
+                              {list.status === 'completed' && list.result_count === 0 && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    checkStatusMutation.mutate(list.id);
+                                  }}
+                                  disabled={checkStatusMutation.isPending}
+                                  className="text-primary hover:text-primary hover:bg-primary/10"
+                                  title="Refresh results"
+                                >
+                                  <RefreshCw className={`h-4 w-4 ${checkStatusMutation.isPending ? 'animate-spin' : ''}`} />
+                                </Button>
+                              )}
                               {list.status === 'failed' && (
                                 <Button
                                   variant="ghost"
