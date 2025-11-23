@@ -89,9 +89,10 @@ Deno.serve(async (req) => {
     const findallData = await parallelGet(`/v1beta/findall/runs/${prospectList.run_id}`);
     console.log('FindAll status response:', JSON.stringify(findallData, null, 2));
 
-    // Determine completion status
-    const isComplete = !findallData.is_active && !findallData.are_enrichments_active;
-    const status = findallData.status;
+    // Determine completion status - status is nested in the response
+    const statusData = findallData.status || {};
+    const isComplete = statusData.is_active === false;
+    const status = statusData.status;
     
     let updateData: any = { updated_at: new Date().toISOString() };
 
