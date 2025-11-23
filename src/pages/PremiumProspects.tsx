@@ -95,11 +95,11 @@ export default function PremiumProspects() {
   return (
     <DashboardLayout>
       <DashboardPage
-        title="Prospect datasets"
-        description="FindAll datasets enriched with company profiles, validation checks, and custom fields."
+        title="Build Your Own Dataset"
+        description="Create custom datasets enriched with company profiles, validation checks, and fields you define."
         breadcrumbs={[
           { label: "Premium", href: "/premium" },
-          { label: "Prospects" },
+          { label: "Build Dataset" },
         ]}
         actions={
           <div className="flex gap-2">
@@ -285,9 +285,9 @@ export default function PremiumProspects() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create New Dataset</DialogTitle>
+              <DialogTitle>Build Your Dataset</DialogTitle>
               <DialogDescription>
-                Choose how you'd like to create your dataset
+                Choose how you'd like to build your custom dataset
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
