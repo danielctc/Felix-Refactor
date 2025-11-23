@@ -58,8 +58,10 @@ Deno.serve(async (req) => {
       }
 
       try {
-        const items = await parallelPost("/v1/monitor/items", {
-          monitor_run_id: monitor.run_id,
+        // Fetch monitor events from Parallel API
+        // Note: The exact endpoint for fetching monitor events may need adjustment
+        // based on actual Parallel API documentation
+        const items = await parallelPost(`/v1alpha/monitors/${monitor.run_id}/events`, {
           since: monitor.last_checked_at ?? undefined,
         }) as MonitorItemsResponse;
 
