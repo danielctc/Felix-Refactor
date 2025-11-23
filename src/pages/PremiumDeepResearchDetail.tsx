@@ -64,6 +64,15 @@ export default function PremiumDeepResearchDetail() {
   const { reportId } = useParams();
   const queryClient = useQueryClient();
 
+  // Get current user session
+  const { data: session } = useQuery({
+    queryKey: ["session"],
+    queryFn: async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      return session;
+    },
+  });
+
   const { data: report, isLoading, error } = useQuery<ResearchReport>({
     queryKey: ["research-report", reportId],
     queryFn: async () => {
@@ -82,6 +91,10 @@ export default function PremiumDeepResearchDetail() {
       return status === "running" || status === "queued" ? 5000 : false;
     },
   });
+
+  // Check if current user is the owner
+  const isOwner = session?.user?.id === report?.user_id;
+  const isReadOnly = report?.is_public && !isOwner;
 
   const manualPollMutation = useMutation({
     mutationFn: async () => {
@@ -443,11 +456,13 @@ export default function PremiumDeepResearchDetail() {
           ]}
         >
           <div className="space-y-4">
-            <ReportPublicToggle
-              reportId={report.id}
-              isPublic={report.is_public || false}
-              onToggle={() => queryClient.invalidateQueries({ queryKey: ["research-report", reportId] })}
-            />
+            {!isReadOnly && (
+              <ReportPublicToggle
+                reportId={report.id}
+                isPublic={report.is_public || false}
+                onToggle={() => queryClient.invalidateQueries({ queryKey: ["research-report", reportId] })}
+              />
+            )}
 
           <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
@@ -462,7 +477,7 @@ export default function PremiumDeepResearchDetail() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              {report.status === "completed" && (
+              {!isReadOnly && report.status === "completed" && (
                 <ProcessReportChartsButton 
                   reportId={report.id}
                   onSuccess={() => queryClient.invalidateQueries({ queryKey: ["research-report", reportId] })}
@@ -491,20 +506,22 @@ export default function PremiumDeepResearchDetail() {
                   Research in progress... This typically takes 3-8 minutes.
                   {report.progress_stage && ` Current stage: ${report.progress_stage}`}
                 </span>
-                <Button
-                  onClick={() => manualPollMutation.mutate()}
-                  disabled={manualPollMutation.isPending}
-                  size="sm"
-                  variant="outline"
-                  className="ml-4"
-                >
-                  {manualPollMutation.isPending ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-3 w-3" />
-                  )}
-                  <span className="ml-1">Check Status</span>
-                </Button>
+                {!isReadOnly && (
+                  <Button
+                    onClick={() => manualPollMutation.mutate()}
+                    disabled={manualPollMutation.isPending}
+                    size="sm"
+                    variant="outline"
+                    className="ml-4"
+                  >
+                    {manualPollMutation.isPending ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" />
+                    )}
+                    <span className="ml-1">Check Status</span>
+                  </Button>
+                )}
               </AlertDescription>
             </Alert>
           )}
