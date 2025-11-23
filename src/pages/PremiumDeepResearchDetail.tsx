@@ -1,5 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import { Loader2, AlertCircle, Clock, CheckCircle, RefreshCw } from "lucide-react";
 import {
@@ -95,6 +96,34 @@ export default function PremiumDeepResearchDetail() {
   // Check if current user is the owner
   const isOwner = session?.user?.id === report?.user_id;
   const isReadOnly = report?.is_public && !isOwner;
+
+  // Auto-generate charts on page load if they don't exist
+  const autoGenerateChartsMutation = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("process-report-charts", {
+        body: { reportId },
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["research-report", reportId] });
+    },
+  });
+
+  useEffect(() => {
+    const outputData = report?.output_data as any;
+    const chartData = outputData?.chart_data || [];
+    const shouldAutoGenerate = 
+      report?.status === "completed" && 
+      chartData.length === 0 && 
+      !autoGenerateChartsMutation.isPending &&
+      !autoGenerateChartsMutation.isSuccess;
+
+    if (shouldAutoGenerate) {
+      autoGenerateChartsMutation.mutate();
+    }
+  }, [report?.status, report?.output_data]);
 
   const manualPollMutation = useMutation({
     mutationFn: async () => {
@@ -318,38 +347,58 @@ export default function PremiumDeepResearchDetail() {
     // If no charts extracted, just render markdown normally
     if (!chartData || chartData.length === 0) {
       return (
-        <div className="prose prose-slate dark:prose-invert max-w-none">
+        <div className="prose prose-lg prose-slate dark:prose-invert max-w-none">
           <ReactMarkdown
             components={{
               a: ({ node, ...props }) => (
-                <a {...props} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer" />
+                <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
               ),
               h1: ({ node, ...props }) => (
-                <h1 {...props} className="text-3xl font-bold mt-8 mb-4" />
+                <h1 {...props} className="text-4xl font-bold mt-12 mb-6 text-foreground border-b-2 border-primary pb-4" />
               ),
               h2: ({ node, ...props }) => (
-                <h2 {...props} className="text-2xl font-bold mt-6 mb-3" />
+                <h2 {...props} className="text-3xl font-bold mt-10 mb-5 text-foreground" />
               ),
               h3: ({ node, ...props }) => (
-                <h3 {...props} className="text-xl font-bold mt-4 mb-2" />
+                <h3 {...props} className="text-2xl font-semibold mt-8 mb-4 text-foreground" />
+              ),
+              h4: ({ node, ...props }) => (
+                <h4 {...props} className="text-xl font-semibold mt-6 mb-3 text-foreground" />
               ),
               p: ({ node, ...props }) => (
-                <p {...props} className="mb-4 leading-7" />
+                <p {...props} className="mb-6 leading-relaxed text-foreground/90 text-base" />
               ),
               ul: ({ node, ...props }) => (
-                <ul {...props} className="list-disc pl-6 mb-4 space-y-2" />
+                <ul {...props} className="list-disc pl-8 mb-6 space-y-3 text-foreground/90" />
               ),
               ol: ({ node, ...props }) => (
-                <ol {...props} className="list-decimal pl-6 mb-4 space-y-2" />
+                <ol {...props} className="list-decimal pl-8 mb-6 space-y-3 text-foreground/90" />
               ),
               li: ({ node, ...props }) => (
-                <li {...props} className="leading-7" />
+                <li {...props} className="leading-relaxed pl-2" />
               ),
               blockquote: ({ node, ...props }) => (
-                <blockquote {...props} className="border-l-4 border-primary pl-4 italic my-4" />
+                <blockquote {...props} className="border-l-4 border-primary bg-muted/50 pl-6 py-4 my-6 italic rounded-r" />
               ),
               code: ({ node, ...props }) => (
-                <code {...props} className="bg-muted px-1 py-0.5 rounded text-sm" />
+                <code {...props} className="bg-muted px-2 py-1 rounded text-sm font-mono border border-border" />
+              ),
+              pre: ({ node, ...props }) => (
+                <pre {...props} className="bg-muted p-4 rounded-lg my-6 overflow-x-auto border border-border" />
+              ),
+              table: ({ node, ...props }) => (
+                <div className="overflow-x-auto my-6">
+                  <table {...props} className="w-full border-collapse border border-border" />
+                </div>
+              ),
+              th: ({ node, ...props }) => (
+                <th {...props} className="border border-border bg-muted px-4 py-3 text-left font-semibold" />
+              ),
+              td: ({ node, ...props }) => (
+                <td {...props} className="border border-border px-4 py-3" />
+              ),
+              hr: ({ node, ...props }) => (
+                <hr {...props} className="my-8 border-border" />
               ),
             }}
           >
@@ -378,38 +427,58 @@ export default function PremiumDeepResearchDetail() {
       paragraphs.forEach((paragraph, pIndex) => {
         // Render the paragraph
         elements.push(
-          <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-slate dark:prose-invert max-w-none">
+          <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-lg prose-slate dark:prose-invert max-w-none">
             <ReactMarkdown
               components={{
                 a: ({ node, ...props }) => (
-                  <a {...props} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer" />
+                  <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
                 ),
                 h1: ({ node, ...props }) => (
-                  <h1 {...props} className="text-3xl font-bold mt-8 mb-4" />
+                  <h1 {...props} className="text-4xl font-bold mt-12 mb-6 text-foreground border-b-2 border-primary pb-4" />
                 ),
                 h2: ({ node, ...props }) => (
-                  <h2 {...props} className="text-2xl font-bold mt-8 mb-4" />
+                  <h2 {...props} className="text-3xl font-bold mt-10 mb-5 text-foreground" />
                 ),
                 h3: ({ node, ...props }) => (
-                  <h3 {...props} className="text-xl font-bold mt-6 mb-3" />
+                  <h3 {...props} className="text-2xl font-semibold mt-8 mb-4 text-foreground" />
+                ),
+                h4: ({ node, ...props }) => (
+                  <h4 {...props} className="text-xl font-semibold mt-6 mb-3 text-foreground" />
                 ),
                 p: ({ node, ...props }) => (
-                  <p {...props} className="mb-4 leading-7" />
+                  <p {...props} className="mb-6 leading-relaxed text-foreground/90 text-base" />
                 ),
                 ul: ({ node, ...props }) => (
-                  <ul {...props} className="list-disc pl-6 mb-4 space-y-2" />
+                  <ul {...props} className="list-disc pl-8 mb-6 space-y-3 text-foreground/90" />
                 ),
                 ol: ({ node, ...props }) => (
-                  <ol {...props} className="list-decimal pl-6 mb-4 space-y-2" />
+                  <ol {...props} className="list-decimal pl-8 mb-6 space-y-3 text-foreground/90" />
                 ),
                 li: ({ node, ...props }) => (
-                  <li {...props} className="leading-7" />
+                  <li {...props} className="leading-relaxed pl-2" />
                 ),
                 blockquote: ({ node, ...props }) => (
-                  <blockquote {...props} className="border-l-4 border-primary pl-4 italic my-4" />
+                  <blockquote {...props} className="border-l-4 border-primary bg-muted/50 pl-6 py-4 my-6 italic rounded-r" />
                 ),
                 code: ({ node, ...props }) => (
-                  <code {...props} className="bg-muted px-1 py-0.5 rounded text-sm" />
+                  <code {...props} className="bg-muted px-2 py-1 rounded text-sm font-mono border border-border" />
+                ),
+                pre: ({ node, ...props }) => (
+                  <pre {...props} className="bg-muted p-4 rounded-lg my-6 overflow-x-auto border border-border" />
+                ),
+                table: ({ node, ...props }) => (
+                  <div className="overflow-x-auto my-6">
+                    <table {...props} className="w-full border-collapse border border-border" />
+                  </div>
+                ),
+                th: ({ node, ...props }) => (
+                  <th {...props} className="border border-border bg-muted px-4 py-3 text-left font-semibold" />
+                ),
+                td: ({ node, ...props }) => (
+                  <td {...props} className="border border-border px-4 py-3" />
+                ),
+                hr: ({ node, ...props }) => (
+                  <hr {...props} className="my-8 border-border" />
                 ),
               }}
             >
