@@ -568,7 +568,6 @@ export default function PremiumDeepResearchDetail() {
       <div className="bg-background p-4 md:p-8 min-h-screen">
         <DashboardPage
           title={report.title}
-          description={summary}
           breadcrumbs={[
             { label: "Premium", href: "/premium/deep-research" },
             { label: "Reports", href: "/premium/deep-research" },
