@@ -609,7 +609,7 @@ export default function PremiumDeepResearchDetail() {
               <Loader2 className="h-4 w-4 animate-spin" />
               <AlertDescription className="flex items-center justify-between">
                 <span>
-                  Research in progress... This typically takes 3-8 minutes.
+                  Research in progress... This typically takes up to 60 minutes.
                   {report.progress_stage && ` Current stage: ${report.progress_stage}`}
                 </span>
                 {!isReadOnly && (
