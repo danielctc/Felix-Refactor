@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import rehypeRaw from "rehype-raw";
 import { Loader2, AlertCircle, Clock, CheckCircle, RefreshCw, Edit } from "lucide-react";
 import {
   Bar,
@@ -363,6 +364,7 @@ export default function PremiumDeepResearchDetail() {
         <div className="prose prose-slate dark:prose-invert max-w-none">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
+            rehypePlugins={[rehypeRaw]}
             components={{
               a: ({ node, ...props }) => (
                 <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
@@ -453,6 +455,7 @@ export default function PremiumDeepResearchDetail() {
           <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-slate dark:prose-invert max-w-none">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
+              rehypePlugins={[rehypeRaw]}
               components={{
                 a: ({ node, ...props }) => (
                   <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
