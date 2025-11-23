@@ -3,73 +3,15 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Chart type analysis using heuristics only (Perplexity API disabled to save credits)
 async function analyzeChartType(params: {
   data: any[];
   context: string;
   dataDescription: string;
   previousTypes: string[];
-}): Promise<{ type: 'bar' | 'line' | 'area' | 'pie' | 'radar' | 'scatter', source: 'perplexity' | 'heuristic' }> {
-  const PERPLEXITY_API_KEY = Deno.env.get('PERPLEXITY_API_KEY');
-  
-  if (!PERPLEXITY_API_KEY) {
-    console.log('⚠️ No Perplexity API key, using heuristics');
-    const type = recommendChartTypeHeuristic(params.data, params.previousTypes);
-    return { type, source: 'heuristic' };
-  }
-
-  try {
-    const response = await fetch('https://api.perplexity.ai/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${PERPLEXITY_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'llama-3.1-sonar-small-128k-online',
-        messages: [
-          {
-            role: 'system',
-            content: `You are a data visualization expert. Return ONLY one word: bar, line, area, pie, radar, or scatter.
-
-Rules:
-- scatter: for correlations with 2 numeric axes
-- pie: for 2-7 categories with percentages/proportions
-- radar: for 3-8 dimensional comparisons
-- line: for time trends with single metric
-- area: for cumulative trends or time series with multiple metrics
-- bar: for category comparisons`
-          },
-          {
-            role: 'user',
-            content: `Context: ${params.context}\n\nDescription: ${params.dataDescription}\n\nData sample: ${JSON.stringify(params.data.slice(0, 3))}\n\nBest chart type?`
-          }
-        ],
-        temperature: 0.2,
-        max_tokens: 10,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`❌ Perplexity API failed (${response.status}):`, errorText.substring(0, 200));
-      throw new Error(`API returned ${response.status}`);
-    }
-    
-    const result = await response.json() as any;
-    const type = result.choices?.[0]?.message?.content?.trim().toLowerCase();
-    
-    if (['bar', 'line', 'area', 'pie', 'radar', 'scatter'].includes(type)) {
-      console.log(`✅ Perplexity recommended: ${type}`);
-      return { type: type as any, source: 'perplexity' };
-    }
-    
-    console.warn(`⚠️ Perplexity returned invalid type: "${type}", falling back to heuristic`);
-  } catch (error) {
-    console.error('❌ Perplexity API error:', error);
-  }
-  
+}): Promise<{ type: 'bar' | 'line' | 'area' | 'pie' | 'radar' | 'scatter', source: 'heuristic' }> {
   const type = recommendChartTypeHeuristic(params.data, params.previousTypes);
-  console.log(`🔧 Using heuristic: ${type}`);
+  console.log(`📊 Chart type: ${type} (heuristic)`);
   return { type, source: 'heuristic' };
 }
 
@@ -435,66 +377,87 @@ function processCitations(markdown: string, basis: any[]): string {
   return processedMarkdown;
 }
 
-// Parse markdown tables - improved regex and logic
+// Parse markdown tables with improved logic to handle title rows
 function parseMarkdownTables(markdown: string): any[] {
   const charts: any[] = [];
   console.log('📊 Parsing markdown tables...');
-
-  // Strategy: Find separator rows, then extract headers and data
-  // Format: | Header 1 | Header 2 |
-  //         |----------|----------|
-  //         | Data 1   | Data 2   |
   
   const lines = markdown.split('\n');
   let tableCount = 0;
 
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = 1; i < lines.length - 1; i++) {
     const line = lines[i].trim();
     
     // Detect separator row: |---|---| or |:---|:---|
-    if (/^\|[\s:|-]+\|[\s:|-]+/.test(line)) {
+    if (/^\|[\s:|-]+\|/.test(line) && line.split('|').filter(s => /^[\s:|-]+$/.test(s)).length >= 2) {
       try {
-        // Header is previous line
-        if (i === 0) continue;
-        const headerLine = lines[i - 1].trim();
-        if (!headerLine.startsWith('|') || !headerLine.endsWith('|')) continue;
+        tableCount++;
+        console.log(`\n🔍 Table ${tableCount} found at line ${i}`);
+        
+        // Look for header row - check previous 2 lines for multi-column row
+        let headerLine = '';
+        let headerLineIndex = i - 1;
+        
+        // Try immediate previous line first
+        const prevLine = lines[i - 1].trim();
+        if (prevLine.startsWith('|') && prevLine.endsWith('|')) {
+          const prevCells = prevLine.slice(1, -1).split('|').map(c => c.trim()).filter(c => c);
+          if (prevCells.length >= 2) {
+            headerLine = prevLine;
+          } else {
+            // Single cell (title row), check line before that
+            console.log(`   ⚠️ Line ${i-1} is title row, checking line ${i-2}`);
+            if (i >= 2) {
+              const prevPrevLine = lines[i - 2].trim();
+              if (prevPrevLine.startsWith('|') && prevPrevLine.endsWith('|')) {
+                const prevPrevCells = prevPrevLine.slice(1, -1).split('|').map(c => c.trim()).filter(c => c);
+                if (prevPrevCells.length >= 2) {
+                  headerLine = prevPrevLine;
+                  headerLineIndex = i - 2;
+                }
+              }
+            }
+          }
+        }
+        
+        if (!headerLine) {
+          console.log(`   ❌ No valid header row found`);
+          continue;
+        }
         
         // Parse headers
         const headers = headerLine
-          .slice(1, -1) // Remove leading/trailing |
+          .slice(1, -1)
           .split('|')
           .map(h => h.trim())
           .filter(h => h.length > 0);
         
-        // Need at least 2 columns
-        if (headers.length < 2) {
-          console.log(`⚠️ Skipping table with only ${headers.length} column(s)`);
-          continue;
-        }
+        console.log(`   ✅ Headers at line ${headerLineIndex}:`, headers);
         
-        tableCount++;
-        console.log(`📋 Found table ${tableCount} with headers:`, headers);
-        
-        // Parse data rows (all rows after separator)
+        // Parse data rows (after separator)
         const dataRows: any[] = [];
-        for (let j = i + 1; j < lines.length; j++) {
+        for (let j = i + 1; j < lines.length && j < i + 50; j++) {
           const dataLine = lines[j].trim();
           
-          // Stop at next separator or non-table line
+          // Stop at non-table line or next separator
           if (!dataLine.startsWith('|') || /^\|[\s:|-]+\|/.test(dataLine)) break;
           
           const cells = dataLine
             .slice(1, -1)
             .split('|')
-            .map(c => c.trim());
+            .map(c => c.trim())
+            .filter(c => c.length > 0);
           
-          // Must match header count
-          if (cells.length !== headers.length) continue;
+          // Skip if cell count doesn't match
+          if (cells.length !== headers.length) {
+            console.log(`   ⚠️ Row ${j} has ${cells.length} cells, expected ${headers.length}`);
+            continue;
+          }
           
           const rowData: any = {};
           headers.forEach((header, idx) => {
             const cell = cells[idx];
-            // Try to parse as number (remove £, $, %, commas)
+            // Parse numbers (remove £, $, %, commas)
             const cleaned = cell.replace(/[£$%,]/g, '').trim();
             const num = parseFloat(cleaned);
             rowData[header] = !isNaN(num) && cleaned.length > 0 ? num : cell;
@@ -503,64 +466,61 @@ function parseMarkdownTables(markdown: string): any[] {
           dataRows.push(rowData);
         }
         
-        console.log(`📊 Table ${tableCount} has ${dataRows.length} data rows`);
+        console.log(`   📊 Extracted ${dataRows.length} data rows`);
         
-        // Need at least 2 data rows for a meaningful chart
         if (dataRows.length < 2) {
-          console.log(`⚠️ Skipping table with only ${dataRows.length} row(s)`);
+          console.log(`   ❌ Not enough data rows (need ≥2)`);
           continue;
         }
         
-        // Find label column (first text column or first column)
+        // Find label and numeric columns
         const labelKey = headers.find(h => 
-          h.toLowerCase().includes('year') ||
-          h.toLowerCase().includes('name') ||
-          h.toLowerCase().includes('category') ||
-          h.toLowerCase().includes('region') ||
-          h.toLowerCase().includes('sector') ||
-          h.toLowerCase().includes('country')
+          /year|name|category|region|sector|country|firm|company/i.test(h)
         ) || headers[0];
         
-        // Find numeric columns
-        const numericKeys = headers.filter(h => {
-          return dataRows.every(row => typeof row[h] === 'number');
+        const numericKeys = headers.filter(h => 
+          dataRows.every(row => typeof row[h] === 'number')
+        );
+        
+        console.log(`   🏷️ Label column: "${labelKey}"`);
+        console.log(`   🔢 Numeric columns (${numericKeys.length}): ${numericKeys.join(', ')}`);
+        
+        if (numericKeys.length === 0) {
+          console.log(`   ❌ No numeric columns found`);
+          continue;
+        }
+        
+        // Get title from nearby heading
+        let title = `Table ${tableCount}`;
+        for (let k = Math.max(0, headerLineIndex - 15); k < headerLineIndex; k++) {
+          const headingMatch = lines[k].match(/^#{1,4}\s+(.+)/);
+          if (headingMatch) {
+            title = headingMatch[1].trim();
+          }
+        }
+        
+        // Create chart with first numeric column
+        const chartData = dataRows.map(row => ({
+          label: String(row[labelKey] || ''),
+          value: row[numericKeys[0]]
+        }));
+        
+        charts.push({
+          title,
+          data: chartData,
+          dataKey: 'value',
+          xAxisKey: 'label',
+          extraction_method: 'table'
         });
         
-        console.log(`🔢 Numeric columns: ${numericKeys.length} (${numericKeys.join(', ')})`);
-        
-        if (numericKeys.length > 0) {
-          // Get title from nearby heading
-          let title = `Table ${tableCount}`;
-          for (let k = Math.max(0, i - 10); k < i; k++) {
-            const headingMatch = lines[k].match(/^#{1,3}\s+(.+)/);
-            if (headingMatch) {
-              title = headingMatch[1].trim();
-            }
-          }
-          
-          // Create chart using first numeric column
-          const chartData = dataRows.map(row => ({
-            label: String(row[labelKey] || ''),
-            value: row[numericKeys[0]]
-          }));
-          
-          charts.push({
-            title,
-            data: chartData,
-            dataKey: 'value',
-            xAxisKey: 'label',
-            extraction_method: 'table'
-          });
-          
-          console.log(`✅ Created chart: "${title}" with ${chartData.length} data points`);
-        }
+        console.log(`   ✅ Chart created: "${title}" (${chartData.length} points)\n`);
       } catch (error) {
-        console.error(`⚠️ Error parsing table ${tableCount}:`, error);
+        console.error(`   ❌ Error parsing table ${tableCount}:`, error);
       }
     }
   }
 
-  console.log(`📊 Total: ${charts.length} charts extracted from ${tableCount} tables`);
+  console.log(`\n📊 Final: ${charts.length} charts from ${tableCount} tables`);
   return charts;
 }
 
