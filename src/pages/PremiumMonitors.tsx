@@ -187,14 +187,7 @@ export default function PremiumMonitors() {
     setDeleteDialogOpen(true);
   };
 
-  // Auto-poll for monitor updates every 5 minutes
-  useEffect(() => {
-    const interval = setInterval(() => {
-      checkUpdatesMutation.mutate();
-    }, 300000); // 5 minutes
-
-    return () => clearInterval(interval);
-  }, []);
+  // No auto-polling - users manually check for updates to control costs
 
   return (
     <DashboardLayout>
