@@ -259,6 +259,7 @@ Use markdown formatting with proper headings, bullet points, and cite all source
         target_audience: target_audience || null,
         status: "queued",
         processor: "ultra",
+        source: "parallel",
       })
       .select("id")
       .maybeSingle();
