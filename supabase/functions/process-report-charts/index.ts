@@ -556,6 +556,7 @@ function parseMarkdownTables(markdown: string): any[] {
         // Look at the ORIGINAL cells to see if they have "Not Disclosed", "N/A", etc.
         const originalValueColumn = headers.indexOf(valueKey);
         let numericValueCount = 0;
+        let totalNonEmptyValues = 0;
         
         for (let j = i + 1; j < lines.length && j < i + 50; j++) {
           const dataLine = lines[j].trim();
@@ -564,19 +565,31 @@ function parseMarkdownTables(markdown: string): any[] {
           const cells = dataLine.slice(1, -1).split('|').map(c => c.trim());
           if (cells[originalValueColumn]) {
             const cellValue = cells[originalValueColumn];
+            if (cellValue.length > 0) totalNonEmptyValues++;
+            
             // Check if it's actually numeric data (not "Not Disclosed", "N/A", etc.)
             const isNumeric = /^[\d\$£€,.\+BMbm\s]+$/.test(cellValue) && 
-                            !/not\s+disclosed|n\/a|unknown|tbd|pending/i.test(cellValue);
+                            !/not\s+disclosed|n\/a|unknown|tbd|pending|private|confidential/i.test(cellValue);
             if (isNumeric) numericValueCount++;
           }
         }
         
-        const numericPercentage = numericValueCount / dataRows.length;
-        console.log(`   📊 Value column "${valueKey}" has ${numericValueCount}/${dataRows.length} numeric values (${Math.round(numericPercentage * 100)}%)`);
+        const numericPercentage = totalNonEmptyValues > 0 ? numericValueCount / totalNonEmptyValues : 0;
+        console.log(`   📊 Value column "${valueKey}" has ${numericValueCount}/${totalNonEmptyValues} numeric values (${Math.round(numericPercentage * 100)}%)`);
         
-        // If less than 70% of values are actually numeric, keep it as a table
-        if (numericPercentage < 0.7) {
-          console.log(`   ❌ Too many non-numeric values (${Math.round((1 - numericPercentage) * 100)}%) - keeping as table instead of chart`);
+        // CONSERVATIVE APPROACH: If less than 80% of values are numeric, keep as table
+        // Tables with lots of "Not Disclosed" or missing data are better shown as tables
+        if (numericPercentage < 0.8) {
+          console.log(`   ❌ Too many non-numeric values (${Math.round((1 - numericPercentage) * 100)}%) - keeping as table for better readability`);
+          continue;
+        }
+        
+        // Also skip if we'd lose too much information (less than 50% of rows would be shown)
+        const chartableRowCount = dataRows.filter(row => typeof row[valueKey] === 'number' && row[valueKey] > 0).length;
+        const rowRetentionRate = chartableRowCount / dataRows.length;
+        
+        if (rowRetentionRate < 0.5) {
+          console.log(`   ❌ Would lose too much data (only ${Math.round(rowRetentionRate * 100)}% of rows chartable) - keeping as table`);
           continue;
         }
         
