@@ -99,34 +99,44 @@ Deno.serve(async (req) => {
     if (isComplete && status === 'completed') {
       updateData.status = 'completed';
       
-      // Results are included in the same response
-      const results = findallData.results || [];
-      
-      if (results.length > 0) {
-        updateData.result_count = results.length;
+      // Fetch the actual results from the results endpoint
+      try {
+        const resultsData = await parallelGet(`/v1beta/findall/runs/${prospectList.run_id}/result`);
+        console.log('FindAll results response:', JSON.stringify(resultsData, null, 2));
         
-        // Insert prospect results
-        const prospectResults = results.map((result: any, index: number) => ({
-          list_id: prospectList.id,
-          row_number: index + 1,
-          name: result.name || null,
-          company_name: result.name || result.company_name || null,
-          description: result.description || result.bio || null,
-          website: result.website || result.domain || null,
-          location: result.location || result.headquarters || null,
-          sector: result.industry || result.sector || null,
-          funding_round: result.funding_round || null,
-          funding_amount: result.funding_amount || null,
-          enriched_data: result,
-        }));
+        const results = resultsData.matches || resultsData.results || [];
+        
+        if (results.length > 0) {
+          updateData.result_count = results.length;
+          
+          // Insert prospect results
+          const prospectResults = results.map((result: any, index: number) => ({
+            list_id: prospectList.id,
+            row_number: index + 1,
+            name: result.name || null,
+            company_name: result.name || result.company_name || null,
+            description: result.description || result.bio || null,
+            website: result.website || result.domain || null,
+            location: result.location || result.headquarters || null,
+            sector: result.industry || result.sector || null,
+            funding_round: result.funding_round || null,
+            funding_amount: result.funding_amount || null,
+            enriched_data: result,
+          }));
 
-        const { error: insertError } = await supabase
-          .from('prospect_results')
-          .insert(prospectResults);
+          const { error: insertError } = await supabase
+            .from('prospect_results')
+            .insert(prospectResults);
 
-        if (insertError) {
-          console.error('Error inserting prospect results:', insertError);
+          if (insertError) {
+            console.error('Error inserting prospect results:', insertError);
+          } else {
+            console.log(`Successfully inserted ${results.length} prospect results`);
+          }
         }
+      } catch (error) {
+        console.error('Error fetching results:', error);
+        // Still mark as completed even if results fetch fails
       }
     } else if (status === 'failed' || status === 'error') {
       updateData.status = 'failed';
