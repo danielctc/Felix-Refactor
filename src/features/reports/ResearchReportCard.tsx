@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ProcessReportChartsButton } from "@/components/ProcessReportChartsButton";
 import { Eye, FileText, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useUserRole } from "@/hooks/useUserRole";
 
 type ResearchReport = {
   id: string;
@@ -51,7 +52,7 @@ const categoryConfig: Record<string, { label: string; gradient: string; icon?: s
   "science-technology": {
     label: "SCIENCE & TECHNOLOGY",
     gradient: "from-teal-500/20 via-blue-500/10 to-teal-500/5",
-    imageUrl: "https://images.unsplash.com/photo-1582719508461-905c673771fd?w=400&h=200&fit=crop&auto=format",
+    imageUrl: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=200&fit=crop&auto=format",
   },
   miscellaneous: {
     label: "MISCELLANEOUS",
@@ -69,6 +70,8 @@ const statusVariant: Record<string, "default" | "secondary" | "outline" | "destr
 
 export function ResearchReportCard({ report, onUpdate }: ResearchReportCardProps) {
   const category = categoryConfig[report.report_category || "miscellaneous"];
+  const { data: roleData } = useUserRole();
+  const isAdmin = roleData?.isAdmin || false;
 
   return (
     <div className="group rounded-xl border bg-card shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden">
@@ -122,7 +125,7 @@ export function ResearchReportCard({ report, onUpdate }: ResearchReportCardProps
 
         {/* Tags */}
         <div className="flex flex-wrap gap-2">
-          {report.source === "imported" && (
+          {isAdmin && report.source === "imported" && (
             <Badge variant="secondary" className="text-xs">
               <FileText className="h-3 w-3 mr-1" />
               Imported
