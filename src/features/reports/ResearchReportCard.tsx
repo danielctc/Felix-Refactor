@@ -26,27 +26,27 @@ const categoryConfig: Record<string, { label: string; gradient: string; icon?: s
   "markets-finance": {
     label: "MARKETS & FINANCE",
     gradient: "from-blue-500/20 via-cyan-500/10 to-blue-500/5",
-    icon: "📊",
+    imageUrl: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=400&h=200&fit=crop&auto=format",
   },
   "companies-products": {
     label: "COMPANIES & PRODUCTS",
     gradient: "from-green-500/20 via-emerald-500/10 to-green-500/5",
-    icon: "🏢",
+    imageUrl: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=400&h=200&fit=crop&auto=format",
   },
   "history-society": {
     label: "HISTORY & SOCIETY",
     gradient: "from-purple-500/20 via-pink-500/10 to-purple-500/5",
-    icon: "📚",
+    imageUrl: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400&h=200&fit=crop&auto=format",
   },
   healthcare: {
     label: "HEALTHCARE",
     gradient: "from-red-500/20 via-rose-500/10 to-red-500/5",
-    icon: "🏥",
+    imageUrl: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400&h=200&fit=crop&auto=format",
   },
   "compliance-regulatory": {
     label: "COMPLIANCE & REGULATORY",
     gradient: "from-orange-500/20 via-amber-500/10 to-orange-500/5",
-    icon: "⚖️",
+    imageUrl: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=400&h=200&fit=crop&auto=format",
   },
   "science-technology": {
     label: "SCIENCE & TECHNOLOGY",
@@ -56,7 +56,7 @@ const categoryConfig: Record<string, { label: string; gradient: string; icon?: s
   miscellaneous: {
     label: "MISCELLANEOUS",
     gradient: "from-gray-500/20 via-slate-500/10 to-gray-500/5",
-    icon: "📁",
+    imageUrl: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=200&fit=crop&auto=format",
   },
 };
 
