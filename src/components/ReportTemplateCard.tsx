@@ -38,6 +38,19 @@ export function ReportTemplateCard({
 }: ReportTemplateCardProps) {
   const identity = reportType ? getReportTypeIdentity(reportType) : null;
   
+  // Map report types to contextual images
+  const reportTypeImages: Record<string, string> = {
+    comparison: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop&auto=format",
+    vendor: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=400&h=200&fit=crop&auto=format",
+    technology: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=200&fit=crop&auto=format",
+    practice: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=200&fit=crop&auto=format",
+  };
+  
+  // Truncate long descriptions
+  const truncatedDescription = description.length > 120 
+    ? `${description.substring(0, 120)}...` 
+    : description;
+  
   const cardClasses = cn(
     "group relative h-full transition-all duration-300",
     "hover:shadow-xl hover:scale-[1.02] hover:border-primary/50",
@@ -77,6 +90,34 @@ export function ReportTemplateCard({
       type="button"
     >
       <Card className={cardClasses}>
+      {/* Hero section with contextual image */}
+      {reportType && reportTypeImages[reportType] && (
+        <div className="relative h-24 overflow-hidden">
+          <img 
+            src={reportTypeImages[reportType]} 
+            alt={`${title} visual`}
+            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-black/60" />
+          
+          {/* Icon overlay */}
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div 
+              className="rounded-xl p-3 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110"
+              style={{ 
+                background: 'rgba(255, 255, 255, 0.2)',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+              }}
+            >
+              <div className="text-white drop-shadow-lg">
+                {getIcon(iconName)}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
       {isFeatured && (
         <div className="absolute -top-2 -right-2 z-10">
           <Badge variant="default" className="shadow-sm text-xs">
@@ -88,9 +129,11 @@ export function ReportTemplateCard({
       
       <CardHeader className="space-y-3 pb-3">
         <div className="flex items-start gap-3">
-          <div className={iconBgClasses} style={iconBgStyle}>
-            {getIcon(iconName)}
-          </div>
+          {!reportTypeImages[reportType || ''] && (
+            <div className={iconBgClasses} style={iconBgStyle}>
+              {getIcon(iconName)}
+            </div>
+          )}
           <div className="flex-1 space-y-1.5 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <CardTitle className="text-base line-clamp-2 group-hover:text-primary transition-colors leading-tight">
@@ -124,7 +167,7 @@ export function ReportTemplateCard({
       
       <CardContent className="pt-0">
         <CardDescription className="line-clamp-2 text-xs leading-relaxed">
-          {description}
+          {truncatedDescription}
         </CardDescription>
       </CardContent>
 
