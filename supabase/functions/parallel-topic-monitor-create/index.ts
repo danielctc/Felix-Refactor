@@ -98,6 +98,7 @@ type RequestBody = {
 type MonitorRunResponse = {
   id?: string;
   monitor_run_id?: string;
+  monitor_id?: string;
 };
 
 const corsHeaders = {
@@ -140,10 +141,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    const monitorRun = await parallelPost("/v1/monitor/runs", {
-      name,
+    const monitorRun = await parallelPost("/v1alpha/monitors", {
       query: description || name,
-      frequency: "daily",
+      cadence: "daily",
     }) as MonitorRunResponse;
 
     const { data: monitor, error: monitorError } = await supabase
@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
         category: body.category,
         description: body.description,
         status: "active",
-        run_id: monitorRun?.id ?? monitorRun?.monitor_run_id ?? null,
+        run_id: monitorRun?.monitor_id ?? null,
       })
       .select("id")
       .maybeSingle();
