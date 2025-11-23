@@ -500,5 +500,5 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
   }
 
   console.log(`Extracted ${charts.length} total charts from markdown`);
-  return charts.slice(0, 6);
+  return charts; // Return all charts, no limit
 }
