@@ -103,16 +103,8 @@ export function ReportTypeCard({
       }}
       onClick={!isComingSoon ? onClick : undefined}
     >
-      {/* Full card animated background */}
-      {AnimatedBackground && (
-        <div className="absolute inset-0 opacity-60">
-          <AnimatedBackground />
-        </div>
-      )}
       {/* Hero section with contextual image */}
-      <div 
-        className="relative h-32 overflow-hidden z-10"
-      >
+      <div className="relative h-32 overflow-hidden z-10">
         {/* Contextual image or gradient background */}
         {reportTypeImages[id] || asset?.image_url ? (
           <div className="absolute inset-0">
@@ -145,7 +137,7 @@ export function ReportTypeCard({
           </>
         )}
         
-        {/* Icon */}
+        {/* Icon overlay */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
           <div 
             className="rounded-2xl p-4 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110"
