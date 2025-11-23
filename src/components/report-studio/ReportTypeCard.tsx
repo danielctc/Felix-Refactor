@@ -51,13 +51,38 @@ export function ReportTypeCard({
     waves: DotsPattern, // Fallback to dots
   }[identity.imagery.pattern];
 
-  // Map report types to contextual images (like deep research reports)
+  // Map report types to contextual images
   const reportTypeImages: Record<string, string> = {
     comparison: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop&auto=format",
     vendor: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=400&h=200&fit=crop&auto=format",
     technology: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=200&fit=crop&auto=format",
     practice: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=200&fit=crop&auto=format",
+    // Specialized category mappings
+    accounting: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=400&h=200&fit=crop&auto=format",
+    agile: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=200&fit=crop&auto=format",
   };
+  
+  // Determine which image to use based on id, or fallback
+  const getContextualImage = () => {
+    // Direct ID match
+    if (reportTypeImages[id]) return reportTypeImages[id];
+    
+    // Check if asset has image
+    if (asset?.image_url) return asset.image_url;
+    
+    // For specialized templates, try to infer from name/description
+    const nameLower = name.toLowerCase();
+    if (nameLower.includes('accountancy') || nameLower.includes('accounting')) {
+      return reportTypeImages.accounting;
+    }
+    if (nameLower.includes('agile') || nameLower.includes('scrum')) {
+      return reportTypeImages.agile;
+    }
+    
+    return null;
+  };
+  
+  const contextualImage = getContextualImage();
 
   // Map report types to animated backgrounds
   // First check if id is one of the main report types
@@ -106,10 +131,10 @@ export function ReportTypeCard({
       {/* Hero section with contextual image */}
       <div className="relative h-32 overflow-hidden z-10">
         {/* Contextual image or gradient background */}
-        {reportTypeImages[id] || asset?.image_url ? (
+        {contextualImage ? (
           <div className="absolute inset-0">
             <img 
-              src={reportTypeImages[id] || asset?.image_url} 
+              src={contextualImage} 
               alt={`${name} visual`}
               className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
@@ -142,11 +167,11 @@ export function ReportTypeCard({
           <div 
             className="rounded-2xl p-4 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110"
             style={{ 
-              background: (reportTypeImages[id] || asset?.image_url) 
+              background: contextualImage 
                 ? 'rgba(255, 255, 255, 0.2)' 
                 : (AnimatedBackground ? 'rgba(0, 0, 0, 0.5)' : heroGradient),
-              border: (reportTypeImages[id] || asset?.image_url) ? '1px solid rgba(255, 255, 255, 0.3)' : 'none',
-              boxShadow: (reportTypeImages[id] || asset?.image_url) 
+              border: contextualImage ? '1px solid rgba(255, 255, 255, 0.3)' : 'none',
+              boxShadow: contextualImage 
                 ? '0 8px 32px rgba(0, 0, 0, 0.4)'
                 : `0 8px 32px hsl(${colors.primary} / 0.4)`,
             }}

@@ -512,7 +512,7 @@ Include: vendor comparison (if benchmarking enabled), implementation roadmap, ri
   {
     name: "Agile & Scrum Adoption",
     slug: "agile-scrum-adoption",
-    description: "Specialized wizard for Agile transformation with sprint planning, team structure, and training roadmap",
+    description: "Specialised wizard for Agile transformation with sprint planning, team structure, and training roadmap",
     wizard_type: "practice",
     practice_area: "agile",
     technology: null,
