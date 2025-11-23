@@ -3017,6 +3017,7 @@ export type Database = {
         Args: { p_prompt_id?: string; p_wizard_id?: string }
         Returns: undefined
       }
+      is_admin: { Args: never; Returns: boolean }
       log_report_action: {
         Args: {
           _action: string
