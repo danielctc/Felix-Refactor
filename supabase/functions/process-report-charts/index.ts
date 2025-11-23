@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
     console.log(`🎯 Selecting best 8 charts from ${allChartsWithTypes.length} candidates`);
     const chartData = selectBestCharts(allChartsWithTypes, 8);
 
-    // Store chart data AND cleaned markdown
+    // Store chart data AND cleaned markdown (save to both fields for compatibility)
     const { error: updateError } = await supabase
       .from("research_reports")
       .update({
@@ -292,7 +292,8 @@ Deno.serve(async (req) => {
             ...report.output_data.output,
             content: markdown // Store cleaned markdown with processed citations
           },
-          chart_data: chartData
+          chart_data: chartData,
+          chartDataPoints: chartData // For backward compatibility with imported reports
         },
         updated_at: new Date().toISOString(),
       })
