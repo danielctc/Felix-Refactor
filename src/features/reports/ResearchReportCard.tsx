@@ -22,7 +22,7 @@ interface ResearchReportCardProps {
   onUpdate?: () => void;
 }
 
-const categoryConfig: Record<string, { label: string; gradient: string; icon: string }> = {
+const categoryConfig: Record<string, { label: string; gradient: string; icon?: string; imageUrl?: string }> = {
   "markets-finance": {
     label: "MARKETS & FINANCE",
     gradient: "from-blue-500/20 via-cyan-500/10 to-blue-500/5",
@@ -51,7 +51,7 @@ const categoryConfig: Record<string, { label: string; gradient: string; icon: st
   "science-technology": {
     label: "SCIENCE & TECHNOLOGY",
     gradient: "from-teal-500/20 via-blue-500/10 to-teal-500/5",
-    icon: "🔬",
+    imageUrl: "https://images.unsplash.com/photo-1582719508461-905c673771fd?w=400&h=200&fit=crop&auto=format",
   },
   miscellaneous: {
     label: "MISCELLANEOUS",
@@ -91,7 +91,13 @@ export function ResearchReportCard({ report, onUpdate }: ResearchReportCardProps
         <img 
           src={report.thumbnail_url} 
           alt={report.title}
-          className="mx-4 mt-3 rounded-lg h-32 object-cover border border-border/50 group-hover:scale-105 transition-transform duration-300"
+          className="mx-4 mt-3 rounded-lg h-32 w-auto object-cover border border-border/50 group-hover:scale-105 transition-transform duration-300"
+        />
+      ) : category.imageUrl ? (
+        <img 
+          src={category.imageUrl} 
+          alt={category.label}
+          className="mx-4 mt-3 rounded-lg h-32 w-auto object-cover border border-border/50 group-hover:scale-105 transition-transform duration-300"
         />
       ) : (
         <div
