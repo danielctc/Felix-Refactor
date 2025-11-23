@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     
     console.log(`[parallel-monitor-create] User ${user.id} is admin: ${isAdmin}`);
 
-    // Create monitor record
+    // Create monitor record first
     const { data: monitorRow, error: insertError } = await supabase
       .from("topic_monitors")
       .insert({
@@ -77,8 +77,43 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Note: Parallel Monitor API would be set up here with webhooks
-    // For now, we'll rely on polling to check for updates
+    // Register monitor with Parallel API
+    try {
+      const monitorPayload = {
+        name,
+        category: category || "general",
+        description: description || `Monitor for ${name}`,
+        keywords: keywords || [],
+        domains: domains || [],
+      };
+
+      console.log(`[parallel-monitor-create] Registering monitor with Parallel API:`, monitorPayload);
+      
+      const parallelResponse = await parallelPost("/v1/monitor/create", monitorPayload) as any;
+      
+      console.log(`[parallel-monitor-create] Parallel API response:`, parallelResponse);
+      
+      // Update monitor with run_id from Parallel
+      const runId = parallelResponse.monitor_id || parallelResponse.run_id || parallelResponse.id;
+      
+      if (runId) {
+        const { error: updateError } = await supabase
+          .from("topic_monitors")
+          .update({ run_id: runId })
+          .eq("id", monitorRow.id);
+          
+        if (updateError) {
+          console.error("[parallel-monitor-create] Failed to update run_id:", updateError);
+        } else {
+          console.log(`[parallel-monitor-create] Monitor ${monitorRow.id} registered with run_id: ${runId}`);
+        }
+      } else {
+        console.warn("[parallel-monitor-create] No run_id in Parallel response");
+      }
+    } catch (apiError) {
+      console.error("[parallel-monitor-create] Parallel API error:", apiError);
+      // Don't fail the whole request - monitor is created in DB, just without run_id
+    }
 
     console.log(`[parallel-monitor-create] Monitor created: ${monitorRow.id}`);
 
