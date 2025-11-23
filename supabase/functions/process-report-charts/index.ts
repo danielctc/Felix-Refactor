@@ -73,6 +73,68 @@ Rules:
   return { type, source: 'heuristic' };
 }
 
+// Select best 8 charts with diversity
+function selectBestCharts(allCharts: any[], maxCharts: number): any[] {
+  if (allCharts.length <= maxCharts) {
+    console.log(`✅ Already have ${allCharts.length} charts (≤ ${maxCharts})`);
+    return allCharts;
+  }
+
+  console.log(`🎯 Selecting ${maxCharts} diverse charts from ${allCharts.length} candidates`);
+  
+  // Priority scoring: AI > Table > Regex, with diversity bonus
+  const typeCounts = new Map<string, number>();
+  const selectedCharts: any[] = [];
+  
+  // Sort by extraction method priority
+  const prioritized = [...allCharts].sort((a, b) => {
+    const priorityScore = (chart: any) => {
+      if (chart.extraction_method === 'ai') return 3;
+      if (chart.extraction_method === 'table') return 2;
+      return 1;
+    };
+    return priorityScore(b) - priorityScore(a);
+  });
+  
+  for (const chart of prioritized) {
+    if (selectedCharts.length >= maxCharts) break;
+    
+    const typeCount = typeCounts.get(chart.type) || 0;
+    
+    // Add chart if:
+    // 1. We don't have 2 of this type yet, OR
+    // 2. We have very few charts selected (< 4) and need variety
+    if (typeCount < 2 || selectedCharts.length < 4) {
+      selectedCharts.push(chart);
+      typeCounts.set(chart.type, typeCount + 1);
+      console.log(`✅ Selected: "${chart.title}" (${chart.type}, ${chart.extraction_method})`);
+    } else {
+      console.log(`⏭️ Skipped: "${chart.title}" (${chart.type}, already have ${typeCount})`);
+    }
+  }
+  
+  // If still under max, add remaining charts
+  if (selectedCharts.length < maxCharts) {
+    for (const chart of prioritized) {
+      if (selectedCharts.length >= maxCharts) break;
+      if (!selectedCharts.includes(chart)) {
+        selectedCharts.push(chart);
+        console.log(`✅ Added extra: "${chart.title}" (${chart.type}, ${chart.extraction_method})`);
+      }
+    }
+  }
+  
+  console.log(`📊 Final selection: ${selectedCharts.length} charts with diversity:`);
+  const finalTypes = new Map<string, number>();
+  selectedCharts.forEach(c => {
+    const count = finalTypes.get(c.type) || 0;
+    finalTypes.set(c.type, count + 1);
+  });
+  console.log(`   Types: ${Array.from(finalTypes.entries()).map(([type, count]) => `${type}(${count})`).join(', ')}`);
+  
+  return selectedCharts;
+}
+
 function recommendChartTypeHeuristic(data: any[], previousTypes: string[]): 'bar' | 'line' | 'area' | 'pie' | 'radar' | 'scatter' {
   if (!data || data.length === 0) return 'bar';
   
@@ -161,7 +223,8 @@ Deno.serve(async (req) => {
       throw new Error(`Failed to fetch report: ${fetchError?.message}`);
     }
 
-    const markdown = report.output_data?.output?.content || "";
+    let markdown = report.output_data?.output?.content || "";
+    const basis = report.output_data?.output?.basis || [];
     
     if (!markdown) {
       console.log("No markdown content found, skipping chart processing");
@@ -172,6 +235,9 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Process citations FIRST
+    markdown = processCitations(markdown, basis);
 
     // Multi-stage extraction: AI → Tables → Regex
     console.log('🎯 Starting multi-stage chart extraction');
@@ -214,9 +280,25 @@ Deno.serve(async (req) => {
 
     if (!rawCharts || rawCharts.length === 0) {
       console.log("❌ No extractable metrics found with any method");
+      
+      // Update report with cleaned markdown (citations processed)
+      await supabase
+        .from("research_reports")
+        .update({
+          output_data: {
+            ...report.output_data,
+            output: {
+              ...report.output_data.output,
+              content: markdown
+            }
+          },
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", reportId);
+      
       return new Response(JSON.stringify({ 
         success: true, 
-        message: "No metrics found for charts" 
+        message: "No metrics found for charts, but citations processed" 
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -224,7 +306,7 @@ Deno.serve(async (req) => {
 
     // Analyze chart types with variety tracking
     const previousTypes: string[] = [];
-    const chartData = await Promise.all(
+    const allChartsWithTypes = await Promise.all(
       rawCharts.map(async (chart, index) => {
         const result = await analyzeChartType({
           data: chart.data,
@@ -235,7 +317,7 @@ Deno.serve(async (req) => {
         
         previousTypes.push(result.type);
         
-        console.log(`📊 Chart ${index + 1}: "${chart.title}" → ${result.type} (${result.source})`);
+        console.log(`📊 Chart ${index + 1}: "${chart.title}" → ${result.type} (${result.source}, ${chart.extraction_method})`);
         
         return {
           ...chart,
@@ -245,12 +327,20 @@ Deno.serve(async (req) => {
       })
     );
 
-    // Store chart data
+    // Limit to max 8 charts with diversity
+    console.log(`🎯 Selecting best 8 charts from ${allChartsWithTypes.length} candidates`);
+    const chartData = selectBestCharts(allChartsWithTypes, 8);
+
+    // Store chart data AND cleaned markdown
     const { error: updateError } = await supabase
       .from("research_reports")
       .update({
         output_data: {
           ...report.output_data,
+          output: {
+            ...report.output_data.output,
+            content: markdown // Store cleaned markdown with processed citations
+          },
           chart_data: chartData
         },
         updated_at: new Date().toISOString(),
@@ -283,7 +373,7 @@ Deno.serve(async (req) => {
   }
 });
 
-// AI-powered chart extraction
+// AI-powered chart extraction with retry logic
 async function extractChartsWithAI(markdown: string): Promise<any[]> {
   const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
   
@@ -294,30 +384,25 @@ async function extractChartsWithAI(markdown: string): Promise<any[]> {
 
   console.log('🤖 Attempting AI-powered chart extraction...');
 
-  try {
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          {
-            role: 'system',
-            content: 'You extract chart data from research reports. Return a JSON array of chart objects.'
-          },
-          {
-            role: 'user',
-            content: `Analyze this research report and extract ALL numerical data suitable for charts. Look for:
-- Tables with numerical data
-- Time series data (years, growth rates)
-- Percentages and proportions
-- Comparisons between categories
-- Regional or demographic distributions
-- Financial projections
-- Employment/firm counts
+  // Retry logic with exponential backoff for 401 errors
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            {
+              role: 'system',
+              content: 'You extract chart data from research reports. Return a JSON array of chart objects.'
+            },
+            {
+              role: 'user',
+              content: `Analyze this FULL research report and extract numerical data suitable for charts. Look for markdown tables (with | separators), percentages, growth rates, time series, financial data, and regional distributions.
 
 For each dataset found, return a JSON object with:
 {
@@ -328,134 +413,241 @@ For each dataset found, return a JSON object with:
   "extraction_method": "ai"
 }
 
-Target: 8-15 charts total. Include ALL significant data points.
+Target: 8-12 distinct charts with diverse types.
 
 Report content:
-${markdown.substring(0, 15000)}`
-          }
-        ],
-        tools: [{
-          type: "function",
-          function: {
-            name: "extract_charts",
-            description: "Extract chart data from report",
-            parameters: {
-              type: "object",
-              properties: {
-                charts: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      title: { type: "string" },
-                      data: { type: "array" },
-                      dataKey: { type: "string" },
-                      xAxisKey: { type: "string" },
-                      extraction_method: { type: "string" }
-                    },
-                    required: ["title", "data", "dataKey", "xAxisKey"]
-                  }
-                }
-              },
-              required: ["charts"]
+${markdown}`
             }
-          }
-        }],
-        tool_choice: { type: "function", function: { name: "extract_charts" } }
-      }),
-    });
+          ],
+          tools: [{
+            type: "function",
+            function: {
+              name: "extract_charts",
+              description: "Extract chart data from report",
+              parameters: {
+                type: "object",
+                properties: {
+                  charts: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        title: { type: "string" },
+                        data: { type: "array" },
+                        dataKey: { type: "string" },
+                        xAxisKey: { type: "string" },
+                        extraction_method: { type: "string" }
+                      },
+                      required: ["title", "data", "dataKey", "xAxisKey"]
+                    }
+                  }
+                },
+                required: ["charts"]
+              }
+            }
+          }],
+          tool_choice: { type: "function", function: { name: "extract_charts" } }
+        }),
+      });
 
-    if (!response.ok) {
-      console.error(`❌ AI extraction failed: ${response.status}`);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ AI extraction failed (attempt ${attempt}/${3}): ${response.status}`);
+        console.error(`Response body: ${errorText.substring(0, 500)}`);
+        
+        // Retry on 401 (rate limit or auth issue)
+        if (response.status === 401 && attempt < 3) {
+          const delay = Math.pow(2, attempt) * 1000; // Exponential backoff: 2s, 4s
+          console.log(`⏳ Retrying in ${delay}ms...`);
+          await new Promise<void>(resolve => setTimeout(() => resolve(), delay));
+          continue;
+        }
+        
+        return [];
+      }
+
+      const result = await response.json() as any;
+      const toolCall = result.choices?.[0]?.message?.tool_calls?.[0];
+      
+      if (toolCall?.function?.arguments) {
+        const parsed = JSON.parse(toolCall.function.arguments);
+        const charts = parsed.charts || [];
+        console.log(`✅ AI extracted ${charts.length} charts`);
+        return charts.map((c: any) => ({
+          ...c,
+          extraction_method: 'ai'
+        }));
+      }
+
+      console.log('⚠️ No tool call in AI response, skipping AI extraction');
       return [];
+    } catch (error) {
+      console.error(`❌ AI extraction error (attempt ${attempt}/${3}):`, error);
+      if (attempt === 3) return [];
     }
-
-    const result = await response.json() as any;
-    const toolCall = result.choices?.[0]?.message?.tool_calls?.[0];
-    
-    if (toolCall?.function?.arguments) {
-      const parsed = JSON.parse(toolCall.function.arguments);
-      const charts = parsed.charts || [];
-      console.log(`✅ AI extracted ${charts.length} charts`);
-      return charts.map((c: any) => ({
-        ...c,
-        extraction_method: 'ai'
-      }));
-    }
-
-    console.log('⚠️ No tool call in AI response');
-    return [];
-  } catch (error) {
-    console.error('❌ AI extraction error:', error);
-    return [];
   }
+  
+  return [];
 }
 
-// Parse markdown tables
+// Process citations in markdown
+function processCitations(markdown: string, basis: any[]): string {
+  if (!basis || basis.length === 0) {
+    console.log('⚠️ No citations to process');
+    return markdown;
+  }
+
+  console.log(`📚 Processing citations from ${basis.length} basis entries`);
+  
+  // Collect all citations
+  const allCitations: Array<{ url: string; title: string; excerpt?: string }> = [];
+  const citationMap = new Map<string, number>(); // Maps citation ID to citation number
+  
+  basis.forEach((entry: any) => {
+    if (entry.citations && Array.isArray(entry.citations)) {
+      entry.citations.forEach((citation: any) => {
+        if (citation.url && !allCitations.some(c => c.url === citation.url)) {
+          allCitations.push({
+            url: citation.url,
+            title: citation.title || citation.url,
+            excerpt: citation.excerpt
+          });
+        }
+      });
+    }
+  });
+
+  if (allCitations.length === 0) {
+    console.log('⚠️ No valid citations found');
+    return markdown;
+  }
+
+  console.log(`✅ Found ${allCitations.length} unique citations`);
+
+  // Replace [CITE:xxx] markers with numbered references
+  let processedMarkdown = markdown;
+  let citationCounter = 0;
+  
+  // Find all citation markers
+  const citeRegex = /\[CITE:([^\]]+)\]/g;
+  processedMarkdown = processedMarkdown.replace(citeRegex, (match, citationId) => {
+    if (!citationMap.has(citationId)) {
+      citationCounter++;
+      citationMap.set(citationId, citationCounter);
+    }
+    const citationNumber = citationMap.get(citationId);
+    return `[${citationNumber}]`;
+  });
+
+  // Append references section
+  if (citationMap.size > 0) {
+    processedMarkdown += '\n\n## References\n\n';
+    
+    // Map citation numbers back to URLs
+    const citationEntries = Array.from(citationMap.entries())
+      .sort((a, b) => a[1] - b[1])
+      .map(([citationId, number]) => {
+        // Try to find matching citation by ID or index
+        const citation = allCitations[number - 1] || allCitations[0];
+        return `[${number}] ${citation.title} - ${citation.url}`;
+      });
+    
+    processedMarkdown += citationEntries.join('\n');
+    console.log(`✅ Added ${citationEntries.length} references to markdown`);
+  }
+
+  return processedMarkdown;
+}
+
+// Parse markdown tables with fixed regex
 function parseMarkdownTables(markdown: string): any[] {
   const charts: any[] = [];
   console.log('📊 Parsing markdown tables...');
 
-  // Find all markdown tables (must have header separator |---|---|)
-  const tableRegex = /\|(.+)\|\n\|[\s:|-]+\|\n((?:\|.+\|\n?)+)/g;
+  // Find table separators first (more reliable)
+  const separatorRegex = /\n\s*\|([\s:|-]+\|)+\s*\n/g;
   let match;
   let tableCount = 0;
 
-  while ((match = tableRegex.exec(markdown)) !== null) {
-    tableCount++;
-    const headers = match[1].split('|').map(h => h.trim()).filter(h => h);
-    const rows = match[2].trim().split('\n');
-
-    const data: any[] = [];
-    
-    for (const row of rows) {
-      const cells = row.split('|').map(c => c.trim()).filter(c => c);
-      if (cells.length === headers.length) {
-        const rowData: any = {};
-        headers.forEach((header, i) => {
-          const cell = cells[i];
-          // Try to parse as number (removing commas, %, £, $)
-          const cleaned = cell.replace(/[,£$%]/g, '').trim();
-          const num = parseFloat(cleaned);
-          rowData[header] = !isNaN(num) ? num : cell;
-        });
-        data.push(rowData);
+  while ((match = separatorRegex.exec(markdown)) !== null) {
+    try {
+      const separatorIndex = match.index;
+      
+      // Find header row (line BEFORE separator)
+      const beforeSeparator = markdown.substring(0, separatorIndex);
+      const headerRowMatch = beforeSeparator.match(/\|([^\n]+)\|\s*$/);
+      if (!headerRowMatch) continue;
+      
+      const headers = headerRowMatch[1].split('|').map(h => h.trim()).filter(h => h);
+      
+      // Skip if it looks like a title row (single cell or mostly empty)
+      if (headers.length <= 1 || headers.filter(h => h).length <= 1) {
+        console.log(`⚠️ Skipping single-cell row as title`);
+        continue;
       }
-    }
-
-    if (data.length >= 2) {
-      // Find the label column (first non-numeric or has year/name)
-      const labelKey = headers.find(h => 
-        h.toLowerCase().includes('year') ||
-        h.toLowerCase().includes('name') ||
-        h.toLowerCase().includes('category') ||
-        h.toLowerCase().includes('region')
-      ) || headers[0];
-
-      // Find numeric columns
-      const numericKeys = headers.filter(h => {
-        return data.every(row => typeof row[h] === 'number');
-      });
-
-      if (numericKeys.length > 0) {
-        // Get context (100 chars before table)
-        const context = markdown.substring(Math.max(0, match.index - 100), match.index);
-        const titleMatch = context.match(/#{1,3}\s+([^\n]+)/);
-        const title = titleMatch ? titleMatch[1].trim() : `Table ${tableCount}`;
-
-        // Create chart for first numeric column
-        charts.push({
-          title,
-          data: data.map(row => ({
-            label: String(row[labelKey]),
-            value: row[numericKeys[0]]
-          })),
-          dataKey: 'value',
-          xAxisKey: 'label',
-          extraction_method: 'table'
-        });
-        console.log(`✅ Extracted chart from table: "${title}" with ${data.length} rows`);
+      
+      tableCount++;
+      
+      // Find data rows (lines AFTER separator)
+      const afterSeparator = markdown.substring(separatorIndex + match[0].length);
+      const dataRowsMatch = afterSeparator.match(/^((?:\s*\|[^\n]+\|\s*\n?)+)/);
+      if (!dataRowsMatch) continue;
+      
+      const rows = dataRowsMatch[1].trim().split('\n');
+      const data: any[] = [];
+      
+      for (const row of rows) {
+        const cells = row.split('|').map(c => c.trim()).filter(c => c);
+        if (cells.length === headers.length) {
+          const rowData: any = {};
+          headers.forEach((header, i) => {
+            const cell = cells[i];
+            // Try to parse as number (removing commas, %, £, $)
+            const cleaned = cell.replace(/[,£$%]/g, '').trim();
+            const num = parseFloat(cleaned);
+            rowData[header] = !isNaN(num) ? num : cell;
+          });
+          data.push(rowData);
+        }
       }
+
+      if (data.length >= 2) {
+        // Find the label column
+        const labelKey = headers.find(h => 
+          h.toLowerCase().includes('year') ||
+          h.toLowerCase().includes('name') ||
+          h.toLowerCase().includes('category') ||
+          h.toLowerCase().includes('region') ||
+          h.toLowerCase().includes('sector')
+        ) || headers[0];
+
+        // Find numeric columns
+        const numericKeys = headers.filter(h => {
+          return data.every(row => typeof row[h] === 'number');
+        });
+
+        if (numericKeys.length > 0) {
+          // Get context (100 chars before table)
+          const context = markdown.substring(Math.max(0, separatorIndex - 150), separatorIndex);
+          const titleMatch = context.match(/#{1,3}\s+([^\n]+)/);
+          const title = titleMatch ? titleMatch[1].trim() : `Table ${tableCount}`;
+
+          // Create chart for first numeric column
+          charts.push({
+            title,
+            data: data.map(row => ({
+              label: String(row[labelKey]),
+              value: row[numericKeys[0]]
+            })),
+            dataKey: 'value',
+            xAxisKey: 'label',
+            extraction_method: 'table'
+          });
+          console.log(`✅ Extracted chart from table: "${title}" with ${data.length} rows, ${numericKeys.length} numeric columns`);
+        }
+      }
+    } catch (error) {
+      console.error(`⚠️ Error parsing table ${tableCount}:`, error);
     }
   }
 
@@ -467,13 +659,94 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
   const charts: any[] = [];
   console.log("Starting regex-based chart extraction from markdown length:", markdown.length);
 
-  // Chart 1: AI Firm Growth - looking for "5,800 firms in 2024" or "**5,800** firms"
+  // Enhanced Pattern 1: Investment amounts - "£X billion", "$X billion"
+  const investmentData: Map<string, number> = new Map();
+  const investmentPattern = /(?:£|$|€)(\d+(?:\.\d+)?)\s*(?:billion|bn|million|mn|m)\s+(?:in|of|for|invested|investment|funding|raised)(?:[^.]{0,80}?(?:in|for)\s+(\d{4}))?/gi;
+  
+  let match;
+  while ((match = investmentPattern.exec(markdown)) !== null) {
+    let value = parseFloat(match[1]);
+    const unit = match[0].toLowerCase();
+    const year = match[2] || 'Current';
+    
+    // Convert to billions for consistency
+    if (unit.includes('million') || unit.includes('mn') || unit.includes('m')) {
+      value = value / 1000;
+    }
+    
+    if (value > 0.1) { // At least £100M
+      investmentData.set(year, Math.max(investmentData.get(year) || 0, value));
+    }
+  }
+  
+  if (investmentData.size >= 2) {
+    const data = Array.from(investmentData.entries())
+      .map(([year, value]) => ({ year, value, label: year }))
+      .sort((a, b) => {
+        if (a.year === 'Current') return 1;
+        if (b.year === 'Current') return -1;
+        return parseInt(a.year) - parseInt(b.year);
+      });
+    charts.push({
+      type: 'bar',
+      title: 'Investment & Funding (£ Billion)',
+      dataKey: 'value',
+      xAxisKey: 'label',
+      data,
+      extraction_method: 'regex'
+    });
+    console.log("Added investment chart with", data.length, "data points");
+  }
+
+  // Enhanced Pattern 2: Growth percentages - "X% growth", "increased by X%"
+  const growthData: Array<{metric: string, percentage: number}> = [];
+  const growthPattern = /(?:growth|increase|rise|expansion)\s+of\s+(?:approximately\s+)?(\d{1,3})%|(?:grew|increased|rose)\s+by\s+(\d{1,3})%/gi;
+  
+  while ((match = growthPattern.exec(markdown)) !== null) {
+    const percentage = parseInt(match[1] || match[2]);
+    if (percentage >= 5 && percentage <= 200) {
+      const context = markdown.substring(Math.max(0, match.index - 100), match.index).toLowerCase();
+      let metric = 'Growth';
+      
+      if (context.includes('revenue')) metric = 'Revenue Growth';
+      else if (context.includes('employ')) metric = 'Employment Growth';
+      else if (context.includes('firm') || context.includes('company')) metric = 'Firm Growth';
+      else if (context.includes('adoption')) metric = 'Adoption Growth';
+      
+      growthData.push({ metric, percentage });
+    }
+  }
+  
+  if (growthData.length >= 2) {
+    const uniqueGrowth = new Map<string, number>();
+    growthData.forEach(item => {
+      if (!uniqueGrowth.has(item.metric) || uniqueGrowth.get(item.metric)! < item.percentage) {
+        uniqueGrowth.set(item.metric, item.percentage);
+      }
+    });
+    
+    if (uniqueGrowth.size >= 2) {
+      const data = Array.from(uniqueGrowth.entries()).map(([metric, percentage]) => ({
+        metric,
+        percentage
+      }));
+      charts.push({
+        type: 'bar',
+        title: 'Growth Rates (%)',
+        dataKey: 'percentage',
+        xAxisKey: 'metric',
+        data,
+        extraction_method: 'regex'
+      });
+      console.log("Added growth rates chart with", data.length, "data points");
+    }
+  }
+
+  // Original Pattern 1: AI Firm Growth
   const firmData: Map<string, number> = new Map();
-  // Matches: "over **5,800** firms in 2024" or "5,862 firms in 2024"
   const firmPattern = /(?:over\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+(?:AI\s+)?(?:firms?|companies)\s+(?:in|for)\s+(\d{4})/gi;
   const firmGrowthPattern = /(?:growing|increased?)\s+(?:by\s+)?\*{0,2}(\d{1,3})%\*{0,2}[^.]{0,100}?(?:to\s+(?:over\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+(?:firms?|companies)\s+in\s+(\d{4}))/gi;
   
-  let match;
   while ((match = firmPattern.exec(markdown)) !== null) {
     const count = parseInt(match[1].replace(/,/g, ''));
     const year = match[2];
@@ -508,7 +781,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       title: 'AI Firm Growth Over Time',
       dataKey: 'value',
       xAxisKey: 'label',
-      data
+      data,
+      extraction_method: 'regex'
     });
     console.log("Added firm growth chart with", data.length, "data points");
   } else {
@@ -554,7 +828,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       title: 'AI Employment Growth',
       dataKey: 'value',
       xAxisKey: 'label',
-      data
+      data,
+      extraction_method: 'regex'
     });
     console.log("Added employment chart with", data.length, "data points");
   } else {
@@ -583,7 +858,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       title: 'Projected GDP Impact (£ Billion)',
       dataKey: 'value',
       xAxisKey: 'label',
-      data
+      data,
+      extraction_method: 'regex'
     });
     console.log("Added GDP projection chart with", data.length, "data points");
   }
@@ -623,7 +899,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       title: 'AI Adoption Trends (%)',
       dataKey: 'percentage',
       xAxisKey: 'year',
-      data
+      data,
+      extraction_method: 'regex'
     });
     console.log("Added adoption trends chart with", adoptionData.length, "categories");
   }
@@ -667,7 +944,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       dataKey: 'percentage',
       xAxisKey: 'barrier',
       layout: 'vertical',
-      data
+      data,
+      extraction_method: 'regex'
     });
     console.log("Added barriers chart with", data.length, "data points");
   }
@@ -709,7 +987,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
       dataKey: 'percentage',
       xAxisKey: 'region',
       layout: 'vertical',
-      data
+      data,
+      extraction_method: 'regex'
     });
     console.log("Added regional distribution chart with", data.length, "data points");
   }
