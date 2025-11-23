@@ -1,4 +1,4 @@
-import { parallelPost } from "../_shared/parallel.ts";
+import { parallelGet } from "../_shared/parallel.ts";
 
 type MonitorEvent = {
   title?: string;
@@ -58,20 +58,22 @@ Deno.serve(async (req) => {
       }
 
       try {
-        // Fetch monitor events from Parallel API
-        // Note: The exact endpoint for fetching monitor events may need adjustment
-        // based on actual Parallel API documentation
-        const items = await parallelPost(`/v1alpha/monitors/${monitor.run_id}/events`, {
-          since: monitor.last_checked_at ?? undefined,
-        }) as MonitorItemsResponse;
+        // Fetch monitor executions from Parallel API
+        const items = await parallelGet(
+          `/v1alpha/monitors/${monitor.run_id}/executions`
+        ) as MonitorItemsResponse;
 
-        const events: MonitorEvent[] = items?.events ?? items?.data ?? [];
+        const events: MonitorEvent[] = items?.events ?? [];
 
         const seenUrls = new Set<string>();
         const eventBatch = [] as Array<Record<string, unknown>>;
 
         for (const event of events) {
-          const url = event.url ?? event.link ?? null;
+          // Get the first source URL if available
+          const sourceUrls = (event as any).source_urls;
+          const url = Array.isArray(sourceUrls) && sourceUrls.length > 0 
+            ? sourceUrls[0] 
+            : (event.url ?? event.link ?? null);
 
           if (url) {
             if (seenUrls.has(url)) continue;
@@ -80,9 +82,9 @@ Deno.serve(async (req) => {
 
           eventBatch.push({
             monitor_id: monitor.id,
-            title: event.title ?? "Update",
+            title: (event as any).output ?? event.title ?? "Update",
             source_url: url,
-            summary: event.snippet ?? event.summary ?? null,
+            summary: (event as any).output ?? event.snippet ?? event.summary ?? null,
             published_at: event.event_date ?? event.date ?? now,
             content: JSON.stringify(event),
           });

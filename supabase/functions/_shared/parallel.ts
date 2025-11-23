@@ -42,3 +42,31 @@ export async function parallelPost(
 
   return res.json();
 }
+
+export async function parallelGet(path: string) {
+  const apiKey = Deno.env.get("PARALLEL_API_KEY");
+  if (!apiKey) {
+    throw new Error("PARALLEL_API_KEY not set");
+  }
+
+  const res = await fetch(`https://api.parallel.ai${path}`, {
+    method: "GET",
+    headers: {
+      "x-api-key": apiKey,
+    },
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    // Specific error handling
+    if (res.status === 429) {
+      throw new Error("RATE_LIMIT: Parallel API rate limit exceeded");
+    }
+    if (res.status === 402) {
+      throw new Error("QUOTA_EXCEEDED: Parallel API quota exceeded");
+    }
+    throw new Error(`Parallel error ${res.status}: ${text}`);
+  }
+
+  return res.json();
+}
