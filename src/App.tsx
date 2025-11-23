@@ -77,6 +77,7 @@ import PremiumMonitorDetail from "./pages/PremiumMonitorDetail";
 import PremiumSearch from "./pages/PremiumSearch";
 import Premium from "./pages/Premium";
 import AdminTypography from "./pages/AdminTypography";
+import ReportTypography from "./pages/admin/ReportTypography";
 import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
@@ -161,6 +162,7 @@ const App = () => {
             <Route path="/admin/oxford-reports" element={<OxfordReports />} />
             <Route path="/admin/ai-model-routing" element={<AIModelRouting />} />
             <Route path="/admin/typography" element={<AdminTypography />} />
+            <Route path="/admin/report-typography" element={<ReportTypography />} />
             <Route path="/test-bot" element={<TestBot />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />

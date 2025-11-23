@@ -35,6 +35,33 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
+  // Load font links dynamically
+  useEffect(() => {
+    if (theme?.theme_config) {
+      const config = theme.theme_config as any;
+      
+      if (config.fonts?.heading?.url) {
+        const headingLink = document.createElement('link');
+        headingLink.rel = 'stylesheet';
+        headingLink.href = config.fonts.heading.url;
+        headingLink.id = 'report-heading-font';
+        const existing = document.getElementById('report-heading-font');
+        if (existing) existing.remove();
+        document.head.appendChild(headingLink);
+      }
+      
+      if (config.fonts?.body?.url) {
+        const bodyLink = document.createElement('link');
+        bodyLink.rel = 'stylesheet';
+        bodyLink.href = config.fonts.body.url;
+        bodyLink.id = 'report-body-font';
+        const existing = document.getElementById('report-body-font');
+        if (existing) existing.remove();
+        document.head.appendChild(bodyLink);
+      }
+    }
+  }, [theme]);
+
   useEffect(() => {
     loadTheme();
   }, [adminMode]);
@@ -127,40 +154,42 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
   const cssVariables = useMemo(() => {
     if (!theme) return {};
 
-    const config = theme.theme_config;
+    const config = theme.theme_config as any;
     return {
-      '--report-exec-summary-heading-size': config.executiveSummary.heading.fontSize,
-      '--report-exec-summary-heading-weight': config.executiveSummary.heading.fontWeight,
-      '--report-exec-summary-heading-color': config.executiveSummary.heading.color,
-      '--report-exec-summary-heading-spacing': config.executiveSummary.heading.letterSpacing,
-      '--report-exec-summary-heading-transform': config.executiveSummary.heading.textTransform,
-      '--report-exec-summary-intro-size': config.executiveSummary.intro.fontSize,
-      '--report-exec-summary-intro-height': config.executiveSummary.intro.lineHeight,
-      '--report-exec-summary-intro-color': config.executiveSummary.intro.color,
-      '--report-exec-summary-padding': config.executiveSummary.container.padding,
-      '--report-exec-summary-radius': config.executiveSummary.container.borderRadius,
-      '--report-exec-summary-bg': config.executiveSummary.container.backgroundColor,
-      '--report-exec-summary-border': config.executiveSummary.container.borderColor,
-      '--report-canvas-max-width': config.reportCanvas.maxWidth,
-      '--report-canvas-radius': config.reportCanvas.borderRadius,
-      '--report-canvas-bg': config.reportCanvas.backgroundColor,
-      '--report-canvas-padding-mobile': config.reportCanvas.padding.mobile,
-      '--report-canvas-padding-tablet': config.reportCanvas.padding.tablet,
-      '--report-canvas-padding-desktop': config.reportCanvas.padding.desktop,
-      '--report-section-radius': config.reportSection.borderRadius,
-      '--report-section-bg': config.reportSection.backgroundColor,
-      '--report-section-padding': config.reportSection.padding,
-      '--report-section-gap': config.reportSection.gap,
-      '--report-section-border': config.reportSection.borderColor,
-      '--report-prose-radius': config.reportProse.borderRadius,
-      '--report-prose-bg': config.reportProse.backgroundColor,
-      '--report-prose-padding': config.reportProse.padding,
-      '--report-prose-gap': config.reportProse.gap,
-      '--report-typography-heading-size': config.typography.sectionHeading.fontSize,
-      '--report-typography-heading-weight': config.typography.sectionHeading.fontWeight,
-      '--report-typography-body-size': config.typography.bodyText.fontSize,
-      '--report-typography-body-height': config.typography.bodyText.lineHeight,
-      '--report-spacing-section-gap': config.spacing.sectionGap,
+      '--report-exec-summary-heading-size': config.executiveSummary?.heading?.fontSize,
+      '--report-exec-summary-heading-weight': config.executiveSummary?.heading?.fontWeight,
+      '--report-exec-summary-heading-color': config.executiveSummary?.heading?.color,
+      '--report-exec-summary-heading-spacing': config.executiveSummary?.heading?.letterSpacing,
+      '--report-exec-summary-heading-transform': config.executiveSummary?.heading?.textTransform,
+      '--report-exec-summary-intro-size': config.executiveSummary?.intro?.fontSize,
+      '--report-exec-summary-intro-height': config.executiveSummary?.intro?.lineHeight,
+      '--report-exec-summary-intro-color': config.executiveSummary?.intro?.color,
+      '--report-exec-summary-padding': config.executiveSummary?.container?.padding,
+      '--report-exec-summary-radius': config.executiveSummary?.container?.borderRadius,
+      '--report-exec-summary-bg': config.executiveSummary?.container?.backgroundColor,
+      '--report-exec-summary-border': config.executiveSummary?.container?.borderColor,
+      '--report-canvas-max-width': config.reportCanvas?.maxWidth,
+      '--report-canvas-radius': config.reportCanvas?.borderRadius,
+      '--report-canvas-bg': config.reportCanvas?.backgroundColor,
+      '--report-canvas-padding-mobile': config.reportCanvas?.padding?.mobile,
+      '--report-canvas-padding-tablet': config.reportCanvas?.padding?.tablet,
+      '--report-canvas-padding-desktop': config.reportCanvas?.padding?.desktop,
+      '--report-section-radius': config.reportSection?.borderRadius,
+      '--report-section-bg': config.reportSection?.backgroundColor,
+      '--report-section-padding': config.reportSection?.padding,
+      '--report-section-gap': config.reportSection?.gap,
+      '--report-section-border': config.reportSection?.borderColor,
+      '--report-prose-radius': config.reportProse?.borderRadius,
+      '--report-prose-bg': config.reportProse?.backgroundColor,
+      '--report-prose-padding': config.reportProse?.padding,
+      '--report-prose-gap': config.reportProse?.gap,
+      '--report-typography-heading-size': config.typography?.sectionHeading?.fontSize,
+      '--report-typography-heading-weight': config.typography?.sectionHeading?.fontWeight,
+      '--report-typography-body-size': config.typography?.bodyText?.fontSize,
+      '--report-typography-body-height': config.typography?.bodyText?.lineHeight,
+      '--report-spacing-section-gap': config.spacing?.sectionGap,
+      '--report-font-heading': config.fonts?.heading?.family || 'inherit',
+      '--report-font-body': config.fonts?.body?.family || 'inherit',
     } as React.CSSProperties;
   }, [theme]);
 
@@ -177,7 +206,24 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
       }}
     >
       {!adminMode && theme && (
-        <div style={cssVariables} data-report-theme="applied">
+        <div style={cssVariables} data-report-theme="applied" className="report-themed-content">
+          <style>{`
+            .report-themed-content h1,
+            .report-themed-content h2,
+            .report-themed-content h3,
+            .report-themed-content h4,
+            .report-themed-content h5,
+            .report-themed-content h6 {
+              font-family: var(--report-font-heading);
+            }
+            
+            .report-themed-content p,
+            .report-themed-content span,
+            .report-themed-content div:not(.report-themed-content),
+            .report-themed-content li {
+              font-family: var(--report-font-body);
+            }
+          `}</style>
           {children}
         </div>
       )}
