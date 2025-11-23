@@ -86,17 +86,41 @@ export function useReportNotifications({
     const isNowCompleted = processingStatus === "completed" || processingStatus === null;
     
     if (wasProcessing && isNowCompleted && !notificationShownRef.current && reportSlug) {
+      // Browser notification
       showNotification({
         title: "Report Ready! 📊",
         body: `Your ${reportTitle || "report"} has been generated and is ready to view.`,
         onClick: () => {
-          // @ts-ignore - Browser API
-          if (typeof window !== 'undefined') {
-            // @ts-ignore - Browser API
-            window.location.href = `/d/${reportSlug}`;
+          const win = globalThis as any;
+          if (win.window) {
+            win.window.location.href = `/d/${reportSlug}`;
           }
         }
       });
+
+      // Email notification
+      (async () => {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          const win = globalThis as any;
+          if (user?.email && win.window) {
+            await supabase.functions.invoke('send-email', {
+              body: {
+                templateKey: 'report_completed',
+                recipientEmail: user.email,
+                variables: {
+                  reportTitle: reportTitle || 'Your report',
+                  userName: user.email.split('@')[0],
+                  reportUrl: `${win.window.location.origin}/d/${reportSlug}`
+                }
+              }
+            });
+          }
+        } catch (error) {
+          console.error('Failed to send report completion email:', error);
+        }
+      })();
+
       notificationShownRef.current = true;
     }
 
