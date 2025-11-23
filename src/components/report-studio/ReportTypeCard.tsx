@@ -46,6 +46,14 @@ export function ReportTypeCard({
     waves: DotsPattern, // Fallback to dots
   }[identity.imagery.pattern];
 
+  // Map report types to contextual images (like deep research reports)
+  const reportTypeImages: Record<string, string> = {
+    comparison: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop&auto=format",
+    vendor: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=400&h=200&fit=crop&auto=format",
+    technology: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=200&fit=crop&auto=format",
+    practice: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=200&fit=crop&auto=format",
+  };
+
   // Map report types to animated backgrounds
   // First check if id is one of the main report types
   let AnimatedBackground = {
@@ -96,48 +104,54 @@ export function ReportTypeCard({
           <AnimatedBackground />
         </div>
       )}
-      {/* Hero section */}
+      {/* Hero section with contextual image */}
       <div 
         className="relative h-32 overflow-hidden z-10"
-        style={{ background: AnimatedBackground ? 'transparent' : gradient }}
       >
-        {!AnimatedBackground && (
+        {/* Contextual image or gradient background */}
+        {reportTypeImages[id] || asset?.image_url ? (
+          <div className="absolute inset-0">
+            <img 
+              src={reportTypeImages[id] || asset?.image_url} 
+              alt={`${name} visual`}
+              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            {/* Dark overlay gradient for better text readability */}
+            <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-black/60" />
+          </div>
+        ) : (
           <>
-            {/* Background image if available and no animated background */}
-            {asset?.image_url && (
-              <div className="absolute inset-0">
-                <img 
-                  src={asset.image_url} 
-                  alt={`${name} visual`}
-                  className="h-full w-full object-cover"
-                  style={{ opacity: isDark ? 0.7 : 0.8 }}
-                />
-                {/* Overlay gradient for text readability */}
-                <div 
-                  className="absolute inset-0"
-                  style={{ 
-                    background: `linear-gradient(135deg, hsl(${colors.primary} / 0.3) 0%, hsl(${colors.secondary} / 0.2) 100%)`
-                  }}
-                />
+            {/* Full card animated background (fallback) */}
+            {AnimatedBackground && (
+              <div className="absolute inset-0 opacity-60">
+                <AnimatedBackground />
               </div>
             )}
             
-            {/* Pattern overlay (subtle) */}
-            <div className="absolute inset-0" style={{ opacity: asset?.image_url ? 0.3 : 1 }}>
-              <PatternComponent color={`hsl(${colors.primary})`} opacity={isDark ? 0.15 : 0.1} />
-            </div>
+            {/* Gradient fallback if no image */}
+            {!AnimatedBackground && (
+              <div className="absolute inset-0" style={{ background: gradient }}>
+                {/* Pattern overlay (subtle) */}
+                <div className="absolute inset-0">
+                  <PatternComponent color={`hsl(${colors.primary})`} opacity={isDark ? 0.15 : 0.1} />
+                </div>
+              </div>
+            )}
           </>
         )}
         
         {/* Icon */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
           <div 
-            className="rounded-2xl p-4 backdrop-blur-md transition-transform duration-300 group-hover:scale-110"
+            className="rounded-2xl p-4 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110"
             style={{ 
-              background: AnimatedBackground 
-                ? 'rgba(0, 0, 0, 0.5)' 
-                : (asset?.image_url ? 'rgba(0, 0, 0, 0.3)' : heroGradient),
-              boxShadow: `0 8px 32px hsl(${colors.primary} / 0.4)`,
+              background: (reportTypeImages[id] || asset?.image_url) 
+                ? 'rgba(255, 255, 255, 0.2)' 
+                : (AnimatedBackground ? 'rgba(0, 0, 0, 0.5)' : heroGradient),
+              border: (reportTypeImages[id] || asset?.image_url) ? '1px solid rgba(255, 255, 255, 0.3)' : 'none',
+              boxShadow: (reportTypeImages[id] || asset?.image_url) 
+                ? '0 8px 32px rgba(0, 0, 0, 0.4)'
+                : `0 8px 32px hsl(${colors.primary} / 0.4)`,
             }}
           >
             <Icon 
