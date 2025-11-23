@@ -1,3 +1,5 @@
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardPage } from "@/components/DashboardPage";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmailTemplateManager } from "@/components/email/EmailTemplateManager";
 import { EmailSettingsManager } from "@/components/email/EmailSettingsManager";
@@ -5,15 +7,15 @@ import { Settings, Mail } from "lucide-react";
 
 export default function EmailManagement() {
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Email Management</h1>
-          <p className="text-muted-foreground">
-            Manage email templates and notification settings
-          </p>
-        </div>
-
+    <DashboardLayout>
+      <DashboardPage
+        title="Email Management"
+        description="Manage email templates and notification settings"
+        breadcrumbs={[
+          { label: "Admin" },
+          { label: "Email Management" },
+        ]}
+      >
         <Tabs defaultValue="templates" className="space-y-6">
           <TabsList>
             <TabsTrigger value="templates">
@@ -34,7 +36,7 @@ export default function EmailManagement() {
             <EmailSettingsManager />
           </TabsContent>
         </Tabs>
-      </div>
-    </div>
+      </DashboardPage>
+    </DashboardLayout>
   );
 }
