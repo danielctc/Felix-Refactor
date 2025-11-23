@@ -361,6 +361,14 @@ export const ReportsGrid = () => {
           const colors = isDark ? identity.colors.dark : identity.colors.light;
           const typeGradient = isDark ? identity.gradients.dark.card : identity.gradients.light.card;
           
+          // Map report types to contextual images (like deep research reports)
+          const reportTypeImages: Record<string, string> = {
+            comparison: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop&auto=format",
+            vendor: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=400&h=200&fit=crop&auto=format",
+            technology: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=200&fit=crop&auto=format",
+            practice: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=200&fit=crop&auto=format",
+          };
+          
           // Map report types to animated backgrounds
           const AnimatedBackground = {
             comparison: PurplePinkBackground,
@@ -386,23 +394,34 @@ export const ReportsGrid = () => {
                     </div>
                   )}
                   
-                  {/* Themed header with gradient and icon */}
+                  {/* Themed header with contextual image or gradient */}
                   <div 
                     className="relative h-28 w-full overflow-hidden z-10"
-                    style={{ background: AnimatedBackground ? 'transparent' : typeGradient }}
                   >
+                    {reportTypeImages[baseType] ? (
+                      <img 
+                        src={reportTypeImages[baseType]} 
+                        alt={`${baseType} report`}
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="absolute inset-0" style={{ background: typeGradient }} />
+                    )}
+                    
+                    {/* Overlay gradient for better text readability */}
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-black/60" />
+                    
                     {/* Report Type Icon */}
                     <div className="absolute left-4 top-4">
                       <div 
                         className="rounded-lg p-2 backdrop-blur-sm"
                         style={{ 
-                          backgroundColor: `hsl(${colors.primary} / 0.2)`,
-                          border: `1px solid hsl(${colors.primary} / 0.3)`
+                          backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                          border: '1px solid rgba(255, 255, 255, 0.3)'
                         }}
                       >
                         <TypeIcon 
-                          className="h-5 w-5"
-                          style={{ color: `hsl(${colors.primary})` }}
+                          className="h-5 w-5 text-white"
                           strokeWidth={2}
                         />
                       </div>
@@ -417,11 +436,7 @@ export const ReportsGrid = () => {
 
                     {/* Featured Badge */}
                     {featuredType && <span 
-                      className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg backdrop-blur-sm"
-                      style={{ 
-                        backgroundColor: `hsl(${colors.primary})`,
-                        color: 'white'
-                      }}
+                      className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg backdrop-blur-sm bg-white/20 text-white border border-white/30"
                     >
                         {featuredType === 'analyst_pick' && <Award className="h-3 w-3" />}
                         {featuredType === 'community_pick' && <Users className="h-3 w-3" />}

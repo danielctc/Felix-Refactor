@@ -71,6 +71,63 @@ import {
 } from "@/components/ui/carousel";
 import { AdoptionCurves } from "@/components/report-studio/AdoptionCurves";
 
+import { useState } from "react";
+
+// Text truncation component for long markdown blocks
+function TruncatedMarkdown({ markdown, characterLimit = 600 }: { markdown: string; characterLimit?: number }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const shouldTruncate = markdown.length > characterLimit;
+  const displayMarkdown = shouldTruncate && !isExpanded 
+    ? markdown.substring(0, characterLimit) + '...' 
+    : markdown;
+
+  return (
+    <>
+      <ReactMarkdown
+        components={{
+          h1: ({ children }) => (
+            <div className="flex mb-8">
+              <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+                <div className="rounded-full bg-background px-3 py-1">
+                  <h1 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h1>
+                </div>
+              </div>
+            </div>
+          ),
+          h2: ({ children }) => (
+            <div className="flex mb-8">
+              <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+                <div className="rounded-full bg-background px-3 py-1">
+                  <h2 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h2>
+                </div>
+              </div>
+            </div>
+          ),
+          h3: ({ children }) => (
+            <div className="flex mb-8">
+              <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
+                <div className="rounded-full bg-background px-3 py-1">
+                  <h3 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h3>
+                </div>
+              </div>
+            </div>
+          ),
+        }}
+      >{displayMarkdown}</ReactMarkdown>
+      {shouldTruncate && (
+        <Button
+          variant="link"
+          size="sm"
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="mt-2 p-0 h-auto font-medium text-primary hover:text-primary/80"
+        >
+          {isExpanded ? 'Show less' : 'Read more'}
+        </Button>
+      )}
+    </>
+  );
+}
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -1048,15 +1105,15 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'TextContent':
       // Check if textMarkdown contains special JSON payloads
-      const markdown = props.textMarkdown || '';
+      const mdContent = props.textMarkdown || '';
       
       // Check for AdoptionCurves placeholder or JSON payload
-      if (markdown.includes('CHART_PLACEHOLDER') || markdown.includes('AdoptionCurves payload') || (markdown.includes('"analysis"') && markdown.includes('"technology"'))) {
+      if (mdContent.includes('CHART_PLACEHOLDER') || mdContent.includes('AdoptionCurves payload') || (mdContent.includes('"analysis"') && mdContent.includes('"technology"'))) {
         try {
           let jsonStr = '';
           
           // First remove ANY chart placeholders (not just AdoptionCurves)
-          let cleanedMarkdown = markdown.replace(/\{\{CHART_PLACEHOLDER:[^}]+\}\}\s*/g, '');
+          let cleanedMarkdown = mdContent.replace(/\{\{CHART_PLACEHOLDER:[^}]+\}\}\s*/g, '');
           
           // First try to extract from markdown code fence
           const codeFenceMatch = cleanedMarkdown.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
@@ -1129,10 +1186,10 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       }
       
       // Check for demo_availability JSON - handle both standalone and "Demo & Trial Information" formats
-      if (markdown.includes('demo_availability') || markdown.includes('Demo & Trial Information')) {
+      if (mdContent.includes('demo_availability') || mdContent.includes('Demo & Trial Information')) {
         try {
           // Extract JSON from markdown - handle various formats
-          let jsonStr = markdown;
+          let jsonStr = mdContent;
           
           // Remove any heading text
           jsonStr = jsonStr.replace(/Demo & Trial Information\s*/i, '');
@@ -1199,10 +1256,10 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       }
       
       // Check for social_sentiment JSON (handle "Structured sentiment block" scenarios)
-      if (markdown.includes('social_sentiment') || markdown.includes('Structured sentiment block')) {
+      if (mdContent.includes('social_sentiment') || mdContent.includes('Structured sentiment block')) {
         try {
           // Extract JSON from markdown - handle various formats
-          let jsonStr = markdown;
+          let jsonStr = mdContent;
           
           // Remove any heading text like "Structured sentiment block"
           jsonStr = jsonStr.replace(/Structured sentiment block\s*/i, '');
@@ -1270,12 +1327,12 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       }
       
       // Check if this is an executive summary
-      if (markdown.toUpperCase().includes('EXECUTIVE SUMMARY')) {
-        console.log('[ThesysRenderer] Executive Summary markdown:', markdown);
+      if (mdContent.toUpperCase().includes('EXECUTIVE SUMMARY')) {
+        console.log('[ThesysRenderer] Executive Summary markdown:', mdContent);
         
         // Split by the heading to get content after it
-        const parts = markdown.split(/#+\s*executive\s+summary/i);
-        const contentAfterHeading = parts.length > 1 ? parts[1].trim() : markdown;
+        const parts = mdContent.split(/#+\s*executive\s+summary/i);
+        const contentAfterHeading = parts.length > 1 ? parts[1].trim() : mdContent;
         
         console.log('[ThesysRenderer] Content after heading:', contentAfterHeading);
         
@@ -1326,37 +1383,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return (
         <article key={key} className="report-section report-prose">
           <div className="prose prose-sm max-w-none dark:prose-invert">
-            <ReactMarkdown
-              components={{
-                h1: ({ children }) => (
-                  <div className="flex mb-8">
-                    <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
-                      <div className="rounded-full bg-background px-3 py-1">
-                        <h1 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h1>
-                      </div>
-                    </div>
-                  </div>
-                ),
-                h2: ({ children }) => (
-                  <div className="flex mb-8">
-                    <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
-                      <div className="rounded-full bg-background px-3 py-1">
-                        <h2 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h2>
-                      </div>
-                    </div>
-                  </div>
-                ),
-                h3: ({ children }) => (
-                  <div className="flex mb-8">
-                    <div className="inline-block rounded-full p-[1px]" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
-                      <div className="rounded-full bg-background px-3 py-1">
-                        <h3 className="text-xs font-medium text-foreground m-0 uppercase tracking-wide">{children}</h3>
-                      </div>
-                    </div>
-                  </div>
-                ),
-              }}
-            >{markdown}</ReactMarkdown>
+            <TruncatedMarkdown markdown={mdContent} />
           </div>
         </article>
       );
