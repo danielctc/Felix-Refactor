@@ -530,7 +530,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 1: SME percentage breakdown "95% of all identified AI companies [are SMEs]"
   const smeData: Array<{segment: string, percentage: number}> = [];
-  const smePattern = /(\d{1,3})%\s+of\s+(?:all\s+)?(?:identified\s+)?AI\s+companies/gi;
+  const smePattern = /\*\*?(\d{1,3})%?\*\*?\s+of\s+(?:all\s+)?(?:identified\s+)?AI\s+companies/gi;
   let match;
   while ((match = smePattern.exec(markdown)) !== null) {
     const percentage = parseInt(match[1]);
@@ -552,7 +552,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 2: Year-over-year adoption "from 55% in 2023 to 75% in 2024"
   const adoptionYears: Map<string, number> = new Map();
-  const adoptionPattern = /from\s+(\d{1,3})%\s+in\s+(\d{4})\s+to\s+(\d{1,3})%\s+in\s+(\d{4})/gi;
+  const adoptionPattern = /from\s+\*\*?(\d{1,3})%?\*\*?\s+in\s+\*\*?(\d{4})\*\*?\s+to\s+\*\*?(\d{1,3})%?\*\*?\s+in\s+\*\*?(\d{4})\*\*?/gi;
   while ((match = adoptionPattern.exec(markdown)) !== null) {
     adoptionYears.set(match[2], parseInt(match[1]));
     adoptionYears.set(match[4], parseInt(match[3]));
@@ -572,8 +572,8 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 3: Skills vs Computing barrier "71% report lack of skills, 66% cite computing"
   const barrierData: Array<{barrier: string, percentage: number}> = [];
-  const skillsMatch = markdown.match(/(\d{1,3})%\s+of\s+businesses\s+report\s+a\s+lack\s+of\s+AI\s+skills/i);
-  const computeMatch = markdown.match(/(\d{1,3})%\s+(?:who\s+)?cite\s+a\s+lack\s+of\s+computing/i);
+  const skillsMatch = markdown.match(/\*\*?(\d{1,3})%?\*\*?\s+of\s+businesses\s+report\s+a\s+lack\s+of\s+AI\s+skills/i);
+  const computeMatch = markdown.match(/\*\*?(\d{1,3})%?\*\*?\s+(?:who\s+)?cite\s+a\s+lack\s+of\s+computing/i);
   if (skillsMatch && computeMatch) {
     barrierData.push({ barrier: 'Skills Gap', percentage: parseInt(skillsMatch[1]) });
     barrierData.push({ barrier: 'Computing Power', percentage: parseInt(computeMatch[1]) });
@@ -590,7 +590,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 4: Investment amounts "£2.9 billion" and "$3.5 billion"
   const investmentData: Map<string, number> = new Map();
-  const investmentPattern = /(?:£|\$)(\d+(?:\.\d+)?)\s*billion/gi;
+  const investmentPattern = /\*\*?(?:£|\$)(\d+(?:\.\d+)?)\s*billion\*\*?/gi;
   while ((match = investmentPattern.exec(markdown)) !== null) {
     const value = parseFloat(match[1]);
     if (value >= 1 && value <= 100) {
@@ -620,7 +620,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 5: Firm growth over time "5,800 firms in 2024" with growth rate
   const firmData: Map<string, number> = new Map();
-  const firmPattern = /(?:over\s+)?(\d{1,3}(?:,\d{3})*)\s+(?:AI\s+)?(?:firms?|companies)\s+(?:in|by)\s+(\d{4})/gi;
+  const firmPattern = /(?:over\s+)?\*\*?(\d{1,3}(?:,\d{3})*)\*\*?\s+(?:AI\s+)?(?:firms?|companies)\s+(?:in|by)\s+\*\*?(\d{4})\*\*?/gi;
   while ((match = firmPattern.exec(markdown)) !== null) {
     const count = parseInt(match[1].replace(/,/g, ''));
     const year = match[2];
@@ -630,7 +630,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
   }
   
   // Calculate earlier year from growth rate
-  const growthMatch = markdown.match(/growing?\s+by\s+(\d{1,3})%/i);
+  const growthMatch = markdown.match(/growing?\s+by\s+\*\*?(\d{1,3})%?\*\*?/i);
   if (growthMatch && firmData.has('2024')) {
     const growthRate = parseInt(growthMatch[1]);
     const current = firmData.get('2024')!;
@@ -653,7 +653,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 6: Regional distribution - London vs Rest
   const regionData: Array<{region: string, percentage: number}> = [];
-  const londonMatch = markdown.match(/London[^.]{0,100}?(\d{1,3})%/i);
+  const londonMatch = markdown.match(/London[^.]{0,100}?\*\*?(\d{1,3})%?\*\*?/i);
   if (londonMatch) {
     const londonPct = parseInt(londonMatch[1]);
     if (londonPct >= 50 && londonPct <= 90) {
@@ -673,7 +673,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 7: Employment growth "86,139 in 2024" with growth rate
   const empData: Map<string, number> = new Map();
-  const empPattern = /(\d{1,3}(?:,\d{3})*)\s+in\s+(\d{4})/gi;
+  const empPattern = /\*\*?(\d{1,3}(?:,\d{3})*)\*\*?\s+in\s+\*\*?(\d{4})\*\*?/gi;
   while ((match = empPattern.exec(markdown)) !== null) {
     const context = markdown.substring(Math.max(0, match.index - 50), match.index);
     if (context.toLowerCase().includes('employ')) {
@@ -686,7 +686,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
   }
   
   // Calculate previous year from growth
-  const empGrowthMatch = markdown.match(/employment\s+(?:has\s+)?increased?\s+by\s+(\d{1,3})%/i);
+  const empGrowthMatch = markdown.match(/employment\s+(?:has\s+)?increased?\s+by\s+\*\*?(\d{1,3})%?\*\*?/i);
   if (empGrowthMatch && empData.has('2024')) {
     const growthRate = parseInt(empGrowthMatch[1]);
     const current = empData.get('2024')!;
@@ -709,7 +709,7 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 8: GDP projections over years
   const gdpData: Map<string, number> = new Map();
-  const gdpPattern = /£(\d+(?:\.\d+)?)\s*billion.*?(?:by|in)\s+(\d{4})/gi;
+  const gdpPattern = /\*\*?£(\d+(?:\.\d+)?)\s*billion\*\*?.*?(?:by|in)\s+\*\*?(\d{4})\*\*?/gi;
   while ((match = gdpPattern.exec(markdown)) !== null) {
     const context = markdown.substring(Math.max(0, match.index - 30), match.index + match[0].length);
     if (context.toLowerCase().includes('gdp') || context.toLowerCase().includes('economic')) {
