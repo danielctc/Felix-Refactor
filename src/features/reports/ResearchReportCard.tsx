@@ -95,20 +95,20 @@ export function ResearchReportCard({ report, onUpdate }: ResearchReportCardProps
         <img 
           src={report.thumbnail_url} 
           alt={report.title}
-          className="mx-4 mt-3 rounded-lg h-48 w-full object-cover border border-border/50 group-hover:scale-105 transition-transform duration-300"
+          className="mt-3 h-48 w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
         />
       ) : category.imageUrl ? (
         <img 
           src={category.imageUrl} 
           alt={category.label}
-          className="mx-4 mt-3 rounded-lg h-48 w-full object-cover border border-border/50 group-hover:scale-105 transition-transform duration-300"
+          className="mt-3 h-48 w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
         />
       ) : (
         <div
           className={cn(
-            "mx-4 mt-3 rounded-lg h-48 w-full flex items-center justify-center text-6xl bg-gradient-to-br",
+            "mt-3 h-48 w-full flex items-center justify-center text-6xl bg-gradient-to-br",
             category.gradient,
-            "border border-border/50 group-hover:scale-105 transition-transform duration-300"
+            "group-hover:scale-[1.02] transition-transform duration-300"
           )}
         >
           {category.icon}
