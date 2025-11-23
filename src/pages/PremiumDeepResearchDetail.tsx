@@ -32,6 +32,8 @@ import {
   PolarGrid,
   PolarAngleAxis,
   PolarRadiusAxis,
+  Scatter,
+  ScatterChart,
   Legend,
 } from "recharts";
 
@@ -230,6 +232,36 @@ export default function PremiumDeepResearchDetail() {
                 fillOpacity={0.6}
               />
             </RadarChart>
+          </ResponsiveContainer>
+        );
+
+      case 'scatter':
+        return (
+          <ResponsiveContainer width="100%" height={350}>
+            <ScatterChart>
+              <XAxis 
+                type="number" 
+                dataKey={chart.xAxisKey} 
+                stroke="hsl(var(--foreground))" 
+                name={chart.xAxisKey}
+              />
+              <YAxis 
+                type="number" 
+                dataKey={chart.dataKey} 
+                stroke="hsl(var(--foreground))" 
+                name={chart.dataKey}
+              />
+              <Tooltip 
+                cursor={{ strokeDasharray: '3 3' }}
+                contentStyle={tooltipStyle}
+              />
+              <Legend />
+              <Scatter 
+                name={chart.title}
+                data={chart.data} 
+                fill={CHART_COLORS[0]}
+              />
+            </ScatterChart>
           </ResponsiveContainer>
         );
 

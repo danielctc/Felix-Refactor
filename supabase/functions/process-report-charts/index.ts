@@ -7,12 +7,14 @@ async function analyzeChartType(params: {
   data: any[];
   context: string;
   dataDescription: string;
-}): Promise<'bar' | 'line' | 'area' | 'pie' | 'radar'> {
+  previousTypes: string[];
+}): Promise<{ type: 'bar' | 'line' | 'area' | 'pie' | 'radar' | 'scatter', source: 'perplexity' | 'heuristic' }> {
   const PERPLEXITY_API_KEY = Deno.env.get('PERPLEXITY_API_KEY');
   
   if (!PERPLEXITY_API_KEY) {
-    console.log('No Perplexity API key, using heuristics');
-    return recommendChartTypeHeuristic(params.data);
+    console.log('⚠️ No Perplexity API key, using heuristics');
+    const type = recommendChartTypeHeuristic(params.data, params.previousTypes);
+    return { type, source: 'heuristic' };
   }
 
   try {
@@ -27,7 +29,15 @@ async function analyzeChartType(params: {
         messages: [
           {
             role: 'system',
-            content: 'You are a data visualization expert. Return ONLY one word: bar, line, area, pie, or radar.'
+            content: `You are a data visualization expert. Return ONLY one word: bar, line, area, pie, radar, or scatter.
+
+Rules:
+- scatter: for correlations with 2 numeric axes
+- pie: for 2-7 categories with percentages/proportions
+- radar: for 3-8 dimensional comparisons
+- line: for time trends with single metric
+- area: for cumulative trends or time series with multiple metrics
+- bar: for category comparisons`
           },
           {
             role: 'user',
@@ -38,26 +48,42 @@ async function analyzeChartType(params: {
         max_tokens: 10,
       }),
     });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Perplexity API failed (${response.status}):`, errorText.substring(0, 200));
+      throw new Error(`API returned ${response.status}`);
+    }
     
     const result = await response.json() as any;
     const type = result.choices?.[0]?.message?.content?.trim().toLowerCase();
     
-    if (['bar', 'line', 'area', 'pie', 'radar'].includes(type)) {
-      console.log(`Perplexity recommended: ${type}`);
-      return type as 'bar' | 'line' | 'area' | 'pie' | 'radar';
+    if (['bar', 'line', 'area', 'pie', 'radar', 'scatter'].includes(type)) {
+      console.log(`✅ Perplexity recommended: ${type}`);
+      return { type: type as any, source: 'perplexity' };
     }
+    
+    console.warn(`⚠️ Perplexity returned invalid type: "${type}", falling back to heuristic`);
   } catch (error) {
-    console.error('Perplexity API error:', error);
+    console.error('❌ Perplexity API error:', error);
   }
   
-  return recommendChartTypeHeuristic(params.data);
+  const type = recommendChartTypeHeuristic(params.data, params.previousTypes);
+  console.log(`🔧 Using heuristic: ${type}`);
+  return { type, source: 'heuristic' };
 }
 
-function recommendChartTypeHeuristic(data: any[]): 'bar' | 'line' | 'area' | 'pie' | 'radar' {
+function recommendChartTypeHeuristic(data: any[], previousTypes: string[]): 'bar' | 'line' | 'area' | 'pie' | 'radar' | 'scatter' {
   if (!data || data.length === 0) return 'bar';
   
   const keys = Object.keys(data[0] || {});
   const numericKeys = keys.filter(key => typeof data[0][key] === 'number');
+  const dataLength = data.length;
+  
+  // Variety algorithm: avoid repeating same type twice in a row
+  const lastType = previousTypes[previousTypes.length - 1];
+  const secondLastType = previousTypes[previousTypes.length - 2];
+  const avoidType = (lastType === secondLastType) ? lastType : null;
   
   // Time series detection
   const hasTimeKey = keys.some(k => 
@@ -66,13 +92,38 @@ function recommendChartTypeHeuristic(data: any[]): 'bar' | 'line' | 'area' | 'pi
     k.toLowerCase().includes('date')
   );
   
-  if (hasTimeKey) return numericKeys.length > 1 ? 'area' : 'line';
+  // Scatter: 2 numeric columns, no time key, good data points for correlation
+  if (!hasTimeKey && numericKeys.length === 2 && dataLength >= 5 && dataLength <= 50 && avoidType !== 'scatter') {
+    return 'scatter';
+  }
   
-  // Pie chart for few categories
-  if (data.length <= 6 && numericKeys.length === 1) return 'pie';
+  // Pie: few categories (2-7), single metric, likely proportions
+  if (dataLength >= 2 && dataLength <= 7 && numericKeys.length === 1 && avoidType !== 'pie') {
+    const hasPercentage = keys.some(k => k.toLowerCase().includes('percentage') || k.toLowerCase().includes('percent'));
+    if (hasPercentage || dataLength <= 5) return 'pie';
+  }
   
-  // Radar for multi-dimensional
-  if (numericKeys.length >= 4 && data.length <= 3) return 'radar';
+  // Radar: multi-dimensional comparison (3-8 metrics for 1-3 items)
+  if (numericKeys.length >= 3 && numericKeys.length <= 8 && dataLength >= 1 && dataLength <= 3 && avoidType !== 'radar') {
+    return 'radar';
+  }
+  
+  // Line: time series with single metric
+  if (hasTimeKey && numericKeys.length === 1 && avoidType !== 'line') {
+    return 'line';
+  }
+  
+  // Area: time series with multiple metrics or cumulative data
+  if (hasTimeKey && numericKeys.length > 1 && avoidType !== 'area') {
+    return 'area';
+  }
+  
+  // Bar: default for category comparisons (but now less common due to variety)
+  if (avoidType === 'bar' && dataLength >= 3 && dataLength <= 7) {
+    // Try to use something else if we just used bar
+    if (numericKeys.length >= 3) return 'radar';
+    if (numericKeys.length === 1 && dataLength <= 6) return 'pie';
+  }
   
   return 'bar';
 }
@@ -135,18 +186,25 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Analyze chart types with Perplexity
+    // Analyze chart types with variety tracking
+    const previousTypes: string[] = [];
     const chartData = await Promise.all(
-      rawCharts.map(async (chart) => {
-        const chartType = await analyzeChartType({
+      rawCharts.map(async (chart, index) => {
+        const result = await analyzeChartType({
           data: chart.data,
           context: chart.title,
-          dataDescription: `Chart showing ${chart.dataKey} by ${chart.xAxisKey}`
+          dataDescription: `Chart showing ${chart.dataKey} by ${chart.xAxisKey}`,
+          previousTypes: previousTypes
         });
+        
+        previousTypes.push(result.type);
+        
+        console.log(`📊 Chart ${index + 1}: "${chart.title}" → ${result.type} (${result.source})`);
         
         return {
           ...chart,
-          type: chartType
+          type: result.type,
+          source: result.source
         };
       })
     );
