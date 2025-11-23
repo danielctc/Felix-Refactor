@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Loader2, Bell, BellOff } from "lucide-react";
+import { Plus, Loader2, Bell, BellOff, RefreshCw } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
@@ -73,6 +73,28 @@ export default function PremiumMonitors() {
     },
   });
 
+  const checkUpdatesMutation = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("parallel-topic-monitor-poller");
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Checking for updates",
+        description: "Your monitors are being checked for new updates.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["topic-monitors"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to check updates",
+        description: error.message || "An error occurred",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     createMonitorMutation.mutate({
@@ -92,13 +114,26 @@ export default function PremiumMonitors() {
           { label: "Monitors" },
         ]}
         actions={
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                New Monitor
-              </Button>
-            </DialogTrigger>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => checkUpdatesMutation.mutate()}
+              disabled={checkUpdatesMutation.isPending}
+            >
+              {checkUpdatesMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4 mr-2" />
+              )}
+              Check for Updates
+            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Monitor
+                </Button>
+              </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
                 <DialogTitle>Create Topic Monitor</DialogTitle>
@@ -156,6 +191,7 @@ export default function PremiumMonitors() {
               </form>
             </DialogContent>
           </Dialog>
+          </div>
         }
       >
         {isLoading ? (
