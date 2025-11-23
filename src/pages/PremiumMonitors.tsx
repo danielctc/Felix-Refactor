@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Loader2, Bell, BellOff, RefreshCw, Edit, Trash2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -186,6 +186,15 @@ export default function PremiumMonitors() {
     setSelectedMonitor(monitor);
     setDeleteDialogOpen(true);
   };
+
+  // Auto-poll for monitor updates every 5 minutes
+  useEffect(() => {
+    const interval = setInterval(() => {
+      checkUpdatesMutation.mutate();
+    }, 300000); // 5 minutes
+
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <DashboardLayout>

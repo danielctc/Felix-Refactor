@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, Sparkles, FileSpreadsheet, Search, Loader2, AlertCircle, Trash2, RefreshCw } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -91,6 +91,25 @@ export default function PremiumProspects() {
       deleteMutation.mutate(listToDelete);
     }
   };
+
+  // Auto-poll running datasets
+  useEffect(() => {
+    if (!lists) return;
+
+    const runningLists = lists.filter(
+      (list) => list.status === 'running' || list.status === 'queued'
+    );
+
+    if (runningLists.length === 0) return;
+
+    const interval = setInterval(() => {
+      runningLists.forEach((list) => {
+        checkStatusMutation.mutate(list.id);
+      });
+    }, 20000); // Check every 20 seconds
+
+    return () => clearInterval(interval);
+  }, [lists]);
 
   return (
     <DashboardLayout>
