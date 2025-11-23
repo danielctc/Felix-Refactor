@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import ctcLogo from "@/assets/ctc-logo.png";
+import authBackground from "@/assets/auth-background.jpg";
 import { SignInFormWithForgot } from "@/features/auth/components/SignInForm";
 import { SignUpForm } from "@/features/auth/components/SignUpForm";
 import { ForgotPasswordForm } from "@/features/auth/components/ForgotPasswordForm";
@@ -53,77 +54,94 @@ const Auth = () => {
   }, [navigate, searchParams, isResettingPassword]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4 relative overflow-hidden">
-      {/* Subtle background gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-muted/20 pointer-events-none" />
+    <div className="flex min-h-screen items-center justify-center p-4 relative overflow-hidden">
+      {/* Calming background image */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url(${authBackground})` }}
+      />
       
-      <div className="w-full max-w-md rounded-xl p-[2px] animate-fade-in relative z-10" style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))' }}>
-        <Card className="w-full border-0 shadow-2xl" style={{ 
-          background: 'linear-gradient(135deg, hsl(var(--background)) 0%, hsl(45 40% 15%) 100%)',
-          backdropFilter: 'blur(8px)'
-        }}>
-        <CardHeader className="text-center space-y-4">
-          <div className="mb-2 flex items-center justify-between">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate("/")}
-              className="gap-2 border-2 border-transparent bg-clip-padding transition-all hover:shadow-lg [background-clip:padding-box,border-box] [background-origin:padding-box,border-box] [background-image:linear-gradient(hsl(var(--background)),hsl(var(--background))),var(--gradient-hero)]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </Button>
-            <img src={ctcLogo} alt="Compare the Cloud" className="h-16 transition-transform hover:scale-105" />
-            <div className="w-[72px]" /> {/* Spacer for centering */}
-          </div>
-          <CardTitle className="text-2xl font-bold text-[hsl(45_100%_50%)]">Universal Technology Report</CardTitle>
-          <CardDescription className="text-base">
-            Sign in or create an account to continue
-            <span className="block text-xs mt-2 text-muted-foreground/80">
-              Business and professional users only
-            </span>
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isResettingPassword ? (
-            <ResetPasswordForm 
-              onSubmit={async (values) => {
-                const result = await updatePassword(values);
-                if (result.success) {
-                  navigate("/home");
-                }
-                return result;
-              }} 
-              loading={loading === "updatePassword"}
-            />
-          ) : showForgotPassword ? (
-            <ForgotPasswordForm 
-              onSubmit={resetPassword} 
-              loading={loading === "resetPassword"}
-              onBackToSignIn={() => setShowForgotPassword(false)}
-            />
-          ) : (
-            <Tabs defaultValue="signin" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="signin">Sign In</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
-              </TabsList>
+      {/* Overlay for better readability */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background/60 to-accent/10 backdrop-blur-sm" />
+      
+      <div className="w-full max-w-md relative z-10 animate-fade-in">
+        <Card className="border border-border/50 shadow-2xl backdrop-blur-md bg-card/95">
+          <CardHeader className="text-center space-y-6 pb-4">
+            <div className="flex items-center justify-between mb-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/")}
+                className="gap-2 hover:bg-primary/10 hover:text-primary transition-colors"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </Button>
+              <img 
+                src={ctcLogo} 
+                alt="Compare the Cloud" 
+                className="h-14 transition-transform hover:scale-105" 
+              />
+              <div className="w-[72px]" /> {/* Spacer for centering */}
+            </div>
+            
+            <div className="space-y-2">
+              <CardTitle className="text-3xl font-heading font-bold bg-gradient-to-r from-primary via-primary to-accent bg-clip-text text-transparent">
+                Universal Technology Report
+              </CardTitle>
+              <CardDescription className="text-base text-muted-foreground">
+                Sign in or create an account to continue
+              </CardDescription>
+              <p className="text-xs text-muted-foreground/70">
+                Business and professional users only
+              </p>
+            </div>
+          </CardHeader>
+          
+          <CardContent className="pt-6">
+            {isResettingPassword ? (
+              <ResetPasswordForm 
+                onSubmit={async (values) => {
+                  const result = await updatePassword(values);
+                  if (result.success) {
+                    navigate("/home");
+                  }
+                  return result;
+                }} 
+                loading={loading === "updatePassword"}
+              />
+            ) : showForgotPassword ? (
+              <ForgotPasswordForm 
+                onSubmit={resetPassword} 
+                loading={loading === "resetPassword"}
+                onBackToSignIn={() => setShowForgotPassword(false)}
+              />
+            ) : (
+              <Tabs defaultValue="signin" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-6">
+                  <TabsTrigger value="signin" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    Sign In
+                  </TabsTrigger>
+                  <TabsTrigger value="signup" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    Sign Up
+                  </TabsTrigger>
+                </TabsList>
 
-              <TabsContent value="signin">
-                <SignInFormWithForgot 
-                  onSubmit={signIn} 
-                  loading={loading === "signIn"}
-                  onForgotPassword={() => setShowForgotPassword(true)}
-                />
-              </TabsContent>
+                <TabsContent value="signin">
+                  <SignInFormWithForgot 
+                    onSubmit={signIn} 
+                    loading={loading === "signIn"}
+                    onForgotPassword={() => setShowForgotPassword(true)}
+                  />
+                </TabsContent>
 
-              <TabsContent value="signup">
-                <SignUpForm onSubmit={signUp} loading={loading === "signUp"} />
-              </TabsContent>
-            </Tabs>
-          )}
-        </CardContent>
-      </Card>
+                <TabsContent value="signup">
+                  <SignUpForm onSubmit={signUp} loading={loading === "signUp"} />
+                </TabsContent>
+              </Tabs>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
