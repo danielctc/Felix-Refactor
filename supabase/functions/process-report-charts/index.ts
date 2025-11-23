@@ -526,96 +526,101 @@ function parseMarkdownTables(markdown: string): any[] {
 
 function extractMetricsFromMarkdown(markdown: string): any[] {
   const charts: any[] = [];
-  console.log("Starting regex-based chart extraction from markdown length:", markdown.length);
+  console.log("Starting regex extraction from", markdown.length, "chars");
 
-  // Enhanced Pattern 1: Investment amounts - "£X billion", "$X billion"
-  const investmentData: Map<string, number> = new Map();
-  const investmentPattern = /(?:£|$|€)(\d+(?:\.\d+)?)\s*(?:billion|bn|million|mn|m)\s+(?:in|of|for|invested|investment|funding|raised)(?:[^.]{0,80}?(?:in|for)\s+(\d{4}))?/gi;
-  
+  // Pattern 1: SME percentage breakdown "95% of all identified AI companies [are SMEs]"
+  const smeData: Array<{segment: string, percentage: number}> = [];
+  const smePattern = /(\d{1,3})%\s+of\s+(?:all\s+)?(?:identified\s+)?AI\s+companies/gi;
   let match;
-  while ((match = investmentPattern.exec(markdown)) !== null) {
-    let value = parseFloat(match[1]);
-    const unit = match[0].toLowerCase();
-    const year = match[2] || 'Current';
-    
-    // Convert to billions for consistency
-    if (unit.includes('million') || unit.includes('mn') || unit.includes('m')) {
-      value = value / 1000;
-    }
-    
-    if (value > 0.1) { // At least £100M
-      investmentData.set(year, Math.max(investmentData.get(year) || 0, value));
+  while ((match = smePattern.exec(markdown)) !== null) {
+    const percentage = parseInt(match[1]);
+    if (percentage >= 10 && percentage <= 100) {
+      smeData.push({ segment: 'SMEs', percentage });
+      smeData.push({ segment: 'Large Corps', percentage: 100 - percentage });
+      break; // Only need first match
     }
   }
-  
-  if (investmentData.size >= 2) {
-    const data = Array.from(investmentData.entries())
-      .map(([year, value]) => ({ year, value, label: year }))
-      .sort((a, b) => {
-        if (a.year === 'Current') return 1;
-        if (b.year === 'Current') return -1;
-        return parseInt(a.year) - parseInt(b.year);
-      });
+  if (smeData.length > 0) {
     charts.push({
-      type: 'bar',
-      title: 'Investment & Funding (£ Billion)',
-      dataKey: 'value',
-      xAxisKey: 'label',
+      title: 'UK AI Company Composition by Size',
+      dataKey: 'percentage',
+      xAxisKey: 'segment',
+      data: smeData,
+      extraction_method: 'regex'
+    });
+  }
+
+  // Pattern 2: Year-over-year adoption "from 55% in 2023 to 75% in 2024"
+  const adoptionYears: Map<string, number> = new Map();
+  const adoptionPattern = /from\s+(\d{1,3})%\s+in\s+(\d{4})\s+to\s+(\d{1,3})%\s+in\s+(\d{4})/gi;
+  while ((match = adoptionPattern.exec(markdown)) !== null) {
+    adoptionYears.set(match[2], parseInt(match[1]));
+    adoptionYears.set(match[4], parseInt(match[3]));
+  }
+  if (adoptionYears.size >= 2) {
+    const data = Array.from(adoptionYears.entries())
+      .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+      .map(([year, percentage]) => ({ year, percentage }));
+    charts.push({
+      title: 'Generative AI Adoption Rate (%)',
+      dataKey: 'percentage',
+      xAxisKey: 'year',
       data,
       extraction_method: 'regex'
     });
-    console.log("Added investment chart with", data.length, "data points");
   }
 
-  // Enhanced Pattern 2: Growth percentages - "X% growth", "increased by X%"
-  const growthData: Array<{metric: string, percentage: number}> = [];
-  const growthPattern = /(?:growth|increase|rise|expansion)\s+of\s+(?:approximately\s+)?(\d{1,3})%|(?:grew|increased|rose)\s+by\s+(\d{1,3})%/gi;
-  
-  while ((match = growthPattern.exec(markdown)) !== null) {
-    const percentage = parseInt(match[1] || match[2]);
-    if (percentage >= 5 && percentage <= 200) {
-      const context = markdown.substring(Math.max(0, match.index - 100), match.index).toLowerCase();
-      let metric = 'Growth';
-      
-      if (context.includes('revenue')) metric = 'Revenue Growth';
-      else if (context.includes('employ')) metric = 'Employment Growth';
-      else if (context.includes('firm') || context.includes('company')) metric = 'Firm Growth';
-      else if (context.includes('adoption')) metric = 'Adoption Growth';
-      
-      growthData.push({ metric, percentage });
-    }
+  // Pattern 3: Skills vs Computing barrier "71% report lack of skills, 66% cite computing"
+  const barrierData: Array<{barrier: string, percentage: number}> = [];
+  const skillsMatch = markdown.match(/(\d{1,3})%\s+of\s+businesses\s+report\s+a\s+lack\s+of\s+AI\s+skills/i);
+  const computeMatch = markdown.match(/(\d{1,3})%\s+(?:who\s+)?cite\s+a\s+lack\s+of\s+computing/i);
+  if (skillsMatch && computeMatch) {
+    barrierData.push({ barrier: 'Skills Gap', percentage: parseInt(skillsMatch[1]) });
+    barrierData.push({ barrier: 'Computing Power', percentage: parseInt(computeMatch[1]) });
   }
-  
-  if (growthData.length >= 2) {
-    const uniqueGrowth = new Map<string, number>();
-    growthData.forEach(item => {
-      if (!uniqueGrowth.has(item.metric) || uniqueGrowth.get(item.metric)! < item.percentage) {
-        uniqueGrowth.set(item.metric, item.percentage);
-      }
+  if (barrierData.length >= 2) {
+    charts.push({
+      title: 'Top AI Adoption Barriers (%)',
+      dataKey: 'percentage',
+      xAxisKey: 'barrier',
+      data: barrierData.sort((a, b) => b.percentage - a.percentage),
+      extraction_method: 'regex'
     });
-    
-    if (uniqueGrowth.size >= 2) {
-      const data = Array.from(uniqueGrowth.entries()).map(([metric, percentage]) => ({
-        metric,
-        percentage
-      }));
-      charts.push({
-        type: 'bar',
-        title: 'Growth Rates (%)',
-        dataKey: 'percentage',
-        xAxisKey: 'metric',
-        data,
-        extraction_method: 'regex'
-      });
-      console.log("Added growth rates chart with", data.length, "data points");
-    }
   }
 
-  // Original Pattern 1: AI Firm Growth
+  // Pattern 4: Investment amounts "£2.9 billion" and "$3.5 billion"
+  const investmentData: Map<string, number> = new Map();
+  const investmentPattern = /(?:£|\$)(\d+(?:\.\d+)?)\s*billion/gi;
+  while ((match = investmentPattern.exec(markdown)) !== null) {
+    const value = parseFloat(match[1]);
+    if (value >= 1 && value <= 100) {
+      const context = markdown.substring(Math.max(0, match.index - 80), match.index + 50).toLowerCase();
+      let category = 'Investment';
+      if (context.includes('inward')) category = 'Inward Investment';
+      else if (context.includes('vc') || context.includes('london')) category = 'VC Funding';
+      else if (context.includes('gdp') || context.includes('economic')) category = 'GDP Impact';
+      
+      if (!investmentData.has(category) || investmentData.get(category)! < value) {
+        investmentData.set(category, value);
+      }
+    }
+  }
+  if (investmentData.size >= 2) {
+    const data = Array.from(investmentData.entries())
+      .map(([category, value]) => ({ category, value }))
+      .sort((a, b) => b.value - a.value);
+    charts.push({
+      title: 'UK AI Investment & Economic Impact (£ Billions)',
+      dataKey: 'value',
+      xAxisKey: 'category',
+      data,
+      extraction_method: 'regex'
+    });
+  }
+
+  // Pattern 5: Firm growth over time "5,800 firms in 2024" with growth rate
   const firmData: Map<string, number> = new Map();
-  const firmPattern = /(?:over\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+(?:AI\s+)?(?:firms?|companies)\s+(?:in|for)\s+(\d{4})/gi;
-  const firmGrowthPattern = /(?:growing|increased?)\s+(?:by\s+)?\*{0,2}(\d{1,3})%\*{0,2}[^.]{0,100}?(?:to\s+(?:over\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+(?:firms?|companies)\s+in\s+(\d{4}))/gi;
-  
+  const firmPattern = /(?:over\s+)?(\d{1,3}(?:,\d{3})*)\s+(?:AI\s+)?(?:firms?|companies)\s+(?:in|by)\s+(\d{4})/gi;
   while ((match = firmPattern.exec(markdown)) !== null) {
     const count = parseInt(match[1].replace(/,/g, ''));
     const year = match[2];
@@ -624,244 +629,108 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     }
   }
   
-  // Extract growth rates to calculate previous year
-  while ((match = firmGrowthPattern.exec(markdown)) !== null) {
-    const growthRate = parseInt(match[1]);
-    const currentCount = parseInt(match[2].replace(/,/g, ''));
-    const year = match[3];
-    if (growthRate > 0 && currentCount > 100) {
-      firmData.set(year, currentCount);
-      // Calculate previous year value
-      const previousCount = Math.round(currentCount / (1 + growthRate / 100));
-      const previousYear = String(parseInt(year) - 1);
-      if (!firmData.has(previousYear) || firmData.get(previousYear)! < previousCount) {
-        firmData.set(previousYear, previousCount);
-      }
-    }
+  // Calculate earlier year from growth rate
+  const growthMatch = markdown.match(/growing?\s+by\s+(\d{1,3})%/i);
+  if (growthMatch && firmData.has('2024')) {
+    const growthRate = parseInt(growthMatch[1]);
+    const current = firmData.get('2024')!;
+    const previous = Math.round(current / (1 + growthRate / 100));
+    firmData.set('2022', previous);
   }
   
-  console.log("Firm data extracted:", firmData.size, "entries", Array.from(firmData.entries()));
   if (firmData.size >= 2) {
     const data = Array.from(firmData.entries())
-      .map(([year, value]) => ({ year, value, label: year }))
-      .sort((a, b) => parseInt(a.year) - parseInt(b.year));
+      .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+      .map(([year, value]) => ({ year, value }));
     charts.push({
-      type: 'bar',
-      title: 'AI Firm Growth Over Time',
+      title: 'UK AI Firm Count Growth',
       dataKey: 'value',
-      xAxisKey: 'label',
-      data,
-      extraction_method: 'regex'
-    });
-    console.log("Added firm growth chart with", data.length, "data points");
-  } else {
-    console.log("Not enough firm data points:", firmData.size);
-  }
-
-  // Chart 2: AI Employment Growth - looking for employment numbers
-  const empData: Map<string, number> = new Map();
-  // Matches: "total of **86,139** in 2024" or "86,139 people in 2024"
-  const empPattern = /(?:total of\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+(?:people|workers|employees|individuals|AI-related employment)\s+(?:in|for)\s+(\d{4})/gi;
-  const empGrowthPattern = /employment.*?increased?\s+(?:by\s+)?\*{0,2}(\d{1,3})%\*{0,2}[^.]{0,100}?(?:to\s+(?:a total of\s+)?\*{0,2}(\d{1,3}(?:,\d{3})*)\*{0,2}\s+in\s+(\d{4}))/gi;
-  
-  while ((match = empPattern.exec(markdown)) !== null) {
-    const count = parseInt(match[1].replace(/,/g, ''));
-    const year = match[2];
-    if (count > 10000 && count < 200000) {
-      empData.set(year, Math.max(empData.get(year) || 0, count));
-    }
-  }
-  
-  // Extract growth rates
-  while ((match = empGrowthPattern.exec(markdown)) !== null) {
-    const growthRate = parseInt(match[1]);
-    const currentCount = parseInt(match[2].replace(/,/g, ''));
-    const year = match[3];
-    if (growthRate > 0 && currentCount > 10000) {
-      empData.set(year, currentCount);
-      const previousCount = Math.round(currentCount / (1 + growthRate / 100));
-      const previousYear = String(parseInt(year) - 1);
-      if (!empData.has(previousYear) || empData.get(previousYear)! < previousCount) {
-        empData.set(previousYear, previousCount);
-      }
-    }
-  }
-  
-  console.log("Employment data extracted:", empData.size, "entries", Array.from(empData.entries()));
-  if (empData.size >= 2) {
-    const data = Array.from(empData.entries())
-      .map(([year, value]) => ({ year, value, label: year }))
-      .sort((a, b) => parseInt(a.year) - parseInt(b.year));
-    charts.push({
-      type: 'bar',
-      title: 'AI Employment Growth',
-      dataKey: 'value',
-      xAxisKey: 'label',
-      data,
-      extraction_method: 'regex'
-    });
-    console.log("Added employment chart with", data.length, "data points");
-  } else {
-    console.log("Not enough employment data points:", empData.size);
-  }
-
-  // Chart 3: GDP Impact Projections - "£79.3 billion by 2035"
-  const gdpData: Map<string, number> = new Map();
-  // Matches: "**£79.3 billion**" or "£79.3 billion by 2035"
-  const gdpPattern = /\*{0,2}£(\d+(?:\.\d+)?)\s*billion\*{0,2}[^0-9]{0,50}?(?:by|in|to)\s+(\d{4})/gi;
-  
-  while ((match = gdpPattern.exec(markdown)) !== null) {
-    const value = parseFloat(match[1]);
-    const year = match[2];
-    if (value && year) {
-      gdpData.set(year, Math.max(gdpData.get(year) || 0, value));
-    }
-  }
-  
-  if (gdpData.size >= 2) {
-    const data = Array.from(gdpData.entries())
-      .map(([year, value]) => ({ year, value, label: year }))
-      .sort((a, b) => parseInt(a.year) - parseInt(b.year));
-    charts.push({
-      type: 'bar',
-      title: 'Projected GDP Impact (£ Billion)',
-      dataKey: 'value',
-      xAxisKey: 'label',
-      data,
-      extraction_method: 'regex'
-    });
-    console.log("Added GDP projection chart with", data.length, "data points");
-  }
-
-  // Chart 4: AI Adoption Trends - "from **55%** to **75%**"
-  const adoptionData: Array<{category: string, before: number, after: number}> = [];
-  // Matches: "from **55%** in 2023 to **75%** in 2024" or similar
-  const adoptionPattern = /(?:from|increased from)\s+\*{0,2}(\d{1,3})%\*{0,2}\s+(?:in \d{4}\s+)?(?:to|in \d{4} to)\s+\*{0,2}(\d{1,3})%\*{0,2}/gi;
-  
-  while ((match = adoptionPattern.exec(markdown)) !== null) {
-    const before = parseInt(match[1]);
-    const after = parseInt(match[2]);
-    if (before > 0 && after > before && after <= 100) {
-      const contextStart = Math.max(0, match.index - 100);
-      const contextEnd = Math.min(markdown.length, match.index + match[0].length + 50);
-      const context = markdown.substring(contextStart, contextEnd).toLowerCase();
-      
-      let category = "AI Adoption";
-      if (context.includes("generative ai") || context.includes("gen ai")) {
-        category = "Generative AI";
-      } else if (context.includes("overall") || context.includes("general")) {
-        category = "Overall AI";
-      }
-      
-      adoptionData.push({ category, before, after });
-    }
-  }
-  
-  if (adoptionData.length >= 1) {
-    const data = adoptionData.map(item => [
-      { category: item.category, year: "Before", percentage: item.before },
-      { category: item.category, year: "After", percentage: item.after }
-    ]).flat();
-    
-    charts.push({
-      type: 'bar',
-      title: 'AI Adoption Trends (%)',
-      dataKey: 'percentage',
       xAxisKey: 'year',
       data,
       extraction_method: 'regex'
     });
-    console.log("Added adoption trends chart with", adoptionData.length, "categories");
   }
 
-  // Chart 5: Barriers to AI Adoption - "**71%** of businesses report"
-  const barrierData: Array<{barrier: string, percentage: number}> = [];
-  // Matches: "**71%** of businesses report a lack of AI skills"
-  const barrierPattern = /\*{0,2}(\d{1,3})%\*{0,2}\s+of\s+(?:businesses|companies|firms)\s+(?:report|cite|identify|mention)[^.]{0,150}?(?:lack of |shortage of |constraint.*?)?(AI\s+)?(skills?|computing|infrastructure|data|talent|cost|power)/gi;
-  
-  while ((match = barrierPattern.exec(markdown)) !== null) {
-    const percentage = parseInt(match[1]);
-    const barrier = match[3]?.toLowerCase() || '';
-    
-    if (percentage > 10 && percentage <= 100 && barrier) {
-      let barrierName = barrier;
-      if (barrier.includes("skill")) barrierName = "Skills Gap";
-      else if (barrier.includes("comput") || barrier.includes("infrastructure")) barrierName = "Computing Resources";
-      else if (barrier.includes("data")) barrierName = "Data Quality";
-      else if (barrier.includes("cost")) barrierName = "Cost";
-      else if (barrier.includes("talent")) barrierName = "Talent Shortage";
-      
-      barrierData.push({ barrier: barrierName, percentage });
+  // Pattern 6: Regional distribution - London vs Rest
+  const regionData: Array<{region: string, percentage: number}> = [];
+  const londonMatch = markdown.match(/London[^.]{0,100}?(\d{1,3})%/i);
+  if (londonMatch) {
+    const londonPct = parseInt(londonMatch[1]);
+    if (londonPct >= 50 && londonPct <= 90) {
+      regionData.push({ region: 'London & South East', percentage: londonPct });
+      regionData.push({ region: 'Rest of UK', percentage: 100 - londonPct });
     }
   }
-  
-  // Deduplicate barriers
-  const uniqueBarriers = new Map<string, number>();
-  barrierData.forEach(item => {
-    if (!uniqueBarriers.has(item.barrier) || uniqueBarriers.get(item.barrier)! < item.percentage) {
-      uniqueBarriers.set(item.barrier, item.percentage);
-    }
-  });
-  
-  if (uniqueBarriers.size >= 2) {
-    const data = Array.from(uniqueBarriers.entries())
-      .map(([barrier, percentage]) => ({ barrier, percentage }))
-      .sort((a, b) => b.percentage - a.percentage);
+  if (regionData.length >= 2) {
     charts.push({
-      type: 'bar',
-      title: 'Barriers to AI Adoption (%)',
+      title: 'Geographic Distribution of AI Firms (%)',
       dataKey: 'percentage',
-      xAxisKey: 'barrier',
-      layout: 'vertical',
-      data,
+      xAxisKey: 'region',
+      data: regionData,
       extraction_method: 'regex'
     });
-    console.log("Added barriers chart with", data.length, "data points");
   }
 
-  // Chart 6: Regional Distribution - "75% in London"
-  const regData: Array<{region: string, percentage: number}> = [];
-  const regPattern = /(?:approximately\s+)?(\d{1,3})%\s+(?:of|in|account for).*?(?:London[^.]{0,80}?(?:South East|East of England)|registered office locations)/gi;
-  
-  while ((match = regPattern.exec(markdown)) !== null) {
-    const percentage = parseInt(match[1]);
-    if (percentage > 10 && percentage <= 100) {
-      const contextStart = Math.max(0, match.index - 50);
-      const contextEnd = Math.min(markdown.length, match.index + match[0].length + 100);
-      const context = markdown.substring(contextStart, contextEnd);
-      
-      if (context.includes("London") || context.includes("South East")) {
-        regData.push({ region: "London, SE & East", percentage });
-      } else {
-        regData.push({ region: "Other Regions", percentage: 100 - percentage });
+  // Pattern 7: Employment growth "86,139 in 2024" with growth rate
+  const empData: Map<string, number> = new Map();
+  const empPattern = /(\d{1,3}(?:,\d{3})*)\s+in\s+(\d{4})/gi;
+  while ((match = empPattern.exec(markdown)) !== null) {
+    const context = markdown.substring(Math.max(0, match.index - 50), match.index);
+    if (context.toLowerCase().includes('employ')) {
+      const count = parseInt(match[1].replace(/,/g, ''));
+      const year = match[2];
+      if (count > 10000 && count < 200000) {
+        empData.set(year, count);
       }
     }
   }
   
-  const uniqueRegions = new Map<string, number>();
-  regData.forEach(item => {
-    if (!uniqueRegions.has(item.region) || uniqueRegions.get(item.region)! < item.percentage) {
-      uniqueRegions.set(item.region, item.percentage);
-    }
-  });
+  // Calculate previous year from growth
+  const empGrowthMatch = markdown.match(/employment\s+(?:has\s+)?increased?\s+by\s+(\d{1,3})%/i);
+  if (empGrowthMatch && empData.has('2024')) {
+    const growthRate = parseInt(empGrowthMatch[1]);
+    const current = empData.get('2024')!;
+    const previous = Math.round(current / (1 + growthRate / 100));
+    empData.set('2023', previous);
+  }
   
-  if (uniqueRegions.size >= 2) {
-    const data = Array.from(uniqueRegions.entries()).map(([region, percentage]) => ({
-      region,
-      percentage
-    }));
+  if (empData.size >= 2) {
+    const data = Array.from(empData.entries())
+      .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+      .map(([year, value]) => ({ year, value }));
     charts.push({
-      type: 'bar',
-      title: 'Regional Distribution of AI Firms (%)',
-      dataKey: 'percentage',
-      xAxisKey: 'region',
-      layout: 'vertical',
+      title: 'AI-Related Employment Growth',
+      dataKey: 'value',
+      xAxisKey: 'year',
       data,
       extraction_method: 'regex'
     });
-    console.log("Added regional distribution chart with", data.length, "data points");
   }
 
-  console.log(`Extracted ${charts.length} total charts from markdown`);
-  return charts; // Return all charts, no limit
+  // Pattern 8: GDP projections over years
+  const gdpData: Map<string, number> = new Map();
+  const gdpPattern = /£(\d+(?:\.\d+)?)\s*billion.*?(?:by|in)\s+(\d{4})/gi;
+  while ((match = gdpPattern.exec(markdown)) !== null) {
+    const context = markdown.substring(Math.max(0, match.index - 30), match.index + match[0].length);
+    if (context.toLowerCase().includes('gdp') || context.toLowerCase().includes('economic')) {
+      const value = parseFloat(match[1]);
+      const year = match[2];
+      gdpData.set(year, value);
+    }
+  }
+  if (gdpData.size >= 2) {
+    const data = Array.from(gdpData.entries())
+      .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+      .map(([year, value]) => ({ year, value }));
+    charts.push({
+      title: 'Projected AI Economic Impact (£ Billions)',
+      dataKey: 'value',
+      xAxisKey: 'year',
+      data,
+      extraction_method: 'regex'
+    });
+  }
+
+  console.log(`📊 Extracted ${charts.length} charts from text patterns`);
+  return charts;
 }
