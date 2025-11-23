@@ -485,9 +485,25 @@ function parseMarkdownTables(markdown: string): any[] {
           const rowData: any = {};
           headers.forEach((header, idx) => {
             const cell = cells[idx];
-            // Parse numbers (remove £, $, %, commas)
-            const cleaned = cell.replace(/[£$%,]/g, '').trim();
-            const num = parseFloat(cleaned);
+            // Parse numbers with B/M notation and remove extra text
+            let cleaned = cell
+              .replace(/[£$%,]/g, '')  // Remove currency symbols
+              .replace(/\([^)]*\)/g, '') // Remove text in parentheses
+              .replace(/\+/g, '')       // Remove + signs
+              .trim()
+              .split(/\s+/)[0];        // Take first token only
+            
+            // Handle B (billions) and M (millions) notation
+            let multiplier = 1;
+            if (cleaned.toLowerCase().endsWith('b')) {
+              multiplier = 1000000000;
+              cleaned = cleaned.slice(0, -1);
+            } else if (cleaned.toLowerCase().endsWith('m')) {
+              multiplier = 1000000;
+              cleaned = cleaned.slice(0, -1);
+            }
+            
+            const num = parseFloat(cleaned) * multiplier;
             rowData[header] = !isNaN(num) && cleaned.length > 0 ? num : cell;
           });
           
