@@ -1,13 +1,13 @@
 import { parallelGet } from "../_shared/parallel.ts";
 
 type MonitorEvent = {
-  title?: string;
-  url?: string;
-  link?: string;
-  snippet?: string;
-  summary?: string;
+  type?: string;
+  event_group_id?: string;
+  output?: string;
   event_date?: string;
-  date?: string;
+  source_urls?: string[];
+  error?: string;
+  monitor_ts?: string;
   [key: string]: unknown;
 };
 
@@ -58,22 +58,23 @@ Deno.serve(async (req) => {
       }
 
       try {
-        // Fetch monitor executions from Parallel API
+        // Fetch monitor events from Parallel API
         const items = await parallelGet(
-          `/v1alpha/monitors/${monitor.run_id}/executions`
+          `/v1alpha/monitors/${monitor.run_id}/events`
         ) as MonitorItemsResponse;
 
-        const events: MonitorEvent[] = items?.events ?? [];
+        const allEvents: MonitorEvent[] = items?.events ?? [];
+        // Filter for only actual events (not completion or error types)
+        const events = allEvents.filter(e => e.type === "event");
 
         const seenUrls = new Set<string>();
         const eventBatch = [] as Array<Record<string, unknown>>;
 
         for (const event of events) {
           // Get the first source URL if available
-          const sourceUrls = (event as any).source_urls;
-          const url = Array.isArray(sourceUrls) && sourceUrls.length > 0 
-            ? sourceUrls[0] 
-            : (event.url ?? event.link ?? null);
+          const url = Array.isArray(event.source_urls) && event.source_urls.length > 0 
+            ? event.source_urls[0] 
+            : null;
 
           if (url) {
             if (seenUrls.has(url)) continue;
@@ -82,10 +83,10 @@ Deno.serve(async (req) => {
 
           eventBatch.push({
             monitor_id: monitor.id,
-            title: (event as any).output ?? event.title ?? "Update",
+            title: event.output ?? "Update",
             source_url: url,
-            summary: (event as any).output ?? event.snippet ?? event.summary ?? null,
-            published_at: event.event_date ?? event.date ?? now,
+            summary: event.output ?? null,
+            published_at: event.event_date ?? now,
             content: JSON.stringify(event),
           });
         }
