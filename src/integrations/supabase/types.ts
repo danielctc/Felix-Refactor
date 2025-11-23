@@ -851,6 +851,7 @@ export type Database = {
       }
       guide_pages: {
         Row: {
+          admin_only: boolean | null
           content: string
           created_at: string
           display_order: number
@@ -863,6 +864,7 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          admin_only?: boolean | null
           content: string
           created_at?: string
           display_order?: number
@@ -875,6 +877,7 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          admin_only?: boolean | null
           content?: string
           created_at?: string
           display_order?: number
@@ -898,6 +901,7 @@ export type Database = {
       }
       guide_sections: {
         Row: {
+          admin_only: boolean | null
           created_at: string
           description: string | null
           display_order: number
@@ -908,6 +912,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          admin_only?: boolean | null
           created_at?: string
           description?: string | null
           display_order?: number
@@ -918,6 +923,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          admin_only?: boolean | null
           created_at?: string
           description?: string | null
           display_order?: number

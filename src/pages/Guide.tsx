@@ -17,6 +17,7 @@ interface GuideSection {
   slug: string;
   description: string | null;
   display_order: number;
+  admin_only: boolean;
 }
 
 interface GuidePage {
@@ -27,6 +28,7 @@ interface GuidePage {
   content: string;
   video_url: string | null;
   display_order: number;
+  admin_only: boolean;
 }
 
 export default function Guide() {
