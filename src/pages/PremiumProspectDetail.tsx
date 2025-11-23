@@ -1,13 +1,15 @@
 import { useParams, Navigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 
 export default function PremiumProspectDetail() {
   const { listId } = useParams();
+  const queryClient = useQueryClient();
 
   const { data: list, isLoading } = useQuery({
     queryKey: ["prospect-list", listId],
@@ -34,6 +36,23 @@ export default function PremiumProspectDetail() {
       };
     },
     enabled: !!listId,
+  });
+
+  const refreshResultsMutation = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke('parallel-check-status', {
+        body: { list_id: listId }
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["prospect-list", listId] });
+      toast.success("Results refreshed");
+    },
+    onError: (error: any) => {
+      toast.error("Failed to refresh: " + (error.message || "Unknown error"));
+    },
   });
 
   if (!listId) {
@@ -119,14 +138,35 @@ export default function PremiumProspectDetail() {
         ]}
       >
         <div className="mb-6 flex items-center justify-between">
-          <Button
-            onClick={exportCsv}
-            disabled={!list.rows.length}
-            className="gap-2"
-          >
-            <Download className="h-4 w-4" />
-            Export CSV
-          </Button>
+          <div className="flex gap-2">
+            {list.status === 'completed' && list.rows.length === 0 && (
+              <Button
+                onClick={() => refreshResultsMutation.mutate()}
+                disabled={refreshResultsMutation.isPending}
+                variant="outline"
+              >
+                {refreshResultsMutation.isPending ? (
+                  <>
+                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                    Fetching Results...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Refresh Results
+                  </>
+                )}
+              </Button>
+            )}
+            <Button
+              onClick={exportCsv}
+              disabled={!list.rows.length}
+              className="gap-2"
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </Button>
+          </div>
         </div>
 
         {!list.rows.length ? (

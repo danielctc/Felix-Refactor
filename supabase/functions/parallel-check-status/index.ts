@@ -104,24 +104,28 @@ Deno.serve(async (req) => {
         const resultsData = await parallelGet(`/v1beta/findall/runs/${prospectList.run_id}/result`);
         console.log('FindAll results response:', JSON.stringify(resultsData, null, 2));
         
-        const results = resultsData.matches || resultsData.results || [];
+        // The API returns { run: {...}, candidates: [...] }
+        const candidates = resultsData.candidates || [];
         
-        if (results.length > 0) {
-          updateData.result_count = results.length;
+        // Filter to only matched candidates
+        const matchedCandidates = candidates.filter((c: any) => c.match_status === 'matched');
+        
+        if (matchedCandidates.length > 0) {
+          updateData.result_count = matchedCandidates.length;
           
           // Insert prospect results
-          const prospectResults = results.map((result: any, index: number) => ({
+          const prospectResults = matchedCandidates.map((candidate: any, index: number) => ({
             list_id: prospectList.id,
             row_number: index + 1,
-            name: result.name || null,
-            company_name: result.name || result.company_name || null,
-            description: result.description || result.bio || null,
-            website: result.website || result.domain || null,
-            location: result.location || result.headquarters || null,
-            sector: result.industry || result.sector || null,
-            funding_round: result.funding_round || null,
-            funding_amount: result.funding_amount || null,
-            enriched_data: result,
+            name: candidate.name || null,
+            company_name: candidate.name || null,
+            description: candidate.description || null,
+            website: candidate.url || null,
+            location: candidate.output?.location || null,
+            sector: candidate.output?.sector || candidate.output?.industry || null,
+            funding_round: candidate.output?.funding_round || null,
+            funding_amount: candidate.output?.funding_amount || null,
+            enriched_data: candidate,
           }));
 
           const { error: insertError } = await supabase
@@ -131,8 +135,11 @@ Deno.serve(async (req) => {
           if (insertError) {
             console.error('Error inserting prospect results:', insertError);
           } else {
-            console.log(`Successfully inserted ${results.length} prospect results`);
+            console.log(`Successfully inserted ${matchedCandidates.length} prospect results`);
           }
+        } else {
+          console.log('No matched candidates found');
+          updateData.result_count = 0;
         }
       } catch (error) {
         console.error('Error fetching results:', error);
