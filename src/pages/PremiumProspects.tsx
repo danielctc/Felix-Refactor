@@ -28,7 +28,7 @@ export default function PremiumProspects() {
   const [listToDelete, setListToDelete] = useState<string | null>(null);
 
   // Fetch prospect lists from the database
-  const { data: lists, isLoading, error } = useQuery({
+  const { data: lists, isLoading, error, refetch } = useQuery({
     queryKey: ["prospect-lists"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -37,12 +37,25 @@ export default function PremiumProspects() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
+      
+      // Check status of running queries
+      const runningLists = data?.filter(list => list.status === 'running') || [];
+      for (const list of runningLists) {
+        try {
+          await supabase.functions.invoke('parallel-check-status', {
+            body: { list_id: list.id }
+          });
+        } catch (error) {
+          console.error('Error checking status:', error);
+        }
+      }
+      
       return data;
     },
     refetchInterval: (query) => {
-      // Auto-refresh every 10 seconds if there are any running queries
+      // Auto-refresh every 15 seconds if there are any running queries
       const hasRunning = query.state.data?.some((list: any) => list.status === 'running');
-      return hasRunning ? 10000 : false;
+      return hasRunning ? 15000 : false;
     },
   });
 
