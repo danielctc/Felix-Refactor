@@ -2377,12 +2377,15 @@ export type Database = {
           created_at: string | null
           error_message: string | null
           id: string
+          imported_markdown: string | null
+          is_public: boolean | null
           output_data: Json | null
           processor: string | null
           progress_stage: string | null
           question: string
           report_category: string | null
           run_id: string | null
+          source: string | null
           status: string
           target_audience: string | null
           time_focus: string | null
@@ -2395,12 +2398,15 @@ export type Database = {
           created_at?: string | null
           error_message?: string | null
           id?: string
+          imported_markdown?: string | null
+          is_public?: boolean | null
           output_data?: Json | null
           processor?: string | null
           progress_stage?: string | null
           question: string
           report_category?: string | null
           run_id?: string | null
+          source?: string | null
           status?: string
           target_audience?: string | null
           time_focus?: string | null
@@ -2413,12 +2419,15 @@ export type Database = {
           created_at?: string | null
           error_message?: string | null
           id?: string
+          imported_markdown?: string | null
+          is_public?: boolean | null
           output_data?: Json | null
           processor?: string | null
           progress_stage?: string | null
           question?: string
           report_category?: string | null
           run_id?: string | null
+          source?: string | null
           status?: string
           target_audience?: string | null
           time_focus?: string | null

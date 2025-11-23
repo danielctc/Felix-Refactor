@@ -1,0 +1,144 @@
+import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ProcessReportChartsButton } from "@/components/ProcessReportChartsButton";
+import { Eye, FileText, Globe } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type ResearchReport = {
+  id: string;
+  title: string;
+  question: string;
+  status: string;
+  report_category?: string;
+  created_at: string;
+  source?: string;
+  is_public?: boolean;
+};
+
+interface ResearchReportCardProps {
+  report: ResearchReport;
+  onUpdate?: () => void;
+}
+
+const categoryConfig: Record<string, { label: string; gradient: string; icon: string }> = {
+  "markets-finance": {
+    label: "MARKETS & FINANCE",
+    gradient: "from-blue-500/20 via-cyan-500/10 to-blue-500/5",
+    icon: "📊",
+  },
+  "companies-products": {
+    label: "COMPANIES & PRODUCTS",
+    gradient: "from-green-500/20 via-emerald-500/10 to-green-500/5",
+    icon: "🏢",
+  },
+  "history-society": {
+    label: "HISTORY & SOCIETY",
+    gradient: "from-purple-500/20 via-pink-500/10 to-purple-500/5",
+    icon: "📚",
+  },
+  healthcare: {
+    label: "HEALTHCARE",
+    gradient: "from-red-500/20 via-rose-500/10 to-red-500/5",
+    icon: "🏥",
+  },
+  "compliance-regulatory": {
+    label: "COMPLIANCE & REGULATORY",
+    gradient: "from-orange-500/20 via-amber-500/10 to-orange-500/5",
+    icon: "⚖️",
+  },
+  "science-technology": {
+    label: "SCIENCE & TECHNOLOGY",
+    gradient: "from-teal-500/20 via-blue-500/10 to-teal-500/5",
+    icon: "🔬",
+  },
+  miscellaneous: {
+    label: "MISCELLANEOUS",
+    gradient: "from-gray-500/20 via-slate-500/10 to-gray-500/5",
+    icon: "📁",
+  },
+};
+
+const statusVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
+  completed: "default",
+  running: "secondary",
+  queued: "outline",
+  failed: "destructive",
+};
+
+export function ResearchReportCard({ report, onUpdate }: ResearchReportCardProps) {
+  const category = categoryConfig[report.report_category || "miscellaneous"];
+
+  return (
+    <div className="group rounded-xl border bg-card shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden">
+      {/* Status Badge - Absolute Position */}
+      <div className="absolute top-4 right-4 z-10">
+        <Badge variant={statusVariant[report.status] ?? "outline"} className="shadow-md">
+          {report.status}
+        </Badge>
+      </div>
+
+      {/* Category Badge */}
+      <div className="p-4 pb-0">
+        <Badge variant="outline" className="font-semibold tracking-wide">
+          {category.label}
+        </Badge>
+      </div>
+
+      {/* Thumbnail with gradient */}
+      <div
+        className={cn(
+          "mx-4 mt-3 rounded-lg h-32 flex items-center justify-center text-6xl bg-gradient-to-br",
+          category.gradient,
+          "border border-border/50 group-hover:scale-105 transition-transform duration-300"
+        )}
+      >
+        {category.icon}
+      </div>
+
+      {/* Content */}
+      <div className="p-4 space-y-3">
+        <div>
+          <h3 className="text-lg font-semibold line-clamp-2 group-hover:text-primary transition-colors">
+            {report.title}
+          </h3>
+          <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{report.question}</p>
+        </div>
+
+        {/* Tags */}
+        <div className="flex flex-wrap gap-2">
+          {report.source === "imported" && (
+            <Badge variant="secondary" className="text-xs">
+              <FileText className="h-3 w-3 mr-1" />
+              Imported
+            </Badge>
+          )}
+          {report.is_public && (
+            <Badge variant="outline" className="text-xs">
+              <Globe className="h-3 w-3 mr-1" />
+              Public
+            </Badge>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="pt-3 border-t space-y-3">
+          <div className="text-xs text-muted-foreground">
+            Created {new Date(report.created_at).toLocaleDateString("en-GB")}
+          </div>
+          <div className="flex items-center gap-2">
+            {report.status === "completed" && (
+              <ProcessReportChartsButton reportId={report.id} onSuccess={onUpdate} />
+            )}
+            <Button asChild variant="ghost" size="sm" className="ml-auto">
+              <Link to={`/premium/deep-research/${report.id}`} className="flex items-center gap-1">
+                <Eye className="h-4 w-4" />
+                {report.status === "completed" ? "View report" : "View status"}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

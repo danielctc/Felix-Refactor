@@ -1,11 +1,9 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useMemo } from "react";
 import { Plus, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -13,7 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { ProcessReportChartsButton } from "@/components/ProcessReportChartsButton";
+import { ImportResearchDialog } from "@/features/reports/ImportResearchDialog";
+import { ResearchReportCard } from "@/features/reports/ResearchReportCard";
+import { CategoryFilter } from "@/features/reports/CategoryFilter";
 
 type ResearchReport = {
   id: string;
@@ -21,6 +21,7 @@ type ResearchReport = {
   title: string;
   question: string;
   status: string;
+  report_category?: string;
   run_id: string | null;
   output_data: any;
   error_message: string | null;
@@ -28,14 +29,10 @@ type ResearchReport = {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+  source?: string;
+  is_public?: boolean;
 };
 
-const statusVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
-  completed: "default",
-  running: "secondary",
-  queued: "outline",
-  failed: "destructive",
-};
 
 const REPORT_CATEGORIES = [
   { value: "markets-finance", label: "Markets & Investment & Finance" },
@@ -54,6 +51,7 @@ export default function PremiumDeepResearch() {
   const [category, setCategory] = useState("");
   const [timeFocus, setTimeFocus] = useState("");
   const [targetAudience, setTargetAudience] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -62,7 +60,7 @@ export default function PremiumDeepResearch() {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("research_reports")
-        .select("*")
+        .select("id, user_id, title, question, report_category, status, run_id, output_data, error_message, progress_stage, created_at, updated_at, completed_at, source, is_public")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -75,6 +73,23 @@ export default function PremiumDeepResearch() {
       return hasRunning ? 5000 : false;
     },
   });
+
+  // Filter reports by category
+  const filteredReports = useMemo(() => {
+    if (!reports) return [];
+    if (!categoryFilter) return reports;
+    return reports.filter((r) => r.report_category === categoryFilter);
+  }, [reports, categoryFilter]);
+
+  // Calculate report counts by category
+  const reportCounts = useMemo(() => {
+    if (!reports) return {};
+    return reports.reduce((acc, report) => {
+      const cat = report.report_category || "miscellaneous";
+      acc[cat] = (acc[cat] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+  }, [reports]);
 
   const createReportMutation = useMutation({
     mutationFn: async (payload: { title: string; question: string; report_category?: string; time_focus?: string; target_audience?: string }) => {
@@ -128,14 +143,18 @@ export default function PremiumDeepResearch() {
           { label: "Deep Research" },
         ]}
         actions={
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                New Report
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+          <div className="flex items-center gap-2">
+            <ImportResearchDialog 
+              onImportSuccess={() => queryClient.invalidateQueries({ queryKey: ["research-reports"] })}
+            />
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Report
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
               <DialogHeader>
                 <DialogTitle>Create Deep Research Report</DialogTitle>
                 <DialogDescription>
@@ -211,6 +230,7 @@ export default function PremiumDeepResearch() {
               </form>
             </DialogContent>
           </Dialog>
+          </div>
         }
       >
         {isLoading ? (
@@ -226,40 +246,23 @@ export default function PremiumDeepResearch() {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {reports.map((report) => (
-              <div key={report.id} className="rounded-lg border bg-card p-4 shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-semibold">{report.title}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {report.question}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {report.status === "completed" && (
-                      <ProcessReportChartsButton 
-                        reportId={report.id}
-                        onSuccess={() => queryClient.invalidateQueries({ queryKey: ["research-reports"] })}
-                      />
-                    )}
-                    <Badge variant={statusVariant[report.status] ?? "outline"}>
-                      {report.status}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
-                  <span>Created {new Date(report.created_at).toLocaleDateString("en-GB")}</span>
-                  <Link
-                    to={`/premium/deep-research/${report.id}`}
-                    className="text-primary hover:underline"
-                  >
-                    {report.status === "completed" ? "View report" : "View status"}
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
+          <>
+            <CategoryFilter
+              categories={REPORT_CATEGORIES}
+              selectedCategory={categoryFilter}
+              onCategoryChange={setCategoryFilter}
+              reportCounts={reportCounts}
+            />
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filteredReports.map((report) => (
+                <ResearchReportCard
+                  key={report.id}
+                  report={report}
+                  onUpdate={() => queryClient.invalidateQueries({ queryKey: ["research-reports"] })}
+                />
+              ))}
+            </div>
+          </>
         )}
       </DashboardPage>
     </DashboardLayout>
