@@ -109,6 +109,13 @@ Deno.serve(async (req) => {
           .update({ last_checked_at: now })
           .eq("id", monitor.id);
       } catch (error) {
+        // 404 means the monitor hasn't executed yet - this is normal for new monitors
+        if (error instanceof Error && error.message?.includes('404')) {
+          console.log(
+            `[parallel-topic-monitor-poller] monitor ${monitor.id} (${monitor.name}) has no events yet - waiting for first execution`
+          );
+          continue;
+        }
         console.error(
           "[parallel-topic-monitor-poller] failed to process monitor",
           { monitorId: monitor.id, error },
