@@ -80,6 +80,7 @@ import Premium from "./pages/Premium";
 import AdminTypography from "./pages/AdminTypography";
 import ReportTypography from "./pages/admin/ReportTypography";
 import { EmailTestPage } from "./components/email/EmailTestPage";
+import EmailManagement from "./pages/EmailManagement";
 import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
@@ -184,7 +185,8 @@ const App = () => {
             <Route path="/premium/prospects/:listId" element={<PremiumProspectDetail />} />
             <Route path="/premium/lead-enrichment" element={<PremiumLeadEnrichment />} />
             <Route path="/premium/lead-enrichment/:jobId" element={<PremiumLeadEnrichmentDetail />} />
-            <Route path="/test-email-composer" element={<EmailTestPage />} />
+          <Route path="/test-email-composer" element={<EmailTestPage />} />
+          <Route path="/email-management" element={<EmailManagement />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
             </Routes>

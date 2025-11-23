@@ -18,9 +18,10 @@ export const useMonitorNotifications = (userId: string | undefined) => {
           schema: 'public',
           table: 'monitor_updates',
         },
-        (payload) => {
+        async (payload) => {
           const update = payload.new as any;
           
+          // Browser notification
           showNotification({
             title: `New Update: ${update.title}`,
             body: update.summary,
@@ -28,6 +29,27 @@ export const useMonitorNotifications = (userId: string | undefined) => {
               window.location.href = '/premium/monitors';
             }
           });
+
+          // Email notification
+          try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user?.email) {
+              await supabase.functions.invoke('send-email', {
+                body: {
+                  templateKey: 'monitor_update',
+                  recipientEmail: user.email,
+                  variables: {
+                    updateTitle: update.title,
+                    userName: user.email.split('@')[0],
+                    updateSummary: update.summary,
+                    updateUrl: `${window.location.origin}/premium/monitors`
+                  }
+                }
+              });
+            }
+          } catch (error) {
+            console.error('Failed to send monitor update email:', error);
+          }
         }
       )
       .subscribe();
