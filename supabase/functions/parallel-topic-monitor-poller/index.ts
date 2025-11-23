@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   try {
     const { data: monitors, error: monitorError } = await supabase
       .from("topic_monitors")
-      .select("id, name, query, frequency, monitor_run_id, last_checked_at")
+      .select("id, name, category, description, run_id, last_checked_at")
       .eq("status", "active");
 
     if (monitorError || !monitors) {
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const now = new Date().toISOString();
 
     for (const monitor of monitors) {
-      if (!monitor.monitor_run_id) {
+      if (!monitor.run_id) {
         console.warn(
           "[parallel-topic-monitor-poller] skipping monitor without run id",
           monitor.id,
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
 
       try {
         const items = await parallelPost("/v1/monitor/items", {
-          monitor_run_id: monitor.monitor_run_id,
+          monitor_run_id: monitor.run_id,
           since: monitor.last_checked_at ?? undefined,
         }) as MonitorItemsResponse;
 
@@ -77,23 +77,23 @@ Deno.serve(async (req) => {
           }
 
           eventBatch.push({
-            topic_monitor_id: monitor.id,
+            monitor_id: monitor.id,
             title: event.title ?? "Update",
-            url,
-            snippet: event.snippet ?? event.summary ?? null,
-            event_date: event.event_date ?? event.date ?? now,
-            raw_data: event,
+            source_url: url,
+            summary: event.snippet ?? event.summary ?? null,
+            published_at: event.event_date ?? event.date ?? now,
+            content: JSON.stringify(event),
           });
         }
 
         if (eventBatch.length > 0) {
           const { error: upsertError } = await supabase
-            .from("topic_monitor_events")
-            .upsert(eventBatch, { onConflict: "topic_monitor_id,url" });
+            .from("monitor_updates")
+            .upsert(eventBatch, { onConflict: "monitor_id,source_url" });
 
           if (upsertError) {
             console.error(
-              "[parallel-topic-monitor-poller] failed to upsert topic monitor events",
+              "[parallel-topic-monitor-poller] failed to upsert monitor updates",
               { monitorId: monitor.id, error: upsertError },
             );
           }

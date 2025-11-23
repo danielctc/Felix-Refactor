@@ -91,8 +91,8 @@ async function canUseProduct(
 
 type RequestBody = {
   name: string;
-  query: string;
-  frequency: string;
+  category: string;
+  description?: string;
 };
 
 type MonitorRunResponse = {
@@ -131,10 +131,10 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json() as RequestBody;
-    const { name, query, frequency } = body;
+    const { name, category, description } = body;
 
-    if (!name || !query || !frequency) {
-      return new Response(JSON.stringify({ error: "Missing name, query, or frequency" }), {
+    if (!name || !category) {
+      return new Response(JSON.stringify({ error: "Missing name or category" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -142,8 +142,8 @@ Deno.serve(async (req) => {
 
     const monitorRun = await parallelPost("/v1/monitor/runs", {
       name,
-      query,
-      frequency,
+      query: description || name,
+      frequency: "daily",
     }) as MonitorRunResponse;
 
     const { data: monitor, error: monitorError } = await supabase
@@ -151,10 +151,10 @@ Deno.serve(async (req) => {
       .insert({
         user_id: user.userId,
         name,
-        query,
-        frequency,
+        category: body.category,
+        description: body.description,
         status: "active",
-        monitor_run_id: monitorRun?.id ?? monitorRun?.monitor_run_id ?? null,
+        run_id: monitorRun?.id ?? monitorRun?.monitor_run_id ?? null,
       })
       .select("id")
       .maybeSingle();
