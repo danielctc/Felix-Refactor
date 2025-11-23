@@ -1,41 +1,70 @@
-import { useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Navigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
-
-const mockList = {
-  id: "list-1",
-  name: "UK climate tech Series A",
-  rows: [
-    {
-      id: "row-1",
-      company_name: "GreenSpark",
-      website: "https://greenspark.uk",
-      description: "Grid-aware charging hardware manufacturer",
-      location: "London",
-      sector: "Climate technology",
-      funding_round: "Series A",
-      funding_amount: 18000000,
-    },
-    {
-      id: "row-2",
-      company_name: "TidalLoop",
-      website: "https://tidalloop.io",
-      description: "Marine energy storage systems",
-      location: "Edinburgh",
-      sector: "Energy storage",
-      funding_round: "Seed",
-      funding_amount: 5200000,
-    },
-  ],
-};
+import { Button } from "@/components/ui/button";
+import { Download, Loader2 } from "lucide-react";
 
 export default function PremiumProspectDetail() {
   const { listId } = useParams();
-  const list = useMemo(() => mockList, [listId]);
+
+  const { data: list, isLoading } = useQuery({
+    queryKey: ["prospect-list", listId],
+    queryFn: async () => {
+      const { data: listData, error: listError } = await supabase
+        .from("prospect_lists")
+        .select("*")
+        .eq("id", listId)
+        .single();
+
+      if (listError) throw listError;
+
+      const { data: resultsData, error: resultsError } = await supabase
+        .from("prospect_results")
+        .select("*")
+        .eq("list_id", listId)
+        .order("row_number", { ascending: true });
+
+      if (resultsError) throw resultsError;
+
+      return {
+        ...listData,
+        rows: resultsData || [],
+      };
+    },
+    enabled: !!listId,
+  });
+
+  if (!listId) {
+    return <Navigate to="/premium/prospects" replace />;
+  }
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <DashboardPage title="Loading..." description="Please wait">
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        </DashboardPage>
+      </DashboardLayout>
+    );
+  }
+
+  if (!list) {
+    return <Navigate to="/premium/prospects" replace />;
+  }
 
   const exportCsv = () => {
-    const headers = [
+    if (!list.rows.length) return;
+
+    const firstRow = list.rows[0];
+    const enrichedFields = firstRow.enriched_data
+      ? Object.keys(firstRow.enriched_data as Record<string, any>)
+      : [];
+
+    const baseHeaders = [
       "Company name",
       "Website",
       "Description",
@@ -44,19 +73,29 @@ export default function PremiumProspectDetail() {
       "Funding round",
       "Funding amount",
     ];
-    const lines = list.rows.map((row) =>
-      [
-        row.company_name ?? "",
+
+    const headers = [...baseHeaders, ...enrichedFields];
+
+    const lines = list.rows.map((row) => {
+      const baseFields = [
+        row.company_name ?? row.name ?? "",
         row.website ?? "",
         row.description ?? "",
         row.location ?? "",
         row.sector ?? "",
         row.funding_round ?? "",
         row.funding_amount?.toString() ?? "",
-      ]
+      ];
+
+      const enrichedValues = enrichedFields.map((field) => {
+        const enrichedData = row.enriched_data as Record<string, any> | null;
+        return enrichedData?.[field]?.toString() ?? "";
+      });
+
+      return [...baseFields, ...enrichedValues]
         .map((field) => `"${String(field).replace(/"/g, '""')}"`)
-        .join(",")
-    );
+        .join(",");
+    });
 
     const csv = [headers.join(","), ...lines].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -72,51 +111,79 @@ export default function PremiumProspectDetail() {
     <DashboardLayout>
       <DashboardPage
         title={list.name}
-        description="Export enriched prospect data with a single click."
+        description={`${list.rows.length} results • Status: ${list.status}`}
         breadcrumbs={[
-          { label: "Premium", href: "/premium/prospects" },
-          { label: "Prospects", href: "/premium/prospects" },
+          { label: "Premium", href: "/premium" },
+          { label: "Build Your Own Dataset", href: "/premium/prospects" },
           { label: list.name },
         ]}
       >
-        <button
-          className="mb-4 rounded border border-slate-300 px-3 py-1 text-sm"
-          onClick={exportCsv}
-        >
-          Export CSV
-        </button>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Company name</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Website</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Description</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Location</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Sector</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Funding round</th>
-                <th className="px-4 py-2 text-left font-medium text-slate-500">Funding amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 bg-white">
-              {list.rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="px-4 py-2 font-medium text-slate-900">{row.company_name}</td>
-                  <td className="px-4 py-2">
-                    <a href={row.website} className="text-indigo-600 hover:text-indigo-800" target="_blank" rel="noreferrer">
-                      {row.website}
-                    </a>
-                  </td>
-                  <td className="px-4 py-2">{row.description}</td>
-                  <td className="px-4 py-2">{row.location}</td>
-                  <td className="px-4 py-2">{row.sector}</td>
-                  <td className="px-4 py-2">{row.funding_round}</td>
-                  <td className="px-4 py-2">£{row.funding_amount?.toLocaleString("en-GB")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mb-6 flex items-center justify-between">
+          <Button
+            onClick={exportCsv}
+            disabled={!list.rows.length}
+            className="gap-2"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </Button>
         </div>
+
+        {!list.rows.length ? (
+          <div className="rounded-lg border border-border bg-muted/50 p-8 text-center">
+            <p className="text-muted-foreground">
+              {list.status === "running"
+                ? "Results are being generated. Please check back shortly."
+                : "No results found for this dataset."}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="min-w-full divide-y divide-border text-sm">
+              <thead className="bg-muted">
+                <tr>
+                  <th className="px-4 py-3 text-left font-medium text-foreground">Company</th>
+                  <th className="px-4 py-3 text-left font-medium text-foreground">Website</th>
+                  <th className="px-4 py-3 text-left font-medium text-foreground">Description</th>
+                  <th className="px-4 py-3 text-left font-medium text-foreground">Location</th>
+                  <th className="px-4 py-3 text-left font-medium text-foreground">Sector</th>
+                  <th className="px-4 py-3 text-left font-medium text-foreground">Funding</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border bg-card">
+                {list.rows.map((row: any) => (
+                  <tr key={row.id} className="hover:bg-muted/50">
+                    <td className="px-4 py-3 font-medium text-foreground">
+                      {row.company_name || row.name}
+                    </td>
+                    <td className="px-4 py-3">
+                      {row.website && (
+                        <a
+                          href={row.website}
+                          className="text-primary hover:underline"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {row.website}
+                        </a>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground max-w-xs truncate">
+                      {row.description}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{row.location}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{row.sector}</td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {row.funding_round && row.funding_amount
+                        ? `${row.funding_round} • £${row.funding_amount.toLocaleString("en-GB")}`
+                        : row.funding_round || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </DashboardPage>
     </DashboardLayout>
   );
