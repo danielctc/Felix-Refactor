@@ -227,7 +227,7 @@ function MyReportsContent() {
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <Sparkles className="h-12 w-12 text-muted-foreground mb-4" />
                 <p className="text-muted-foreground text-center">
-                  No specialized templates available yet
+                  No specialised templates available yet
                 </p>
               </CardContent>
             </Card>

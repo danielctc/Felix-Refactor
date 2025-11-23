@@ -1,8 +1,8 @@
 /**
  * AGILE ROLLOUT PROMPT ENHANCER
  * 
- * This module generates specialized system prompts for agile delivery planning.
- * Easy to modify: adjust the system prompt template below to change AI behavior.
+ * This module generates specialised system prompts for agile delivery planning.
+ * Easy to modify: adjust the system prompt template below to change AI behaviour.
  */
 
 export interface AgileRolloutConfig {

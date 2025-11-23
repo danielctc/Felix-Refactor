@@ -54,7 +54,7 @@ export default function AdminComponentLibrary() {
   const basicComponents = filteredComponents.filter(c => 
     ['chart', 'text', 'card', 'table', 'image', 'metric', 'divider', 'container'].includes(c.component_type)
   );
-  const specializedComponents = filteredComponents.filter(c => 
+  const specialisedComponents = filteredComponents.filter(c => 
     !['chart', 'text', 'card', 'table', 'image', 'metric', 'divider', 'container'].includes(c.component_type)
   );
 
@@ -221,7 +221,7 @@ export default function AdminComponentLibrary() {
               <TabsList>
                 <TabsTrigger value="all">All ({filteredComponents.length})</TabsTrigger>
                 <TabsTrigger value="basic">Basic ({basicComponents.length})</TabsTrigger>
-                <TabsTrigger value="specialized">Specialized ({specializedComponents.length})</TabsTrigger>
+                <TabsTrigger value="specialised">Specialised ({specialisedComponents.length})</TabsTrigger>
               </TabsList>
               
               <TabsContent value="all" className="mt-6">
@@ -240,11 +240,11 @@ export default function AdminComponentLibrary() {
                 )}
               </TabsContent>
               
-              <TabsContent value="specialized" className="mt-6">
-                {specializedComponents.length === 0 ? (
-                  <p className="text-center text-muted-foreground py-8">No specialized components found</p>
+              <TabsContent value="specialised" className="mt-6">
+                {specialisedComponents.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">No specialised components found</p>
                 ) : (
-                  <ComponentGrid items={specializedComponents} />
+                  <ComponentGrid items={specialisedComponents} />
                 )}
               </TabsContent>
             </Tabs>
