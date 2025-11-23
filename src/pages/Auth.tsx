@@ -55,9 +55,9 @@ const Auth = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4 relative overflow-hidden">
-      {/* Calming background image */}
+      {/* Animated calming background image */}
       <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat animate-bg-zoom"
         style={{ backgroundImage: `url(${authBackground})` }}
       />
       
