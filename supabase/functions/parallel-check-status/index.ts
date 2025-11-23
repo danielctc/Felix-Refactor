@@ -80,53 +80,51 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Check status from Parallel API
-    const statusData = await parallelGet(`/runs/${prospectList.run_id}`);
-    console.log('Status check response:', JSON.stringify(statusData, null, 2));
+    // Check status from Parallel FindAll API
+    const findallData = await parallelGet(`/v1beta/findall/runs/${prospectList.run_id}`);
+    console.log('FindAll status response:', JSON.stringify(findallData, null, 2));
 
-    const status = statusData.status || statusData.state;
+    // Determine completion status
+    const isComplete = !findallData.is_active && !findallData.are_enrichments_active;
+    const status = findallData.status;
+    
     let updateData: any = { updated_at: new Date().toISOString() };
 
-    if (status === 'completed' || status === 'success') {
+    if (isComplete && status === 'completed') {
       updateData.status = 'completed';
       
-      // Fetch results
-      try {
-        const resultsData = await parallelGet(`/runs/${prospectList.run_id}/results`);
-        const results = resultsData.results || resultsData.data || [];
+      // Results are included in the same response
+      const results = findallData.results || [];
+      
+      if (results.length > 0) {
+        updateData.result_count = results.length;
         
-        if (results.length > 0) {
-          updateData.result_count = results.length;
-          
-          // Insert prospect results
-          const prospectResults = results.map((result: any, index: number) => ({
-            list_id: prospectList.id,
-            row_number: index + 1,
-            name: result.name || null,
-            company_name: result.company_name || result.organization || null,
-            description: result.description || result.bio || null,
-            website: result.website || result.linkedin_url || null,
-            location: result.location || null,
-            sector: result.sector || result.industry || null,
-            funding_round: result.funding_round || null,
-            funding_amount: result.funding_amount || null,
-            enriched_data: result,
-          }));
+        // Insert prospect results
+        const prospectResults = results.map((result: any, index: number) => ({
+          list_id: prospectList.id,
+          row_number: index + 1,
+          name: result.name || null,
+          company_name: result.name || result.company_name || null,
+          description: result.description || result.bio || null,
+          website: result.website || result.domain || null,
+          location: result.location || result.headquarters || null,
+          sector: result.industry || result.sector || null,
+          funding_round: result.funding_round || null,
+          funding_amount: result.funding_amount || null,
+          enriched_data: result,
+        }));
 
-          const { error: insertError } = await supabase
-            .from('prospect_results')
-            .insert(prospectResults);
+        const { error: insertError } = await supabase
+          .from('prospect_results')
+          .insert(prospectResults);
 
-          if (insertError) {
-            console.error('Error inserting prospect results:', insertError);
-          }
+        if (insertError) {
+          console.error('Error inserting prospect results:', insertError);
         }
-      } catch (resultError) {
-        console.error('Error fetching results:', resultError);
       }
     } else if (status === 'failed' || status === 'error') {
       updateData.status = 'failed';
-    } else if (status === 'running' || status === 'processing' || status === 'pending') {
+    } else if (findallData.is_active || findallData.are_enrichments_active) {
       updateData.status = 'running';
     }
 
