@@ -518,6 +518,24 @@ function parseMarkdownTables(markdown: string): any[] {
           continue;
         }
         
+        // Filter out year columns (values in range 1900-2100)
+        const nonYearNumericKeys = numericKeys.filter(key => {
+          const values = dataRows.map(row => row[key]);
+          const avgValue = values.reduce((a, b) => a + b, 0) / values.length;
+          const isYearColumn = avgValue >= 1900 && avgValue <= 2100 && 
+                              values.every(v => v >= 1900 && v <= 2100);
+          return !isYearColumn;
+        });
+        
+        console.log(`   🔢 Non-year numeric columns (${nonYearNumericKeys.length}): ${nonYearNumericKeys.join(', ')}`);
+        
+        // Prioritize meaningful value columns
+        const valueKey = nonYearNumericKeys.find(h => 
+          /arr|revenue|valuation|value|amount|price|cost|funding|investment|market|sales/i.test(h)
+        ) || nonYearNumericKeys[0] || numericKeys[0];
+        
+        console.log(`   💰 Selected value column: "${valueKey}"`);
+        
         // Get title from nearby heading
         let title = `Table ${tableCount}`;
         for (let k = Math.max(0, headerLineIndex - 15); k < headerLineIndex; k++) {
@@ -527,10 +545,10 @@ function parseMarkdownTables(markdown: string): any[] {
           }
         }
         
-        // Create chart with first numeric column
+        // Create chart with selected value column
         const chartData = dataRows.map(row => ({
           label: String(row[labelKey] || ''),
-          value: row[numericKeys[0]]
+          value: row[valueKey]
         }));
         
         charts.push({
