@@ -79,36 +79,43 @@ Deno.serve(async (req) => {
 
     // Register monitor with Parallel API
     try {
+      // Transform to Parallel Monitor API format
+      const query = description 
+        ? `${name} in ${category}: ${description}`
+        : `${name} in ${category}`;
+      
+      // Convert check_frequency_hours to cadence
+      const cadence = check_frequency_hours <= 1 ? 'hourly' 
+                    : check_frequency_hours <= 24 ? 'daily' 
+                    : 'weekly';
+
       const monitorPayload = {
-        name,
-        category: category || "general",
-        description: description || `Monitor for ${name}`,
-        keywords: keywords || [],
-        domains: domains || [],
+        query,
+        cadence,
       };
 
       console.log(`[parallel-monitor-create] Registering monitor with Parallel API:`, monitorPayload);
       
-      const parallelResponse = await parallelPost("/v1/monitor/create", monitorPayload) as any;
+      const parallelResponse = await parallelPost("/v1alpha/monitors", monitorPayload) as any;
       
       console.log(`[parallel-monitor-create] Parallel API response:`, parallelResponse);
       
-      // Update monitor with run_id from Parallel
-      const runId = parallelResponse.monitor_id || parallelResponse.run_id || parallelResponse.id;
+      // Update monitor with monitor_id from Parallel
+      const monitorId = parallelResponse.monitor_id;
       
-      if (runId) {
+      if (monitorId) {
         const { error: updateError } = await supabase
           .from("topic_monitors")
-          .update({ run_id: runId })
+          .update({ run_id: monitorId })
           .eq("id", monitorRow.id);
           
         if (updateError) {
           console.error("[parallel-monitor-create] Failed to update run_id:", updateError);
         } else {
-          console.log(`[parallel-monitor-create] Monitor ${monitorRow.id} registered with run_id: ${runId}`);
+          console.log(`[parallel-monitor-create] Monitor ${monitorRow.id} registered with monitor_id: ${monitorId}`);
         }
       } else {
-        console.warn("[parallel-monitor-create] No run_id in Parallel response");
+        console.warn("[parallel-monitor-create] No monitor_id in Parallel response");
       }
     } catch (apiError) {
       console.error("[parallel-monitor-create] Parallel API error:", apiError);
