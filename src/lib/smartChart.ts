@@ -1,4 +1,4 @@
-export type ChartType = "bar" | "line" | "pie" | "radar" | "area";
+export type ChartType = "bar" | "line" | "pie" | "radar" | "area" | "scatter";
 
 interface DataPoint {
   [key: string]: string | number;
