@@ -135,17 +135,17 @@ export default function PremiumDeepResearchDetail() {
   const chartData = outputData?.chart_data || [];
 
   const CHART_COLORS = [
-    "hsl(var(--chart-1))",
-    "hsl(var(--chart-2))",
-    "hsl(var(--chart-3))",
-    "hsl(var(--chart-4))",
-    "hsl(var(--chart-5))",
+    "#ef4444",
+    "#dc2626",
+    "#b91c1c",
+    "#991b1b",
+    "#7f1d1d",
   ];
 
   const renderChart = (chart: any) => {
     const tooltipStyle = {
       backgroundColor: "hsl(var(--card))",
-      border: "1px solid hsl(var(--border))",
+      border: "2px solid #ef4444",
       borderRadius: "8px",
       color: "hsl(var(--foreground))",
       padding: "12px",
@@ -383,8 +383,8 @@ export default function PremiumDeepResearchDetail() {
         if (shouldInsertChart) {
           const chart = chartData[chartIndex];
           elements.push(
-            <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border bg-card p-6 shadow-lg">
-              <h3 className="text-xl font-bold mb-6">
+            <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
+              <h3 className="text-xl font-bold mb-6 text-red-600 dark:text-red-400">
                 {chart.title}
               </h3>
               {renderChart(chart)}
