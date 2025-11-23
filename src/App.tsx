@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { GlobalFontProvider } from "@/components/GlobalFontProvider";
+import { NotificationProvider } from "@/components/NotificationProvider";
 import Landing from "./pages/Landing";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
@@ -78,6 +79,7 @@ import PremiumSearch from "./pages/PremiumSearch";
 import Premium from "./pages/Premium";
 import AdminTypography from "./pages/AdminTypography";
 import ReportTypography from "./pages/admin/ReportTypography";
+import { EmailTestPage } from "./components/email/EmailTestPage";
 import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
@@ -99,15 +101,16 @@ const App = () => {
         storageKey="felix-theme"
       >
         <GlobalFontProvider>
-          <Toaster />
-          <Sonner />
-        <BrowserRouter>
-          <ThemeManager />
-          <Suspense fallback={
-            <div className="flex min-h-screen items-center justify-center bg-background">
-              <div className="text-lg text-foreground">Loading application...</div>
-            </div>
-          }>
+          <NotificationProvider>
+            <Toaster />
+            <Sonner />
+          <BrowserRouter>
+            <ThemeManager />
+            <Suspense fallback={
+              <div className="flex min-h-screen items-center justify-center bg-background">
+                <div className="text-lg text-foreground">Loading application...</div>
+              </div>
+            }>
             <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/my-reports" element={<MyReports />} />
@@ -181,11 +184,13 @@ const App = () => {
             <Route path="/premium/prospects/:listId" element={<PremiumProspectDetail />} />
             <Route path="/premium/lead-enrichment" element={<PremiumLeadEnrichment />} />
             <Route path="/premium/lead-enrichment/:jobId" element={<PremiumLeadEnrichmentDetail />} />
+            <Route path="/test-email-composer" element={<EmailTestPage />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </BrowserRouter>
+          </NotificationProvider>
         </GlobalFontProvider>
       </ThemeProvider>
     </QueryClientProvider>
