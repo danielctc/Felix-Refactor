@@ -323,9 +323,9 @@ export default function PremiumDeepResearchDetail() {
       const paragraphs = section.split(/\n\n+/).filter(p => p.trim());
       const hasHeading = paragraphs[0]?.startsWith('##');
       
-      // Determine how many charts to insert in this section
-      const chartsForSection = Math.floor((chartData.length - chartIndex) / (sections.length - sectionIndex)) || 1;
-      const chartInterval = Math.max(2, Math.floor(paragraphs.length / (chartsForSection + 1)));
+      // More aggressive chart distribution - insert after every 2-3 paragraphs
+      const chartInterval = 2; // Insert chart every 2 paragraphs
+      const chartsForSection = Math.ceil(paragraphs.length / chartInterval);
       
       const elements: JSX.Element[] = [];
       let localChartCount = 0;
@@ -373,11 +373,10 @@ export default function PremiumDeepResearchDetail() {
           </div>
         );
         
-        // Insert chart after every chartInterval paragraphs (but not after heading)
+        // Insert chart after every chartInterval paragraphs (but not immediately after heading)
         const shouldInsertChart = 
-          !hasHeading || pIndex > 0 && 
+          (!hasHeading || pIndex > 0) && 
           (pIndex + 1) % chartInterval === 0 && 
-          localChartCount < chartsForSection && 
           chartIndex < chartData.length;
         
         if (shouldInsertChart) {
