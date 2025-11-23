@@ -81,5 +81,11 @@ cron = "*/30 * * * * *"
 [functions."parallel-webhook"]
 verify_jwt = false
 
+[functions."parallel-topic-monitor-poller"]
+verify_jwt = false
+
+[functions."parallel-topic-monitor-poller".schedule]
+cron = "*/30 * * * *"
+
 [functions."manual-poll-report"]
 verify_jwt = true
