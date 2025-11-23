@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
       'history-society': 'Classical architecture and society imagery with purple and pink gradient, historical documents and timelines',
       'healthcare': 'Medical and healthcare imagery with red and rose tones, scientific diagrams and molecules',
       'compliance-regulatory': 'Legal and regulatory imagery with orange and amber tones, documents and scales of justice',
-      'science-technology': 'Futuristic technology and science with teal and blue tones, circuits and digital networks',
+      'science-technology': 'Advanced technology visualization with neural networks, AI circuits, data streams, holographic interfaces, deep blue and electric cyan tones, futuristic digital architecture, quantum computing aesthetic, glowing tech elements, 3D geometric patterns, particle effects',
       'miscellaneous': 'Abstract data visualization with gray tones, geometric patterns and information graphics',
     };
 

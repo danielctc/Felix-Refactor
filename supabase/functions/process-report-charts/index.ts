@@ -173,11 +173,47 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Extract metrics from markdown
-    const rawCharts = extractMetricsFromMarkdown(markdown);
+    // Multi-stage extraction: AI → Tables → Regex
+    console.log('🎯 Starting multi-stage chart extraction');
+    
+    let rawCharts: any[] = [];
+    let extractionStats = { ai: 0, table: 0, regex: 0 };
+
+    // Stage 1: Try AI extraction
+    const aiCharts = await extractChartsWithAI(markdown);
+    if (aiCharts.length > 0) {
+      rawCharts = aiCharts;
+      extractionStats.ai = aiCharts.length;
+      console.log(`✅ AI extraction successful: ${aiCharts.length} charts`);
+    }
+
+    // Stage 2: Parse markdown tables (always run to supplement AI)
+    const tableCharts = parseMarkdownTables(markdown);
+    if (tableCharts.length > 0) {
+      rawCharts = [...rawCharts, ...tableCharts];
+      extractionStats.table = tableCharts.length;
+      console.log(`✅ Table parsing found ${tableCharts.length} additional charts`);
+    }
+
+    // Stage 3: Fallback to regex patterns if we have few charts
+    if (rawCharts.length < 5) {
+      console.log('⚠️ Few charts extracted, trying regex patterns...');
+      const regexCharts = extractMetricsFromMarkdown(markdown);
+      // Only add regex charts that aren't duplicates
+      const regexUnique = regexCharts.filter(rc => 
+        !rawCharts.some(ec => ec.title === rc.title)
+      );
+      if (regexUnique.length > 0) {
+        rawCharts = [...rawCharts, ...regexUnique];
+        extractionStats.regex = regexUnique.length;
+        console.log(`✅ Regex patterns found ${regexUnique.length} additional charts`);
+      }
+    }
+
+    console.log(`📊 Total extraction stats: AI=${extractionStats.ai}, Tables=${extractionStats.table}, Regex=${extractionStats.regex}, Total=${rawCharts.length}`);
 
     if (!rawCharts || rawCharts.length === 0) {
-      console.log("No extractable metrics found");
+      console.log("❌ No extractable metrics found with any method");
       return new Response(JSON.stringify({ 
         success: true, 
         message: "No metrics found for charts" 
@@ -247,10 +283,189 @@ Deno.serve(async (req) => {
   }
 });
 
+// AI-powered chart extraction
+async function extractChartsWithAI(markdown: string): Promise<any[]> {
+  const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+  
+  if (!LOVABLE_API_KEY) {
+    console.log('⚠️ No Lovable API key, skipping AI extraction');
+    return [];
+  }
+
+  console.log('🤖 Attempting AI-powered chart extraction...');
+
+  try {
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          {
+            role: 'system',
+            content: 'You extract chart data from research reports. Return a JSON array of chart objects.'
+          },
+          {
+            role: 'user',
+            content: `Analyze this research report and extract ALL numerical data suitable for charts. Look for:
+- Tables with numerical data
+- Time series data (years, growth rates)
+- Percentages and proportions
+- Comparisons between categories
+- Regional or demographic distributions
+- Financial projections
+- Employment/firm counts
+
+For each dataset found, return a JSON object with:
+{
+  "title": "descriptive title",
+  "data": [{"label": "x", "value": 123}, ...],
+  "dataKey": "value",
+  "xAxisKey": "label",
+  "extraction_method": "ai"
+}
+
+Target: 8-15 charts total. Include ALL significant data points.
+
+Report content:
+${markdown.substring(0, 15000)}`
+          }
+        ],
+        tools: [{
+          type: "function",
+          function: {
+            name: "extract_charts",
+            description: "Extract chart data from report",
+            parameters: {
+              type: "object",
+              properties: {
+                charts: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      data: { type: "array" },
+                      dataKey: { type: "string" },
+                      xAxisKey: { type: "string" },
+                      extraction_method: { type: "string" }
+                    },
+                    required: ["title", "data", "dataKey", "xAxisKey"]
+                  }
+                }
+              },
+              required: ["charts"]
+            }
+          }
+        }],
+        tool_choice: { type: "function", function: { name: "extract_charts" } }
+      }),
+    });
+
+    if (!response.ok) {
+      console.error(`❌ AI extraction failed: ${response.status}`);
+      return [];
+    }
+
+    const result = await response.json() as any;
+    const toolCall = result.choices?.[0]?.message?.tool_calls?.[0];
+    
+    if (toolCall?.function?.arguments) {
+      const parsed = JSON.parse(toolCall.function.arguments);
+      const charts = parsed.charts || [];
+      console.log(`✅ AI extracted ${charts.length} charts`);
+      return charts.map((c: any) => ({
+        ...c,
+        extraction_method: 'ai'
+      }));
+    }
+
+    console.log('⚠️ No tool call in AI response');
+    return [];
+  } catch (error) {
+    console.error('❌ AI extraction error:', error);
+    return [];
+  }
+}
+
+// Parse markdown tables
+function parseMarkdownTables(markdown: string): any[] {
+  const charts: any[] = [];
+  console.log('📊 Parsing markdown tables...');
+
+  // Find all markdown tables (must have header separator |---|---|)
+  const tableRegex = /\|(.+)\|\n\|[\s:|-]+\|\n((?:\|.+\|\n?)+)/g;
+  let match;
+  let tableCount = 0;
+
+  while ((match = tableRegex.exec(markdown)) !== null) {
+    tableCount++;
+    const headers = match[1].split('|').map(h => h.trim()).filter(h => h);
+    const rows = match[2].trim().split('\n');
+
+    const data: any[] = [];
+    
+    for (const row of rows) {
+      const cells = row.split('|').map(c => c.trim()).filter(c => c);
+      if (cells.length === headers.length) {
+        const rowData: any = {};
+        headers.forEach((header, i) => {
+          const cell = cells[i];
+          // Try to parse as number (removing commas, %, £, $)
+          const cleaned = cell.replace(/[,£$%]/g, '').trim();
+          const num = parseFloat(cleaned);
+          rowData[header] = !isNaN(num) ? num : cell;
+        });
+        data.push(rowData);
+      }
+    }
+
+    if (data.length >= 2) {
+      // Find the label column (first non-numeric or has year/name)
+      const labelKey = headers.find(h => 
+        h.toLowerCase().includes('year') ||
+        h.toLowerCase().includes('name') ||
+        h.toLowerCase().includes('category') ||
+        h.toLowerCase().includes('region')
+      ) || headers[0];
+
+      // Find numeric columns
+      const numericKeys = headers.filter(h => {
+        return data.every(row => typeof row[h] === 'number');
+      });
+
+      if (numericKeys.length > 0) {
+        // Get context (100 chars before table)
+        const context = markdown.substring(Math.max(0, match.index - 100), match.index);
+        const titleMatch = context.match(/#{1,3}\s+([^\n]+)/);
+        const title = titleMatch ? titleMatch[1].trim() : `Table ${tableCount}`;
+
+        // Create chart for first numeric column
+        charts.push({
+          title,
+          data: data.map(row => ({
+            label: String(row[labelKey]),
+            value: row[numericKeys[0]]
+          })),
+          dataKey: 'value',
+          xAxisKey: 'label',
+          extraction_method: 'table'
+        });
+        console.log(`✅ Extracted chart from table: "${title}" with ${data.length} rows`);
+      }
+    }
+  }
+
+  console.log(`📊 Found ${charts.length} charts from ${tableCount} tables`);
+  return charts;
+}
+
 function extractMetricsFromMarkdown(markdown: string): any[] {
   const charts: any[] = [];
-  console.log("Starting chart extraction from markdown length:", markdown.length);
-  console.log("First 500 chars of markdown:", markdown.substring(0, 500));
+  console.log("Starting regex-based chart extraction from markdown length:", markdown.length);
 
   // Chart 1: AI Firm Growth - looking for "5,800 firms in 2024" or "**5,800** firms"
   const firmData: Map<string, number> = new Map();
