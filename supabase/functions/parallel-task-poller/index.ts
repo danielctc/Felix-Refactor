@@ -120,17 +120,21 @@ Deno.serve(async (req) => {
           if (data.status === "completed") {
             const matches = data.matches || data.results || [];
 
-            // Insert all matches
-            for (const match of matches) {
-              await supabase.from("prospect_list_rows").insert({
-                prospect_list_id: list.id,
-                company_name: match.name || match.company_name,
+            // Insert all matches into prospect_results
+            for (let i = 0; i < matches.length; i++) {
+              const match = matches[i];
+              await supabase.from("prospect_results").insert({
+                list_id: list.id,
+                row_number: i + 1,
+                name: match.name,
+                company_name: match.company_name || match.name,
                 website: match.website,
                 description: match.description,
                 location: match.location,
                 sector: match.sector,
                 funding_round: match.funding_round,
                 funding_amount: match.funding_amount,
+                enriched_data: match,
               });
             }
 
