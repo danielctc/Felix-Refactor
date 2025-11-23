@@ -14,6 +14,7 @@ type ResearchReport = {
   created_at: string;
   source?: string;
   is_public?: boolean;
+  thumbnail_url?: string;
 };
 
 interface ResearchReportCardProps {
@@ -85,16 +86,24 @@ export function ResearchReportCard({ report, onUpdate }: ResearchReportCardProps
         </Badge>
       </div>
 
-      {/* Thumbnail with gradient */}
-      <div
-        className={cn(
-          "mx-4 mt-3 rounded-lg h-32 flex items-center justify-center text-6xl bg-gradient-to-br",
-          category.gradient,
-          "border border-border/50 group-hover:scale-105 transition-transform duration-300"
-        )}
-      >
-        {category.icon}
-      </div>
+      {/* Thumbnail with gradient or image */}
+      {report.thumbnail_url ? (
+        <img 
+          src={report.thumbnail_url} 
+          alt={report.title}
+          className="mx-4 mt-3 rounded-lg h-32 object-cover border border-border/50 group-hover:scale-105 transition-transform duration-300"
+        />
+      ) : (
+        <div
+          className={cn(
+            "mx-4 mt-3 rounded-lg h-32 flex items-center justify-center text-6xl bg-gradient-to-br",
+            category.gradient,
+            "border border-border/50 group-hover:scale-105 transition-transform duration-300"
+          )}
+        >
+          {category.icon}
+        </div>
+      )}
 
       {/* Content */}
       <div className="p-4 space-y-3">

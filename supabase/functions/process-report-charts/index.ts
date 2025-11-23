@@ -3,6 +3,80 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+async function analyzeChartType(params: {
+  data: any[];
+  context: string;
+  dataDescription: string;
+}): Promise<'bar' | 'line' | 'area' | 'pie' | 'radar'> {
+  const PERPLEXITY_API_KEY = Deno.env.get('PERPLEXITY_API_KEY');
+  
+  if (!PERPLEXITY_API_KEY) {
+    console.log('No Perplexity API key, using heuristics');
+    return recommendChartTypeHeuristic(params.data);
+  }
+
+  try {
+    const response = await fetch('https://api.perplexity.ai/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${PERPLEXITY_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'llama-3.1-sonar-small-128k-online',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a data visualization expert. Return ONLY one word: bar, line, area, pie, or radar.'
+          },
+          {
+            role: 'user',
+            content: `Context: ${params.context}\n\nDescription: ${params.dataDescription}\n\nData sample: ${JSON.stringify(params.data.slice(0, 3))}\n\nBest chart type?`
+          }
+        ],
+        temperature: 0.2,
+        max_tokens: 10,
+      }),
+    });
+    
+    const result = await response.json() as any;
+    const type = result.choices?.[0]?.message?.content?.trim().toLowerCase();
+    
+    if (['bar', 'line', 'area', 'pie', 'radar'].includes(type)) {
+      console.log(`Perplexity recommended: ${type}`);
+      return type as 'bar' | 'line' | 'area' | 'pie' | 'radar';
+    }
+  } catch (error) {
+    console.error('Perplexity API error:', error);
+  }
+  
+  return recommendChartTypeHeuristic(params.data);
+}
+
+function recommendChartTypeHeuristic(data: any[]): 'bar' | 'line' | 'area' | 'pie' | 'radar' {
+  if (!data || data.length === 0) return 'bar';
+  
+  const keys = Object.keys(data[0] || {});
+  const numericKeys = keys.filter(key => typeof data[0][key] === 'number');
+  
+  // Time series detection
+  const hasTimeKey = keys.some(k => 
+    k.toLowerCase().includes('year') || 
+    k.toLowerCase().includes('month') ||
+    k.toLowerCase().includes('date')
+  );
+  
+  if (hasTimeKey) return numericKeys.length > 1 ? 'area' : 'line';
+  
+  // Pie chart for few categories
+  if (data.length <= 6 && numericKeys.length === 1) return 'pie';
+  
+  // Radar for multi-dimensional
+  if (numericKeys.length >= 4 && data.length <= 3) return 'radar';
+  
+  return 'bar';
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -49,9 +123,9 @@ Deno.serve(async (req) => {
     }
 
     // Extract metrics from markdown
-    const chartData = extractMetricsFromMarkdown(markdown);
+    const rawCharts = extractMetricsFromMarkdown(markdown);
 
-    if (!chartData || chartData.length === 0) {
+    if (!rawCharts || rawCharts.length === 0) {
       console.log("No extractable metrics found");
       return new Response(JSON.stringify({ 
         success: true, 
@@ -60,6 +134,22 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Analyze chart types with Perplexity
+    const chartData = await Promise.all(
+      rawCharts.map(async (chart) => {
+        const chartType = await analyzeChartType({
+          data: chart.data,
+          context: chart.title,
+          dataDescription: `Chart showing ${chart.dataKey} by ${chart.xAxisKey}`
+        });
+        
+        return {
+          ...chart,
+          type: chartType
+        };
+      })
+    );
 
     // Store chart data
     const { error: updateError } = await supabase

@@ -2388,6 +2388,7 @@ export type Database = {
           source: string | null
           status: string
           target_audience: string | null
+          thumbnail_url: string | null
           time_focus: string | null
           title: string
           updated_at: string | null
@@ -2409,6 +2410,7 @@ export type Database = {
           source?: string | null
           status?: string
           target_audience?: string | null
+          thumbnail_url?: string | null
           time_focus?: string | null
           title: string
           updated_at?: string | null
@@ -2430,6 +2432,7 @@ export type Database = {
           source?: string | null
           status?: string
           target_audience?: string | null
+          thumbnail_url?: string | null
           time_focus?: string | null
           title?: string
           updated_at?: string | null

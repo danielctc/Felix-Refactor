@@ -60,7 +60,7 @@ export default function PremiumDeepResearch() {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("research_reports")
-        .select("id, user_id, title, question, report_category, status, run_id, output_data, error_message, progress_stage, created_at, updated_at, completed_at, source, is_public")
+        .select("id, user_id, title, question, report_category, status, run_id, output_data, error_message, progress_stage, created_at, updated_at, completed_at, source, is_public, thumbnail_url")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
