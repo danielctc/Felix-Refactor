@@ -97,8 +97,8 @@ const PREMIUM_FEATURES = [
   },
   {
     id: "prospects",
-    title: "Prospect Lists",
-    description: "AI-generated prospect lists with company intelligence",
+    title: "Data Builder",
+    description: "Build custom prospect datasets with AI-powered company research and enrichment",
     icon: Users,
     href: "/premium/prospects",
     color: "text-teal-600",
