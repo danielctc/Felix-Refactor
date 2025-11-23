@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FileText, Zap, TrendingUp, Sparkles, Crown, Lock, CheckCircle2, Users, Bell, FileSearch } from "lucide-react";
+import { FileText, Zap, TrendingUp, Sparkles, Crown, Lock, CheckCircle2, Users, Bell, FileSearch, Globe } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +12,9 @@ import { useNavigate } from "react-router-dom";
 import { REPORT_TYPE_WIZARD_MAPPING } from "@/features/report-wizard/reportTypeWizardMapping";
 import { useWizardTemplates } from "@/features/custom-wizards";
 import { usePremiumStatus } from "@/hooks/usePremiumStatus";
+import { usePublicPremiumReports } from "@/features/reports/usePublicPremiumReports";
 import { cn } from "@/lib/utils";
+import { formatDistanceToNow } from "date-fns";
 import heroOfficeScene from "@/assets/hero-office-scene.jpg";
 import workflowOfficeScene from "@/assets/workflow-office-scene.jpg";
 
@@ -111,6 +113,9 @@ function MyReportsContent() {
   const { data: allTemplates = [], isPending: loadingTemplates } = useWizardTemplates({
     sort_by: 'name'
   });
+
+  // Fetch public premium reports
+  const { data: publicPremiumReports = [], isPending: loadingPublicReports } = usePublicPremiumReports();
 
   // Filter out the main 4 core report types
   const EXCLUDED_SLUGS = [
@@ -229,7 +234,89 @@ function MyReportsContent() {
           )}
         </section>
 
-        {/* Section 3: Premium Features */}
+        {/* Section 3: Free Premium Reports */}
+        {publicPremiumReports.length > 0 && (
+          <section>
+            <div className="mb-6">
+              <div className="flex items-center gap-2 mb-2">
+                <FileSearch className="h-5 w-5 text-emerald-500" />
+                <h2 className="text-2xl font-bold">Free Premium Reports</h2>
+                <Badge 
+                  variant="secondary" 
+                  className="ml-2 bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 text-white border-0 shadow-lg animate-pulse"
+                >
+                  <Sparkles className="h-3 w-3 mr-1" />
+                  Free Access
+                </Badge>
+              </div>
+              <p className="text-muted-foreground">
+                Explore our curated collection of publicly available deep research reports
+              </p>
+            </div>
+            
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {publicPremiumReports.map((report) => {
+                const summary = report.output_data?.summary || 
+                  report.output_data?.markdown?.slice(0, 150) || 
+                  "No summary available";
+                const timeAgo = formatDistanceToNow(new Date(report.created_at), { addSuffix: true });
+                
+                return (
+                  <Card
+                    key={report.id}
+                    className="group relative overflow-hidden border-2 border-emerald-200 hover:border-emerald-400 cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1"
+                    onClick={() => navigate(`/premium/deep-research/${report.id}`)}
+                  >
+                    {/* Animated gradient background */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 opacity-50" />
+                    
+                    {/* Sparkle effect on hover */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-0 group-hover:opacity-20 transform -translate-x-full group-hover:translate-x-full transition-all duration-1000" />
+                    
+                    <CardHeader className="relative z-10">
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <Badge 
+                          className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-0 shadow-md"
+                        >
+                          <Crown className="h-3 w-3 mr-1" />
+                          Premium
+                        </Badge>
+                        <Badge variant="outline" className="text-xs">
+                          <Globe className="h-3 w-3 mr-1" />
+                          Public
+                        </Badge>
+                      </div>
+                      <CardTitle className="text-lg line-clamp-2 group-hover:text-emerald-600 transition-colors">
+                        {report.title}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="relative z-10">
+                      <p className="text-sm text-muted-foreground line-clamp-3 mb-4">
+                        {summary}
+                      </p>
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span>{timeAgo}</span>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/premium/deep-research/${report.id}`);
+                          }}
+                        >
+                          View Report →
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Section 4: Premium Features */}
         <section>
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-2">
