@@ -5,6 +5,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
+import { GlobalFontProvider } from "@/components/GlobalFontProvider";
 import Landing from "./pages/Landing";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
@@ -75,6 +76,7 @@ import PremiumMonitors from "./pages/PremiumMonitors";
 import PremiumMonitorDetail from "./pages/PremiumMonitorDetail";
 import PremiumSearch from "./pages/PremiumSearch";
 import Premium from "./pages/Premium";
+import AdminTypography from "./pages/AdminTypography";
 import { Navigate } from "react-router-dom";
 
 const queryClient = new QueryClient();
@@ -95,6 +97,7 @@ const App = () => {
         enableSystem={false}
         storageKey="felix-theme"
       >
+        <GlobalFontProvider>
           <Toaster />
           <Sonner />
         <BrowserRouter>
@@ -157,6 +160,7 @@ const App = () => {
             <Route path="/admin/products" element={<AdminProducts />} />
             <Route path="/admin/oxford-reports" element={<OxfordReports />} />
             <Route path="/admin/ai-model-routing" element={<AIModelRouting />} />
+            <Route path="/admin/typography" element={<AdminTypography />} />
             <Route path="/test-bot" element={<TestBot />} />
             <Route path="/test-phase15-system" element={<TestPhase15System />} />
             <Route path="/gantt-demo" element={<GanttDemo />} />
@@ -180,6 +184,7 @@ const App = () => {
             </Routes>
           </Suspense>
         </BrowserRouter>
+        </GlobalFontProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

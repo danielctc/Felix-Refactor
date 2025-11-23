@@ -18,6 +18,22 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ProcessReportChartsButton } from "@/components/ProcessReportChartsButton";
+import { ReportPublicToggle } from "@/features/reports/ReportPublicToggle";
+import {
+  Line,
+  LineChart,
+  Area,
+  AreaChart,
+  Pie,
+  PieChart,
+  Cell,
+  Radar,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Legend,
+} from "recharts";
 
 type ResearchReport = {
   id: string;
@@ -32,6 +48,7 @@ type ResearchReport = {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+  is_public?: boolean;
 };
 
 const statusVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
@@ -50,7 +67,7 @@ export default function PremiumDeepResearchDetail() {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("research_reports")
-        .select("*")
+        .select("*, is_public")
         .eq("id", reportId)
         .maybeSingle();
 
@@ -116,6 +133,138 @@ export default function PremiumDeepResearchDetail() {
   const reportMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || "";
   const summary = outputData?.summary || report.question;
   const chartData = outputData?.chart_data || [];
+
+  const CHART_COLORS = [
+    "hsl(var(--chart-1))",
+    "hsl(var(--chart-2))",
+    "hsl(var(--chart-3))",
+    "hsl(var(--chart-4))",
+    "hsl(var(--chart-5))",
+  ];
+
+  const renderChart = (chart: any) => {
+    const tooltipStyle = {
+      backgroundColor: "hsl(var(--card))",
+      border: "1px solid hsl(var(--border))",
+      borderRadius: "8px",
+      color: "hsl(var(--foreground))",
+      padding: "12px",
+    };
+
+    switch(chart.type) {
+      case 'line':
+        return (
+          <ResponsiveContainer width="100%" height={350}>
+            <LineChart data={chart.data}>
+              <XAxis dataKey={chart.xAxisKey} stroke="hsl(var(--foreground))" />
+              <YAxis stroke="hsl(var(--foreground))" />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend />
+              <Line 
+                type="monotone" 
+                dataKey={chart.dataKey} 
+                stroke={CHART_COLORS[0]}
+                strokeWidth={2}
+                dot={{ fill: CHART_COLORS[0] }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        );
+
+      case 'area':
+        return (
+          <ResponsiveContainer width="100%" height={350}>
+            <AreaChart data={chart.data}>
+              <XAxis dataKey={chart.xAxisKey} stroke="hsl(var(--foreground))" />
+              <YAxis stroke="hsl(var(--foreground))" />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend />
+              <Area 
+                type="monotone" 
+                dataKey={chart.dataKey} 
+                stroke={CHART_COLORS[0]}
+                fill={CHART_COLORS[0]}
+                fillOpacity={0.6}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        );
+
+      case 'pie':
+        return (
+          <ResponsiveContainer width="100%" height={350}>
+            <PieChart>
+              <Pie
+                data={chart.data}
+                dataKey={chart.dataKey}
+                nameKey={chart.xAxisKey}
+                cx="50%"
+                cy="50%"
+                outerRadius={120}
+                label
+              >
+                {chart.data.map((_: any, index: number) => (
+                  <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        );
+
+      case 'radar':
+        return (
+          <ResponsiveContainer width="100%" height={350}>
+            <RadarChart data={chart.data}>
+              <PolarGrid stroke="hsl(var(--border))" />
+              <PolarAngleAxis dataKey={chart.xAxisKey} stroke="hsl(var(--foreground))" />
+              <PolarRadiusAxis stroke="hsl(var(--foreground))" />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend />
+              <Radar 
+                name={chart.title} 
+                dataKey={chart.dataKey} 
+                stroke={CHART_COLORS[0]}
+                fill={CHART_COLORS[0]}
+                fillOpacity={0.6}
+              />
+            </RadarChart>
+          </ResponsiveContainer>
+        );
+
+      default: // bar
+        return (
+          <ResponsiveContainer width="100%" height={350}>
+            <BarChart data={chart.data} layout={chart.layout || 'horizontal'}>
+              {chart.layout === 'vertical' ? (
+                <>
+                  <XAxis type="number" stroke="hsl(var(--foreground))" />
+                  <YAxis 
+                    type="category" 
+                    dataKey={chart.xAxisKey} 
+                    stroke="hsl(var(--foreground))" 
+                    width={180}
+                    tick={{ fontSize: 13 }}
+                  />
+                </>
+              ) : (
+                <>
+                  <XAxis dataKey={chart.xAxisKey} stroke="hsl(var(--foreground))" />
+                  <YAxis stroke="hsl(var(--foreground))" />
+                </>
+              )}
+              <Tooltip contentStyle={tooltipStyle} />
+              <Bar 
+                dataKey={chart.dataKey} 
+                fill={CHART_COLORS[0]}
+                radius={chart.layout === 'vertical' ? [0, 6, 6, 0] : [6, 6, 0, 0]} 
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        );
+    }
+  };
 
   // Split markdown into sections and distribute charts intelligently
   const renderContentWithCharts = () => {
@@ -234,45 +383,11 @@ export default function PremiumDeepResearchDetail() {
         if (shouldInsertChart) {
           const chart = chartData[chartIndex];
           elements.push(
-            <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
-              <h3 className="text-xl font-bold mb-6 text-red-600 dark:text-red-400">
+            <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border bg-card p-6 shadow-lg">
+              <h3 className="text-xl font-bold mb-6">
                 {chart.title}
               </h3>
-              <ResponsiveContainer width="100%" height={350}>
-                <BarChart data={chart.data} layout={chart.layout || 'horizontal'}>
-                  {chart.layout === 'vertical' ? (
-                    <>
-                      <XAxis type="number" stroke="hsl(var(--foreground))" />
-                      <YAxis 
-                        type="category" 
-                        dataKey={chart.xAxisKey} 
-                        stroke="hsl(var(--foreground))" 
-                        width={180}
-                        tick={{ fontSize: 13 }}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <XAxis dataKey={chart.xAxisKey} stroke="hsl(var(--foreground))" />
-                      <YAxis stroke="hsl(var(--foreground))" />
-                    </>
-                  )}
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "2px solid #ef4444",
-                      borderRadius: "8px",
-                      color: "hsl(var(--foreground))",
-                      padding: "12px",
-                    }}
-                  />
-                  <Bar 
-                    dataKey={chart.dataKey} 
-                    fill="#ef4444" 
-                    radius={chart.layout === 'vertical' ? [0, 6, 6, 0] : [6, 6, 0, 0]} 
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              {renderChart(chart)}
             </div>
           );
           chartIndex++;
@@ -296,6 +411,13 @@ export default function PremiumDeepResearchDetail() {
             { label: report.title },
           ]}
         >
+          <div className="space-y-4">
+            <ReportPublicToggle
+              reportId={report.id}
+              isPublic={report.is_public || false}
+              onToggle={() => queryClient.invalidateQueries({ queryKey: ["research-report", reportId] })}
+            />
+
           <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
@@ -380,6 +502,7 @@ export default function PremiumDeepResearchDetail() {
               </div>
             </>
           )}
+        </div>
         </div>
         </DashboardPage>
       </div>
