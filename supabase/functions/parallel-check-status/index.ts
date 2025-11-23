@@ -22,12 +22,19 @@ async function parallelGet(endpoint: string): Promise<any> {
   if (!apiKey) throw new Error('PARALLEL_API_KEY not configured');
 
   return await retryWithBackoff(async () => {
+    const headers: Record<string, string> = {
+      'x-api-key': apiKey,
+      'Content-Type': 'application/json',
+    };
+
+    // Add beta headers for runs endpoint
+    if (endpoint.includes('/runs/')) {
+      headers['parallel-beta'] = 'findall-2025-09-15';
+    }
+
     const response = await fetch(`https://api.parallel.ai${endpoint}`, {
       method: 'GET',
-      headers: {
-        'x-api-key': apiKey,
-        'Content-Type': 'application/json',
-      },
+      headers,
     });
 
     if (!response.ok) {
