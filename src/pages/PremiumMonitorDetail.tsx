@@ -41,7 +41,7 @@ export default function PremiumMonitorDetail() {
       if (error) throw error;
       return data;
     },
-    refetchInterval: 30000, // Refresh every 30 seconds
+    // No auto-refresh - users manually check for updates to control costs
   });
 
   const markAsReadMutation = useMutation({
