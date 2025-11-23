@@ -27,6 +27,11 @@ async function parallelGet(endpoint: string): Promise<any> {
       'Content-Type': 'application/json',
     };
 
+    // Add beta header for FindAll API
+    if (endpoint.includes('/findall/')) {
+      headers['parallel-beta'] = 'findall-2025-09-15';
+    }
+
     const response = await fetch(`https://api.parallel.ai${endpoint}`, {
       method: 'GET',
       headers,
