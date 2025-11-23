@@ -177,6 +177,14 @@ export default function PremiumDeepResearchDetail() {
   const reportMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || outputData?.markdown || "";
   const summary = outputData?.summary || report.question;
   const chartData = outputData?.chart_data || outputData?.chartDataPoints || [];
+  
+  // Debug logging
+  console.log('Report output_data structure:', {
+    hasChartData: !!outputData?.chart_data,
+    hasChartDataPoints: !!outputData?.chartDataPoints,
+    chartDataLength: chartData.length,
+    sampleChart: chartData[0]
+  });
 
   const CHART_COLORS = [
     "#ef4444",
@@ -347,58 +355,58 @@ export default function PremiumDeepResearchDetail() {
     // If no charts extracted, just render markdown normally
     if (!chartData || chartData.length === 0) {
       return (
-        <div className="prose prose-lg max-w-4xl mx-auto">
+        <div className="prose prose-slate dark:prose-invert max-w-none">
           <ReactMarkdown
             components={{
               a: ({ node, ...props }) => (
-                <a {...props} className="text-primary hover:underline font-semibold" target="_blank" rel="noopener noreferrer" />
+                <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
               ),
               h1: ({ node, ...props }) => (
-                <h1 {...props} className="text-4xl font-bold mt-16 mb-8 pb-4 border-b-2 border-primary text-foreground" />
+                <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2" />
               ),
               h2: ({ node, ...props }) => (
-                <h2 {...props} className="text-3xl font-bold mt-12 mb-6 text-foreground" />
+                <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground" />
               ),
               h3: ({ node, ...props }) => (
-                <h3 {...props} className="text-2xl font-semibold mt-10 mb-4 text-foreground" />
+                <h3 {...props} className="text-xl font-semibold mt-4 mb-2 text-foreground" />
               ),
               h4: ({ node, ...props }) => (
-                <h4 {...props} className="text-xl font-semibold mt-8 mb-3 text-foreground" />
+                <h4 {...props} className="text-lg font-semibold mt-3 mb-2 text-foreground" />
               ),
               p: ({ node, ...props }) => (
-                <p {...props} className="mb-6 leading-[1.8] text-lg text-foreground/90" />
+                <p {...props} className="mb-4 leading-relaxed text-foreground/90" />
               ),
               ul: ({ node, ...props }) => (
-                <ul {...props} className="list-disc pl-6 mb-6 space-y-2 text-foreground/90" />
+                <ul {...props} className="list-disc pl-6 mb-4 space-y-1 text-foreground/90" />
               ),
               ol: ({ node, ...props }) => (
-                <ol {...props} className="list-decimal pl-6 mb-6 space-y-2 text-foreground/90" />
+                <ol {...props} className="list-decimal pl-6 mb-4 space-y-1 text-foreground/90" />
               ),
               li: ({ node, ...props }) => (
-                <li {...props} className="leading-relaxed text-base" />
+                <li {...props} className="leading-relaxed" />
               ),
               blockquote: ({ node, ...props }) => (
-                <blockquote {...props} className="border-l-4 border-primary bg-muted/30 pl-6 py-4 my-8 italic text-foreground/80" />
+                <blockquote {...props} className="border-l-4 border-primary bg-muted/50 pl-4 py-2 my-4 italic" />
               ),
               code: ({ node, ...props }) => (
-                <code {...props} className="bg-muted/50 px-2 py-1 rounded text-sm font-mono border border-border text-foreground" />
+                <code {...props} className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono" />
               ),
               pre: ({ node, ...props }) => (
-                <pre {...props} className="bg-muted/50 p-6 rounded-lg my-8 overflow-x-auto border border-border" />
+                <pre {...props} className="bg-muted p-4 rounded-lg my-4 overflow-x-auto" />
               ),
               table: ({ node, ...props }) => (
-                <div className="overflow-x-auto my-8 rounded-lg border border-border">
-                  <table {...props} className="w-full border-collapse" />
+                <div className="overflow-x-auto my-4">
+                  <table {...props} className="w-full border-collapse border border-border" />
                 </div>
               ),
               th: ({ node, ...props }) => (
-                <th {...props} className="bg-muted border-b-2 border-border px-6 py-4 text-left font-bold text-foreground" />
+                <th {...props} className="border border-border bg-muted px-4 py-2 text-left font-semibold" />
               ),
               td: ({ node, ...props }) => (
-                <td {...props} className="border-b border-border px-6 py-4 text-foreground/90" />
+                <td {...props} className="border border-border px-4 py-2" />
               ),
               hr: ({ node, ...props }) => (
-                <hr {...props} className="my-12 border-t-2 border-border" />
+                <hr {...props} className="my-6 border-border" />
               ),
             }}
           >
@@ -427,58 +435,58 @@ export default function PremiumDeepResearchDetail() {
       paragraphs.forEach((paragraph, pIndex) => {
         // Render the paragraph
         elements.push(
-          <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-lg max-w-4xl mx-auto">
+          <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-slate dark:prose-invert max-w-none">
             <ReactMarkdown
               components={{
                 a: ({ node, ...props }) => (
-                  <a {...props} className="text-primary hover:underline font-semibold" target="_blank" rel="noopener noreferrer" />
+                  <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
                 ),
                 h1: ({ node, ...props }) => (
-                  <h1 {...props} className="text-4xl font-bold mt-16 mb-8 pb-4 border-b-2 border-primary text-foreground" />
+                  <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2" />
                 ),
                 h2: ({ node, ...props }) => (
-                  <h2 {...props} className="text-3xl font-bold mt-12 mb-6 text-foreground" />
+                  <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground" />
                 ),
                 h3: ({ node, ...props }) => (
-                  <h3 {...props} className="text-2xl font-semibold mt-10 mb-4 text-foreground" />
+                  <h3 {...props} className="text-xl font-semibold mt-4 mb-2 text-foreground" />
                 ),
                 h4: ({ node, ...props }) => (
-                  <h4 {...props} className="text-xl font-semibold mt-8 mb-3 text-foreground" />
+                  <h4 {...props} className="text-lg font-semibold mt-3 mb-2 text-foreground" />
                 ),
                 p: ({ node, ...props }) => (
-                  <p {...props} className="mb-6 leading-[1.8] text-lg text-foreground/90" />
+                  <p {...props} className="mb-4 leading-relaxed text-foreground/90" />
                 ),
                 ul: ({ node, ...props }) => (
-                  <ul {...props} className="list-disc pl-6 mb-6 space-y-2 text-foreground/90" />
+                  <ul {...props} className="list-disc pl-6 mb-4 space-y-1 text-foreground/90" />
                 ),
                 ol: ({ node, ...props }) => (
-                  <ol {...props} className="list-decimal pl-6 mb-6 space-y-2 text-foreground/90" />
+                  <ol {...props} className="list-decimal pl-6 mb-4 space-y-1 text-foreground/90" />
                 ),
                 li: ({ node, ...props }) => (
-                  <li {...props} className="leading-relaxed text-base" />
+                  <li {...props} className="leading-relaxed" />
                 ),
                 blockquote: ({ node, ...props }) => (
-                  <blockquote {...props} className="border-l-4 border-primary bg-muted/30 pl-6 py-4 my-8 italic text-foreground/80" />
+                  <blockquote {...props} className="border-l-4 border-primary bg-muted/50 pl-4 py-2 my-4 italic" />
                 ),
                 code: ({ node, ...props }) => (
-                  <code {...props} className="bg-muted/50 px-2 py-1 rounded text-sm font-mono border border-border text-foreground" />
+                  <code {...props} className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono" />
                 ),
                 pre: ({ node, ...props }) => (
-                  <pre {...props} className="bg-muted/50 p-6 rounded-lg my-8 overflow-x-auto border border-border" />
+                  <pre {...props} className="bg-muted p-4 rounded-lg my-4 overflow-x-auto" />
                 ),
                 table: ({ node, ...props }) => (
-                  <div className="overflow-x-auto my-8 rounded-lg border border-border">
-                    <table {...props} className="w-full border-collapse" />
+                  <div className="overflow-x-auto my-4">
+                    <table {...props} className="w-full border-collapse border border-border" />
                   </div>
                 ),
                 th: ({ node, ...props }) => (
-                  <th {...props} className="bg-muted border-b-2 border-border px-6 py-4 text-left font-bold text-foreground" />
+                  <th {...props} className="border border-border bg-muted px-4 py-2 text-left font-semibold" />
                 ),
                 td: ({ node, ...props }) => (
-                  <td {...props} className="border-b border-border px-6 py-4 text-foreground/90" />
+                  <td {...props} className="border border-border px-4 py-2" />
                 ),
                 hr: ({ node, ...props }) => (
-                  <hr {...props} className="my-12 border-t-2 border-border" />
+                  <hr {...props} className="my-6 border-border" />
                 ),
               }}
             >
@@ -495,14 +503,29 @@ export default function PremiumDeepResearchDetail() {
         
         if (shouldInsertChart) {
           const chart = chartData[chartIndex];
-          elements.push(
-            <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
-              <h3 className="text-xl font-bold mb-6 text-red-600 dark:text-red-400">
-                {chart.title}
-              </h3>
-              {renderChart(chart)}
-            </div>
-          );
+          console.log('Rendering chart:', chart);
+          
+          // Validate chart has data
+          if (!chart.data || chart.data.length === 0) {
+            console.warn('Chart has no data:', chart.title);
+            elements.push(
+              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-yellow-500 bg-card p-6">
+                <h3 className="text-xl font-bold mb-4 text-yellow-600 dark:text-yellow-400">
+                  {chart.title}
+                </h3>
+                <p className="text-muted-foreground">No data available for this chart</p>
+              </div>
+            );
+          } else {
+            elements.push(
+              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
+                <h3 className="text-xl font-bold mb-6 text-red-600 dark:text-red-400">
+                  {chart.title}
+                </h3>
+                {renderChart(chart)}
+              </div>
+            );
+          }
           chartIndex++;
           localChartCount++;
         }
