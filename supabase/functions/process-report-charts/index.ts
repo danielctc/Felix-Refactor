@@ -530,7 +530,7 @@ function parseMarkdownTables(markdown: string): any[] {
         console.log(`   🔢 Numeric columns (${numericKeys.length}): ${numericKeys.join(', ')}`);
         
         if (numericKeys.length === 0) {
-          console.log(`   ❌ No numeric columns found`);
+          console.log(`   ❌ No numeric columns found - keeping as table`);
           continue;
         }
         
@@ -552,6 +552,34 @@ function parseMarkdownTables(markdown: string): any[] {
         
         console.log(`   💰 Selected value column: "${valueKey}"`);
         
+        // Check if this column actually has enough numeric data to chart
+        // Look at the ORIGINAL cells to see if they have "Not Disclosed", "N/A", etc.
+        const originalValueColumn = headers.indexOf(valueKey);
+        let numericValueCount = 0;
+        
+        for (let j = i + 1; j < lines.length && j < i + 50; j++) {
+          const dataLine = lines[j].trim();
+          if (!dataLine.startsWith('|') || /^\|[\s:|-]+\|/.test(dataLine)) break;
+          
+          const cells = dataLine.slice(1, -1).split('|').map(c => c.trim());
+          if (cells[originalValueColumn]) {
+            const cellValue = cells[originalValueColumn];
+            // Check if it's actually numeric data (not "Not Disclosed", "N/A", etc.)
+            const isNumeric = /^[\d\$£€,.\+BMbm\s]+$/.test(cellValue) && 
+                            !/not\s+disclosed|n\/a|unknown|tbd|pending/i.test(cellValue);
+            if (isNumeric) numericValueCount++;
+          }
+        }
+        
+        const numericPercentage = numericValueCount / dataRows.length;
+        console.log(`   📊 Value column "${valueKey}" has ${numericValueCount}/${dataRows.length} numeric values (${Math.round(numericPercentage * 100)}%)`);
+        
+        // If less than 70% of values are actually numeric, keep it as a table
+        if (numericPercentage < 0.7) {
+          console.log(`   ❌ Too many non-numeric values (${Math.round((1 - numericPercentage) * 100)}%) - keeping as table instead of chart`);
+          continue;
+        }
+        
         // Get title from nearby heading
         let title = `Table ${tableCount}`;
         for (let k = Math.max(0, headerLineIndex - 15); k < headerLineIndex; k++) {
@@ -561,11 +589,19 @@ function parseMarkdownTables(markdown: string): any[] {
           }
         }
         
-        // Create chart with selected value column
-        const chartData = dataRows.map(row => ({
-          label: String(row[labelKey] || ''),
-          value: row[valueKey]
-        }));
+        // Create chart with selected value column, filtering out non-numeric values
+        const chartData = dataRows
+          .filter(row => typeof row[valueKey] === 'number' && row[valueKey] > 0)
+          .map(row => ({
+            label: String(row[labelKey] || ''),
+            value: row[valueKey]
+          }));
+        
+        // Only create chart if we have at least 2 valid data points
+        if (chartData.length < 2) {
+          console.log(`   ❌ Not enough valid data points after filtering (${chartData.length}) - keeping as table`);
+          continue;
+        }
         
         charts.push({
           title,
