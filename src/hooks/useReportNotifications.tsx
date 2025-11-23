@@ -3,6 +3,7 @@ import { ReportProgressTracker } from "@/components/ReportProgressTracker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { useBrowserNotifications } from "./useBrowserNotifications";
 
 interface UseReportNotificationsProps {
   reportSlug?: string;
@@ -20,6 +21,7 @@ export function useReportNotifications({
   const [showProgressModal, setShowProgressModal] = useState(false);
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [showManualClose, setShowManualClose] = useState(false);
+  const { showNotification } = useBrowserNotifications();
 
   // Timer for modal timeout
   useEffect(() => {
@@ -73,54 +75,34 @@ export function useReportNotifications({
   }, [showProgressModal]);
 
   useEffect(() => {
-    // Request notification permission on mount
-    // @ts-ignore - Notification API is available in browser
-    if (typeof Notification !== "undefined" && Notification.permission === "default") {
-      // @ts-ignore
-      Notification.requestPermission();
-    }
-  }, []);
-
-  useEffect(() => {
-    // Only proceed if we have notification support and permission
-    // @ts-ignore - Notification API is available in browser
-    if (typeof Notification === "undefined" || Notification.permission !== "granted") {
-      return;
-    }
-
     // Don't show notification if we haven't seen a processing status yet
     if (!previousStatusRef.current) {
       previousStatusRef.current = processingStatus || null;
       return;
     }
 
-    // Check if status changed from processing to completed and we haven't shown a notification yet
+    // Check if status changed from processing to completed
     const wasProcessing = previousStatusRef.current === "processing";
     const isNowCompleted = processingStatus === "completed" || processingStatus === null;
     
     if (wasProcessing && isNowCompleted && !notificationShownRef.current && reportSlug) {
-      // Show notification
-      // @ts-ignore - Notification API is available in browser
-      const notification = new Notification("Report Ready! 📊", {
+      showNotification({
+        title: "Report Ready! 📊",
         body: `Your ${reportTitle || "report"} has been generated and is ready to view.`,
-        icon: "/favicon.ico",
-        tag: reportSlug, // Prevents duplicate notifications for the same report
-        requireInteraction: false,
+        onClick: () => {
+          // @ts-ignore - Browser API
+          if (typeof window !== 'undefined') {
+            // @ts-ignore - Browser API
+            window.location.href = `/d/${reportSlug}`;
+          }
+        }
       });
-
-      // Open the report when notification is clicked
-      notification.onclick = () => {
-        // @ts-ignore
-        window?.focus();
-        notification.close();
-      };
-
       notificationShownRef.current = true;
     }
 
     // Update the previous status
     previousStatusRef.current = processingStatus || null;
-  }, [processingStatus, reportSlug, reportTitle]);
+  }, [processingStatus, reportSlug, reportTitle, showNotification]);
 
   // Reset notification flag when slug changes (new report)
   useEffect(() => {
