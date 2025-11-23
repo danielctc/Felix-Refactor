@@ -639,8 +639,11 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 5: Firm growth over time "5,800 firms in 2024" with growth rate
   const firmData: Map<string, number> = new Map();
-  const firmPattern = /(?:over\s+)?\*\*?(\d{1,3}(?:,\d{3})*)\*\*?\s+(?:AI\s+)?(?:firms?|companies)\s+(?:in|by)\s+\*\*?(\d{4})\*\*?/gi;
-  while ((match = firmPattern.exec(markdown)) !== null) {
+  // More flexible pattern: match numbers before "firms" or "companies" and years
+  const firmPattern1 = /(?:over\s+)?\*\*?(\d{1,3}(?:,\d{3})*)\*\*?\s+(?:AI\s+)?(?:firms?|companies)\s+(?:in|by)\s+\*\*?(\d{4})\*\*?/gi;
+  const firmPattern2 = /(?:identified|total)\s+(?:of\s+)?\*\*?(\d{1,3}(?:,\d{3})*)\*\*?\s+(?:AI\s+)?(?:firms?|companies)/gi;
+  
+  while ((match = firmPattern1.exec(markdown)) !== null) {
     const count = parseInt(match[1].replace(/,/g, ''));
     const year = match[2];
     if (count > 100) {
@@ -648,8 +651,18 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     }
   }
   
+  // Also try pattern without explicit year
+  if (firmData.size === 0) {
+    while ((match = firmPattern2.exec(markdown)) !== null) {
+      const count = parseInt(match[1].replace(/,/g, ''));
+      if (count > 1000) {
+        firmData.set('2024', count); // Assume current year
+      }
+    }
+  }
+  
   // Calculate earlier year from growth rate
-  const growthMatch = markdown.match(/growing?\s+by\s+\*\*?(\d{1,3})%?\*\*?/i);
+  const growthMatch = markdown.match(/(?:increase|growth)\s+(?:of\s+)?\*\*?(\d{1,3})%?\*\*?/i);
   if (growthMatch && firmData.has('2024')) {
     const growthRate = parseInt(growthMatch[1]);
     const current = firmData.get('2024')!;
@@ -692,14 +705,28 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
 
   // Pattern 7: Employment growth "86,139 in 2024" with growth rate
   const empData: Map<string, number> = new Map();
-  const empPattern = /\*\*?(\d{1,3}(?:,\d{3})*)\*\*?\s+in\s+\*\*?(\d{4})\*\*?/gi;
-  while ((match = empPattern.exec(markdown)) !== null) {
-    const context = markdown.substring(Math.max(0, match.index - 50), match.index);
-    if (context.toLowerCase().includes('employ')) {
+  // More flexible patterns for employment
+  const empPattern1 = /\*\*?(\d{1,3}(?:,\d{3})*)\*\*?\s+in\s+\*\*?(\d{4})\*\*?/gi;
+  const empPattern2 = /employment[^.]{0,50}?\*\*?(\d{1,3}(?:,\d{3})*)\*\*?/gi;
+  
+  // Try context-based matching first
+  while ((match = empPattern1.exec(markdown)) !== null) {
+    const context = markdown.substring(Math.max(0, match.index - 80), match.index + 30).toLowerCase();
+    if (context.includes('employ') || context.includes('job') || context.includes('worker')) {
       const count = parseInt(match[1].replace(/,/g, ''));
       const year = match[2];
-      if (count > 10000 && count < 200000) {
+      if (count > 10000 && count < 500000) {
         empData.set(year, count);
+      }
+    }
+  }
+  
+  // Try standalone employment numbers if no matches yet
+  if (empData.size === 0) {
+    while ((match = empPattern2.exec(markdown)) !== null) {
+      const count = parseInt(match[1].replace(/,/g, ''));
+      if (count > 10000 && count < 500000) {
+        empData.set('2024', count);
       }
     }
   }
@@ -726,15 +753,49 @@ function extractMetricsFromMarkdown(markdown: string): any[] {
     });
   }
 
-  // Pattern 8: GDP projections over years
+  // Pattern 8: GDP projections over years - more flexible
   const gdpData: Map<string, number> = new Map();
-  const gdpPattern = /\*\*?£(\d+(?:\.\d+)?)\s*billion\*\*?.*?(?:by|in)\s+\*\*?(\d{4})\*\*?/gi;
-  while ((match = gdpPattern.exec(markdown)) !== null) {
-    const context = markdown.substring(Math.max(0, match.index - 30), match.index + match[0].length);
+  // Try multiple GDP-related patterns
+  const gdpPattern1 = /\*\*?£(\d+(?:\.\d+)?)\s*billion\*\*?.*?(?:by|in)\s+\*\*?(\d{4})\*\*?/gi;
+  const gdpPattern2 = /GDP[^.]{0,80}?\*\*?(\d+(?:\.\d+)?)%?\*\*?/gi;
+  const gdpPattern3 = /(?:contribute|impact|boost)[^.]{0,50}?\*\*?£(\d+(?:\.\d+)?)\s*billion\*\*?/gi;
+  
+  // Pattern 1: Explicit GDP with year
+  while ((match = gdpPattern1.exec(markdown)) !== null) {
+    const context = markdown.substring(Math.max(0, match.index - 50), match.index + 100);
     if (context.toLowerCase().includes('gdp') || context.toLowerCase().includes('economic')) {
       const value = parseFloat(match[1]);
       const year = match[2];
-      gdpData.set(year, value);
+      if (value >= 1 && value <= 500) {
+        gdpData.set(year, value);
+      }
+    }
+  }
+  
+  // Pattern 2: GDP percentage increases
+  if (gdpData.size < 2) {
+    while ((match = gdpPattern2.exec(markdown)) !== null) {
+      const percentStr = match[1];
+      const percent = parseFloat(percentStr);
+      const context = markdown.substring(match.index, Math.min(markdown.length, match.index + 150));
+      const yearMatch = context.match(/(\d{4})/);
+      if (yearMatch && percent >= 1 && percent <= 20) {
+        // Convert percentage to £billions assuming baseline UK GDP of ~£2,500bn
+        const value = (percent / 100) * 2500;
+        gdpData.set(yearMatch[1], parseFloat(value.toFixed(1)));
+      }
+    }
+  }
+  
+  // Pattern 3: Economic contribution/impact amounts
+  if (gdpData.size === 0) {
+    while ((match = gdpPattern3.exec(markdown)) !== null) {
+      const value = parseFloat(match[1]);
+      const context = markdown.substring(match.index, Math.min(markdown.length, match.index + 150));
+      const yearMatch = context.match(/(\d{4})/);
+      if (yearMatch && value >= 1 && value <= 500) {
+        gdpData.set(yearMatch[1], value);
+      }
     }
   }
   if (gdpData.size >= 2) {
