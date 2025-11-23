@@ -119,6 +119,13 @@ export function ReportTypeCard({
       return reportTypeImages.devops;
     }
     
+    // Fallback: Use wizard_type to map to base report type images
+    // This ensures all specialized templates get an image even without specific keywords
+    const wizardType = identity.id as keyof typeof reportTypeImages;
+    if (reportTypeImages[wizardType]) {
+      return reportTypeImages[wizardType];
+    }
+    
     return null;
   };
   
