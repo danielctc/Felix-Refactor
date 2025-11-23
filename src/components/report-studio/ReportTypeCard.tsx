@@ -60,6 +60,15 @@ export function ReportTypeCard({
     // Specialized category mappings
     accounting: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=400&h=200&fit=crop&auto=format",
     agile: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=200&fit=crop&auto=format",
+    cloud: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=200&fit=crop&auto=format",
+    security: "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=400&h=200&fit=crop&auto=format",
+    infrastructure: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=400&h=200&fit=crop&auto=format",
+    data: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop&auto=format",
+    analytics: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=200&fit=crop&auto=format",
+    strategy: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=400&h=200&fit=crop&auto=format",
+    compliance: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=400&h=200&fit=crop&auto=format",
+    migration: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=400&h=200&fit=crop&auto=format",
+    devops: "https://images.unsplash.com/photo-1618401471353-b98afee0b2eb?w=400&h=200&fit=crop&auto=format",
   };
   
   // Determine which image to use based on id, or fallback
@@ -72,11 +81,42 @@ export function ReportTypeCard({
     
     // For specialized templates, try to infer from name/description
     const nameLower = name.toLowerCase();
-    if (nameLower.includes('accountancy') || nameLower.includes('accounting')) {
+    const descLower = description.toLowerCase();
+    const combined = `${nameLower} ${descLower}`;
+    
+    // Match keywords to images
+    if (combined.includes('accountancy') || combined.includes('accounting') || combined.includes('finance')) {
       return reportTypeImages.accounting;
     }
-    if (nameLower.includes('agile') || nameLower.includes('scrum')) {
+    if (combined.includes('agile') || combined.includes('scrum') || combined.includes('sprint')) {
       return reportTypeImages.agile;
+    }
+    if (combined.includes('cloud') || combined.includes('repatriation')) {
+      return reportTypeImages.cloud;
+    }
+    if (combined.includes('security') || combined.includes('cyber')) {
+      return reportTypeImages.security;
+    }
+    if (combined.includes('infrastructure') || combined.includes('network')) {
+      return reportTypeImages.infrastructure;
+    }
+    if (combined.includes('data') || combined.includes('database')) {
+      return reportTypeImages.data;
+    }
+    if (combined.includes('analytics') || combined.includes('analysis')) {
+      return reportTypeImages.analytics;
+    }
+    if (combined.includes('strategy') || combined.includes('planning')) {
+      return reportTypeImages.strategy;
+    }
+    if (combined.includes('compliance') || combined.includes('regulation') || combined.includes('audit')) {
+      return reportTypeImages.compliance;
+    }
+    if (combined.includes('migration') || combined.includes('transformation')) {
+      return reportTypeImages.migration;
+    }
+    if (combined.includes('devops') || combined.includes('ci/cd') || combined.includes('deployment')) {
+      return reportTypeImages.devops;
     }
     
     return null;
