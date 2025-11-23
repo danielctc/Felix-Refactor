@@ -181,11 +181,27 @@ export default function PremiumMonitorDetail() {
                       <p className="text-sm text-muted-foreground mb-3">
                         {update.summary}
                       </p>
-                      {update.content && (
-                        <div className="prose prose-sm max-w-none text-muted-foreground">
-                          {update.content}
-                        </div>
-                      )}
+                      {update.content && (() => {
+                        // Check if content is JSON data and skip displaying it
+                        try {
+                          const parsed = typeof update.content === 'string' 
+                            ? JSON.parse(update.content) 
+                            : update.content;
+                          
+                          // If it has event_group_id or type: "event", it's structured data - don't display
+                          if (parsed.event_group_id || parsed.type === "event") {
+                            return null;
+                          }
+                        } catch (e) {
+                          // Not JSON, display as normal
+                        }
+                        
+                        return (
+                          <div className="prose prose-sm max-w-none text-muted-foreground">
+                            {update.content}
+                          </div>
+                        );
+                      })()}
                       <div className="flex items-center justify-between mt-4">
                         <span className="text-xs text-muted-foreground">
                           {new Date(update.created_at).toLocaleString("en-GB")}
