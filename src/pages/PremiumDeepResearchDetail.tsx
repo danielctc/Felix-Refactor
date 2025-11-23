@@ -2,6 +2,7 @@ import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Loader2, AlertCircle, Clock, CheckCircle, RefreshCw, Edit } from "lucide-react";
 import {
   Bar,
@@ -361,6 +362,7 @@ export default function PremiumDeepResearchDetail() {
       return (
         <div className="prose prose-slate dark:prose-invert max-w-none">
           <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
             components={{
               a: ({ node, ...props }) => (
                 <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
@@ -399,15 +401,24 @@ export default function PremiumDeepResearchDetail() {
                 <pre {...props} className="bg-muted p-4 rounded-lg my-4 overflow-x-auto" />
               ),
               table: ({ node, ...props }) => (
-                <div className="overflow-x-auto my-4">
-                  <table {...props} className="w-full border-collapse border border-border" />
+                <div className="overflow-x-auto my-6">
+                  <table {...props} className="min-w-full divide-y divide-border" />
                 </div>
               ),
+              thead: ({ node, ...props }) => (
+                <thead {...props} className="bg-muted" />
+              ),
+              tbody: ({ node, ...props }) => (
+                <tbody {...props} className="bg-card divide-y divide-border" />
+              ),
+              tr: ({ node, ...props }) => (
+                <tr {...props} className="hover:bg-muted/50 transition-colors" />
+              ),
               th: ({ node, ...props }) => (
-                <th {...props} className="border border-border bg-muted px-4 py-2 text-left font-semibold" />
+                <th {...props} className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider" />
               ),
               td: ({ node, ...props }) => (
-                <td {...props} className="border border-border px-4 py-2" />
+                <td {...props} className="px-6 py-4 text-sm text-foreground/90" />
               ),
               hr: ({ node, ...props }) => (
                 <hr {...props} className="my-6 border-border" />
@@ -441,6 +452,7 @@ export default function PremiumDeepResearchDetail() {
         elements.push(
           <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-slate dark:prose-invert max-w-none">
             <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
               components={{
                 a: ({ node, ...props }) => (
                   <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
@@ -479,15 +491,24 @@ export default function PremiumDeepResearchDetail() {
                   <pre {...props} className="bg-muted p-4 rounded-lg my-4 overflow-x-auto" />
                 ),
                 table: ({ node, ...props }) => (
-                  <div className="overflow-x-auto my-4">
-                    <table {...props} className="w-full border-collapse border border-border" />
+                  <div className="overflow-x-auto my-6">
+                    <table {...props} className="min-w-full divide-y divide-border" />
                   </div>
                 ),
+                thead: ({ node, ...props }) => (
+                  <thead {...props} className="bg-muted" />
+                ),
+                tbody: ({ node, ...props }) => (
+                  <tbody {...props} className="bg-card divide-y divide-border" />
+                ),
+                tr: ({ node, ...props }) => (
+                  <tr {...props} className="hover:bg-muted/50 transition-colors" />
+                ),
                 th: ({ node, ...props }) => (
-                  <th {...props} className="border border-border bg-muted px-4 py-2 text-left font-semibold" />
+                  <th {...props} className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider" />
                 ),
                 td: ({ node, ...props }) => (
-                  <td {...props} className="border border-border px-4 py-2" />
+                  <td {...props} className="px-6 py-4 text-sm text-foreground/90" />
                 ),
                 hr: ({ node, ...props }) => (
                   <hr {...props} className="my-6 border-border" />
