@@ -183,11 +183,17 @@ Deno.serve(async (req) => {
       throw new Error(`Failed to fetch report: ${fetchError?.message}`);
     }
 
-    let markdown = report.output_data?.output?.content || "";
-    const basis = report.output_data?.output?.basis || [];
+    // Try multiple possible content locations for different report types
+    let markdown = 
+      report.output_data?.output?.content ||  // Generated reports
+      report.output_data?.markdown ||         // Imported reports
+      report.output_data?.text ||             // Alternative format
+      "";
+    
+    const basis = report.output_data?.output?.basis || report.output_data?.basis || [];
     
     if (!markdown) {
-      console.log("No markdown content found, skipping chart processing");
+      console.log("No markdown content found in any location, skipping chart processing");
       return new Response(JSON.stringify({ 
         success: true, 
         message: "No content to process" 
@@ -195,6 +201,8 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    
+    console.log(`✅ Found markdown content (${markdown.length} characters)`);
 
     // Process citations FIRST
     markdown = processCitations(markdown, basis);

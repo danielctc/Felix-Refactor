@@ -1,8 +1,8 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Loader2, AlertCircle, Clock, CheckCircle, RefreshCw } from "lucide-react";
+import { Loader2, AlertCircle, Clock, CheckCircle, RefreshCw, Edit } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -20,6 +20,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ProcessReportChartsButton } from "@/components/ProcessReportChartsButton";
 import { ReportPublicToggle } from "@/features/reports/ReportPublicToggle";
+import { DeepResearchEditDialog } from "@/features/reports/DeepResearchEditDialog";
+import { useRequireAdmin } from "@/hooks/useRequireAdmin";
 import {
   Line,
   LineChart,
@@ -64,6 +66,8 @@ const statusVariant: Record<string, "default" | "secondary" | "outline" | "destr
 export default function PremiumDeepResearchDetail() {
   const { reportId } = useParams();
   const queryClient = useQueryClient();
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const { isAdmin } = useRequireAdmin({ redirectTo: null });
 
   // Get current user session
   const { data: session } = useQuery({
@@ -569,6 +573,16 @@ export default function PremiumDeepResearchDetail() {
               )}
             </div>
             <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Button
+                  onClick={() => setEditDialogOpen(true)}
+                  variant="outline"
+                  size="sm"
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit Report
+                </Button>
+              )}
               {!isReadOnly && report.status === "completed" && (
                 <ProcessReportChartsButton 
                   reportId={report.id}
@@ -646,6 +660,18 @@ export default function PremiumDeepResearchDetail() {
         </div>
         </DashboardPage>
       </div>
+      
+      <DeepResearchEditDialog
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        reportId={report.id}
+        currentTitle={report.title}
+        currentMarkdown={reportMarkdown}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["research-report", reportId] });
+          setEditDialogOpen(false);
+        }}
+      />
     </DashboardLayout>
   );
 }
