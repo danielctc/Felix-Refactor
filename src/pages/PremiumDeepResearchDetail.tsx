@@ -145,7 +145,7 @@ export default function PremiumDeepResearchDetail() {
   }
 
   const outputData = report.output_data as any;
-  const reportMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || "";
+  const reportMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || outputData?.markdown || "";
   const summary = outputData?.summary || report.question;
   const chartData = outputData?.chart_data || [];
 
