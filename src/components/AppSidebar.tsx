@@ -28,6 +28,8 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   TestTube,
+  Mail,
+  BookOpen,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -136,6 +138,8 @@ const adminSections = [
     label: "System",
     items: [
       { title: "App Settings", url: "/admin/settings", icon: Settings },
+      { title: "Email Management", url: "/admin/email-management", icon: Mail },
+      { title: "Guide Management", url: "/admin/guide-management", icon: BookOpen },
       { title: "Admin Tools", url: "/admin/tools", icon: Wrench },
       { title: "Test Bot", url: "/test-bot", icon: TestTube },
       { title: "Edge Function Errors", url: "/admin/edge-function-errors", icon: AlertTriangle },
