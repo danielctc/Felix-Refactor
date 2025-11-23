@@ -84,10 +84,15 @@ function recommendChartTypeHeuristic(data: any[], previousTypes: string[]): 'bar
   const numericKeys = keys.filter(key => typeof data[0][key] === 'number');
   const dataLength = data.length;
   
-  // Variety algorithm: avoid repeating same type twice in a row
-  const lastType = previousTypes[previousTypes.length - 1];
-  const secondLastType = previousTypes[previousTypes.length - 2];
-  const avoidType = (lastType === secondLastType) ? lastType : null;
+  // STRICT diversity enforcement: count how many times each type has been used
+  const typeCounts = new Map<string, number>();
+  previousTypes.forEach(type => {
+    typeCounts.set(type, (typeCounts.get(type) || 0) + 1);
+  });
+  
+  // Helper: check if a type has already been used (stricter diversity)
+  const isTypeOverused = (type: string) => (typeCounts.get(type) || 0) >= 2;
+  const isTypeUsed = (type: string) => (typeCounts.get(type) || 0) >= 1;
   
   // Time series detection
   const hasTimeKey = keys.some(k => 
@@ -96,39 +101,52 @@ function recommendChartTypeHeuristic(data: any[], previousTypes: string[]): 'bar
     k.toLowerCase().includes('date')
   );
   
-  // Scatter: 2 numeric columns, no time key, good data points for correlation
-  if (!hasTimeKey && numericKeys.length === 2 && dataLength >= 5 && dataLength <= 50 && avoidType !== 'scatter') {
-    return 'scatter';
+  // Prioritize types based on data characteristics, with strict variety enforcement
+  const candidates: Array<{ type: 'bar' | 'line' | 'area' | 'pie' | 'radar' | 'scatter', score: number }> = [];
+  
+  // Scatter: 2 numeric columns, no time key, good data points
+  if (!hasTimeKey && numericKeys.length === 2 && dataLength >= 5 && dataLength <= 50) {
+    candidates.push({ type: 'scatter', score: isTypeOverused('scatter') ? 1 : (isTypeUsed('scatter') ? 5 : 10) });
   }
   
-  // Pie: few categories (2-7), single metric, likely proportions
-  if (dataLength >= 2 && dataLength <= 7 && numericKeys.length === 1 && avoidType !== 'pie') {
+  // Pie: few categories (2-7), single metric, proportions
+  if (dataLength >= 2 && dataLength <= 7 && numericKeys.length === 1) {
     const hasPercentage = keys.some(k => k.toLowerCase().includes('percentage') || k.toLowerCase().includes('percent'));
-    if (hasPercentage || dataLength <= 5) return 'pie';
+    if (hasPercentage || dataLength <= 5) {
+      candidates.push({ type: 'pie', score: isTypeOverused('pie') ? 1 : (isTypeUsed('pie') ? 4 : 9) });
+    }
   }
   
-  // Radar: multi-dimensional comparison (3-8 metrics for 1-3 items)
-  if (numericKeys.length >= 3 && numericKeys.length <= 8 && dataLength >= 1 && dataLength <= 3 && avoidType !== 'radar') {
-    return 'radar';
+  // Radar: multi-dimensional comparison
+  if (numericKeys.length >= 3 && numericKeys.length <= 8 && dataLength >= 1 && dataLength <= 3) {
+    candidates.push({ type: 'radar', score: isTypeOverused('radar') ? 1 : (isTypeUsed('radar') ? 5 : 10) });
   }
   
   // Line: time series with single metric
-  if (hasTimeKey && numericKeys.length === 1 && avoidType !== 'line') {
-    return 'line';
+  if (hasTimeKey && numericKeys.length === 1) {
+    candidates.push({ type: 'line', score: isTypeOverused('line') ? 2 : (isTypeUsed('line') ? 6 : 11) });
   }
   
-  // Area: time series with multiple metrics or cumulative data
-  if (hasTimeKey && numericKeys.length > 1 && avoidType !== 'area') {
-    return 'area';
+  // Area: time series with multiple metrics
+  if (hasTimeKey && numericKeys.length > 1) {
+    candidates.push({ type: 'area', score: isTypeOverused('area') ? 2 : (isTypeUsed('area') ? 6 : 11) });
   }
   
-  // Bar: default for category comparisons (but now less common due to variety)
-  if (avoidType === 'bar' && dataLength >= 3 && dataLength <= 7) {
-    // Try to use something else if we just used bar
-    if (numericKeys.length >= 3) return 'radar';
-    if (numericKeys.length === 1 && dataLength <= 6) return 'pie';
+  // Bar: versatile fallback for category comparisons
+  if (dataLength >= 2 && dataLength <= 12) {
+    candidates.push({ type: 'bar', score: isTypeOverused('bar') ? 3 : (isTypeUsed('bar') ? 7 : 8) });
   }
   
+  // Sort candidates by score (highest first) and pick the best
+  candidates.sort((a, b) => b.score - a.score);
+  
+  if (candidates.length > 0) {
+    const selected = candidates[0].type;
+    console.log(`🎨 Chart type "${selected}" selected (score: ${candidates[0].score}, used: ${typeCounts.get(selected) || 0} times)`);
+    return selected;
+  }
+  
+  // Ultimate fallback
   return 'bar';
 }
 
