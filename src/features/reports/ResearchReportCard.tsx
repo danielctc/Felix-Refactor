@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProcessReportChartsButton } from "@/components/ProcessReportChartsButton";
+import { CategorySelector } from "@/features/reports/CategorySelector";
 import { Eye, FileText, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -144,6 +145,19 @@ export function ResearchReportCard({ report, onUpdate }: ResearchReportCardProps
           <div className="text-xs text-muted-foreground">
             Created {new Date(report.created_at).toLocaleDateString("en-GB")}
           </div>
+          
+          {/* Admin category selector */}
+          {isAdmin && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Category</label>
+              <CategorySelector 
+                reportId={report.id} 
+                currentCategory={report.report_category}
+                onSuccess={onUpdate}
+              />
+            </div>
+          )}
+          
           <div className="flex items-center gap-2">
             {report.status === "completed" && (
               <ProcessReportChartsButton reportId={report.id} onSuccess={onUpdate} />
