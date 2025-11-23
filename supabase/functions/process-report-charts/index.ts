@@ -254,28 +254,29 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Analyze chart types with variety tracking
+    // Analyze chart types with variety tracking - MUST be sequential for proper diversity
     const previousTypes: string[] = [];
-    const allChartsWithTypes = await Promise.all(
-      rawCharts.map(async (chart, index) => {
-        const result = await analyzeChartType({
-          data: chart.data,
-          context: chart.title,
-          dataDescription: `Chart showing ${chart.dataKey} by ${chart.xAxisKey}`,
-          previousTypes: previousTypes
-        });
-        
-        previousTypes.push(result.type);
-        
-        console.log(`📊 Chart ${index + 1}: "${chart.title}" → ${result.type} (${result.source}, ${chart.extraction_method})`);
-        
-        return {
-          ...chart,
-          type: result.type,
-          source: result.source
-        };
-      })
-    );
+    const allChartsWithTypes: any[] = [];
+    
+    for (let index = 0; index < rawCharts.length; index++) {
+      const chart = rawCharts[index];
+      const result = await analyzeChartType({
+        data: chart.data,
+        context: chart.title,
+        dataDescription: `Chart showing ${chart.dataKey} by ${chart.xAxisKey}`,
+        previousTypes: previousTypes
+      });
+      
+      previousTypes.push(result.type);
+      
+      console.log(`📊 Chart ${index + 1}: "${chart.title}" → ${result.type} (${result.source}, ${chart.extraction_method})`);
+      
+      allChartsWithTypes.push({
+        ...chart,
+        type: result.type,
+        source: result.source
+      });
+    }
 
     // Limit to max 8 charts with diversity
     console.log(`🎯 Selecting best 8 charts from ${allChartsWithTypes.length} candidates`);
