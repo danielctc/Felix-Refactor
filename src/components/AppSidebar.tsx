@@ -74,6 +74,12 @@ const mainItems: MainNavItem[] = [
     url: "/partners",
     icon: Building2,
   },
+  {
+    title: "Guide",
+    url: "/guide",
+    icon: BookOpen,
+    isActive: (pathname) => pathname.startsWith("/guide"),
+  },
 ];
 
 const adminSections = [
