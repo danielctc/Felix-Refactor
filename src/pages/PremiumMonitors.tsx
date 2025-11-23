@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Loader2, Bell, BellOff, RefreshCw } from "lucide-react";
+import { Plus, Loader2, Bell, BellOff, RefreshCw, Edit, Trash2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +25,9 @@ const MONITOR_CATEGORIES = [
 
 export default function PremiumMonitors() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedMonitor, setSelectedMonitor] = useState<any>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -95,6 +99,60 @@ export default function PremiumMonitors() {
     },
   });
 
+  const updateMonitorMutation = useMutation({
+    mutationFn: async ({ id, name, category, description }: { id: string; name: string; category: string; description?: string }) => {
+      const { error } = await supabase
+        .from("topic_monitors")
+        .update({ name, category, description })
+        .eq("id", id);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Monitor updated",
+        description: "Your topic monitor has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["topic-monitors"] });
+      setEditDialogOpen(false);
+      setSelectedMonitor(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to update monitor",
+        description: error.message || "An error occurred",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMonitorMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("topic_monitors")
+        .delete()
+        .eq("id", id);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Monitor deleted",
+        description: "Topic monitor deleted successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["topic-monitors"] });
+      setDeleteDialogOpen(false);
+      setSelectedMonitor(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to delete monitor",
+        description: error.message || "An error occurred",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     createMonitorMutation.mutate({
@@ -102,6 +160,31 @@ export default function PremiumMonitors() {
       category,
       description: description || undefined,
     });
+  };
+
+  const handleEdit = (monitor: any) => {
+    setSelectedMonitor(monitor);
+    setName(monitor.name);
+    setCategory(monitor.category);
+    setDescription(monitor.description || "");
+    setEditDialogOpen(true);
+  };
+
+  const handleEditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedMonitor) {
+      updateMonitorMutation.mutate({
+        id: selectedMonitor.id,
+        name,
+        category,
+        description: description || undefined,
+      });
+    }
+  };
+
+  const handleDelete = (monitor: any) => {
+    setSelectedMonitor(monitor);
+    setDeleteDialogOpen(true);
   };
 
   return (
@@ -235,20 +318,117 @@ export default function PremiumMonitors() {
                       {monitor.status}
                     </Badge>
                   </div>
-                  <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
-                    <span>{updateCount} {updateCount === 1 ? "update" : "updates"}</span>
-                    <Link
-                      to={`/premium/monitors/${monitor.id}`}
-                      className="text-primary hover:underline"
-                    >
-                      View updates
-                    </Link>
+                  <div className="mt-4 flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">{updateCount} {updateCount === 1 ? "update" : "updates"}</span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEdit(monitor)}
+                        className="text-primary hover:text-primary hover:bg-primary/10"
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDelete(monitor)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                      <Link
+                        to={`/premium/monitors/${monitor.id}`}
+                        className="text-primary hover:underline text-sm"
+                      >
+                        View updates
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
         )}
+
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Edit Topic Monitor</DialogTitle>
+              <DialogDescription>
+                Update your topic monitor details
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleEditSubmit} className="space-y-4">
+              <div>
+                <Label htmlFor="edit-name">Monitor Name *</Label>
+                <Input
+                  id="edit-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. AI Regulation Updates"
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-category">Category *</Label>
+                <Select value={category} onValueChange={setCategory} required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MONITOR_CATEGORIES.map((cat) => (
+                      <SelectItem key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="edit-description">Description (optional)</Label>
+                <Textarea
+                  id="edit-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="What should this monitor track?"
+                  rows={3}
+                />
+              </div>
+              <div className="flex justify-end gap-3">
+                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateMonitorMutation.isPending}>
+                  {updateMonitorMutation.isPending && (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  )}
+                  Save Changes
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Monitor</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete "{selectedMonitor?.name}"? This action cannot be undone and all associated updates will be removed.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => selectedMonitor && deleteMonitorMutation.mutate(selectedMonitor.id)}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DashboardPage>
     </DashboardLayout>
   );
