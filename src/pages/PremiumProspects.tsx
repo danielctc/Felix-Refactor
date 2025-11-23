@@ -37,25 +37,26 @@ export default function PremiumProspects() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      
-      // Check status of running queries
-      const runningLists = data?.filter(list => list.status === 'running') || [];
-      for (const list of runningLists) {
-        try {
-          await supabase.functions.invoke('parallel-check-status', {
-            body: { list_id: list.id }
-          });
-        } catch (error) {
-          console.error('Error checking status:', error);
-        }
-      }
-      
       return data;
     },
-    refetchInterval: (query) => {
-      // Auto-refresh every 15 seconds if there are any running queries
-      const hasRunning = query.state.data?.some((list: any) => list.status === 'running');
-      return hasRunning ? 15000 : false;
+    refetchInterval: 30000, // Refresh every 30 seconds to see updates
+  });
+
+  // Manual status check mutation
+  const checkStatusMutation = useMutation({
+    mutationFn: async (listId: string) => {
+      const { data, error } = await supabase.functions.invoke('parallel-check-status', {
+        body: { list_id: listId }
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["prospect-lists"] });
+      toast.success("Status updated");
+    },
+    onError: (error: any) => {
+      toast.error("Failed to check status: " + (error.message || "Unknown error"));
     },
   });
 
@@ -228,6 +229,21 @@ export default function PremiumProspects() {
                           </td>
                           <td className="px-4 py-2">
                             <div className="flex gap-1">
+                              {list.status === 'running' && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    checkStatusMutation.mutate(list.id);
+                                  }}
+                                  disabled={checkStatusMutation.isPending}
+                                  className="text-primary hover:text-primary hover:bg-primary/10"
+                                  title="Check status"
+                                >
+                                  <RefreshCw className={`h-4 w-4 ${checkStatusMutation.isPending ? 'animate-spin' : ''}`} />
+                                </Button>
+                              )}
                               {list.status === 'failed' && (
                                 <Button
                                   variant="ghost"
@@ -237,6 +253,7 @@ export default function PremiumProspects() {
                                     navigate(`/premium/prospects/query?retry=${list.id}`);
                                   }}
                                   className="text-primary hover:text-primary hover:bg-primary/10"
+                                  title="Retry query"
                                 >
                                   <RefreshCw className="h-4 w-4" />
                                 </Button>
@@ -249,6 +266,7 @@ export default function PremiumProspects() {
                                   handleDeleteClick(list.id);
                                 }}
                                 className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                title="Delete"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>

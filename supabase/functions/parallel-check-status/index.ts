@@ -22,10 +22,10 @@ async function parallelGet(endpoint: string): Promise<any> {
   if (!apiKey) throw new Error('PARALLEL_API_KEY not configured');
 
   return await retryWithBackoff(async () => {
-    const response = await fetch(`https://api.theparallel.ai${endpoint}`, {
+    const response = await fetch(`https://api.parallel.ai${endpoint}`, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${apiKey}`,
+        'x-api-key': apiKey,
         'Content-Type': 'application/json',
       },
     });
