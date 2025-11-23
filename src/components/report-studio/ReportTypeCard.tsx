@@ -37,6 +37,11 @@ export function ReportTypeCard({
   const colors = isDark ? identity.colors.dark : identity.colors.light;
   const gradient = isDark ? identity.gradients.dark.card : identity.gradients.light.card;
   const heroGradient = isDark ? identity.gradients.dark.hero : identity.gradients.light.hero;
+  
+  // Truncate long descriptions
+  const truncatedDescription = description.length > 120 
+    ? `${description.substring(0, 120)}...` 
+    : description;
 
   const PatternComponent = {
     grid: TechGridPattern,
@@ -175,8 +180,8 @@ export function ReportTypeCard({
       {/* Content */}
       <CardHeader className="pb-3 relative z-10">
         <CardTitle className="text-xl">{name}</CardTitle>
-        <CardDescription className="text-sm leading-relaxed">
-          {description}
+        <CardDescription className="text-sm leading-relaxed line-clamp-2">
+          {truncatedDescription}
         </CardDescription>
       </CardHeader>
 
