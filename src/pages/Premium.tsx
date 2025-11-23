@@ -80,12 +80,12 @@ const PREMIUM_FEATURES = [
     color: "text-indigo-600",
   },
   {
-    id: "search",
-    title: "Semantic Search",
-    description: "Advanced web search with excerpts and content extraction",
-    icon: Search,
-    href: "/premium/search",
-    color: "text-violet-600",
+    id: "prospects",
+    title: "Data Builder",
+    description: "Build custom datasets with AI-powered company research and enrichment",
+    icon: Users,
+    href: "/premium/prospects",
+    color: "text-teal-600",
   },
   {
     id: "monitors",
@@ -96,12 +96,12 @@ const PREMIUM_FEATURES = [
     color: "text-pink-600",
   },
   {
-    id: "prospects",
-    title: "Data Builder",
-    description: "Build custom prospect datasets with AI-powered company research and enrichment",
-    icon: Users,
-    href: "/premium/prospects",
-    color: "text-teal-600",
+    id: "search",
+    title: "Semantic Search",
+    description: "Advanced web search with excerpts and content extraction",
+    icon: Search,
+    href: "/premium/search",
+    color: "text-violet-600",
   },
 ];
 
