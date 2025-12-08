@@ -17,6 +17,11 @@ import {
   REPORT_TYPE_WIZARD_MAPPING 
 } from "@/features/report-wizard/reportTypeWizardMapping";
 import { checkReportSystemHealth } from "@/lib/reportHealthCheck";
+import { 
+  extractPracticeConfig, 
+  extractAgileConfig, 
+  isAgileReport 
+} from "@/features/report-wizard/practiceFieldExtractor";
 
 function ReportWizardContent() {
   const navigate = useNavigate();
@@ -330,6 +335,23 @@ function ReportWizardContent() {
 
                         console.log('[ReportWizard] Building report with title:', reportTitle);
 
+                        // Extract practice/agile enhancement configs for practice reports
+                        const practiceEnhancement = customWizard.wizard_type === 'practice'
+                          ? extractPracticeConfig(wizardData, customWizard.name, customWizard.wizard_type)
+                          : null;
+                        
+                        const isAgile = isAgileReport(wizardData, customWizard.slug, customWizard.name);
+                        const agileRolloutConfig = isAgile 
+                          ? extractAgileConfig(wizardData, customWizard.name)
+                          : null;
+                        
+                        console.log('[ReportWizard] Enhancement configs:', {
+                          isPractice: customWizard.wizard_type === 'practice',
+                          isAgile,
+                          hasPracticeEnhancement: !!practiceEnhancement,
+                          hasAgileConfig: !!agileRolloutConfig,
+                        });
+
                         const report = await buildReport({
                           title: reportTitle,
                           slug: `${customWizard.slug}-${Date.now()}`,
@@ -346,9 +368,13 @@ function ReportWizardContent() {
                             additionalContext: JSON.stringify(wizardData, null, 2),
                             technicalityLevel: 50,
                           },
+                          practiceEnhancement: practiceEnhancement || undefined,
+                          agileRolloutConfig: agileRolloutConfig || undefined,
                           isConfidential: wizardData.isConfidential || false,
                           meta: {
                             wizard_id: customWizard.id,
+                            wizard_slug: customWizard.slug,
+                            wizard_name: customWizard.name,
                             wizard_data: wizardData,
                           },
                           onProgressUpdate: setProgressStage,
@@ -417,6 +443,23 @@ function ReportWizardContent() {
                         // Track wizard usage
                         await trackWizardUsage(customWizard.id);
                         
+                        // Extract practice/agile enhancement configs for practice reports (DynamicWizardForm path)
+                        const practiceEnhancement = customWizard.wizard_type === 'practice'
+                          ? extractPracticeConfig(wizardData, customWizard.name, customWizard.wizard_type)
+                          : null;
+                        
+                        const isAgile = isAgileReport(wizardData, customWizard.slug, customWizard.name);
+                        const agileRolloutConfig = isAgile 
+                          ? extractAgileConfig(wizardData, customWizard.name)
+                          : null;
+                        
+                        console.log('[ReportWizard:DynamicForm] Enhancement configs:', {
+                          isPractice: customWizard.wizard_type === 'practice',
+                          isAgile,
+                          hasPracticeEnhancement: !!practiceEnhancement,
+                          hasAgileConfig: !!agileRolloutConfig,
+                        });
+
                         const report = await buildReport({
                           title: wizardData.reportName || customWizard.name,
                           slug: `${customWizard.slug}-${Date.now()}`,
@@ -433,9 +476,13 @@ function ReportWizardContent() {
                             additionalContext: JSON.stringify(wizardData, null, 2),
                             technicalityLevel: 50,
                           },
+                          practiceEnhancement: practiceEnhancement || undefined,
+                          agileRolloutConfig: agileRolloutConfig || undefined,
                           isConfidential: wizardData.isConfidential || false,
                           meta: {
                             wizard_id: customWizard.id,
+                            wizard_slug: customWizard.slug,
+                            wizard_name: customWizard.name,
                             wizard_data: wizardData,
                           },
                           onProgressUpdate: setProgressStage,
