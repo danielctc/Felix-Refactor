@@ -1,7 +1,5 @@
 // Re-export components still in use
 export { ReportTypeSelector } from "./ReportTypeSelector";
-export { EntityCombobox } from "./components/EntityCombobox";
-export * from "./templates";
 export { 
   enhancePracticePrompt, 
   buildPracticeContext,
