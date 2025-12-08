@@ -9,6 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { enhancePracticePrompt, buildPracticeContext } from "@/features/report-wizard/practicePromptEnhancer";
 import type { PracticeEnhancementConfig } from "@/features/report-wizard/practicePromptEnhancer";
 import { buildAgileRolloutSystemPrompt, buildAgileUserPrompt, type AgileRolloutConfig } from "@/features/report-wizard/agileRolloutPromptEnhancer";
+import { extractPracticeConfig, extractAgileConfig, isAgileReport } from "@/features/report-wizard/practiceFieldExtractor";
+import { REPORT_TIMEOUTS, REPORT_TIME_ESTIMATES } from "@/lib/config/timeouts";
 
 export interface ReportContextItem {
   id?: string;
@@ -96,10 +98,9 @@ export function useReportBuilder() {
   const { toast, dismiss } = useToast();
   const queryClient = useQueryClient();
 
-  const pollForCompletion = async (slug: string, maxAttempts = 240): Promise<any> => {
-    // Extended to 20 minutes (240 attempts * 5 seconds) for Maximum Detail reports
+  const pollForCompletion = async (slug: string, maxAttempts = REPORT_TIMEOUTS.MAX_POLL_ATTEMPTS): Promise<any> => {
     let attempts = 0;
-    const pollInterval = 5000; // 5 seconds
+    const pollInterval = REPORT_TIMEOUTS.POLL_INTERVAL_MS;
 
     while (attempts < maxAttempts) {
       try {
@@ -159,7 +160,7 @@ export function useReportBuilder() {
     setReportData(null);
 
     let publishPayload: PublishPayloadType | null = null;
-    const maxWaitTime = 10 * 60 * 1000; // 10 minutes maximum
+    const maxWaitTime = REPORT_TIMEOUTS.CLIENT_OVERALL_MS;
     const startTime = Date.now();
 
     try {
@@ -177,28 +178,52 @@ export function useReportBuilder() {
       // Enhance system prompt for practice reports
       let enhancedSystemPrompt = options.systemPrompt;
       
+      // === PRACTICE ENHANCEMENT (with fallback extraction) ===
+      let practiceConfig = options.practiceEnhancement;
+      let agileConfig = options.agileRolloutConfig;
+      
+      // Fallback: Extract from wizard_data if not provided directly
+      if (!practiceConfig && options.reportType === 'practice' && options.meta?.wizard_data) {
+        const wizardData = options.meta.wizard_data as Record<string, unknown>;
+        const wizardName = (options.meta as any)?.wizard_name;
+        practiceConfig = extractPracticeConfig(wizardData, wizardName, options.reportType) || undefined;
+        console.log(`📋 [useReportBuilder:${requestId}] Fallback practice config extraction:`, !!practiceConfig);
+      }
+      
+      // Fallback: Extract agile config if not provided and this looks like agile report
+      if (!agileConfig && options.reportType === 'practice' && options.meta?.wizard_data) {
+        const wizardData = options.meta.wizard_data as Record<string, unknown>;
+        const wizardSlug = (options.meta as any)?.wizard_slug;
+        const wizardName = (options.meta as any)?.wizard_name;
+        
+        if (isAgileReport(wizardData, wizardSlug, wizardName)) {
+          agileConfig = extractAgileConfig(wizardData, wizardName, options.detailLevel) || undefined;
+          console.log(`📋 [useReportBuilder:${requestId}] Fallback agile config extraction:`, !!agileConfig);
+        }
+      }
+      
       // === AGILE ROLLOUT ENHANCEMENT ===
       // Check if this is an agile practice report with rollout config
       if (options.reportType === 'practice' && 
-          options.practiceEnhancement?.practiceArea === 'Agile & Scrum' && 
-          options.agileRolloutConfig) {
+          practiceConfig?.practiceArea?.toLowerCase().includes('agile') && 
+          agileConfig) {
         // Build agile-specific system prompt
         enhancedSystemPrompt = buildAgileRolloutSystemPrompt({
-          depthLevel: options.agileRolloutConfig.depthLevel,
+          depthLevel: agileConfig.depthLevel,
           locale: 'en-GB'
         });
         
         // Build structured user prompt with agile parameters
-        const agileUserPrompt = buildAgileUserPrompt(options.agileRolloutConfig);
+        const agileUserPrompt = buildAgileUserPrompt(agileConfig);
         
         // Update the subject to include agile context
         options.subject = agileUserPrompt;
         
         console.log(`🎯 [useReportBuilder:${requestId}] Enhanced with agile rollout plan generation`);
-      } else if (options.reportType === 'practice' && options.practiceEnhancement) {
+      } else if (options.reportType === 'practice' && practiceConfig) {
         // Standard practice report enhancement
-        const contextBlock = buildPracticeContext(options.practiceEnhancement);
-        const enhancementBlock = enhancePracticePrompt(options.practiceEnhancement);
+        const contextBlock = buildPracticeContext(practiceConfig);
+        const enhancementBlock = enhancePracticePrompt(practiceConfig);
         enhancedSystemPrompt = `${contextBlock}\n\n${enhancementBlock}\n\n${options.systemPrompt || ''}`;
         console.log(`✨ [useReportBuilder:${requestId}] Enhanced practice report prompt with adoption roadmap`);
       }
@@ -211,7 +236,7 @@ export function useReportBuilder() {
           description: "Comprehensive reports with many sections can take 5-15 minutes. Please be patient.",
           duration: 10000,
         });
-      }, 3 * 60 * 1000);
+      }, REPORT_TIMEOUTS.WARNING_TOAST_MS);
 
       publishPayload = {
         slug,
@@ -273,11 +298,7 @@ export function useReportBuilder() {
       const resultStatus = (result as any).status;
       if (resultStatus === 'processing') {
         console.log(`⏳ [useReportBuilder:${requestId}] Report is processing, starting to poll...`);
-        const estimatedTime = options.detailLevel === 'comprehensive' 
-          ? '2-5 minutes' 
-          : options.detailLevel === 'balanced'
-          ? '1-3 minutes'
-          : '30-90 seconds';
+        const estimatedTime = REPORT_TIME_ESTIMATES[options.detailLevel || 'balanced'] || REPORT_TIME_ESTIMATES.balanced;
         toast({
           title: "Generating your report...",
           description: `Processing in real-time. Estimated: ${estimatedTime}.`,

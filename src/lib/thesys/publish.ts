@@ -1,6 +1,7 @@
 import type { FunctionsError } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
+import { REPORT_TIMEOUTS } from "@/lib/config/timeouts";
 
 export interface PublishDesignOptions {
   readonly slug: string;
@@ -125,9 +126,9 @@ export async function publishDesign(
   console.log("📤 [publishDesign] Invoking build function with payload:", payload);
   
   try {
-    // Set a timeout for the function call (5 minutes)
+    // Set a timeout for the function call (uses shared config)
     const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error("Report generation timed out after 5 minutes")), 5 * 60 * 1000);
+      setTimeout(() => reject(new Error(`Report generation timed out after ${REPORT_TIMEOUTS.EDGE_FUNCTION_MS / 60000} minutes`)), REPORT_TIMEOUTS.EDGE_FUNCTION_MS);
     });
 
     const invokePromise = supabase.functions.invoke("build", {
