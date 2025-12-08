@@ -37,6 +37,35 @@ export interface PublishDesignResult {
 
 const cleanString = (value?: string) => value?.trim() ?? "";
 
+// Categorize errors for better visibility and debugging
+function categorizeError(message: string): string {
+  const lowered = message.toLowerCase();
+  
+  if (lowered.includes('timeout') || lowered.includes('timed out')) {
+    return 'TIMEOUT';
+  }
+  if (lowered.includes('rate limit') || lowered.includes('429')) {
+    return 'RATE_LIMIT';
+  }
+  if (lowered.includes('unauthorized') || lowered.includes('401') || lowered.includes('api key')) {
+    return 'AUTH_ERROR';
+  }
+  if (lowered.includes('network') || lowered.includes('fetch') || lowered.includes('connection')) {
+    return 'NETWORK_ERROR';
+  }
+  if (lowered.includes('json') || lowered.includes('parse')) {
+    return 'PARSE_ERROR';
+  }
+  if (lowered.includes('validation') || lowered.includes('invalid')) {
+    return 'VALIDATION_ERROR';
+  }
+  if (lowered.includes('not found') || lowered.includes('404')) {
+    return 'NOT_FOUND';
+  }
+  
+  return 'UNKNOWN';
+}
+
 export async function publishDesign(
   options: PublishDesignOptions,
 ): Promise<PublishDesignResult> {
@@ -140,19 +169,30 @@ export async function publishDesign(
     console.log("📥 [publishDesign] Response received:", { data, error });
 
     if (error) {
-      console.error("❌ [publishDesign] Error from build function:", error);
+      // Categorize error for better visibility
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorCategory = categorizeError(errorMessage);
       
-      // Log error to edge_function_errors table
+      console.error("❌ [publishDesign] Error from build function:", {
+        message: errorMessage,
+        category: errorCategory,
+        slug,
+        reportType: payload.report_type,
+      });
+      
+      // Log error to edge_function_errors table with category
       try {
         const { data: { user } } = await supabase.auth.getUser();
         const { error: logError } = await supabase.from('edge_function_errors').insert([{
           function_name: 'build',
-          error_message: error instanceof Error ? error.message : String(error),
+          error_message: errorMessage,
           error_stack: error instanceof Error ? error.stack : undefined,
           user_id: user?.id,
           metadata: { 
             slug,
-            reportType: payload.report_type as string
+            reportType: payload.report_type as string,
+            category: errorCategory,
+            timestamp: new Date().toISOString(),
           } as any
         }]);
         
@@ -163,13 +203,13 @@ export async function publishDesign(
         console.error('Exception while logging error:', logErr);
       }
       
-      // Mark dashboard as failed
+      // Mark dashboard as failed with categorized error
       try {
         const { error: updateError } = await supabase
           .from('dashboard')
           .update({ 
             processing_status: 'failed',
-            processing_error: error instanceof Error ? error.message : String(error),
+            processing_error: `[${errorCategory}] ${errorMessage}`,
             updated_at: new Date().toISOString()
           })
           .eq('slug', slug);
@@ -185,7 +225,7 @@ export async function publishDesign(
         error instanceof Error
           ? error.message
           : (error as FunctionsError)?.message ?? "Failed to publish design";
-      throw new Error(message);
+      throw new Error(`[${errorCategory}] ${message}`);
     }
 
     if (!data) {

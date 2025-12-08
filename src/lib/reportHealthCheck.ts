@@ -88,9 +88,19 @@ export async function getSystemHealthMetrics() {
   const { data: queueStats, error: queueError } = await supabase
     .rpc('get_queue_statistics');
   
+  // Categorize recent failures by error type
+  const failuresByCategory = (failedReports || []).reduce((acc, failure) => {
+    const error = failure.processing_error || 'Unknown';
+    const match = error.match(/^\[([A-Z_]+)\]/);
+    const category = match ? match[1] : 'UNCATEGORIZED';
+    acc[category] = (acc[category] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+  
   return {
     stuckReports: stuckError ? [] : stuckReports,
     failedReports: failedError ? [] : failedReports,
+    failuresByCategory,
     queueStats: queueError ? null : queueStats,
     errors: {
       stuck: stuckError,
@@ -98,4 +108,38 @@ export async function getSystemHealthMetrics() {
       queue: queueError,
     },
   };
+}
+
+/**
+ * Test edge function connectivity
+ */
+export async function testEdgeFunctionConnectivity(): Promise<{
+  isConnected: boolean;
+  latencyMs: number | null;
+  error: string | null;
+}> {
+  const startTime = Date.now();
+  
+  try {
+    // Simple ping to check if edge functions are reachable
+    const { error } = await supabase.functions.invoke('test-tool', {
+      body: { toolId: 'health-check-ping' }
+    });
+    
+    const latencyMs = Date.now() - startTime;
+    
+    // We expect an error since 'health-check-ping' doesn't exist,
+    // but if we get a response, the connection works
+    return {
+      isConnected: true,
+      latencyMs,
+      error: error?.message || null,
+    };
+  } catch (err) {
+    return {
+      isConnected: false,
+      latencyMs: null,
+      error: err instanceof Error ? err.message : 'Connection failed',
+    };
+  }
 }

@@ -185,10 +185,11 @@ async function executeOpenAI(params: any, apiKey: string) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: params.model || 'gpt-4o-mini',
+      model: params.model || 'gpt-5-2025-08-07',
       messages: [
         { role: 'user', content: params.prompt }
       ],
+      max_completion_tokens: params.max_tokens || 4096,
       response_format: params.response_format === 'json_object' 
         ? { type: 'json_object' } 
         : undefined,
@@ -196,7 +197,9 @@ async function executeOpenAI(params: any, apiKey: string) {
   });
 
   if (!response.ok) {
-    throw new Error(`OpenAI API error: ${response.statusText}`);
+    const errorText = await response.text();
+    console.error('OpenAI API error response:', errorText);
+    throw new Error(`OpenAI API error: ${response.status} - ${response.statusText}`);
   }
 
   return await response.json();
