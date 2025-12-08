@@ -1,27 +1,31 @@
-import { useEffect, useRef } from 'react';
+/// <reference lib="dom" />
+import React, { useEffect, useRef } from 'react';
+import { toast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 
-interface NotificationOptions {
+interface BrowserNotificationOptions {
   title: string;
   body: string;
   icon?: string;
   onClick?: () => void;
+  showToastFallback?: boolean;
 }
 
 const isNotificationSupported = (): boolean => {
   try {
     return typeof window !== 'undefined' && 'Notification' in window;
-  } catch (error) {
+  } catch (error: unknown) {
     console.warn('Notification API check failed:', error);
     return false;
   }
 };
 
-const getNotificationPermission = (): NotificationPermission | null => {
+const getNotificationPermission = (): 'default' | 'denied' | 'granted' | null => {
   try {
     if (isNotificationSupported()) {
       return Notification.permission;
     }
-  } catch (error) {
+  } catch (error: unknown) {
     console.warn('Failed to get notification permission:', error);
   }
   return null;
@@ -36,20 +40,37 @@ export const useBrowserNotifications = () => {
       if (permission === 'default' && isNotificationSupported()) {
         Notification.requestPermission().then((perm) => {
           permissionGranted.current = perm === 'granted';
-        }).catch((error) => {
+        }).catch((error: unknown) => {
           console.warn('Failed to request notification permission:', error);
         });
       } else if (permission === 'granted') {
         permissionGranted.current = true;
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.warn('Notification initialization failed:', error);
     }
   }, []);
 
-  const showNotification = ({ title, body, icon, onClick }: NotificationOptions) => {
+  const showToastNotification = ({ title, body, onClick }: BrowserNotificationOptions) => {
+    toast({
+      title,
+      description: body,
+      duration: 10000,
+      action: onClick ? (
+        <ToastAction altText="View" onClick={onClick}>
+          View
+        </ToastAction>
+      ) : undefined,
+    });
+  };
+
+  const showNotification = ({ title, body, icon, onClick, showToastFallback = true }: BrowserNotificationOptions) => {
+    // If notifications not supported, use toast fallback
     if (!isNotificationSupported()) {
-      console.warn('Browser notifications not supported');
+      console.warn('Browser notifications not supported, using toast fallback');
+      if (showToastFallback) {
+        showToastNotification({ title, body, onClick });
+      }
       return;
     }
 
@@ -79,14 +100,24 @@ export const useBrowserNotifications = () => {
       } else if (permission === 'default') {
         Notification.requestPermission().then((perm) => {
           if (perm === 'granted') {
-            showNotification({ title, body, icon, onClick });
+            showNotification({ title, body, icon, onClick, showToastFallback });
+          } else if (showToastFallback) {
+            showToastNotification({ title, body, onClick });
           }
-        }).catch((error) => {
+        }).catch((error: unknown) => {
           console.warn('Failed to request notification permission:', error);
+          if (showToastFallback) {
+            showToastNotification({ title, body, onClick });
+          }
         });
+      } else if (permission === 'denied' && showToastFallback) {
+        showToastNotification({ title, body, onClick });
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.warn('Failed to show notification:', error);
+      if (showToastFallback) {
+        showToastNotification({ title, body, onClick });
+      }
     }
   };
 
