@@ -4218,7 +4218,7 @@ If you need to show configuration options or settings, use a Table or List compo
       if (innovationResults[1]?.data && !innovationResults[1]?.error) {
         innovationModels.push({
           component: 'SignalCurve',
-          data: innovationResults[1].data.signals || [],
+          data: innovationResults[1].data.points || [],
           theme: reportSubject,
           showExplanation: true
         });
@@ -4260,6 +4260,71 @@ If you need to show configuration options or settings, use a Table or List compo
           showExplanation: true
         });
       }
+      
+      // Generate Implementation Gantt Chart for practice assessments
+      const today = new Date();
+      const startDate = today.toISOString().split('T')[0];
+      const phases = [
+        {
+          name: 'Discovery & Assessment',
+          start: startDate,
+          end: new Date(today.getTime() + 21 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          color: '#3b82f6'
+        },
+        {
+          name: 'Planning & Design',
+          start: new Date(today.getTime() + 21 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          end: new Date(today.getTime() + 42 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          color: '#8b5cf6'
+        },
+        {
+          name: 'Implementation',
+          start: new Date(today.getTime() + 42 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          end: new Date(today.getTime() + 84 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          color: '#10b981'
+        },
+        {
+          name: 'Testing & Validation',
+          start: new Date(today.getTime() + 84 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          end: new Date(today.getTime() + 105 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          color: '#f59e0b'
+        },
+        {
+          name: 'Deployment & Optimisation',
+          start: new Date(today.getTime() + 105 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          end: new Date(today.getTime() + 120 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          color: '#ef4444'
+        }
+      ];
+      
+      const milestones = [
+        {
+          name: 'Assessment Complete',
+          date: new Date(today.getTime() + 21 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          type: 'checkpoint'
+        },
+        {
+          name: 'Design Approved',
+          date: new Date(today.getTime() + 42 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          type: 'decision'
+        },
+        {
+          name: 'Go-Live',
+          date: new Date(today.getTime() + 120 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          type: 'release'
+        }
+      ];
+      
+      innovationModels.push({
+        component: 'GanttChart',
+        title: `${reportSubject} Implementation Roadmap`,
+        description: 'Recommended timeline for successful implementation based on best practices',
+        phases,
+        milestones,
+        startDate,
+        endDate: new Date(today.getTime() + 120 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        showExplanation: true
+      });
       
       // Distribute innovation models throughout the report content
       if (innovationModels.length > 0 && typeof processedC1Data === 'object' && processedC1Data !== null) {

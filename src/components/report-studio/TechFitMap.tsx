@@ -56,7 +56,7 @@ export function TechFitMap({
             <ScatterChart
               width={420}
               height={260}
-              margin={{ top: 10, right: 20, bottom: 40, left: 80 }}
+              margin={{ top: 10, right: 20, bottom: 40, left: 100 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis 
@@ -72,7 +72,7 @@ export function TechFitMap({
                 dataKey="y" 
                 name={yLabel}
                 domain={[0, 100]}
-                label={{ value: yLabel, angle: -90, position: "insideLeft", offset: 10 }}
+                label={{ value: yLabel, angle: -90, position: "left", dx: -15 }}
                 stroke="hsl(var(--muted-foreground))"
               />
               <Tooltip 

@@ -45,7 +45,7 @@ export function SignalCurve({ data, theme = "Technology", title = "Signal Curve"
               width={420}
               height={260}
               data={data}
-              margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
+              margin={{ top: 10, right: 20, bottom: 40, left: 100 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis 
@@ -54,7 +54,7 @@ export function SignalCurve({ data, theme = "Technology", title = "Signal Curve"
                 stroke="hsl(var(--muted-foreground))"
               />
               <YAxis 
-                label={{ value: "Expectations", angle: -90, position: "insideLeft" }}
+                label={{ value: "Expectations", angle: -90, position: "left", dx: -15 }}
                 stroke="hsl(var(--muted-foreground))"
               />
               <Tooltip 

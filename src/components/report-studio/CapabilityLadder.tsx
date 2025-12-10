@@ -43,23 +43,25 @@ export function CapabilityLadder({ data, title = "Capability Ladder" }: Capabili
           <div className="min-w-[320px]">
             <BarChart
               width={420}
-              height={260}
+              height={300}
               data={data.map(item => ({
                 level: item.capability || item.level || 'Unknown',
                 score: typeof item.score === 'number' ? item.score : (typeof item.level === 'number' ? item.level : 0)
               }))}
-              margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
+              margin={{ top: 10, right: 20, bottom: 80, left: 100 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis 
                 dataKey="level" 
                 stroke="hsl(var(--muted-foreground))"
-                angle={-15}
+                angle={-45}
                 textAnchor="end"
-                height={60}
+                height={80}
+                tick={{ fontSize: 10 }}
+                interval={0}
               />
               <YAxis 
-                label={{ value: "Score", angle: -90, position: "insideLeft" }}
+                label={{ value: "Score", angle: -90, position: "left", dx: -15 }}
                 stroke="hsl(var(--muted-foreground))"
               />
               <Tooltip 

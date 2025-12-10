@@ -29,7 +29,7 @@ export function ValueMap({ data, title = "Value Map" }: ValueMapProps) {
             <ScatterChart
               width={420}
               height={260}
-              margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
+              margin={{ top: 10, right: 20, bottom: 40, left: 100 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis 
@@ -45,7 +45,7 @@ export function ValueMap({ data, title = "Value Map" }: ValueMapProps) {
                 dataKey="impact" 
                 name="Impact"
                 domain={[0, 100]}
-                label={{ value: "Business impact", angle: -90, position: "insideLeft" }}
+                label={{ value: "Business impact", angle: -90, position: "left", dx: -15 }}
                 stroke="hsl(var(--muted-foreground))"
               />
               <ZAxis 
