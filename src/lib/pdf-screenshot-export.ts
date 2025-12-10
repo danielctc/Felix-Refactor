@@ -171,14 +171,35 @@ async function captureElement(element: HTMLElement): Promise<HTMLCanvasElement> 
     windowWidth: element.scrollWidth,
     windowHeight: element.scrollHeight,
     onclone: (clonedDoc) => {
-      // Additional cleanup in cloned document
-      const clonedElement = clonedDoc.body;
-      clonedElement.style.backgroundColor = '#ffffff';
-      
-      // Remove any remaining background patterns
-      clonedDoc.querySelectorAll('[style*="background-image"]').forEach(el => {
-        (el as HTMLElement).style.backgroundImage = 'none';
+      // Aggressively remove ALL background patterns from ALL elements
+      clonedDoc.querySelectorAll('*').forEach(el => {
+        const htmlEl = el as HTMLElement;
+        const computedStyle = window.getComputedStyle(htmlEl);
+        const bgImage = computedStyle.backgroundImage;
+        
+        // Remove any gradient or pattern backgrounds
+        if (bgImage && bgImage !== 'none') {
+          htmlEl.style.backgroundImage = 'none';
+        }
+        
+        // Force white background on containers
+        if (htmlEl.classList.contains('halftone-overlay') || 
+            htmlEl.getAttribute('data-pdf-background') === 'true' ||
+            htmlEl.className.includes('pattern') ||
+            htmlEl.className.includes('dot')) {
+          htmlEl.style.display = 'none';
+        }
       });
+      
+      // Set white backgrounds
+      clonedDoc.body.style.backgroundColor = '#ffffff';
+      clonedDoc.body.style.backgroundImage = 'none';
+      
+      const mainEl = clonedDoc.querySelector('main');
+      if (mainEl) {
+        (mainEl as HTMLElement).style.backgroundColor = '#ffffff';
+        (mainEl as HTMLElement).style.backgroundImage = 'none';
+      }
     }
   });
   
