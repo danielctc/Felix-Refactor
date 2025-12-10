@@ -1,5 +1,6 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import compareTheCloudLogo from '@/assets/compare-the-cloud-logo.png';
 
 export interface PdfExportOptionsV2 {
   filename?: string;
@@ -62,24 +63,35 @@ function sanitizeText(text: string): string {
 }
 
 /**
- * Capture logo from DOM as base64
+ * Load logo as base64 from imported asset
  */
-async function captureLogoAsBase64(): Promise<string> {
-  const logoImg = document.querySelector('img[src*="ctc-logo"], img[alt*="logo"]') as HTMLImageElement;
-  if (!logoImg || !logoImg.complete) return '';
-  
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = logoImg.naturalWidth;
-    canvas.height = logoImg.naturalHeight;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '';
-    ctx.drawImage(logoImg, 0, 0);
-    return canvas.toDataURL('image/png');
-  } catch (e) {
-    console.warn('Could not capture logo:', e);
-    return '';
-  }
+async function loadLogoAsBase64(): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve('');
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } catch (e) {
+        console.warn('Could not convert logo to base64:', e);
+        resolve('');
+      }
+    };
+    img.onerror = () => {
+      console.warn('Could not load logo image');
+      resolve('');
+    };
+    img.src = compareTheCloudLogo;
+  });
 }
 
 /**
@@ -315,8 +327,8 @@ export async function exportPageToPdfV2(options: PdfExportOptionsV2 = {}) {
 
   console.log('Starting PDF V2 export with chart capture...');
 
-  // Capture logo from DOM
-  const logoBase64 = await captureLogoAsBase64();
+  // Load logo from imported asset
+  const logoBase64 = await loadLogoAsBase64();
 
   // Extract text content
   const data = extractReportData(element);
