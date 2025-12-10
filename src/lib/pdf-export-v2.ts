@@ -62,6 +62,27 @@ function sanitizeText(text: string): string {
 }
 
 /**
+ * Capture logo from DOM as base64
+ */
+async function captureLogoAsBase64(): Promise<string> {
+  const logoImg = document.querySelector('img[src*="ctc-logo"], img[alt*="logo"]') as HTMLImageElement;
+  if (!logoImg || !logoImg.complete) return '';
+  
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = logoImg.naturalWidth;
+    canvas.height = logoImg.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    ctx.drawImage(logoImg, 0, 0);
+    return canvas.toDataURL('image/png');
+  } catch (e) {
+    console.warn('Could not capture logo:', e);
+    return '';
+  }
+}
+
+/**
  * Add page header with confidential marking and user info
  */
 function addPageHeader(
@@ -76,11 +97,18 @@ function addPageHeader(
   pdf.setFillColor(0, 0, 0);
   pdf.rect(0, 0, pageWidth, 12, 'F');
 
-  // Add logo to header (left side)
-  try {
-    pdf.addImage(logoBase64, 'PNG', margin, 1.5, 25, 9);
-  } catch (e) {
-    // Fallback to text if logo fails
+  // Add logo to header (left side) or fallback to text
+  if (logoBase64) {
+    try {
+      pdf.addImage(logoBase64, 'PNG', margin, 1.5, 25, 9);
+    } catch (e) {
+      // Fallback to text
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(255, 255, 255);
+      pdf.text('CTC', margin, 8);
+    }
+  } else {
     pdf.setFontSize(10);
     pdf.setFont('helvetica', 'bold');
     pdf.setTextColor(255, 255, 255);
@@ -287,8 +315,8 @@ export async function exportPageToPdfV2(options: PdfExportOptionsV2 = {}) {
 
   console.log('Starting PDF V2 export with chart capture...');
 
-  // Get logo base64
-  const logoBase64 = ctcLogoBase64;
+  // Capture logo from DOM
+  const logoBase64 = await captureLogoAsBase64();
 
   // Extract text content
   const data = extractReportData(element);
@@ -303,8 +331,8 @@ export async function exportPageToPdfV2(options: PdfExportOptionsV2 = {}) {
     '[data-pdf-chart="feature-priority-grid"]',
     '[data-pdf-chart="signal-horizon"]',
     '[data-pdf-chart="gantt-chart"]',
-    '[data-pdf-chart="adoption-curves"]',
-    '.recharts-wrapper'
+    '[data-pdf-chart="adoption-s-curve"]',
+    '[data-pdf-chart="adoption-bell-curve"]',
   ];
 
   const chartImages: Array<{ name: string; image: string }> = [];
