@@ -13,15 +13,16 @@
 .pdf-screenshot-mode *::before,
 .pdf-screenshot-mode *::after {
   background-image: none !important;
-  background: transparent !important;
 }
 
-/* Re-apply white background to containers */
+/* Force white on all background containers */
 .pdf-screenshot-mode,
 .pdf-screenshot-mode main,
 .pdf-screenshot-mode .min-h-screen,
-.pdf-screenshot-mode [class*="bg-"] {
+.pdf-screenshot-mode [class*="bg-"],
+.pdf-screenshot-mode [style*="background"] {
   background-color: #ffffff !important;
+  background-image: none !important;
 }
 
 .pdf-screenshot-mode .halftone-overlay,
@@ -42,6 +43,7 @@
   margin: 0 !important;
   padding: 20px !important;
   background-color: #ffffff !important;
+  background-image: none !important;
   max-width: 100% !important;
 }
 
@@ -54,8 +56,10 @@
 
 /* Remove any radial/linear gradient backgrounds that create artifacts */
 .pdf-screenshot-mode [style*="radial-gradient"],
-.pdf-screenshot-mode [style*="linear-gradient"] {
+.pdf-screenshot-mode [style*="linear-gradient"],
+.pdf-screenshot-mode [style*="url("] {
   background: #ffffff !important;
+  background-image: none !important;
 }
 
 /* Legacy PDF export mode styles */
