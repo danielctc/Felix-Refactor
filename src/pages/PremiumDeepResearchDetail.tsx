@@ -371,12 +371,20 @@ export default function PremiumDeepResearchDetail() {
               a: ({ node, ...props }) => (
                 <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
               ),
-              h1: ({ node, ...props }) => (
-                <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2" />
-              ),
-              h2: ({ node, ...props }) => (
-                <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground" />
-              ),
+              h1: ({ node, children, ...props }) => {
+                const text = String(children || '');
+                const isReferences = /references|sources|citations|bibliography/i.test(text);
+                return isReferences 
+                  ? <h1 {...props} className="text-lg font-semibold mt-6 mb-2 text-muted-foreground">{children}</h1>
+                  : <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2">{children}</h1>;
+              },
+              h2: ({ node, children, ...props }) => {
+                const text = String(children || '');
+                const isReferences = /references|sources|citations|bibliography/i.test(text);
+                return isReferences 
+                  ? <h2 {...props} className="text-base font-semibold mt-6 mb-2 text-muted-foreground">{children}</h2>
+                  : <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground">{children}</h2>;
+              },
               h3: ({ node, ...props }) => (
                 <h3 {...props} className="text-xl font-semibold mt-4 mb-2 text-foreground" />
               ),
@@ -462,12 +470,20 @@ export default function PremiumDeepResearchDetail() {
                 a: ({ node, ...props }) => (
                   <a {...props} className="text-primary hover:underline font-medium" target="_blank" rel="noopener noreferrer" />
                 ),
-                h1: ({ node, ...props }) => (
-                  <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2" />
-                ),
-                h2: ({ node, ...props }) => (
-                  <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground" />
-                ),
+                h1: ({ node, children, ...props }) => {
+                  const text = String(children || '');
+                  const isReferences = /references|sources|citations|bibliography/i.test(text);
+                  return isReferences 
+                    ? <h1 {...props} className="text-lg font-semibold mt-6 mb-2 text-muted-foreground">{children}</h1>
+                    : <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2">{children}</h1>;
+                },
+                h2: ({ node, children, ...props }) => {
+                  const text = String(children || '');
+                  const isReferences = /references|sources|citations|bibliography/i.test(text);
+                  return isReferences 
+                    ? <h2 {...props} className="text-base font-semibold mt-6 mb-2 text-muted-foreground">{children}</h2>
+                    : <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground">{children}</h2>;
+                },
                 h3: ({ node, ...props }) => (
                   <h3 {...props} className="text-xl font-semibold mt-4 mb-2 text-foreground" />
                 ),
