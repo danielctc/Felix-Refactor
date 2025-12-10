@@ -188,10 +188,11 @@ async function captureElement(element: HTMLElement): Promise<HTMLCanvasElement> 
         }
         
         // Force white background on containers
-        if (htmlEl.classList.contains('halftone-overlay') || 
+        const classStr = typeof htmlEl.className === 'string' ? htmlEl.className : '';
+        if (htmlEl.classList?.contains('halftone-overlay') || 
             htmlEl.getAttribute('data-pdf-background') === 'true' ||
-            htmlEl.className.includes('pattern') ||
-            htmlEl.className.includes('dot')) {
+            classStr.includes('pattern') ||
+            classStr.includes('dot')) {
           htmlEl.style.display = 'none';
         }
       });
