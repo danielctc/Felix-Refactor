@@ -7,7 +7,6 @@ import { DashboardAuthProvider, useDashboardAuth } from "@/features/dashboards/a
 import { UserProfileButton } from "@/components/UserProfileButton";
 import { cn } from "@/lib/utils";
 import ctcLogo from "@/assets/ctc-logo.png";
-import felixBackground from "@/assets/Felix_background_extract.png";
 import type { Database } from "@/integrations/supabase/types";
 import "@/styles/landing.css";
 interface DashboardLayoutProps {
@@ -49,12 +48,6 @@ function DashboardLayoutShell({
         <AppSidebar />
         <main 
           className="relative flex min-h-screen w-full flex-col bg-background"
-          style={{
-            backgroundImage: `url(${felixBackground})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundAttachment: 'fixed'
-          }}
         >
           <div className="absolute inset-0 bg-background/95 backdrop-blur-sm" />
           <div className="relative z-10 flex min-h-screen w-full flex-col">
@@ -83,12 +76,6 @@ function DashboardLayoutShell({
   return (
     <main 
       className="relative flex min-h-screen w-full flex-col bg-background"
-      style={{
-        backgroundImage: `url(${felixBackground})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundAttachment: 'fixed'
-      }}
     >
       <div className="absolute inset-0 bg-background/95 backdrop-blur-sm halftone-overlay" data-pdf-background="true" />
       <div className="relative z-10 flex min-h-screen w-full flex-col">
