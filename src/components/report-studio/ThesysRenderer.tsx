@@ -878,7 +878,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
         : 24;
       
       return (
-        <Card key={key} className="mb-8 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 pdf-break-before pdf-no-break">
+        <Card key={key} className="mb-8 pdf-break-before pdf-no-break">
           {props.chartData?.header && (
             <CardHeader>
               {renderComponent(props.chartData.header, `${key}-header`)}
@@ -898,7 +898,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                   dataKey="value"
                   cornerRadius={12}
                   background={{ 
-                    fill: 'rgba(15, 23, 42, 0.4)',
+                    fill: 'hsl(var(--muted))',
                     opacity: 0.3
                   }}
                   style={{
@@ -922,18 +922,18 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                   align="center"
                   wrapperStyle={{ 
                     paddingTop: '30px', 
-                    color: '#E2E8F0',
+                    color: 'hsl(var(--foreground))',
                     fontWeight: 500
                   }}
                 />
                 <Tooltip 
                   contentStyle={{
-                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                    border: '1px solid rgba(139, 92, 246, 0.3)',
+                    backgroundColor: 'hsl(var(--popover))',
+                    border: '1px solid hsl(var(--border))',
                     borderRadius: '0.5rem',
-                    color: '#F1F5F9',
+                    color: 'hsl(var(--popover-foreground))',
                     backdropFilter: 'blur(8px)',
-                    boxShadow: '0 8px 32px rgba(139, 92, 246, 0.2)'
+                    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.1)'
                   }}
                   formatter={(value: number) => (
                     typeof value === "number" 
