@@ -370,14 +370,12 @@ export default function PremiumDeepResearchDetail() {
             components={{
               a: ({ node, children, href, ...props }) => {
                 const isReferenceLink = href && (href.includes('http') || href.includes('www'));
-                const text = String(children || '');
-                const looksLikeReference = /^\[\d+\]$|^\d+\.$/.test(text.trim());
                 return (
                   <a 
                     {...props} 
                     href={href}
-                    className={looksLikeReference || isReferenceLink 
-                      ? "text-xs text-muted-foreground/60 hover:text-muted-foreground hover:underline break-all" 
+                    className={isReferenceLink 
+                      ? "!text-[10px] !font-normal !not-italic !text-muted-foreground/50 hover:!text-muted-foreground hover:underline break-all" 
                       : "text-primary hover:underline font-medium"
                     } 
                     target="_blank" 
@@ -423,7 +421,7 @@ export default function PremiumDeepResearchDetail() {
                 const looksLikeReferences = /https?:\/\/|www\.|\.com|\.org|\.net/i.test(childText);
                 return (
                   <ol {...props} className={looksLikeReferences 
-                    ? "list-decimal pl-4 mb-2 space-y-0.5 text-xs text-muted-foreground/60" 
+                    ? "!list-decimal !pl-4 !mb-2 !space-y-0 !text-[10px] !text-muted-foreground/50" 
                     : "list-decimal pl-6 mb-4 space-y-1 text-foreground/90"
                   }>{children}</ol>
                 );
@@ -433,7 +431,7 @@ export default function PremiumDeepResearchDetail() {
                 const isReferenceItem = /https?:\/\/|www\.|\.com|\.org|\.net|\[\d+\]/i.test(text);
                 return (
                   <li {...props} className={isReferenceItem 
-                    ? "text-xs leading-tight text-muted-foreground/60 break-all" 
+                    ? "!text-[10px] !leading-tight !text-muted-foreground/50 !font-normal !not-italic break-all !mb-0.5" 
                     : "leading-relaxed"
                   }>{children}</li>
                 );
@@ -504,14 +502,12 @@ export default function PremiumDeepResearchDetail() {
               components={{
                 a: ({ node, children, href, ...props }) => {
                   const isReferenceLink = href && (href.includes('http') || href.includes('www'));
-                  const text = String(children || '');
-                  const looksLikeReference = /^\[\d+\]$|^\d+\.$/.test(text.trim());
                   return (
                     <a 
                       {...props} 
                       href={href}
-                      className={looksLikeReference || isReferenceLink 
-                        ? "text-xs text-muted-foreground/60 hover:text-muted-foreground hover:underline break-all" 
+                      className={isReferenceLink 
+                        ? "!text-[10px] !font-normal !not-italic !text-muted-foreground/50 hover:!text-muted-foreground hover:underline break-all" 
                         : "text-primary hover:underline font-medium"
                       } 
                       target="_blank" 
@@ -544,7 +540,7 @@ export default function PremiumDeepResearchDetail() {
                   const isReferenceItem = /^\[\d+\]/.test(text.trim()) || /^https?:\/\//.test(text.trim());
                   return (
                     <p {...props} className={isReferenceItem 
-                      ? "mb-1 text-xs leading-tight text-muted-foreground/60 break-all" 
+                      ? "!mb-1 !text-[10px] !leading-tight !text-muted-foreground/50 break-all" 
                       : "mb-4 leading-relaxed text-foreground/90"
                     }>{children}</p>
                   );
@@ -557,7 +553,7 @@ export default function PremiumDeepResearchDetail() {
                   const looksLikeReferences = /https?:\/\/|www\.|\.com|\.org|\.net/i.test(childText);
                   return (
                     <ol {...props} className={looksLikeReferences 
-                      ? "list-decimal pl-4 mb-2 space-y-0.5 text-xs text-muted-foreground/60" 
+                      ? "!list-decimal !pl-4 !mb-2 !space-y-0 !text-[10px] !text-muted-foreground/50" 
                       : "list-decimal pl-6 mb-4 space-y-1 text-foreground/90"
                     }>{children}</ol>
                   );
@@ -567,7 +563,7 @@ export default function PremiumDeepResearchDetail() {
                   const isReferenceItem = /https?:\/\/|www\.|\.com|\.org|\.net|\[\d+\]/i.test(text);
                   return (
                     <li {...props} className={isReferenceItem 
-                      ? "text-xs leading-tight text-muted-foreground/60 break-all" 
+                      ? "!text-[10px] !leading-tight !text-muted-foreground/50 !font-normal !not-italic break-all !mb-0.5" 
                       : "leading-relaxed"
                     }>{children}</li>
                   );
