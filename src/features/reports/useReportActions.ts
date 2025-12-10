@@ -115,9 +115,8 @@ export const useReportActions = () => {
 
       // Dynamic import for screenshot-based PDF export
       const { exportScreenshotPdf } = await import('@/lib/pdf-screenshot-export');
-      const { generatePdfFilename } = await import('@/lib/pdf-export');
       
-      const filename = generatePdfFilename(report.slug, report.title || undefined);
+      const filename = `${report.slug}_${new Date().toISOString().split('T')[0]}.pdf`;
       
       toast({
         title: "Generating PDF...",
