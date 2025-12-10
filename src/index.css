@@ -363,6 +363,35 @@ All colors MUST be HSL.
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
   }
 
+  /* Paragraph spacing inside report prose for better readability */
+  .report-prose .prose p {
+    margin-bottom: 1.5em;
+    line-height: 1.8;
+  }
+  
+  .report-prose .prose p:last-child {
+    margin-bottom: 0;
+  }
+  
+  .report-prose .prose ul,
+  .report-prose .prose ol {
+    margin-top: 1.25em;
+    margin-bottom: 1.25em;
+  }
+  
+  .report-prose .prose li {
+    margin-bottom: 0.75em;
+  }
+
+  .report-section .prose p {
+    margin-bottom: 1.5em;
+    line-height: 1.8;
+  }
+  
+  .report-section .prose p:last-child {
+    margin-bottom: 0;
+  }
+
   /* Executive Summary */
   .executive-summary {
     display: flex;
