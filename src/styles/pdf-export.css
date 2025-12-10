@@ -3,7 +3,40 @@
  * Applied during PDF generation to ensure clean capture
  */
 
-/* Hide background elements during PDF capture */
+/* Screenshot mode - hide UI elements and clean backgrounds */
+.pdf-screenshot-mode {
+  background-color: #ffffff !important;
+}
+
+.pdf-screenshot-mode * {
+  background-image: none !important;
+}
+
+.pdf-screenshot-mode .halftone-overlay,
+.pdf-screenshot-mode [data-pdf-background="true"],
+.pdf-screenshot-mode .sidebar,
+.pdf-screenshot-mode nav,
+.pdf-screenshot-mode [data-pdf-hide="true"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+.pdf-screenshot-mode main {
+  margin: 0 !important;
+  padding: 20px !important;
+  background-color: #ffffff !important;
+  max-width: 100% !important;
+}
+
+/* Ensure charts render cleanly */
+.pdf-screenshot-mode .recharts-wrapper,
+.pdf-screenshot-mode .recharts-responsive-container,
+.pdf-screenshot-mode [data-pdf-chart] {
+  background-color: #ffffff !important;
+}
+
+/* Legacy PDF export mode styles */
 .pdf-export-mode,
 .pdf-export-mode * {
   background-image: none !important;
@@ -20,7 +53,6 @@
   background-color: white !important;
 }
 
-/* Ensure charts have white backgrounds for capture */
 .pdf-export-mode .recharts-wrapper,
 .pdf-export-mode .recharts-responsive-container {
   background-color: white !important;
@@ -28,9 +60,4 @@
 
 .pdf-export-mode [data-pdf-chart] {
   background-color: white !important;
-}
-
-/* Hide felix background during capture */
-.pdf-export-mode [style*="Felix_background"] {
-  background-image: none !important;
 }

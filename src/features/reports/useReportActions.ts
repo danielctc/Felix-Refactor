@@ -113,33 +113,33 @@ export const useReportActions = () => {
       const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
       const userEmail = user?.email || '';
 
-      // Dynamic import to avoid loading these libraries until needed
-      const { exportPageToPdfV2 } = await import('@/lib/pdf-export-v2');
+      // Dynamic import for screenshot-based PDF export
+      const { exportScreenshotPdf } = await import('@/lib/pdf-screenshot-export');
       const { generatePdfFilename } = await import('@/lib/pdf-export');
       
       const filename = generatePdfFilename(report.slug, report.title || undefined);
       
       toast({
         title: "Generating PDF...",
-        description: "Capturing charts and content. This may take a moment.",
+        description: "Capturing page as screenshot. This may take a moment.",
       });
 
-      const result = await exportPageToPdfV2({
+      await exportScreenshotPdf({
         filename,
-        elementSelector: 'main',
+        reportTitle: report.title || report.slug,
         userName,
         userEmail,
-        reportData: report.content, // Pass report JSON for data-driven extraction
+        contentSelector: '[data-report-content], .report-content, main',
       });
 
       await trackReportEvent("report_export_requested", report, {
-        filename: result.filename,
-        method: 'client-side-v2-data-driven',
+        filename,
+        method: 'screenshot-based',
       });
 
       toast({
         title: "PDF downloaded",
-        description: `${result.filename} has been saved to your downloads.`,
+        description: `${filename} has been saved to your downloads.`,
       });
 
       return report;
