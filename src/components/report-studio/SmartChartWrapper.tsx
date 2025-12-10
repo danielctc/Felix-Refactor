@@ -73,7 +73,12 @@ export const SmartChartWrapper = ({
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey={dataKey} />
               <YAxis />
-              <Tooltip />
+              <Tooltip contentStyle={{
+                backgroundColor: 'hsl(var(--popover))',
+                border: '1px solid hsl(var(--border))',
+                borderRadius: '0.5rem',
+                color: 'hsl(var(--popover-foreground))'
+              }} />
               <Legend />
               {detectedValueKeys.map((key, idx) => (
                 <Bar key={key} dataKey={key} fill={COLORS[idx % COLORS.length]} stroke="none" />
@@ -89,10 +94,15 @@ export const SmartChartWrapper = ({
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey={dataKey} />
               <YAxis />
-              <Tooltip />
+              <Tooltip contentStyle={{
+                backgroundColor: 'hsl(var(--popover))',
+                border: '1px solid hsl(var(--border))',
+                borderRadius: '0.5rem',
+                color: 'hsl(var(--popover-foreground))'
+              }} />
               <Legend />
               {detectedValueKeys.map((key, idx) => (
-                <Line 
+                <Line
                   key={key} 
                   type="monotone" 
                   dataKey={key} 
@@ -111,10 +121,15 @@ export const SmartChartWrapper = ({
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey={dataKey} />
               <YAxis />
-              <Tooltip />
+              <Tooltip contentStyle={{
+                backgroundColor: 'hsl(var(--popover))',
+                border: '1px solid hsl(var(--border))',
+                borderRadius: '0.5rem',
+                color: 'hsl(var(--popover-foreground))'
+              }} />
               <Legend />
               {detectedValueKeys.map((key, idx) => (
-                <Area 
+                <Area
                   key={key}
                   type="monotone" 
                   dataKey={key} 
@@ -145,7 +160,12 @@ export const SmartChartWrapper = ({
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} stroke="none" />
                 ))}
               </Pie>
-              <Tooltip />
+              <Tooltip contentStyle={{
+                backgroundColor: 'hsl(var(--popover))',
+                border: '1px solid hsl(var(--border))',
+                borderRadius: '0.5rem',
+                color: 'hsl(var(--popover-foreground))'
+              }} />
               <Legend />
             </PieChart>
           </ResponsiveContainer>
@@ -158,7 +178,12 @@ export const SmartChartWrapper = ({
               <PolarGrid />
               <PolarAngleAxis dataKey={dataKey} />
               <PolarRadiusAxis />
-              <Tooltip />
+              <Tooltip contentStyle={{
+                backgroundColor: 'hsl(var(--popover))',
+                border: '1px solid hsl(var(--border))',
+                borderRadius: '0.5rem',
+                color: 'hsl(var(--popover-foreground))'
+              }} />
               <Legend />
               {detectedValueKeys.map((key, idx) => (
                 <Radar

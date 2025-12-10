@@ -171,7 +171,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
     "hsl(var(--chart-3))",
     "hsl(var(--chart-4))",
     "hsl(var(--chart-5))",
-    "#9333ea",
+    "hsl(var(--chart-1))",
   ];
 
   return (
@@ -361,7 +361,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
             )}
           </div>
           <ResponsiveContainer width="100%" height={400}>
-            <LineChart data={analysis.dataPoints.sCurve}>
+            <LineChart data={analysis.dataPoints.sCurve} margin={{ top: 20, right: 20, left: 80, bottom: 20 }}>
               <XAxis 
                 dataKey="stage" 
                 stroke="hsl(var(--muted-foreground))"
@@ -370,7 +370,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
               <YAxis 
                 stroke="hsl(var(--muted-foreground))"
                 fontSize={12}
-                label={{ value: 'Market Penetration (%)', angle: -90, position: 'insideLeft', style: { fill: 'hsl(var(--muted-foreground))' } }}
+                label={{ value: 'Market Penetration (%)', angle: -90, position: 'left', dx: -15, style: { fill: 'hsl(var(--muted-foreground))' } }}
               />
               <Tooltip content={<CustomTooltip />} />
               
@@ -430,7 +430,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
         <Card className="p-8 bg-card border-border pdf-break-before pdf-no-break">
           <h3 className="text-xl font-semibold mb-6 text-foreground">Adoption Rate Distribution</h3>
           <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={analysis.dataPoints.bellCurve}>
+            <LineChart data={analysis.dataPoints.bellCurve} margin={{ top: 20, right: 20, left: 80, bottom: 20 }}>
               <XAxis 
                 dataKey="stage" 
                 stroke="hsl(var(--muted-foreground))"
@@ -439,12 +439,13 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
               <YAxis 
                 stroke="hsl(var(--muted-foreground))"
                 fontSize={12}
+                label={{ value: 'Adoption Rate (%)', angle: -90, position: 'left', dx: -15, style: { fill: 'hsl(var(--muted-foreground))' } }}
               />
               <Tooltip content={<CustomTooltip />} />
               <Line 
                 type="basis" 
                 dataKey="value" 
-                stroke="#ec4899" 
+                stroke="hsl(var(--chart-2))" 
                 strokeWidth={3} 
                 dot={false}
               />
