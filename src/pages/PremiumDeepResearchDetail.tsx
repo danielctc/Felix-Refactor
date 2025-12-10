@@ -375,14 +375,14 @@ export default function PremiumDeepResearchDetail() {
                 const text = String(children || '');
                 const isReferences = /references|sources|citations|bibliography/i.test(text);
                 return isReferences 
-                  ? <h1 {...props} className="text-lg font-semibold mt-6 mb-2 text-muted-foreground">{children}</h1>
+                  ? <h1 {...props} className="text-xs font-medium mt-4 mb-1 text-muted-foreground/70 uppercase tracking-wide">{children}</h1>
                   : <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2">{children}</h1>;
               },
               h2: ({ node, children, ...props }) => {
                 const text = String(children || '');
                 const isReferences = /references|sources|citations|bibliography/i.test(text);
                 return isReferences 
-                  ? <h2 {...props} className="text-base font-semibold mt-6 mb-2 text-muted-foreground">{children}</h2>
+                  ? <h2 {...props} className="text-xs font-medium mt-4 mb-1 text-muted-foreground/70 uppercase tracking-wide">{children}</h2>
                   : <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground">{children}</h2>;
               },
               h3: ({ node, ...props }) => (
@@ -474,14 +474,14 @@ export default function PremiumDeepResearchDetail() {
                   const text = String(children || '');
                   const isReferences = /references|sources|citations|bibliography/i.test(text);
                   return isReferences 
-                    ? <h1 {...props} className="text-lg font-semibold mt-6 mb-2 text-muted-foreground">{children}</h1>
+                    ? <h1 {...props} className="text-xs font-medium mt-4 mb-1 text-muted-foreground/70 uppercase tracking-wide">{children}</h1>
                     : <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2">{children}</h1>;
                 },
                 h2: ({ node, children, ...props }) => {
                   const text = String(children || '');
                   const isReferences = /references|sources|citations|bibliography/i.test(text);
                   return isReferences 
-                    ? <h2 {...props} className="text-base font-semibold mt-6 mb-2 text-muted-foreground">{children}</h2>
+                    ? <h2 {...props} className="text-xs font-medium mt-4 mb-1 text-muted-foreground/70 uppercase tracking-wide">{children}</h2>
                     : <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground">{children}</h2>;
                 },
                 h3: ({ node, ...props }) => (
