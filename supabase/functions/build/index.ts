@@ -3536,6 +3536,33 @@ If you need to show configuration options or settings, use a Table or List compo
     const remainingCredits = userTokens ? userTokens.tokens_remaining - 1 : 9;
     console.log(`Credit deducted for user ${user.id}. Remaining: ${remainingCredits}`);
 
+    // Send admin alert if user is out of credits or running low
+    if (remainingCredits <= 0 || remainingCredits <= 2) {
+      const alertType = remainingCredits <= 0 ? 'quota_exhausted' : 'quota_low';
+      console.log(`[${requestId}] 📧 Triggering ${alertType} alert for user ${user.email}`);
+      
+      try {
+        await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-admin-alert`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
+          },
+          body: JSON.stringify({
+            alertType,
+            userEmail: user.email,
+            userId: user.id,
+            tokensRemaining: remainingCredits,
+            reportTitle: subject,
+          }),
+        });
+        console.log(`[${requestId}] ✅ Admin alert sent`);
+      } catch (alertError) {
+        console.error(`[${requestId}] ⚠️ Failed to send admin alert:`, alertError);
+        // Don't fail the report generation if alert fails
+      }
+    }
+
     // Extract tech tags from context bundles for partner matching
     const contextTags = new Set<string>();
       enrichedContext.forEach((item) => {
