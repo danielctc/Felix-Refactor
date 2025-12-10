@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { Loader2, AlertCircle, Clock, CheckCircle, RefreshCw, Edit } from "lucide-react";
+import { fixMarkdownTables } from "@/lib/fixMarkdownTables";
 import {
   Bar,
   BarChart,
@@ -180,7 +181,8 @@ export default function PremiumDeepResearchDetail() {
   }
 
   const outputData = report.output_data as any;
-  const reportMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || outputData?.markdown || "";
+  const rawMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || outputData?.markdown || "";
+  const reportMarkdown = fixMarkdownTables(rawMarkdown);
   const summary = outputData?.summary || report.question;
   const chartData = outputData?.chart_data || outputData?.chartDataPoints || [];
   
