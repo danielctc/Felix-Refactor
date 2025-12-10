@@ -6,17 +6,33 @@
 /* Screenshot mode - hide UI elements and clean backgrounds */
 .pdf-screenshot-mode {
   background-color: #ffffff !important;
+  background-image: none !important;
 }
 
-.pdf-screenshot-mode * {
+.pdf-screenshot-mode *,
+.pdf-screenshot-mode *::before,
+.pdf-screenshot-mode *::after {
   background-image: none !important;
+  background: transparent !important;
+}
+
+/* Re-apply white background to containers */
+.pdf-screenshot-mode,
+.pdf-screenshot-mode main,
+.pdf-screenshot-mode .min-h-screen,
+.pdf-screenshot-mode [class*="bg-"] {
+  background-color: #ffffff !important;
 }
 
 .pdf-screenshot-mode .halftone-overlay,
 .pdf-screenshot-mode [data-pdf-background="true"],
 .pdf-screenshot-mode .sidebar,
 .pdf-screenshot-mode nav,
-.pdf-screenshot-mode [data-pdf-hide="true"] {
+.pdf-screenshot-mode [data-pdf-hide="true"],
+.pdf-screenshot-mode [class*="dot"],
+.pdf-screenshot-mode [class*="grid-pattern"],
+.pdf-screenshot-mode [class*="pattern"],
+.pdf-screenshot-mode .absolute.inset-0:not(main):not([data-pdf-keep="true"]) {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
@@ -34,6 +50,12 @@
 .pdf-screenshot-mode .recharts-responsive-container,
 .pdf-screenshot-mode [data-pdf-chart] {
   background-color: #ffffff !important;
+}
+
+/* Remove any radial/linear gradient backgrounds that create artifacts */
+.pdf-screenshot-mode [style*="radial-gradient"],
+.pdf-screenshot-mode [style*="linear-gradient"] {
+  background: #ffffff !important;
 }
 
 /* Legacy PDF export mode styles */
