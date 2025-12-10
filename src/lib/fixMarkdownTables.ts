@@ -34,9 +34,10 @@ export function fixMarkdownTables(markdown: string): string {
           // Extract title from the single-column header
           const title = extractTableTitle(line);
           
-          // Check if the row after separator has the correct column count (actual header)
+          // Check if the row after separator looks like an actual header (has more than 1 column)
           const actualHeaderLine = lines[i + 2];
-          if (actualHeaderLine && countTableColumns(actualHeaderLine) === separatorCols) {
+          const actualHeaderCols = countTableColumns(actualHeaderLine);
+          if (actualHeaderLine && actualHeaderCols > 1) {
             // Output title as bold text above the table
             if (title) {
               result.push('');
@@ -44,9 +45,11 @@ export function fixMarkdownTables(markdown: string): string {
               result.push('');
             }
             
-            // Output: actual header -> separator -> data rows
+            // Output: actual header -> generate correct separator -> data rows
             result.push(actualHeaderLine);  // The actual header
-            result.push(nextLine);          // The separator
+            // Generate a separator with the correct number of columns
+            const correctSeparator = '| ' + Array(actualHeaderCols).fill(':---').join(' | ') + ' |';
+            result.push(correctSeparator);  // The corrected separator
             
             // Skip past the malformed header, separator, and actual header (which we already output)
             i += 3;
