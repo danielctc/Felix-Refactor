@@ -38,7 +38,7 @@ export function TechFitMap({
   }
 
   return (
-    <Card className="h-full">
+    <Card className="h-full" data-pdf-chart="tech-fit-map">
       <CardHeader className="pb-3">
         <CardTitle className="text-base font-semibold">{title}</CardTitle>
       </CardHeader>

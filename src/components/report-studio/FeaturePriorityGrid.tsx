@@ -12,7 +12,7 @@ interface FeaturePriorityGridProps {
 
 export function FeaturePriorityGrid({ data, title = "Feature Priority Grid" }: FeaturePriorityGridProps) {
   return (
-    <Card className="h-full">
+    <Card className="h-full" data-pdf-chart="feature-priority-grid">
       <CardHeader className="pb-3">
         <CardTitle className="text-base font-semibold">{title}</CardTitle>
       </CardHeader>

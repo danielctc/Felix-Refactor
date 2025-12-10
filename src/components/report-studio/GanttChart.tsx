@@ -178,7 +178,7 @@ export function GanttChart({
   }
 
   return (
-    <Card>
+    <Card data-pdf-chart="gantt-chart">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Calendar className="h-5 w-5" />

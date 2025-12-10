@@ -28,7 +28,7 @@ export function CapabilityLadder({ data, title = "Capability Ladder" }: Capabili
   }
 
   return (
-    <Card className="h-full">
+    <Card className="h-full" data-pdf-chart="capability-ladder">
       <CardHeader className="pb-3">
         <CardTitle className="text-base font-semibold">{title}</CardTitle>
       </CardHeader>

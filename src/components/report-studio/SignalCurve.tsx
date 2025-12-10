@@ -28,7 +28,7 @@ export function SignalCurve({ data, theme = "Technology", title = "Signal Curve"
   }
 
   return (
-    <Card className="h-full">
+    <Card className="h-full" data-pdf-chart="signal-curve">
       <CardHeader className="pb-3">
         <CardTitle className="text-base font-semibold">{title}</CardTitle>
       </CardHeader>
