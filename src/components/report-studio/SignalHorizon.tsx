@@ -47,7 +47,7 @@ export function SignalHorizon({ data, title = "Signal Horizon" }: SignalHorizonP
             <ScatterChart
               width={420}
               height={260}
-              margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
+              margin={{ top: 10, right: 20, bottom: 40, left: 100 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis 
@@ -63,7 +63,7 @@ export function SignalHorizon({ data, title = "Signal Horizon" }: SignalHorizonP
                 dataKey="llmCuriosity" 
                 name="LLM Curiosity"
                 domain={[0, 100]}
-                label={{ value: "LLM curiosity", angle: -90, position: "insideLeft" }}
+                label={{ value: "LLM curiosity", angle: -90, position: "left", dx: -15 }}
                 stroke="hsl(var(--muted-foreground))"
               />
               <ZAxis 

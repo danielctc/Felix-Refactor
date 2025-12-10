@@ -28,7 +28,7 @@ export function FeaturePriorityGrid({ data, title = "Feature Priority Grid" }: F
             <ScatterChart
               width={420}
               height={260}
-              margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
+              margin={{ top: 10, right: 20, bottom: 40, left: 100 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis 
@@ -44,7 +44,7 @@ export function FeaturePriorityGrid({ data, title = "Feature Priority Grid" }: F
                 dataKey="delight" 
                 name="Delight"
                 domain={[0, 100]}
-                label={{ value: "User delight", angle: -90, position: "insideLeft" }}
+                label={{ value: "User delight", angle: -90, position: "left", dx: -15 }}
                 stroke="hsl(var(--muted-foreground))"
               />
               <Tooltip 
