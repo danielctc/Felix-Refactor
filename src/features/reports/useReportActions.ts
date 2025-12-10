@@ -108,24 +108,32 @@ export const useReportActions = () => {
 
   const exportPdfMutation = useMutation({
     mutationFn: async (report: ReportRow) => {
+      // Get user info for PDF header
+      const { data: { user } } = await supabase.auth.getUser();
+      const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
+      const userEmail = user?.email || '';
+
       // Dynamic import to avoid loading these libraries until needed
-      const { exportPageToPdf, generatePdfFilename } = await import('@/lib/pdf-export');
+      const { exportPageToPdfV2 } = await import('@/lib/pdf-export-v2');
+      const { generatePdfFilename } = await import('@/lib/pdf-export');
       
       const filename = generatePdfFilename(report.slug, report.title || undefined);
       
       toast({
         title: "Generating PDF...",
-        description: "This may take a moment for large reports.",
+        description: "Capturing charts and content. This may take a moment.",
       });
 
-      const result = await exportPageToPdf({
+      const result = await exportPageToPdfV2({
         filename,
         elementSelector: 'main',
+        userName,
+        userEmail,
       });
 
       await trackReportEvent("report_export_requested", report, {
         filename: result.filename,
-        method: 'client-side',
+        method: 'client-side-v2',
       });
 
       toast({
