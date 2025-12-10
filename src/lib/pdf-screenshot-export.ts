@@ -182,6 +182,11 @@ async function captureElement(element: HTMLElement): Promise<HTMLCanvasElement> 
           htmlEl.style.backgroundImage = 'none';
         }
         
+        // Also remove inline style background images
+        if (htmlEl.style.backgroundImage) {
+          htmlEl.style.backgroundImage = 'none';
+        }
+        
         // Force white background on containers
         if (htmlEl.classList.contains('halftone-overlay') || 
             htmlEl.getAttribute('data-pdf-background') === 'true' ||
@@ -189,6 +194,13 @@ async function captureElement(element: HTMLElement): Promise<HTMLCanvasElement> 
             htmlEl.className.includes('dot')) {
           htmlEl.style.display = 'none';
         }
+      });
+      
+      // Remove background from main containers specifically
+      clonedDoc.querySelectorAll('main, [class*="min-h-screen"]').forEach(el => {
+        const htmlEl = el as HTMLElement;
+        htmlEl.style.backgroundImage = 'none';
+        htmlEl.style.backgroundColor = '#ffffff';
       });
       
       // Set white backgrounds
