@@ -3178,6 +3178,7 @@ export type Database = {
         Args: { p_report_id: string }
         Returns: boolean
       }
+      get_auth_user_email: { Args: never; Returns: string }
       get_queue_statistics: {
         Args: never
         Returns: {
