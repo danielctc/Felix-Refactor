@@ -253,7 +253,13 @@ export default function Dashboard() {
     
     try {
       // Dynamic import to avoid loading libraries until needed
-      const { exportPageToPdf, generatePdfFilename } = await import('@/lib/pdf-export');
+      const { exportPageToPdfV2 } = await import('@/lib/pdf-export-v2');
+      const { generatePdfFilename } = await import('@/lib/pdf-export');
+      
+      // Get user info for PDF
+      const { data: { user } } = await supabase.auth.getUser();
+      const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
+      const userEmail = user?.email || '';
       
       const title = 
         dashboard.c1_response && 
@@ -266,12 +272,14 @@ export default function Dashboard() {
       
       toast({
         title: "Generating PDF...",
-        description: "This may take a moment for large reports.",
+        description: "Capturing charts and content. This may take a moment.",
       });
 
-      await exportPageToPdf({
+      await exportPageToPdfV2({
         filename,
         elementSelector: 'main',
+        userName,
+        userEmail,
       });
 
       toast({
