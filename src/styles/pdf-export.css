@@ -1,0 +1,36 @@
+/**
+ * PDF Export Styles
+ * Applied during PDF generation to ensure clean capture
+ */
+
+/* Hide background elements during PDF capture */
+.pdf-export-mode,
+.pdf-export-mode * {
+  background-image: none !important;
+}
+
+.pdf-export-mode .halftone-overlay,
+.pdf-export-mode [data-pdf-background="true"] {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+.pdf-export-mode [style*="background-image"] {
+  background-image: none !important;
+  background-color: white !important;
+}
+
+/* Ensure charts have white backgrounds for capture */
+.pdf-export-mode .recharts-wrapper,
+.pdf-export-mode .recharts-responsive-container {
+  background-color: white !important;
+}
+
+.pdf-export-mode [data-pdf-chart] {
+  background-color: white !important;
+}
+
+/* Hide felix background during capture */
+.pdf-export-mode [style*="Felix_background"] {
+  background-image: none !important;
+}

@@ -107,7 +107,7 @@ export const useReportActions = () => {
   });
 
   const exportPdfMutation = useMutation({
-    mutationFn: async (report: ReportRow) => {
+    mutationFn: async (report: ReportRow & { content?: any }) => {
       // Get user info for PDF header
       const { data: { user } } = await supabase.auth.getUser();
       const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
@@ -129,11 +129,12 @@ export const useReportActions = () => {
         elementSelector: 'main',
         userName,
         userEmail,
+        reportData: report.content, // Pass report JSON for data-driven extraction
       });
 
       await trackReportEvent("report_export_requested", report, {
         filename: result.filename,
-        method: 'client-side-v2',
+        method: 'client-side-v2-data-driven',
       });
 
       toast({
