@@ -4,7 +4,7 @@ interface MaturityLevel {
   level: number;
   label: string;
   completion: number; // 0-100
-  color: string;
+  color?: string;
 }
 
 interface RadialProgressChartProps {
@@ -15,6 +15,15 @@ interface RadialProgressChartProps {
   targetLevel?: number;
 }
 
+// Theme-aware colors that work in both light and dark mode
+const THEME_COLORS = [
+  'hsl(var(--chart-1))',
+  'hsl(var(--chart-2))',
+  'hsl(var(--chart-3))',
+  'hsl(var(--chart-4))',
+  'hsl(var(--chart-5))',
+];
+
 export function RadialProgressChart({ 
   title, 
   description, 
@@ -22,6 +31,8 @@ export function RadialProgressChart({
   currentLevel = 1,
   targetLevel = 5
 }: RadialProgressChartProps) {
+  // Use theme-aware colors instead of passed colors
+  const getThemeColor = (index: number) => THEME_COLORS[index % THEME_COLORS.length];
   const centerX = 250;
   const centerY = 250;
   const maxRadius = 200;
@@ -103,11 +114,11 @@ export function RadialProgressChart({
             })}
 
             {/* Progress arcs */}
-            {levels.map((level) => (
+            {levels.map((level, idx) => (
               <g key={level.level}>
                 <path
                   d={getArcPath(level.level, level.completion)}
-                  fill={level.color}
+                  fill={getThemeColor(idx)}
                   opacity={0.8}
                   className="transition-all duration-300"
                 />
@@ -146,7 +157,7 @@ export function RadialProgressChart({
                       y={pos.y + 30}
                       textAnchor="middle"
                       className="text-xs font-semibold"
-                      fill={level.color}
+                      fill={getThemeColor(levels.findIndex(l => l.level === level.level))}
                     >
                       Current
                     </text>
@@ -157,7 +168,7 @@ export function RadialProgressChart({
                       y={pos.y + 30}
                       textAnchor="middle"
                       className="text-xs font-semibold"
-                      fill={level.color}
+                      fill={getThemeColor(levels.findIndex(l => l.level === level.level))}
                     >
                       Target
                     </text>
@@ -190,11 +201,11 @@ export function RadialProgressChart({
 
         {/* Legend */}
         <div className="mt-6 grid grid-cols-5 gap-4">
-          {levels.map((level) => (
+          {levels.map((level, idx) => (
             <div key={level.level} className="flex items-center gap-2">
               <div 
                 className="w-4 h-4 rounded-full" 
-                style={{ backgroundColor: level.color }}
+                style={{ backgroundColor: getThemeColor(idx) }}
               />
               <span className="text-sm">Level {level.level}</span>
             </div>
