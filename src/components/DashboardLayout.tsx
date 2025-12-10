@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import ctcLogo from "@/assets/ctc-logo.png";
 import felixBackground from "@/assets/Felix_background_extract.png";
 import type { Database } from "@/integrations/supabase/types";
+import "@/styles/landing.css";
 interface DashboardLayoutProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -89,7 +90,7 @@ function DashboardLayoutShell({
         backgroundAttachment: 'fixed'
       }}
     >
-      <div className="absolute inset-0 bg-background/95 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-background/95 backdrop-blur-sm halftone-overlay" />
       <div className="relative z-10 flex min-h-screen w-full flex-col">
       <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <BurgerMenu />
