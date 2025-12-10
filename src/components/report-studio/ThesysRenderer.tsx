@@ -854,14 +854,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
       );
 
     case 'RadialChartV2':
-      // Beautiful gradient radial chart - teal to purple gradient like reference design
+      // Beautiful gradient radial chart - using theme-aware CSS variables
       const RADIAL_GRADIENT_COLORS = [
-        '#2DD4BF', // Teal (inner)
-        '#06B6D4', // Cyan
-        '#3B82F6', // Blue
-        '#6366F1', // Indigo  
-        '#8B5CF6', // Purple (outer)
-        '#A855F7', // Purple-light
+        'hsl(var(--chart-1))',  // Primary chart color
+        'hsl(var(--chart-2))',  // Secondary
+        'hsl(var(--chart-3))',  // Tertiary
+        'hsl(var(--chart-4))',  // Quaternary
+        'hsl(var(--chart-5))',  // Quinary
+        'hsl(var(--primary))',  // Primary brand color
       ];
       
       const radialDataStyled = chartData.map((item: any, i: number) => {
@@ -902,7 +902,7 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                     opacity: 0.3
                   }}
                   style={{
-                    filter: 'drop-shadow(0 0 8px rgba(139, 92, 246, 0.3))',
+                    filter: 'drop-shadow(0 0 8px hsl(var(--primary) / 0.3))',
                   }}
                 >
                   {radialDataStyled.map((entry: any, index: number) => (
