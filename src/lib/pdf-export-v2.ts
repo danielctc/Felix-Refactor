@@ -17,23 +17,32 @@ interface PageContent {
 /**
  * Capture a chart element as a high-resolution image
  */
-async function captureChartAsImage(selector: string): Promise<string | null> {
-  const element = document.querySelector(selector) as HTMLElement;
+async function captureChartAsImage(element: HTMLElement): Promise<string | null> {
   if (!element) {
-    console.warn(`Chart element not found: ${selector}`);
     return null;
   }
 
-  // Wait for chart animations to complete
-  await new Promise(resolve => setTimeout(resolve, 300));
+  // Wait for chart animations and rendering to complete
+  await new Promise(resolve => setTimeout(resolve, 500));
 
   try {
+    // Find the actual chart container (often the Card or the ResponsiveContainer parent)
     const canvas = await html2canvas(element, {
       backgroundColor: '#ffffff',
       scale: 2, // Higher resolution
       useCORS: true,
       logging: false,
       allowTaint: true,
+      windowWidth: 1200, // Ensure consistent width
+      windowHeight: 800,
+      onclone: (clonedDoc) => {
+        // Ensure SVGs are visible in the cloned document
+        const svgs = clonedDoc.querySelectorAll('svg');
+        svgs.forEach(svg => {
+          svg.setAttribute('width', svg.getBoundingClientRect().width.toString());
+          svg.setAttribute('height', svg.getBoundingClientRect().height.toString());
+        });
+      }
     });
     return canvas.toDataURL('image/png');
   } catch (error) {
@@ -60,6 +69,16 @@ function sanitizeText(text: string): string {
     .replace(/™/g, '(TM)')
     .replace(/®/g, '(R)')
     .replace(/©/g, '(C)');
+}
+
+/**
+ * Format chart name from data attribute to readable title
+ */
+function formatChartName(name: string): string {
+  return name
+    .split('-')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 }
 
 /**
@@ -179,24 +198,47 @@ function addPageFooter(
 }
 
 /**
- * Extract report data from page elements
+ * Extract report data from page elements - improved selectors
  */
 function extractReportData(element: HTMLElement) {
-  // Title
-  const titleEl = element.querySelector('h3.font-semibold.tracking-tight.text-2xl');
-  const title = sanitizeText(titleEl?.textContent?.trim() || 'Report');
+  // Title - try multiple selectors
+  let title = 'Report';
+  const titleSelectors = [
+    'h3.font-semibold.tracking-tight.text-2xl',
+    'h1', 'h2', 'h3',
+    '[class*="CardTitle"]',
+    '.text-2xl',
+  ];
+  for (const sel of titleSelectors) {
+    const el = element.querySelector(sel);
+    if (el?.textContent?.trim()) {
+      title = sanitizeText(el.textContent.trim());
+      break;
+    }
+  }
 
-  // Subtitle
-  const subtitleEl = element.querySelector('h3.font-semibold.tracking-tight.text-2xl + p');
-  const subtitle = subtitleEl?.textContent?.trim() ? sanitizeText(subtitleEl.textContent.trim()) : undefined;
+  // Subtitle - look for text after title or description paragraphs
+  let subtitle: string | undefined;
+  const subtitleSelectors = [
+    'h3 + p', 'h2 + p', 'h1 + p',
+    '[class*="CardDescription"]',
+    '.text-muted-foreground:first-of-type',
+  ];
+  for (const sel of subtitleSelectors) {
+    const el = element.querySelector(sel);
+    if (el?.textContent?.trim() && el.textContent.length < 200) {
+      subtitle = sanitizeText(el.textContent.trim());
+      break;
+    }
+  }
 
-  // Executive Summary
-  const summaryArticle = element.querySelector('article.executive-summary');
+  // Executive Summary - improved selectors
   let summaryIntro = '';
   let summaryPoints: string[] = [];
 
+  const summaryArticle = element.querySelector('article.executive-summary, .executive-summary, [class*="executive"]');
   if (summaryArticle) {
-    const introEl = summaryArticle.querySelector('.executive-summary__intro');
+    const introEl = summaryArticle.querySelector('.executive-summary__intro, p:first-of-type');
     if (introEl) {
       summaryIntro = sanitizeText(
         introEl.textContent?.trim()
@@ -206,72 +248,103 @@ function extractReportData(element: HTMLElement) {
       );
     }
 
-    const listItems = summaryArticle.querySelectorAll('.executive-summary__list li');
+    const listItems = summaryArticle.querySelectorAll('.executive-summary__list li, ul li, ol li');
     summaryPoints = Array.from(listItems)
-      .map((li: any) => sanitizeText(li.textContent?.trim()))
-      .filter(Boolean) as string[];
+      .map((li: Element) => sanitizeText(li.textContent?.trim() || ''))
+      .filter(Boolean);
   }
 
-  // Mini Cards (Key Metrics)
+  // If no executive summary found, try to extract prose content
+  if (summaryPoints.length === 0) {
+    const proseContent = element.querySelectorAll('.report-prose p, .prose p, article p');
+    summaryPoints = Array.from(proseContent)
+      .slice(0, 5)
+      .map((p: Element) => sanitizeText(p.textContent?.trim() || ''))
+      .filter(text => text.length > 20);
+  }
+
+  // Mini Cards (Key Metrics) - broader selectors
   const miniCards: Array<{ title: string; subtitle: string; metricLabel: string; metricValue: string }> = [];
-  const cardElements = element.querySelectorAll('.report-section .rounded-lg.border.bg-card');
+  const cardSelectors = [
+    '.report-section .rounded-lg.border',
+    '[class*="Card"]:not([data-pdf-chart])',
+    '.bg-card',
+  ];
 
-  cardElements.forEach((card: any) => {
-    const cardTitle = card.querySelector('h4');
-    const cardSubtitle = card.querySelector('p.text-sm.text-muted-foreground');
-    const metricLabel = card.querySelector('p.text-xs.text-muted-foreground.uppercase');
-    const metricValue = card.querySelector('p.text-2xl.font-semibold');
+  for (const selector of cardSelectors) {
+    const cards = element.querySelectorAll(selector);
+    cards.forEach((card: Element) => {
+      // Skip if it's a chart card
+      if (card.querySelector('[data-pdf-chart]') || card.hasAttribute('data-pdf-chart')) return;
+      
+      const cardTitle = card.querySelector('h4, h3, [class*="Title"]');
+      const cardSubtitle = card.querySelector('p.text-sm, [class*="Description"]');
+      const metricLabel = card.querySelector('.uppercase, .text-xs');
+      const metricValue = card.querySelector('.text-2xl, .text-3xl, .font-bold');
 
-    if (cardTitle && metricValue) {
-      miniCards.push({
-        title: sanitizeText(cardTitle.textContent?.trim() || ''),
-        subtitle: sanitizeText(cardSubtitle?.textContent?.trim() || ''),
-        metricLabel: sanitizeText(metricLabel?.textContent?.trim() || ''),
-        metricValue: sanitizeText(metricValue.textContent?.trim() || '')
-      });
-    }
-  });
-
-  // Key Findings
-  const keyFindings: Array<{ title: string; description: string }> = [];
-  const keyFindingsSection = Array.from(element.querySelectorAll('.report-section')).find(
-    (section: any) => section.querySelector('h3')?.textContent?.includes('Key Findings')
-  );
-
-  if (keyFindingsSection) {
-    const findingItems = (keyFindingsSection as HTMLElement).querySelectorAll('.flex.gap-3.p-4');
-    findingItems.forEach((item: any) => {
-      const itemTitle = item.querySelector('h4');
-      const itemDesc = item.querySelector('p.text-sm.text-muted-foreground');
-
-      if (itemTitle) {
-        keyFindings.push({
-          title: sanitizeText(itemTitle.textContent?.trim() || ''),
-          description: sanitizeText(itemDesc?.textContent?.trim() || '')
+      if (cardTitle && metricValue) {
+        miniCards.push({
+          title: sanitizeText(cardTitle.textContent?.trim() || ''),
+          subtitle: sanitizeText(cardSubtitle?.textContent?.trim() || ''),
+          metricLabel: sanitizeText(metricLabel?.textContent?.trim() || ''),
+          metricValue: sanitizeText(metricValue.textContent?.trim() || '')
         });
       }
     });
+    if (miniCards.length > 0) break;
   }
 
-  // Recommendations
-  const recommendations: Array<{ title: string; description: string }> = [];
-  const recommendationsSection = Array.from(element.querySelectorAll('.report-section')).find(
-    (section: any) => section.querySelector('h3')?.textContent?.includes('Recommendations')
-  );
+  // Key Findings - improved detection
+  const keyFindings: Array<{ title: string; description: string }> = [];
+  const allSections = element.querySelectorAll('.report-section, section, article');
+  
+  for (const section of allSections) {
+    const headings = section.querySelectorAll('h2, h3, h4');
+    for (const heading of headings) {
+      const text = heading.textContent?.toLowerCase() || '';
+      if (text.includes('finding') || text.includes('insight') || text.includes('analysis')) {
+        const items = section.querySelectorAll('.flex.gap-3, li, [class*="item"]');
+        items.forEach((item: Element) => {
+          const itemTitle = item.querySelector('h4, strong, .font-semibold');
+          const itemDesc = item.querySelector('p, .text-muted-foreground');
 
-  if (recommendationsSection) {
-    const recItems = (recommendationsSection as HTMLElement).querySelectorAll('.flex.gap-3.p-4');
-    recItems.forEach((item: any) => {
-      const itemTitle = item.querySelector('h4');
-      const itemDesc = item.querySelector('p.text-sm.text-muted-foreground');
-
-      if (itemTitle) {
-        recommendations.push({
-          title: sanitizeText(itemTitle.textContent?.trim() || ''),
-          description: sanitizeText(itemDesc?.textContent?.trim() || '')
+          if (itemTitle || itemDesc) {
+            keyFindings.push({
+              title: sanitizeText(itemTitle?.textContent?.trim() || ''),
+              description: sanitizeText(itemDesc?.textContent?.trim() || '')
+            });
+          }
         });
+        break;
       }
-    });
+    }
+    if (keyFindings.length > 0) break;
+  }
+
+  // Recommendations - improved detection
+  const recommendations: Array<{ title: string; description: string }> = [];
+  
+  for (const section of allSections) {
+    const headings = section.querySelectorAll('h2, h3, h4');
+    for (const heading of headings) {
+      const text = heading.textContent?.toLowerCase() || '';
+      if (text.includes('recommend') || text.includes('action') || text.includes('next step')) {
+        const items = section.querySelectorAll('.flex.gap-3, li, [class*="item"], ol > li');
+        items.forEach((item: Element) => {
+          const itemTitle = item.querySelector('h4, strong, .font-semibold');
+          const itemDesc = item.querySelector('p, .text-muted-foreground, span');
+
+          if (itemTitle || itemDesc) {
+            recommendations.push({
+              title: sanitizeText(itemTitle?.textContent?.trim() || ''),
+              description: sanitizeText(itemDesc?.textContent?.trim() || '')
+            });
+          }
+        });
+        break;
+      }
+    }
+    if (recommendations.length > 0) break;
   }
 
   // Comparison Table
@@ -279,24 +352,26 @@ function extractReportData(element: HTMLElement) {
   const allTables = element.querySelectorAll('table');
 
   for (const table of allTables) {
-    const headers = table.querySelectorAll('thead th');
-    const headerText = Array.from(headers).map((h: any) => h.textContent?.trim().toLowerCase());
+    const headers = table.querySelectorAll('thead th, tr:first-child th, tr:first-child td');
+    const headerText = Array.from(headers).map((h: Element) => h.textContent?.trim().toLowerCase() || '');
 
-    if (headerText.includes('dimension') || headerText.length >= 3) {
-      const rows = table.querySelectorAll('tbody tr');
-      rows.forEach((row: any) => {
+    if (headerText.length >= 2) {
+      const rows = table.querySelectorAll('tbody tr, tr:not(:first-child)');
+      rows.forEach((row: Element) => {
         const cells = row.querySelectorAll('td');
-        if (cells.length >= 3) {
+        if (cells.length >= 2) {
           comparisonTable.push({
-            dimension: sanitizeText(cells[0].textContent?.trim() || ''),
-            col1: sanitizeText(cells[1].textContent?.trim() || ''),
-            col2: sanitizeText(cells[2].textContent?.trim() || '')
+            dimension: sanitizeText(cells[0]?.textContent?.trim() || ''),
+            col1: sanitizeText(cells[1]?.textContent?.trim() || ''),
+            col2: cells.length >= 3 ? sanitizeText(cells[2]?.textContent?.trim() || '') : ''
           });
         }
       });
-      break;
+      if (comparisonTable.length > 0) break;
     }
   }
+
+  console.log('Extracted data:', { title, subtitle, summaryIntro, summaryPoints: summaryPoints.length, miniCards: miniCards.length, keyFindings: keyFindings.length, recommendations: recommendations.length });
 
   return {
     title,
@@ -308,6 +383,7 @@ function extractReportData(element: HTMLElement) {
     comparisonTable
   };
 }
+
 
 /**
  * Main PDF export function - V2 with charts and user info
@@ -327,6 +403,9 @@ export async function exportPageToPdfV2(options: PdfExportOptionsV2 = {}) {
 
   console.log('Starting PDF V2 export with chart capture...');
 
+  // Wait for charts to fully render
+  await new Promise(resolve => setTimeout(resolve, 1000));
+
   // Load logo from imported asset
   const logoBase64 = await loadLogoAsBase64();
 
@@ -334,7 +413,7 @@ export async function exportPageToPdfV2(options: PdfExportOptionsV2 = {}) {
   const data = extractReportData(element);
   console.log('Extracted report data:', data);
 
-  // Capture charts
+  // Capture charts - include fallback selectors for Recharts
   const chartSelectors = [
     '[data-pdf-chart="tech-fit-map"]',
     '[data-pdf-chart="signal-curve"]',
@@ -347,20 +426,32 @@ export async function exportPageToPdfV2(options: PdfExportOptionsV2 = {}) {
     '[data-pdf-chart="adoption-bell-curve"]',
   ];
 
-  const chartImages: Array<{ name: string; image: string }> = [];
+  // Also try to find any Recharts containers if no data-pdf-chart found
+  const fallbackChartSelectors = [
+    '.recharts-wrapper',
+    '.recharts-responsive-container',
+  ];
 
+  const chartImages: Array<{ name: string; image: string }> = [];
+  const capturedChartIds = new Set<string>();
+
+  // First try data-pdf-chart selectors
   for (const selector of chartSelectors) {
     const elements = document.querySelectorAll(selector);
     for (let i = 0; i < elements.length; i++) {
       const chartEl = elements[i] as HTMLElement;
-      const chartName = chartEl.getAttribute('data-pdf-chart') || `Chart ${chartImages.length + 1}`;
+      const chartId = chartEl.getAttribute('data-pdf-chart') || `chart-${i}`;
+      
+      if (capturedChartIds.has(chartId)) continue;
+      capturedChartIds.add(chartId);
       
       // Get the chart title from nearby heading
-      const parentCard = chartEl.closest('.rounded-lg.border');
-      const chartTitle = parentCard?.querySelector('h3, h4')?.textContent?.trim() || chartName;
+      const parentCard = chartEl.closest('.rounded-lg.border, [class*="Card"]');
+      const chartTitle = parentCard?.querySelector('h3, h4, [class*="CardTitle"]')?.textContent?.trim() || 
+                         formatChartName(chartId);
 
       try {
-        const image = await captureChartAsImage(selector + (elements.length > 1 ? `:nth-of-type(${i + 1})` : ''));
+        const image = await captureChartAsImage(chartEl);
         if (image) {
           chartImages.push({ name: sanitizeText(chartTitle), image });
           console.log(`Captured chart: ${chartTitle}`);
@@ -371,7 +462,35 @@ export async function exportPageToPdfV2(options: PdfExportOptionsV2 = {}) {
     }
   }
 
-  console.log(`Captured ${chartImages.length} charts`);
+  // If no charts found with data-pdf-chart, try fallback selectors
+  if (chartImages.length === 0) {
+    console.log('No data-pdf-chart elements found, trying fallback selectors...');
+    for (const selector of fallbackChartSelectors) {
+      const elements = document.querySelectorAll(selector);
+      for (let i = 0; i < elements.length; i++) {
+        const chartEl = elements[i] as HTMLElement;
+        
+        // Find parent card for title
+        const parentCard = chartEl.closest('.rounded-lg.border, [class*="Card"]');
+        const chartTitle = parentCard?.querySelector('h3, h4, [class*="CardTitle"]')?.textContent?.trim() || 
+                           `Chart ${chartImages.length + 1}`;
+
+        try {
+          // Capture the parent card if available, otherwise the chart itself
+          const elementToCapture = (parentCard as HTMLElement) || chartEl;
+          const image = await captureChartAsImage(elementToCapture);
+          if (image) {
+            chartImages.push({ name: sanitizeText(chartTitle), image });
+            console.log(`Captured fallback chart: ${chartTitle}`);
+          }
+        } catch (e) {
+          console.warn(`Failed to capture fallback chart:`, e);
+        }
+      }
+    }
+  }
+
+  console.log(`Captured ${chartImages.length} charts total`);
 
   // Create PDF
   const pdf = new jsPDF({
