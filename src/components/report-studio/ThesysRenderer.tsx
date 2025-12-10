@@ -589,14 +589,14 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
             />
             <Tooltip 
               contentStyle={{ 
-                backgroundColor: '#000000', 
-                border: '1px solid #333333',
-                color: '#FFFFFF',
+                backgroundColor: 'hsl(var(--popover))', 
+                border: '1px solid hsl(var(--border))',
+                color: 'hsl(var(--popover-foreground))',
                 borderRadius: '0.5rem',
                 padding: '8px 12px'
               }}
-              labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
-              itemStyle={{ color: '#FFFFFF' }}
+              labelStyle={{ color: 'hsl(var(--popover-foreground))', fontWeight: 600 }}
+              itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
             />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
             {chartData.series?.map((series: any, i: number) => (
@@ -656,14 +656,14 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
             />
             <Tooltip 
               contentStyle={{ 
-                backgroundColor: '#000000', 
-                border: '1px solid #333333',
-                color: '#FFFFFF',
+                backgroundColor: 'hsl(var(--popover))', 
+                border: '1px solid hsl(var(--border))',
+                color: 'hsl(var(--popover-foreground))',
                 borderRadius: '0.5rem',
                 padding: '8px 12px'
               }}
-              labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
-              itemStyle={{ color: '#FFFFFF' }}
+              labelStyle={{ color: 'hsl(var(--popover-foreground))', fontWeight: 600 }}
+              itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
             />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
             {chartData.series?.map((series: any, i: number) => (
@@ -724,14 +724,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                 />
                 <Tooltip 
                   contentStyle={{ 
-                    backgroundColor: '#000000', 
-                    border: '1px solid #333333',
-                    color: '#FFFFFF',
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))',
                     borderRadius: '0.5rem',
                     padding: '8px 12px'
                   }}
-                  labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
-                  itemStyle={{ color: '#FFFFFF' }}
+                  labelStyle={{ color: 'hsl(var(--popover-foreground))', fontWeight: 600 }}
+                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))', paddingTop: '20px' }} />
                 {chartData.series?.map((series: any, i: number) => (
@@ -765,14 +765,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                 <PolarRadiusAxis tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                 <Tooltip 
                   contentStyle={{ 
-                    backgroundColor: '#000000', 
-                    border: '1px solid #333333',
-                    color: '#FFFFFF',
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))',
                     borderRadius: '0.5rem',
                     padding: '8px 12px'
                   }}
-                  labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
-                  itemStyle={{ color: '#FFFFFF' }}
+                  labelStyle={{ color: 'hsl(var(--popover-foreground))', fontWeight: 600 }}
+                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                 {chartData.series?.map((series: any, i: number) => (
@@ -833,9 +833,9 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                 </Pie>
                 <Tooltip 
                   contentStyle={{ 
-                    backgroundColor: '#000000', 
-                    border: '1px solid #333333',
-                    color: '#FFFFFF',
+                    backgroundColor: 'hsl(var(--popover))', 
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))',
                     borderRadius: '0.5rem',
                     padding: '8px 12px'
                   }}
@@ -843,8 +843,8 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                     const percentage = ((value / total) * 100).toFixed(1);
                     return [`${value} (${percentage}%)`, name];
                   }}
-                  labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
-                  itemStyle={{ color: '#FFFFFF' }}
+                  labelStyle={{ color: 'hsl(var(--popover-foreground))', fontWeight: 600 }}
+                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
               </PieChart>
@@ -2541,13 +2541,13 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
                 />
                 <Tooltip 
                   contentStyle={{
-                    backgroundColor: '#000000',
-                    border: '1px solid #333333',
+                    backgroundColor: 'hsl(var(--popover))',
+                    border: '1px solid hsl(var(--border))',
                     borderRadius: '0.5rem',
-                    color: '#FFFFFF',
+                    color: 'hsl(var(--popover-foreground))',
                     padding: '8px 12px'
                   }}
-                  labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
+                  labelStyle={{ color: 'hsl(var(--popover-foreground))', fontWeight: 600 }}
                   formatter={(value: number) => (typeof value === "number" ? value.toFixed(0) : value)}
                 />
               </RadialBarChart>
