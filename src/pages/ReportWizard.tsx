@@ -130,13 +130,31 @@ function ReportWizardContent() {
       }
 
       const wizardId = searchParams.get("wizardId");
-      const wizardSlug = searchParams.get("wizardSlug");
+      const rawWizardSlug = searchParams.get("wizardSlug");
       const typeParam = searchParams.get("type");
+      
+      // Normalize legacy slugs/type IDs to correct wizard slugs
+      const normalizeWizardSlug = (slug: string): string => {
+        const legacyToCorrectMap: Record<string, string> = {
+          'comparison': 'comparison-report',
+          'vendor': 'vendor-assessment-comprehensive',
+          'technology': 'technology-evaluation',
+          'practice': 'practice-assessment',
+        };
+        return legacyToCorrectMap[slug] || slug;
+      };
+      
+      const wizardSlug = rawWizardSlug ? normalizeWizardSlug(rawWizardSlug) : null;
       
       // Handle custom wizard by ID or slug
       if (wizardId || wizardSlug) {
         setIsLoadingWizard(true);
-        console.log('[ReportWizard] Loading wizard via URL param:', { wizardId, wizardSlug });
+        console.log('[ReportWizard] Loading wizard via URL param:', { 
+          wizardId, 
+          rawWizardSlug, 
+          wizardSlug, 
+          wasNormalized: rawWizardSlug !== wizardSlug 
+        });
         
         const queryBuilder = wizardId
           ? supabase.from("custom_wizards").select("*").eq("is_active", true).eq("is_published", true).eq("id", wizardId)
@@ -156,6 +174,7 @@ function ReportWizardContent() {
         } else if (!data) {
           const validSlugs = Object.values(REPORT_TYPE_WIZARD_MAPPING).join(", ");
           console.error("[ReportWizard] No wizard found with slug/id:", { 
+            rawWizardSlug,
             wizardSlug, 
             wizardId,
             validSlugs,
@@ -163,7 +182,7 @@ function ReportWizardContent() {
           });
           toast({
             title: "Wizard not found",
-            description: `Could not find wizard: ${wizardSlug || wizardId}. Valid slugs: ${validSlugs}`,
+            description: `Could not find wizard: ${rawWizardSlug}${rawWizardSlug !== wizardSlug ? ` (normalized to: ${wizardSlug})` : ''}`,
             variant: "destructive",
           });
           navigate("/reports/new");
