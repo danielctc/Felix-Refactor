@@ -80,11 +80,11 @@ const fetchProcessingReports = async (): Promise<{ reports: ProcessingReport[]; 
   const isAdmin = await checkIsAdmin();
 
   if (isAdmin) {
-    // Admins see ALL failed reports across all users
+    // Admins see ALL failed AND processing reports across all users
     const { data, error } = await supabase
       .from('dashboard')
       .select('slug, processing_status, processing_error, created_at, updated_at, c1_response, owner_id')
-      .eq('processing_status', 'failed')
+      .in('processing_status', ['failed', 'processing'])
       .order('updated_at', { ascending: false })
       .limit(50);
 
