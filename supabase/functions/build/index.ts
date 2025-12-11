@@ -279,14 +279,17 @@ async function generateWithLovableAI(
   requestId: string,
   systemPrompt: string,
   userMessage: string,
-  timeoutMs: number = 180000
+  timeoutMs: number = 120000
 ): Promise<string> {
   const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
   if (!LOVABLE_API_KEY) {
     throw new Error('LOVABLE_API_KEY is not configured');
   }
   
-  console.log(`[${requestId}] 🔄 Calling Lovable AI (Gemini) as fallback...`);
+  console.log(`[${requestId}] 🔄 [FALLBACK 1] Calling Lovable AI (Gemini 2.5 Flash)...`);
+  console.log(`[${requestId}] ⏱️ Timeout: ${timeoutMs}ms`);
+  
+  const startTime = Date.now();
   
   const payload = {
     model: LOVABLE_AI_MODEL,
@@ -312,17 +315,97 @@ async function generateWithLovableAI(
     1 // 1 retry
   );
   
+  const duration = Date.now() - startTime;
+  console.log(`[${requestId}] 📥 Lovable AI response received after ${(duration/1000).toFixed(1)}s, status: ${response.status}`);
+  
   if (!response.ok) {
     const errorText = await response.text();
+    console.error(`[${requestId}] ❌ Lovable AI error response: ${errorText.slice(0, 500)}`);
     throw new Error(`Lovable AI error ${response.status}: ${errorText.slice(0, 200)}`);
   }
   
   const data = await response.json();
   if (!data.choices?.[0]?.message?.content) {
+    console.error(`[${requestId}] ❌ Invalid Lovable AI response structure:`, JSON.stringify(data).slice(0, 500));
     throw new Error('Invalid Lovable AI response structure');
   }
   
+  console.log(`[${requestId}] ✅ [FALLBACK 1] Lovable AI succeeded in ${(duration/1000).toFixed(1)}s`);
   return data.choices[0].message.content;
+}
+
+// Helper: Generate content using Perplexity Sonar Pro as secondary fallback
+async function generateWithPerplexity(
+  requestId: string,
+  systemPrompt: string,
+  userMessage: string,
+  timeoutMs: number = 120000
+): Promise<string> {
+  const PERPLEXITY_API_KEY = Deno.env.get('PERPLEXITY_API_KEY');
+  if (!PERPLEXITY_API_KEY) {
+    throw new Error('PERPLEXITY_API_KEY is not configured');
+  }
+  
+  console.log(`[${requestId}] 🔄 [FALLBACK 2] Calling Perplexity Sonar Pro...`);
+  console.log(`[${requestId}] ⏱️ Timeout: ${timeoutMs}ms`);
+  
+  const startTime = Date.now();
+  
+  // Perplexity uses a simplified prompt since it has web grounding
+  const payload = {
+    model: 'sonar-pro',
+    messages: [
+      { role: 'system', content: systemPrompt + '\n\nIMPORTANT: You MUST respond with valid JSON only. No markdown, no code blocks, just raw JSON.' },
+      { role: 'user', content: userMessage }
+    ]
+  };
+  
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  
+  try {
+    const response = await fetch('https://api.perplexity.ai/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${PERPLEXITY_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    
+    const duration = Date.now() - startTime;
+    console.log(`[${requestId}] 📥 Perplexity response received after ${(duration/1000).toFixed(1)}s, status: ${response.status}`);
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[${requestId}] ❌ Perplexity error response: ${errorText.slice(0, 500)}`);
+      throw new Error(`Perplexity error ${response.status}: ${errorText.slice(0, 200)}`);
+    }
+    
+    const data = await response.json();
+    if (!data.choices?.[0]?.message?.content) {
+      console.error(`[${requestId}] ❌ Invalid Perplexity response structure:`, JSON.stringify(data).slice(0, 500));
+      throw new Error('Invalid Perplexity response structure');
+    }
+    
+    let content = data.choices[0].message.content;
+    
+    // Clean up potential markdown code blocks from Perplexity
+    content = content.replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
+    content = content.replace(/^```\s*/i, '').replace(/\s*```$/i, '');
+    
+    console.log(`[${requestId}] ✅ [FALLBACK 2] Perplexity succeeded in ${(duration/1000).toFixed(1)}s`);
+    return content;
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(`Perplexity timed out after ${timeoutMs}ms`);
+    }
+    throw err;
+  }
 }
 
 // Generate charts using OpenAI GPT-4o
@@ -730,30 +813,54 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
       console.log(`[${requestId}] ✅ OpenAI content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
       
     } catch (openaiError) {
-      // OpenAI failed - try Lovable AI (Gemini) as fallback
-      console.warn(`[${requestId}] ⚠️ OpenAI failed: ${openaiError.message}`);
-      console.log(`[${requestId}] 🔄 Falling back to Lovable AI (Gemini 2.5 Flash)...`);
+      // OpenAI failed - try Lovable AI (Gemini) as primary fallback
+      console.warn(`[${requestId}] ⚠️ [PRIMARY] OpenAI failed: ${openaiError.message}`);
+      console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] OpenAI -> Lovable AI -> Perplexity`);
       
       usedFallback = true;
       const fallbackStartTime = Date.now();
       
       try {
+        console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying Lovable AI (Gemini 2.5 Flash)...`);
         const fallbackContent = await generateWithLovableAI(
           requestId,
           contentSystemPrompt,
           userMessage,
-          180000 // 3 minute timeout
+          120000 // 2 minute timeout (faster to allow Perplexity fallback)
         );
         
         let cleanedContent = cleanupThesysContent(fallbackContent);
         contentJSON = JSON.parse(cleanedContent);
         contentDuration = Date.now() - fallbackStartTime;
         
-        console.log(`[${requestId}] ✅ Lovable AI fallback complete (${(contentDuration / 1000).toFixed(1)}s)`);
-      } catch (fallbackError) {
-        // Both providers failed
-        console.error(`[${requestId}] ❌ Lovable AI fallback also failed:`, fallbackError.message);
-        throw new Error(`All AI providers failed. OpenAI: ${openaiError.message}. Lovable AI: ${fallbackError.message}`);
+        console.log(`[${requestId}] ✅ [FALLBACK 1] Lovable AI succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
+      } catch (geminiError) {
+        // Lovable AI failed - try Perplexity as secondary fallback
+        console.warn(`[${requestId}] ⚠️ [FALLBACK 1] Lovable AI failed: ${geminiError.message}`);
+        console.log(`[${requestId}] 🔄 [FALLBACK 2/2] Trying Perplexity Sonar Pro...`);
+        
+        try {
+          const perplexityStartTime = Date.now();
+          const perplexityContent = await generateWithPerplexity(
+            requestId,
+            contentSystemPrompt,
+            userMessage,
+            120000 // 2 minute timeout
+          );
+          
+          let cleanedContent = cleanupThesysContent(perplexityContent);
+          contentJSON = JSON.parse(cleanedContent);
+          contentDuration = Date.now() - perplexityStartTime;
+          
+          console.log(`[${requestId}] ✅ [FALLBACK 2] Perplexity succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
+        } catch (perplexityError) {
+          // All three providers failed
+          console.error(`[${requestId}] ❌ ALL PROVIDERS FAILED:`);
+          console.error(`[${requestId}]   - OpenAI: ${openaiError.message}`);
+          console.error(`[${requestId}]   - Lovable AI: ${geminiError.message}`);
+          console.error(`[${requestId}]   - Perplexity: ${perplexityError.message}`);
+          throw new Error(`All AI providers failed. OpenAI: ${openaiError.message}. Lovable AI: ${geminiError.message}. Perplexity: ${perplexityError.message}`);
+        }
       }
     }
     
@@ -4073,16 +4180,17 @@ YOU MUST:
         const errorMessage = openaiErr instanceof Error ? openaiErr.message : String(openaiErr);
         const isTimeout = openaiErr instanceof Error && openaiErr.name === 'AbortError';
         
-        console.warn(`[${requestId}] ⚠️ OpenAI ${isTimeout ? 'timed out' : 'failed'}: ${errorMessage}`);
-        console.log(`[${requestId}] 🔄 Falling back to Lovable AI (Gemini 2.5 Flash)...`);
+        console.warn(`[${requestId}] ⚠️ [PRIMARY] OpenAI ${isTimeout ? 'timed out' : 'failed'}: ${errorMessage}`);
+        console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] OpenAI -> Lovable AI -> Perplexity`);
         
-        // Try Lovable AI as fallback
+        // Try Lovable AI as primary fallback
         try {
+          console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying Lovable AI (Gemini 2.5 Flash)...`);
           const fallbackContent = await generateWithLovableAI(
             requestId,
             sanitizedSystemPrompt,
             sanitizedExtendedUserMessage,
-            180000 // 3 minute timeout
+            120000 // 2 minute timeout (faster to allow Perplexity fallback)
           );
           
           usedFallbackProvider = true;
@@ -4091,11 +4199,37 @@ YOU MUST:
           let cleanedContent = cleanupThesysContent(fallbackContent);
           c1Data = JSON.parse(cleanedContent);
           
-          console.log(`[${requestId}] ✅ Lovable AI fallback successful`);
+          console.log(`[${requestId}] ✅ [FALLBACK 1] Lovable AI succeeded`);
           
-        } catch (fallbackErr) {
-          console.error(`[${requestId}] ❌ Lovable AI fallback also failed:`, fallbackErr);
-          throw new Error(`All AI providers failed. OpenAI: ${errorMessage}. Lovable AI: ${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)}`);
+        } catch (geminiErr) {
+          // Lovable AI failed - try Perplexity as secondary fallback
+          console.warn(`[${requestId}] ⚠️ [FALLBACK 1] Lovable AI failed: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}`);
+          console.log(`[${requestId}] 🔄 [FALLBACK 2/2] Trying Perplexity Sonar Pro...`);
+          
+          try {
+            const perplexityContent = await generateWithPerplexity(
+              requestId,
+              sanitizedSystemPrompt,
+              sanitizedExtendedUserMessage,
+              120000 // 2 minute timeout
+            );
+            
+            usedFallbackProvider = true;
+            
+            // Parse the Perplexity response
+            let cleanedContent = cleanupThesysContent(perplexityContent);
+            c1Data = JSON.parse(cleanedContent);
+            
+            console.log(`[${requestId}] ✅ [FALLBACK 2] Perplexity succeeded`);
+            
+          } catch (perplexityErr) {
+            // All three providers failed
+            console.error(`[${requestId}] ❌ ALL PROVIDERS FAILED:`);
+            console.error(`[${requestId}]   - OpenAI: ${errorMessage}`);
+            console.error(`[${requestId}]   - Lovable AI: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}`);
+            console.error(`[${requestId}]   - Perplexity: ${perplexityErr instanceof Error ? perplexityErr.message : String(perplexityErr)}`);
+            throw new Error(`All AI providers failed. OpenAI: ${errorMessage}. Lovable AI: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}. Perplexity: ${perplexityErr instanceof Error ? perplexityErr.message : String(perplexityErr)}`);
+          }
         }
       }
 
