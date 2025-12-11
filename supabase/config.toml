@@ -89,3 +89,9 @@ cron = "*/30 * * * *"
 
 [functions."manual-poll-report"]
 verify_jwt = true
+
+[functions."generate-report-charts-ai"]
+verify_jwt = false
+
+[functions."process-report-charts"]
+verify_jwt = false

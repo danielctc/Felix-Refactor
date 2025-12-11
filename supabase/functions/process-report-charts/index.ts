@@ -3,7 +3,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Chart type analysis using heuristics only (Perplexity API disabled to save credits)
+// Chart type analysis using heuristics
 async function analyzeChartType(params: {
   data: any[];
   context: string;
@@ -13,6 +13,41 @@ async function analyzeChartType(params: {
   const type = recommendChartTypeHeuristic(params.data, params.previousTypes);
   console.log(`📊 Chart type: ${type} (heuristic)`);
   return { type, source: 'heuristic' };
+}
+
+// Call AI chart generation edge function
+async function fetchAICharts(markdown: string, reportTitle: string, supabaseUrl: string, serviceRoleKey: string): Promise<any[]> {
+  try {
+    console.log('🤖 Calling AI chart generation...');
+    
+    const response = await fetch(`${supabaseUrl}/functions/v1/generate-report-charts-ai`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${serviceRoleKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ markdown, reportTitle }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('❌ AI chart generation failed:', response.status, errorText);
+      return [];
+    }
+
+    const data = await response.json() as { error?: string; charts?: any[] };
+    
+    if (data.error) {
+      console.error('❌ AI chart generation error:', data.error);
+      return [];
+    }
+
+    console.log(`✅ AI generated ${data.charts?.length || 0} charts`);
+    return data.charts || [];
+  } catch (error) {
+    console.error('❌ Error fetching AI charts:', error);
+    return [];
+  }
 }
 
 // Select best 8 charts with diversity
@@ -207,34 +242,55 @@ Deno.serve(async (req) => {
     // Process citations FIRST
     markdown = processCitations(markdown, basis);
 
-    // Multi-stage extraction: Tables → Regex (AI extraction disabled to save credits)
-    console.log('🎯 Starting chart extraction (Table + Regex methods)');
+    // Multi-stage extraction: AI → Tables → Regex
+    console.log('🎯 Starting chart extraction (AI + Table + Regex methods)');
     
     let rawCharts: any[] = [];
-    let extractionStats = { table: 0, regex: 0 };
+    let extractionStats = { ai: 0, table: 0, regex: 0 };
 
-    // Stage 1: Parse markdown tables (primary method)
+    // Stage 1: AI-powered chart extraction using Perplexity
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const reportTitle = report.output_data?.title || 'Research Report';
+    
+    const aiCharts = await fetchAICharts(markdown, reportTitle, supabaseUrl, serviceRoleKey);
+    if (aiCharts.length > 0) {
+      rawCharts = [...aiCharts];
+      extractionStats.ai = aiCharts.length;
+      console.log(`✅ AI extraction found ${aiCharts.length} charts`);
+    }
+
+    // Stage 2: Parse markdown tables (supplement AI charts)
     const tableCharts = parseMarkdownTables(markdown);
-    if (tableCharts.length > 0) {
-      rawCharts = [...tableCharts];
-      extractionStats.table = tableCharts.length;
-      console.log(`✅ Table parsing found ${tableCharts.length} charts`);
-    }
-
-    // Stage 2: Use regex patterns to supplement tables
-    console.log('🔍 Running regex pattern extraction...');
-    const regexCharts = extractMetricsFromMarkdown(markdown);
-    // Only add regex charts that aren't duplicates
-    const regexUnique = regexCharts.filter(rc => 
-      !rawCharts.some(ec => ec.title === rc.title)
+    // Only add table charts that aren't duplicates (by title similarity)
+    const tableUnique = tableCharts.filter(tc => 
+      !rawCharts.some(ec => 
+        ec.title.toLowerCase().includes(tc.title.toLowerCase().slice(0, 20)) ||
+        tc.title.toLowerCase().includes(ec.title.toLowerCase().slice(0, 20))
+      )
     );
-    if (regexUnique.length > 0) {
-      rawCharts = [...rawCharts, ...regexUnique];
-      extractionStats.regex = regexUnique.length;
-      console.log(`✅ Regex patterns found ${regexUnique.length} additional charts`);
+    if (tableUnique.length > 0) {
+      rawCharts = [...rawCharts, ...tableUnique];
+      extractionStats.table = tableUnique.length;
+      console.log(`✅ Table parsing found ${tableUnique.length} additional charts`);
     }
 
-    console.log(`📊 Total extraction stats: Tables=${extractionStats.table}, Regex=${extractionStats.regex}, Total=${rawCharts.length}`);
+    // Stage 3: Use regex patterns to supplement (only if we need more charts)
+    if (rawCharts.length < 6) {
+      console.log('🔍 Running regex pattern extraction...');
+      const regexCharts = extractMetricsFromMarkdown(markdown);
+      // Only add regex charts that aren't duplicates
+      const regexUnique = regexCharts.filter(rc => 
+        !rawCharts.some(ec => ec.title === rc.title)
+      );
+      if (regexUnique.length > 0) {
+        rawCharts = [...rawCharts, ...regexUnique];
+        extractionStats.regex = regexUnique.length;
+        console.log(`✅ Regex patterns found ${regexUnique.length} additional charts`);
+      }
+    }
+
+    console.log(`📊 Total extraction stats: AI=${extractionStats.ai}, Tables=${extractionStats.table}, Regex=${extractionStats.regex}, Total=${rawCharts.length}`);
 
     if (!rawCharts || rawCharts.length === 0) {
       console.log("❌ No extractable metrics found with any method");
