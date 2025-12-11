@@ -3994,6 +3994,8 @@ YOU MUST:
         } else {
           console.error(`[${requestId}] OpenAI API call failed:`, errorMessage);
           throw new Error(`OpenAI API call failed: ${errorMessage}`);
+        }
+      }
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -4013,124 +4015,124 @@ YOU MUST:
         console.error("Failed to parse API response as JSON:", parseError);
         throw new Error(`Invalid JSON response from OpenAI: ${responseText.substring(0, 200)}`);
       }
+      
+      // Parse OpenAI-compatible response
+      if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
+        let content = apiResponse.choices[0].message.content;
+        console.log("Message content (first 500 chars):", content.substring(0, 500));
         
-        // Parse OpenAI-compatible response
-        if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
-          let content = apiResponse.choices[0].message.content;
-          console.log("Message content (first 500 chars):", content.substring(0, 500));
-          
-          // Strip <content> tags if present (with any attributes and whitespace)
-          content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
-          
-          // Decode HTML entities (multiple passes to handle nested encoding)
-          let previousContent = '';
-          let iterations = 0;
-          while (content !== previousContent && iterations < 3) {
-            previousContent = content;
-            content = content
-              .replace(/&quot;/g, '"')
-              .replace(/&amp;/g, '&')
-              .replace(/&lt;/g, '<')
-              .replace(/&gt;/g, '>')
-              .replace(/&#39;/g, "'")
-              .replace(/&#x27;/g, "'")
-              .replace(/&apos;/g, "'");
-            iterations++;
-          }
-          
-          console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
-          console.log("Content length after cleanup:", content.length);
-          
-          try {
-            c1Data = JSON.parse(content);
-            console.log("Successfully parsed C1 data");
-            
-            // Validate generated content matches requested subject
-            try {
-              const generatedTitle = (c1Data as any)?.component?.props?.children?.find?.((child: any) => 
-                child?.component === 'Header'
-              )?.props?.title || '';
-              
-              console.log(`[${requestId}] Generated title: "${generatedTitle}"`);
-              console.log(`[${requestId}] Requested subject: "${subject}"`);
-              
-              // Check if generated content matches requested subject
-              const subjectWords = subject.toLowerCase().split(/\s+/).filter(w => w.length > 3);
-              const titleWords = generatedTitle.toLowerCase();
-              const hasMatchingWords = subjectWords.some(word => titleWords.includes(word));
-              
-              if (!hasMatchingWords && subjectWords.length > 0 && generatedTitle.length > 0) {
-                const errorMsg = `AI generated content about "${generatedTitle}" instead of "${subject}". This indicates an AI hallucination or prompt corruption.`;
-                console.error(`[${requestId}] ⚠️ CONTENT MISMATCH: ${errorMsg}`);
-                
-                // Save failed status to dashboard and send admin alert
-                await markDashboardFailed(adminSupabase as any, slug, errorMsg, requestId, user.email, subject, report_type);
-                
-                // Save failed status to report
-                await adminSupabase
-                  .from("report")
-                  .upsert(
-                    {
-                      slug,
-                      user_id: user.id,
-                      tenant_id,
-                      title: subject + " (Failed - Content Mismatch)",
-                      content: null,
-                      is_confidential,
-                      status: 'failed',
-                      error_message: errorMsg,
-                      report_type: resolvedReportType || 'other',
-                      updated_at: new Date().toISOString()
-                    },
-                    { onConflict: "slug" }
-                  );
-                
-                throw new Error(errorMsg);
-              } else {
-                console.log(`[${requestId}] ✅ Content validation passed: title matches subject`);
-              }
-            } catch (validationError) {
-              // If validation itself fails, log but don't stop the process
-              if (validationError instanceof Error && validationError.message.includes('AI generated content about')) {
-                throw validationError; // Re-throw content mismatch errors
-              }
-              console.warn(`[${requestId}] Content validation check failed (non-critical):`, validationError);
-            }
-          } catch (jsonError) {
-            const error = jsonError as Error;
-            console.error("Failed to parse content as JSON:", error.message);
-            console.error("Content length:", content.length);
-            
-            // Try to identify where the parsing failed
-            const match = error.message.match(/position (\d+)/);
-            if (match) {
-              const errorPos = parseInt(match[1]);
-              const contextStart = Math.max(0, errorPos - 100);
-              const contextEnd = Math.min(content.length, errorPos + 100);
-              console.error("Content around error position:", content.substring(contextStart, contextEnd));
-            }
-            
-            // Log last 500 chars to see if content was truncated
-            console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
-            
-            // Check if the response appears to be truncated (unterminated string typically indicates this)
-            const isTruncated = error.message.includes("Unterminated string") || 
-                               error.message.includes("Unexpected end of JSON");
-            
-            let userFriendlyError = `Failed to parse AI response: ${error.message}`;
-            if (isTruncated) {
-              userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
-            }
-            
-            // Save failed response to dashboard and send admin alert
-            await markDashboardFailed(adminSupabase as any, slug, userFriendlyError, requestId, user.email, subject, report_type);
-            
-            throw new Error(userFriendlyError);
-          }
-        } else {
-          console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
-          throw new Error("Invalid response format from OpenAI");
+        // Strip <content> tags if present (with any attributes and whitespace)
+        content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
+        
+        // Decode HTML entities (multiple passes to handle nested encoding)
+        let previousContent = '';
+        let iterations = 0;
+        while (content !== previousContent && iterations < 3) {
+          previousContent = content;
+          content = content
+            .replace(/&quot;/g, '"')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&#39;/g, "'")
+            .replace(/&#x27;/g, "'")
+            .replace(/&apos;/g, "'");
+          iterations++;
         }
+        
+        console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
+        console.log("Content length after cleanup:", content.length);
+        
+        try {
+          c1Data = JSON.parse(content);
+          console.log("Successfully parsed C1 data");
+          
+          // Validate generated content matches requested subject
+          try {
+            const generatedTitle = (c1Data as any)?.component?.props?.children?.find?.((child: any) => 
+              child?.component === 'Header'
+            )?.props?.title || '';
+            
+            console.log(`[${requestId}] Generated title: "${generatedTitle}"`);
+            console.log(`[${requestId}] Requested subject: "${subject}"`);
+            
+            // Check if generated content matches requested subject
+            const subjectWords = subject.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+            const titleWords = generatedTitle.toLowerCase();
+            const hasMatchingWords = subjectWords.some(word => titleWords.includes(word));
+            
+            if (!hasMatchingWords && subjectWords.length > 0 && generatedTitle.length > 0) {
+              const errorMsg = `AI generated content about "${generatedTitle}" instead of "${subject}". This indicates an AI hallucination or prompt corruption.`;
+              console.error(`[${requestId}] ⚠️ CONTENT MISMATCH: ${errorMsg}`);
+              
+              // Save failed status to dashboard and send admin alert
+              await markDashboardFailed(adminSupabase as any, slug, errorMsg, requestId, user.email, subject, report_type);
+              
+              // Save failed status to report
+              await adminSupabase
+                .from("report")
+                .upsert(
+                  {
+                    slug,
+                    user_id: user.id,
+                    tenant_id,
+                    title: subject + " (Failed - Content Mismatch)",
+                    content: null,
+                    is_confidential,
+                    status: 'failed',
+                    error_message: errorMsg,
+                    report_type: resolvedReportType || 'other',
+                    updated_at: new Date().toISOString()
+                  },
+                  { onConflict: "slug" }
+                );
+              
+              throw new Error(errorMsg);
+            } else {
+              console.log(`[${requestId}] ✅ Content validation passed: title matches subject`);
+            }
+          } catch (validationError) {
+            // If validation itself fails, log but don't stop the process
+            if (validationError instanceof Error && validationError.message.includes('AI generated content about')) {
+              throw validationError; // Re-throw content mismatch errors
+            }
+            console.warn(`[${requestId}] Content validation check failed (non-critical):`, validationError);
+          }
+        } catch (jsonError) {
+          const error = jsonError as Error;
+          console.error("Failed to parse content as JSON:", error.message);
+          console.error("Content length:", content.length);
+          
+          // Try to identify where the parsing failed
+          const match = error.message.match(/position (\d+)/);
+          if (match) {
+            const errorPos = parseInt(match[1]);
+            const contextStart = Math.max(0, errorPos - 100);
+            const contextEnd = Math.min(content.length, errorPos + 100);
+            console.error("Content around error position:", content.substring(contextStart, contextEnd));
+          }
+          
+          // Log last 500 chars to see if content was truncated
+          console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
+          
+          // Check if the response appears to be truncated (unterminated string typically indicates this)
+          const isTruncated = error.message.includes("Unterminated string") || 
+                             error.message.includes("Unexpected end of JSON");
+          
+          let userFriendlyError = `Failed to parse AI response: ${error.message}`;
+          if (isTruncated) {
+            userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
+          }
+          
+          // Save failed response to dashboard and send admin alert
+          await markDashboardFailed(adminSupabase as any, slug, userFriendlyError, requestId, user.email, subject, report_type);
+          
+          throw new Error(userFriendlyError);
+        }
+      } else {
+        console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
+        throw new Error("Invalid response format from OpenAI");
+      }
 
       console.log("Analysis response received");
 
@@ -4807,7 +4809,7 @@ YOU MUST:
       console.error(`[${requestId}] Failed to send notification (non-critical):`, notifError);
       // Don't fail the build if notification fails
     }
-    })());
+  })());
 
     return responsePromise;
     
