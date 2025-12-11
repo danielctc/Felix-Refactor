@@ -268,70 +268,85 @@ interface HybridGenerationOptions {
 
 // OpenAI API configuration
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-const OPENAI_MODEL = 'gpt-5-2025-08-07'; // GPT-5.1 flagship model
+const OPENAI_MODEL = 'gpt-5-2025-08-07'; // GPT-5 flagship model
 
-// Lovable AI Gateway configuration (fallback - no API key required)
-const LOVABLE_AI_URL = 'https://ai.gateway.lovable.dev/v1/chat/completions';
-const LOVABLE_AI_MODEL = 'google/gemini-2.5-flash'; // Fast, reliable fallback
+// Google Gemini API configuration (primary fallback)
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent';
 
-// Helper: Generate content using Lovable AI (Gemini) as fallback
-async function generateWithLovableAI(
+// Helper: Generate content using Google Gemini Direct API as primary fallback
+async function generateWithGeminiDirect(
   requestId: string,
   systemPrompt: string,
   userMessage: string,
-  timeoutMs: number = 120000
+  timeoutMs: number = 90000
 ): Promise<string> {
-  const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-  if (!LOVABLE_API_KEY) {
-    throw new Error('LOVABLE_API_KEY is not configured');
+  const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
+  if (!GEMINI_API_KEY) {
+    throw new Error('GEMINI_API_KEY is not configured');
   }
   
-  console.log(`[${requestId}] 🔄 [FALLBACK 1] Calling Lovable AI (Gemini 2.5 Flash)...`);
+  console.log(`[${requestId}] 🔄 [FALLBACK 1] Calling Google Gemini Direct API...`);
   console.log(`[${requestId}] ⏱️ Timeout: ${timeoutMs}ms`);
   
   const startTime = Date.now();
   
+  // Gemini uses a different payload format
   const payload = {
-    model: LOVABLE_AI_MODEL,
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userMessage }
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: `${systemPrompt}\n\n${userMessage}` }]
+      }
     ],
-    response_format: { type: 'json_object' }
+    generationConfig: {
+      responseMimeType: 'application/json',
+      maxOutputTokens: 16384
+    }
   };
   
-  const response = await fetchWithTimeout(
-    LOVABLE_AI_URL,
-    {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  
+  try {
+    const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
-    },
-    timeoutMs,
-    requestId,
-    1 // 1 retry
-  );
-  
-  const duration = Date.now() - startTime;
-  console.log(`[${requestId}] 📥 Lovable AI response received after ${(duration/1000).toFixed(1)}s, status: ${response.status}`);
-  
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error(`[${requestId}] ❌ Lovable AI error response: ${errorText.slice(0, 500)}`);
-    throw new Error(`Lovable AI error ${response.status}: ${errorText.slice(0, 200)}`);
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    
+    const duration = Date.now() - startTime;
+    console.log(`[${requestId}] 📥 Gemini response received after ${(duration/1000).toFixed(1)}s, status: ${response.status}`);
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[${requestId}] ❌ Gemini error response: ${errorText.slice(0, 500)}`);
+      throw new Error(`Gemini error ${response.status}: ${errorText.slice(0, 200)}`);
+    }
+    
+    const data = await response.json();
+    
+    // Gemini response structure is different
+    if (!data.candidates?.[0]?.content?.parts?.[0]?.text) {
+      console.error(`[${requestId}] ❌ Invalid Gemini response structure:`, JSON.stringify(data).slice(0, 500));
+      throw new Error('Invalid Gemini response structure');
+    }
+    
+    const content = data.candidates[0].content.parts[0].text;
+    
+    console.log(`[${requestId}] ✅ [FALLBACK 1] Gemini Direct succeeded in ${(duration/1000).toFixed(1)}s`);
+    return content;
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(`Gemini timed out after ${timeoutMs}ms`);
+    }
+    throw err;
   }
-  
-  const data = await response.json();
-  if (!data.choices?.[0]?.message?.content) {
-    console.error(`[${requestId}] ❌ Invalid Lovable AI response structure:`, JSON.stringify(data).slice(0, 500));
-    throw new Error('Invalid Lovable AI response structure');
-  }
-  
-  console.log(`[${requestId}] ✅ [FALLBACK 1] Lovable AI succeeded in ${(duration/1000).toFixed(1)}s`);
-  return data.choices[0].message.content;
 }
 
 // Helper: Generate content using Perplexity Sonar Pro as secondary fallback
@@ -784,9 +799,9 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
           },
           body: JSON.stringify(contentPayload),
         },
-        comparisonOpts?.timeoutMs || 90000, // Reduced to 90s to allow faster fallback
+        60000, // 60s timeout - fail fast to fallback
         requestId,
-        0 // No retries - fail fast to fallback
+        0 // No retries - go straight to Gemini fallback
       );
       
       if (!contentResponse.ok) {
@@ -813,30 +828,30 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
       console.log(`[${requestId}] ✅ OpenAI content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
       
     } catch (openaiError) {
-      // OpenAI failed - try Lovable AI (Gemini) as primary fallback
+      // OpenAI failed - try Google Gemini Direct as primary fallback
       console.warn(`[${requestId}] ⚠️ [PRIMARY] OpenAI failed: ${openaiError.message}`);
-      console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] OpenAI -> Lovable AI -> Perplexity`);
+      console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] OpenAI (60s) -> Gemini Direct (90s) -> Perplexity (120s)`);
       
       usedFallback = true;
       const fallbackStartTime = Date.now();
       
       try {
-        console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying Lovable AI (Gemini 2.5 Flash)...`);
-        const fallbackContent = await generateWithLovableAI(
+        console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying Google Gemini Direct API...`);
+        const fallbackContent = await generateWithGeminiDirect(
           requestId,
           contentSystemPrompt,
           userMessage,
-          120000 // 2 minute timeout (faster to allow Perplexity fallback)
+          90000 // 90 second timeout
         );
         
         let cleanedContent = cleanupThesysContent(fallbackContent);
         contentJSON = JSON.parse(cleanedContent);
         contentDuration = Date.now() - fallbackStartTime;
         
-        console.log(`[${requestId}] ✅ [FALLBACK 1] Lovable AI succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
+        console.log(`[${requestId}] ✅ [FALLBACK 1] Gemini Direct succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
       } catch (geminiError) {
-        // Lovable AI failed - try Perplexity as secondary fallback
-        console.warn(`[${requestId}] ⚠️ [FALLBACK 1] Lovable AI failed: ${geminiError.message}`);
+        // Gemini failed - try Perplexity as final fallback
+        console.warn(`[${requestId}] ⚠️ [FALLBACK 1] Gemini Direct failed: ${geminiError.message}`);
         console.log(`[${requestId}] 🔄 [FALLBACK 2/2] Trying Perplexity Sonar Pro...`);
         
         try {
@@ -845,7 +860,7 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
             requestId,
             contentSystemPrompt,
             userMessage,
-            120000 // 2 minute timeout
+            120000 // 120 second timeout
           );
           
           let cleanedContent = cleanupThesysContent(perplexityContent);
@@ -856,16 +871,16 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
         } catch (perplexityError) {
           // All three providers failed
           console.error(`[${requestId}] ❌ ALL PROVIDERS FAILED:`);
-          console.error(`[${requestId}]   - OpenAI: ${openaiError.message}`);
-          console.error(`[${requestId}]   - Lovable AI: ${geminiError.message}`);
-          console.error(`[${requestId}]   - Perplexity: ${perplexityError.message}`);
-          throw new Error(`All AI providers failed. OpenAI: ${openaiError.message}. Lovable AI: ${geminiError.message}. Perplexity: ${perplexityError.message}`);
+          console.error(`[${requestId}]   - OpenAI (60s): ${openaiError.message}`);
+          console.error(`[${requestId}]   - Gemini Direct (90s): ${geminiError.message}`);
+          console.error(`[${requestId}]   - Perplexity (120s): ${perplexityError.message}`);
+          throw new Error(`All AI providers failed. OpenAI: ${openaiError.message}. Gemini: ${geminiError.message}. Perplexity: ${perplexityError.message}`);
         }
       }
     }
     
     if (usedFallback) {
-      console.log(`[${requestId}] ℹ️ Report generated using fallback provider (Lovable AI / Gemini)`);
+      console.log(`[${requestId}] ℹ️ Report generated using fallback provider (Gemini Direct or Perplexity)`);
     }
     
     console.log(`[${requestId}] ✅ OpenAI content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
