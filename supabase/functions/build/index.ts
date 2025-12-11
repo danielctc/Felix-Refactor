@@ -3437,6 +3437,13 @@ VENDOR REPORT REQUIREMENTS (CRITICAL)
 Available vendors for this report: ${vendorNames}
 
 If the subject mentions a specific vendor (e.g., "Accountancy Systems"), treat that as the category and compare the specific products listed above.
+
+⛔ FORBIDDEN CONTENT - DO NOT GENERATE:
+- NO fictional case studies or customer stories
+- NO invented company names like "RetailSecure UK", "GlobalBank Corp", etc.
+- NO made-up implementation timelines or project narratives
+- NO fabricated testimonials or quotes
+- Stick to FACTUAL vendor comparisons based on real product capabilities
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 `;
