@@ -1,7 +1,62 @@
+// deno-lint-ignore-file no-explicit-any
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-parallel-signature",
 };
+
+// HMAC-SHA256 signature verification
+async function verifyHmacSignature(
+  payload: string,
+  signature: string,
+  secret: string
+): Promise<boolean> {
+  try {
+    const encoder = new TextEncoder();
+    const keyData = encoder.encode(secret);
+    const messageData = encoder.encode(payload);
+    
+    // Use Deno's crypto API
+    const cryptoKey = await (crypto as any).subtle.importKey(
+      "raw",
+      keyData,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    
+    const signatureBuffer = await (crypto as any).subtle.sign("HMAC", cryptoKey, messageData);
+    
+    // Convert to hex string
+    const expectedSignature = Array.from(new Uint8Array(signatureBuffer))
+      .map((b: number) => b.toString(16).padStart(2, '0'))
+      .join('');
+    
+    // Handle signatures with or without "sha256=" prefix
+    const providedSig = signature.startsWith('sha256=') 
+      ? signature.slice(7).toLowerCase()
+      : signature.toLowerCase();
+    
+    console.log(`[parallel-webhook] Expected sig: ${expectedSignature.substring(0, 16)}...`);
+    console.log(`[parallel-webhook] Provided sig: ${providedSig.substring(0, 16)}...`);
+    
+    // Constant-time comparison to prevent timing attacks
+    if (expectedSignature.length !== providedSig.length) {
+      console.log(`[parallel-webhook] Signature length mismatch: expected ${expectedSignature.length}, got ${providedSig.length}`);
+      return false;
+    }
+    
+    let result = 0;
+    for (let i = 0; i < expectedSignature.length; i++) {
+      result |= expectedSignature.charCodeAt(i) ^ providedSig.charCodeAt(i);
+    }
+    
+    return result === 0;
+  } catch (error) {
+    console.error("[parallel-webhook] Signature verification error:", error);
+    return false;
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -14,22 +69,36 @@ Deno.serve(async (req) => {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   try {
+    // Get raw body for signature verification
+    const rawBody = await req.text();
+    
     // Verify webhook signature if secret is configured
     const webhookSecret = Deno.env.get("PARALLEL_WEBHOOK_SECRET");
     if (webhookSecret) {
       const signature = req.headers.get("x-parallel-signature");
       if (!signature) {
-        console.warn("[parallel-webhook] No signature provided");
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        console.error("[parallel-webhook] Missing x-parallel-signature header");
+        return new Response(JSON.stringify({ error: "Unauthorized: Missing signature" }), {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      // Note: Implement actual signature verification based on Parallel API docs
-      // For now, just check if signature exists
+      
+      const isValid = await verifyHmacSignature(rawBody, signature, webhookSecret);
+      if (!isValid) {
+        console.error("[parallel-webhook] Invalid webhook signature");
+        return new Response(JSON.stringify({ error: "Unauthorized: Invalid signature" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      
+      console.log("[parallel-webhook] Signature verified successfully");
+    } else {
+      console.warn("[parallel-webhook] PARALLEL_WEBHOOK_SECRET not configured - signature verification skipped");
     }
 
-    const payload = await req.json() as any;
+    const payload = JSON.parse(rawBody) as any;
     const { run_id, status, output, error: apiError, progress } = payload;
 
     console.log(`[parallel-webhook] Received: run_id=${run_id}, status=${status}`);

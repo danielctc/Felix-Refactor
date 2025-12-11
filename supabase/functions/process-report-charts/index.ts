@@ -192,10 +192,22 @@ Deno.serve(async (req) => {
 
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
   
+  // Authentication: Require service role key
+  const authHeader = req.headers.get('Authorization');
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  
+  if (!authHeader || authHeader !== `Bearer ${serviceRoleKey}`) {
+    console.error('❌ Unauthorized: Invalid or missing service role key');
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      serviceRoleKey
     );
 
     const body = await req.json() as { reportId?: string };
@@ -249,11 +261,11 @@ Deno.serve(async (req) => {
     let extractionStats = { ai: 0, table: 0, regex: 0 };
 
     // Stage 1: AI-powered chart extraction using Perplexity
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const supabaseUrlForAI = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceKeyForAI = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const reportTitle = report.output_data?.title || 'Research Report';
     
-    const aiCharts = await fetchAICharts(markdown, reportTitle, supabaseUrl, serviceRoleKey);
+    const aiCharts = await fetchAICharts(markdown, reportTitle, supabaseUrlForAI, serviceKeyForAI);
     if (aiCharts.length > 0) {
       rawCharts = [...aiCharts];
       extractionStats.ai = aiCharts.length;
