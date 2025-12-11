@@ -3473,6 +3473,7 @@ If you need to show configuration options or settings, use a Table or List compo
     
     // Wrap the rest of the processing in a promise that continues after response
     EdgeRuntime.waitUntil((async () => {
+    try {
     const checkExecutionTime = () => {
       const elapsed = Date.now() - requestStart;
       if (elapsed > 780000) { // 13 minutes - warn
@@ -4808,6 +4809,28 @@ YOU MUST:
     } catch (notifError) {
       console.error(`[${requestId}] Failed to send notification (non-critical):`, notifError);
       // Don't fail the build if notification fails
+    }
+    } catch (backgroundError) {
+      // Global error handler for background task - ensures dashboard is marked as failed
+      const errorMessage = backgroundError instanceof Error 
+        ? backgroundError.message 
+        : String(backgroundError);
+      console.error(`[${requestId}] ❌ Background task failed:`, errorMessage);
+      
+      // Mark dashboard as failed
+      try {
+        await markDashboardFailed(
+          adminSupabase as any, 
+          slug, 
+          `[API_ERROR] ${errorMessage}`, 
+          requestId, 
+          user?.email, 
+          subject, 
+          report_type
+        );
+      } catch (markError) {
+        console.error(`[${requestId}] Failed to mark dashboard as failed:`, markError);
+      }
     }
   })());
 
