@@ -37,13 +37,13 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
 
   console.log(`[${requestId}] 🔄 Starting chunked generation with ${sections.length} sections`);
 
-  const THESYS_API_KEY = Deno.env.get("THESYS_API_KEY");
-  if (!THESYS_API_KEY) {
-    throw new Error("THESYS_API_KEY is not configured");
+  const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+  if (!OPENAI_API_KEY) {
+    throw new Error("OPENAI_API_KEY is not configured");
   }
 
-  const modelToUse = "c1/openai/gpt-5/v-20250930";
-  const endpoint = "https://api.thesys.dev/v1/embed/chat/completions";
+  const modelToUse = "gpt-4o";
+  const endpoint = "https://api.openai.com/v1/chat/completions";
 
   // Track accumulated response
   const sectionResponses: any[] = [];
@@ -198,8 +198,7 @@ CRITICAL: Return ONLY valid JSON. No markdown code blocks, no explanations.`
       model,
       messages,
       response_format: { type: "json_object" },
-      max_tokens: maxTokens,
-      temperature: 0.7
+      max_tokens: maxTokens
     })
   });
 
