@@ -12,8 +12,7 @@ export function useReportCosts() {
       const { data, error } = await supabase
         .from("report_costs")
         .select("*")
-        .order("report_type")
-        .order("detail_level");
+        .order("report_type");
       
       if (error) throw error;
       return data as ReportCost[];
