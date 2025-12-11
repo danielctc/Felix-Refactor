@@ -26,6 +26,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { SupportingEvidenceCard } from "./SupportingEvidenceCard";
 import { SocialSentimentCard } from "./SocialSentimentCard";
 import { CommunityActivityCard } from "./CommunityActivityCard";
+import { CostBreakdownCard } from "./CostBreakdownCard";
 import { AnalystOpinionBlock } from "./AnalystOpinionBlock";
 import { ComparisonGrid } from "./ComparisonGrid";
 import { RadialProgressChart } from "./RadialProgressChart";
@@ -1778,7 +1779,12 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return <SupportingEvidenceCard key={key} evidence={props.evidence || props.data} title={props.title} description={props.description} />;
     
     case 'SocialSentiment':
+    case 'SocialSentimentCard':
       return <SocialSentimentCard key={key} data={props.data} title={props.title} description={props.description} />;
+    
+    case 'CostBreakdown':
+    case 'CostBreakdownCard':
+      return <CostBreakdownCard key={key} items={props.items || []} total={props.total} currency={props.currency || '£'} />;
     
     case 'CommunityActivity':
       return <CommunityActivityCard key={key} data={props.data} title={props.title} description={props.description} />;
@@ -2656,25 +2662,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
         );
       }
       
-      // General unknown component handler
-      console.warn(`[ThesysRenderer] Unknown component type: ${component}`, { props });
-      return (
-        <Alert key={key} className="my-4 border-amber-500/50 bg-amber-50 dark:bg-amber-950" variant="default">
-          <AlertTitle className="text-amber-900 dark:text-amber-100">
-            Unknown component: <code className="font-mono">{component}</code>
-          </AlertTitle>
-          <AlertDescription>
-            <details className="mt-2">
-              <summary className="text-xs text-amber-700 dark:text-amber-300 cursor-pointer">
-                View props
-              </summary>
-              <pre className="mt-2 text-xs bg-amber-100 dark:bg-amber-900 p-2 rounded overflow-auto max-h-64">
-                {JSON.stringify(props, null, 2)}
-              </pre>
-            </details>
-          </AlertDescription>
-        </Alert>
-      );
+      // Silently skip unknown components (log for debugging only)
+      console.debug(`[ThesysRenderer] Skipping unknown component: ${component}`, { props });
+      return null;
   }
 }
 
