@@ -33,7 +33,7 @@ async function sendEmail(to: string, subject: string, html: string): Promise<{ s
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Canvas Alerts <onboarding@resend.dev>',
+        from: 'Compare the Cloud <onboarding@resend.dev>',
         to: [to],
         subject: subject,
         html: html,
@@ -132,7 +132,7 @@ Deno.serve(async (req: Request) => {
             </table>
             <div style="background: #f3f4f6; border-radius: 8px; padding: 16px; margin-top: 16px;">
               <p style="margin: 0; font-size: 14px; color: #6b7280;">
-                <strong>Action Required:</strong> Consider allocating additional credits to this user if appropriate.
+                <strong>Action Required:</strong> A user has requested additional credits. Review their account and consider allocating more.
               </p>
             </div>
           </div>

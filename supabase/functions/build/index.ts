@@ -3485,7 +3485,7 @@ If you need to show configuration options or settings, use a Table or List compo
         throw new Error(errorMessage);
       }
     } else if (userTokens.tokens_remaining <= 0) {
-      const errorMessage = "You have no remaining credits to generate new reports. Please contact your administrator.";
+      const errorMessage = "[CREDITS_EXHAUSTED] You have no remaining credits to generate new reports.";
       await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
       throw new Error(errorMessage);
     }

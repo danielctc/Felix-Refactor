@@ -48,6 +48,7 @@ export default function Dashboard() {
   const [showToneDialog, setShowToneDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isRequestingCredits, setIsRequestingCredits] = useState(false);
 
   const {
     data: dashboard,
@@ -459,12 +460,65 @@ export default function Dashboard() {
               <Alert variant="destructive">
                 <AlertTitle>Report generation failed</AlertTitle>
                 <AlertDescription>
-                  {dashboard.processing_error}
-                  <div className="mt-2">
-                    <Button variant="outline" size="sm" onClick={() => rebuildMutation.mutate(undefined)}>
-                      Try Again
-                    </Button>
-                  </div>
+                  {dashboard.processing_error.includes('[CREDITS_EXHAUSTED]') ? (
+                    <div className="space-y-3">
+                      <p>You've used all your available credits to generate reports.</p>
+                      <p className="text-sm opacity-80">
+                        To request more credits, click below to notify the Compare the Cloud team.
+                      </p>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={async () => {
+                          setIsRequestingCredits(true);
+                          try {
+                            const { data: { user } } = await supabase.auth.getUser();
+                            await supabase.functions.invoke('send-admin-alert', {
+                              body: {
+                                alertType: 'quota_exhausted',
+                                userEmail: user?.email || '',
+                                userName: user?.user_metadata?.full_name || user?.email?.split('@')[0],
+                                userId: user?.id,
+                                tokensRemaining: 0,
+                                reportTitle: slug,
+                              }
+                            });
+                            toast({
+                              title: "Request sent!",
+                              description: "The Compare the Cloud team has been notified. We'll review your account shortly.",
+                            });
+                          } catch (error) {
+                            toast({
+                              title: "Failed to send request",
+                              description: "Please try again or contact support directly.",
+                              variant: "destructive",
+                            });
+                          } finally {
+                            setIsRequestingCredits(false);
+                          }
+                        }}
+                        disabled={isRequestingCredits}
+                      >
+                        {isRequestingCredits ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Sending request...
+                          </>
+                        ) : (
+                          'Request More Credits'
+                        )}
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      {dashboard.processing_error}
+                      <div className="mt-2">
+                        <Button variant="outline" size="sm" onClick={() => rebuildMutation.mutate(undefined)}>
+                          Try Again
+                        </Button>
+                      </div>
+                    </>
+                  )}
                 </AlertDescription>
               </Alert>
             )}
