@@ -206,6 +206,7 @@ function getIconComponent(iconName?: string): React.ComponentType<any> | null {
 
 /**
  * Transforms V2 chart data format (labels + series) to recharts format
+ * Handles both { category: string, values: [] } and { name: string, values: [] } formats
  */
 function transformV2Data(chartData: any) {
   if (!chartData.labels || !chartData.series) return [];
@@ -213,10 +214,20 @@ function transformV2Data(chartData: any) {
   return chartData.labels.map((label: string, i: number) => {
     const dataPoint: any = { name: label };
     chartData.series.forEach((series: any) => {
-      dataPoint[series.category] = series.values[i];
+      // Support both "category" (original) and "name" (OpenAI generated) keys
+      const seriesKey = series.category || series.name || `Series ${i}`;
+      dataPoint[seriesKey] = series.values?.[i] ?? 0;
     });
     return dataPoint;
   });
+}
+
+/**
+ * Extracts series keys from chart data (handles both category and name)
+ */
+function getSeriesKeys(chartData: any): string[] {
+  if (!chartData.series) return [];
+  return chartData.series.map((s: any, i: number) => s.category || s.name || `Series ${i}`);
 }
 
 /**
@@ -742,10 +753,11 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                   itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))', paddingTop: '20px' }} />
-                {chartData.series?.map((series: any, i: number) => (
+                {getSeriesKeys(chartData).map((seriesKey: string, i: number) => (
                   <Bar
-                    key={series.category}
-                    dataKey={series.category}
+                    key={seriesKey}
+                    dataKey={seriesKey}
+                    name={seriesKey}
                     fill={CHART_COLORS[i % CHART_COLORS.length]}
                     stackId={isGrouped ? undefined : "stack"}
                     stroke="none"
@@ -783,11 +795,11 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
                   itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
                 />
                 <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
-                {chartData.series?.map((series: any, i: number) => (
+                {getSeriesKeys(chartData).map((seriesKey: string, i: number) => (
                   <Radar
-                    key={series.category}
-                    name={series.category}
-                    dataKey={series.category}
+                    key={seriesKey}
+                    name={seriesKey}
+                    dataKey={seriesKey}
                     stroke={CHART_COLORS[i % CHART_COLORS.length]}
                     fill={CHART_COLORS[i % CHART_COLORS.length]}
                     fillOpacity={0.6}
