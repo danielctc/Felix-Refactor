@@ -190,16 +190,35 @@ export default function Dashboard() {
   }, [dashboard]);
 
   // Detect if data is in Thesys format (has component tree structure)
+  // Supports both single object { component: ... } AND arrays [{ component: ... }, ...]
   const isThesysFormat = useMemo(() => {
-    return dashboard?.c1_response && 
-           typeof dashboard.c1_response === "object" && 
-           "component" in dashboard.c1_response;
+    if (!dashboard?.c1_response) return false;
+    
+    // Single component object: { component: "Card", props: {...} }
+    if (typeof dashboard.c1_response === "object" && 
+        !Array.isArray(dashboard.c1_response) &&
+        "component" in dashboard.c1_response) {
+      return true;
+    }
+    
+    // Array of components: [{ component: "Card", props: {...} }, ...]
+    if (Array.isArray(dashboard.c1_response) && 
+        dashboard.c1_response.length > 0 &&
+        typeof dashboard.c1_response[0] === "object" &&
+        dashboard.c1_response[0] !== null &&
+        "component" in dashboard.c1_response[0]) {
+      return true;
+    }
+    
+    return false;
   }, [dashboard?.c1_response]);
 
   // Detect if data is in Comparison report format (has sections array and reportTitle)
   const isComparisonFormat = useMemo(() => {
-    return dashboard?.c1_response && 
-           typeof dashboard.c1_response === "object" && 
+    if (!dashboard?.c1_response) return false;
+    if (Array.isArray(dashboard.c1_response)) return false; // Arrays are Thesys format
+    
+    return typeof dashboard.c1_response === "object" && 
            ("sections" in dashboard.c1_response || "reportTitle" in dashboard.c1_response) &&
            !("component" in dashboard.c1_response) &&
            (Array.isArray((dashboard.c1_response as any).sections) || 

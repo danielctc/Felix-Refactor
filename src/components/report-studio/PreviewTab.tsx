@@ -59,30 +59,58 @@ export function PreviewTab({ reportData }: PreviewTabProps) {
   // Handle the data structure - reportData might have {error, component} or just {component}
   const displayData = reportData.component ? reportData : { component: reportData };
 
+  // Detect if data is in Thesys format (single object OR array of components)
+  const isThesysFormat = useMemo(() => {
+    if (!reportData) return false;
+    
+    // Single component object
+    if (typeof reportData === "object" && 
+        !Array.isArray(reportData) &&
+        "component" in reportData) {
+      return true;
+    }
+    
+    // Array of components
+    if (Array.isArray(reportData) && 
+        reportData.length > 0 &&
+        typeof reportData[0] === "object" &&
+        reportData[0] !== null &&
+        "component" in reportData[0]) {
+      return true;
+    }
+    
+    return false;
+  }, [reportData]);
+
   // Detect if data is in Comparison report format
   const isComparisonFormat = useMemo(() => {
-    return reportData && 
-           typeof reportData === "object" && 
+    if (!reportData) return false;
+    if (Array.isArray(reportData)) return false; // Arrays are Thesys format
+    
+    return typeof reportData === "object" && 
            ("sections" in reportData || "reportTitle" in reportData) &&
            !("component" in reportData) &&
            (Array.isArray((reportData as any).sections) || 
             typeof (reportData as any).reportTitle === "string");
   }, [reportData]);
 
-  // Detect if data is in Thesys format
-  const isThesysFormat = useMemo(() => {
-    return reportData && 
-           typeof reportData === "object" && 
-           "component" in reportData;
-  }, [reportData]);
-
   console.log('PreviewTab rendering with data:', displayData, { isComparisonFormat, isThesysFormat });
+
+  // Prepare data for ThesysRenderer - pass array directly or wrapped object
+  const thesysData = useMemo(() => {
+    if (Array.isArray(reportData)) {
+      return reportData; // Pass array directly, ThesysRenderer will normalize
+    }
+    return displayData;
+  }, [reportData, displayData]);
 
   return (
     <ReportThemeProvider theme={C1_THEMES.default}>
       <div className="space-y-6">
         {isComparisonFormat ? (
           <ComparisonReportRenderer data={reportData as any} />
+        ) : isThesysFormat ? (
+          <ThesysRenderer data={thesysData} />
         ) : (
           <ThesysRenderer data={displayData} />
         )}
