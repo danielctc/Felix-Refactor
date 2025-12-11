@@ -4403,8 +4403,12 @@ YOU MUST:
 
     let validationViolations: ValidationViolation[] = [];
     
-    // Only validate C1 format responses - skip validation for Thesys format
-    if (!isThesysFormat) {
+    // Skip C1 validation for:
+    // 1. Thesys format (component tree structure)
+    // 2. Comparison reports (use different structure without demo_availability)
+    const skipC1Validation = isThesysFormat || resolvedReportType === 'comparison';
+    
+    if (!skipC1Validation) {
       try {
         const validation = validateAndSanitizeC1Response(processedC1Data, {
           expectedOwnedLinkCount: securitySummary?.ownedLinks.length ?? 0,
@@ -4425,7 +4429,8 @@ YOU MUST:
         console.warn("Recoverable validation violations detected", validationViolations);
       }
     } else {
-      console.log("Thesys format detected, skipping C1 validation");
+      const skipReason = isThesysFormat ? 'Thesys format detected' : 'Comparison report type';
+      console.log(`[${requestId}] ℹ️ Skipping C1 validation (${skipReason})`);
     }
     
     // Log generation completion time
