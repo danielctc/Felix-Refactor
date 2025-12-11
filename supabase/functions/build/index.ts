@@ -43,12 +43,64 @@ function validateSlugMatchesReportType(slug: string, reportType: string, request
 }
 
 // Section templates for chunked generation (8-10 smaller sections = 500-600 words each)
+
+// Helper: Detect number of vendors in comparison report subject
+function detectVendorCount(subject: string): number {
+  // Count "vs" separators to determine vendor count
+  const vsMatches = subject.toLowerCase().split(/\s+vs\.?\s+/).length;
+  // Also count comma-separated items
+  const commaItems = subject.split(',').length;
+  // Return the higher count (some subjects use "A vs B vs C", others use "A, B, C")
+  return Math.max(vsMatches, commaItems);
+}
+
+// Helper: Get optimized settings for comparison reports based on vendor count
+function getComparisonOptimizations(vendorCount: number): {
+  timeoutMs: number;
+  retries: number;
+  chartCount: number;
+  useLiteMode: boolean;
+} {
+  if (vendorCount >= 4) {
+    // 4+ vendors: Use lite mode with reduced expectations
+    return {
+      timeoutMs: 120000,   // 2 minutes (faster timeout)
+      retries: 1,          // 1 retry only
+      chartCount: 15,      // Fewer charts
+      useLiteMode: true
+    };
+  } else if (vendorCount >= 3) {
+    // 3 vendors: Slightly reduced
+    return {
+      timeoutMs: 150000,   // 2.5 minutes
+      retries: 1,
+      chartCount: 20,
+      useLiteMode: false
+    };
+  }
+  // Default for 2 vendors
+  return {
+    timeoutMs: 180000,    // 3 minutes
+    retries: 2,
+    chartCount: 25,
+    useLiteMode: false
+  };
+}
+
 // Calculate smart chart count based on report type and content
 function calculateSmartChartCount(
   reportType: string | null,
   maxDetailLevel: any,
-  sectionCount: number
+  sectionCount: number,
+  subject?: string
 ): number {
+  // For comparison reports, check vendor count
+  if (reportType === 'comparison' && subject) {
+    const vendorCount = detectVendorCount(subject);
+    const optimizations = getComparisonOptimizations(vendorCount);
+    return optimizations.chartCount;
+  }
+  
   // Base chart count per section based on report type
   const baseChartsPerSection: Record<string, number> = {
     'vendor': 3.5,        // More architecture diagrams
@@ -491,6 +543,16 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
   
   console.log(`[${requestId}] 🔄 Starting hybrid AI generation (GPT-5 content + Claude charts)`);
   
+  // Get optimized settings for comparison reports
+  const isComparison = report_type === 'comparison';
+  const vendorCount = isComparison ? detectVendorCount(subject) : 0;
+  const comparisonOpts = isComparison ? getComparisonOptimizations(vendorCount) : null;
+  
+  if (isComparison) {
+    console.log(`[${requestId}] 📊 Comparison report detected: ${vendorCount} vendors`);
+    console.log(`[${requestId}] ⚡ Using optimized settings: timeout=${comparisonOpts!.timeoutMs / 1000}s, retries=${comparisonOpts!.retries}, liteMode=${comparisonOpts!.useLiteMode}`);
+  }
+  
   try {
     // ========== PHASE 1: GPT-5 for Content ==========
     const contentStartTime = Date.now();
@@ -499,7 +561,7 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
     const { generateContentIsolationInstructions } = await import('./report-type-validator.ts');
     const isolationInstructions = generateContentIsolationInstructions(subject);
     console.log(`[${requestId}] 🛡️ Added content isolation instructions for subject: "${subject}"`);
-    
+
     // Define report type focus descriptions
     const reportTypeFocusMap: Record<string, string> = {
       technology: `
@@ -534,15 +596,33 @@ optimization strategies, and actionable recommendations.`
     const reportTypeFocus = reportTypeFocusMap[report_type] 
       || 'Comprehensive analysis with strategic recommendations';
     
+    // Add lite mode instructions for 4+ vendor comparisons
+    const liteModeInstructions = comparisonOpts?.useLiteMode ? `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚡ LITE MODE ACTIVE - ${vendorCount} VENDORS DETECTED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Due to the large number of vendors, generate a streamlined comparison:
+- Focus on KEY differences only (top 5-6 differentiators)
+- Use summary tables instead of detailed prose
+- Maximum 300 words per section (NOT 500)
+- Prioritise charts that show ALL vendors together
+- Skip redundant analysis - be concise and direct
+- Generate ${comparisonOpts.chartCount} charts maximum
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+` : '';
+    
+    // Use adjusted chart count for comparisons
+    const adjustedChartCount = comparisonOpts?.chartCount || expectedChartCount;
+    
     const contentSystemPrompt = `You are a technical writing specialist using UK English spelling.
 Generate comprehensive ${report_type} report content for "${subject}" with INLINE V2 CHART COMPONENTS.
 
 ${reportTypeFocus}
-
+${liteModeInstructions}
 ${isolationInstructions}
 
 CRITICAL CHART GENERATION REQUIREMENTS:
-- Generate ${expectedChartCount} charts DIRECTLY as V2 components in the content tree
+- Generate ${adjustedChartCount} charts DIRECTLY as V2 components in the content tree
 - Use: RadarChartV2, BarChartV2, LineChartV2, PieChartV2
 - Place charts naturally throughout sections (NOT at the end)
 - DO NOT use placeholder text like {{CHART_PLACEHOLDER}}
@@ -656,9 +736,9 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
         },
         body: JSON.stringify(contentPayload),
       },
-      180000, // 3 minute timeout (reduced from 8min to stay under 15min edge function limit)
+      comparisonOpts?.timeoutMs || 180000, // Use optimized timeout for comparisons, 3 min default
       requestId,
-      2 // 2 retries = 3 total attempts
+      comparisonOpts?.retries ?? 2 // Use optimized retries for comparisons
     );
     
     if (!contentResponse.ok) {

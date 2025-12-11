@@ -158,8 +158,8 @@ export const useProcessingReports = () =>
     staleTime: 5000,
   });
 
-// Delete a single failed report
-const deleteFailedReport = async (slug: string): Promise<void> => {
+// Delete a single failed report (admins can delete any, users only their own)
+const deleteFailedReport = async ({ slug, isAdmin }: { slug: string; isAdmin: boolean }): Promise<void> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
 
@@ -169,12 +169,18 @@ const deleteFailedReport = async (slug: string): Promise<void> => {
     .delete()
     .eq('slug', slug);
 
-  // Delete from dashboard
-  const { error } = await supabase
+  // Delete from dashboard - admins can delete any, users only their own
+  let query = supabase
     .from('dashboard')
     .delete()
-    .eq('slug', slug)
-    .eq('owner_id', user.id);
+    .eq('slug', slug);
+  
+  // Only filter by owner_id for non-admin users
+  if (!isAdmin) {
+    query = query.eq('owner_id', user.id);
+  }
+
+  const { error } = await query;
 
   if (error) {
     console.error('[deleteFailedReport] Error:', error);
@@ -182,8 +188,8 @@ const deleteFailedReport = async (slug: string): Promise<void> => {
   }
 };
 
-// Delete multiple failed reports
-const deleteAllFailedReports = async (slugs: string[]): Promise<void> => {
+// Delete multiple failed reports (admins can delete any, users only their own)
+const deleteAllFailedReports = async ({ slugs, isAdmin }: { slugs: string[]; isAdmin: boolean }): Promise<void> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
 
@@ -193,12 +199,18 @@ const deleteAllFailedReports = async (slugs: string[]): Promise<void> => {
     .delete()
     .in('slug', slugs);
 
-  // Delete from dashboard
-  const { error } = await supabase
+  // Delete from dashboard - admins can delete any, users only their own
+  let query = supabase
     .from('dashboard')
     .delete()
-    .in('slug', slugs)
-    .eq('owner_id', user.id);
+    .in('slug', slugs);
+  
+  // Only filter by owner_id for non-admin users
+  if (!isAdmin) {
+    query = query.eq('owner_id', user.id);
+  }
+
+  const { error } = await query;
 
   if (error) {
     console.error('[deleteAllFailedReports] Error:', error);
@@ -227,7 +239,7 @@ export const useDeleteAllFailedReports = () => {
   
   return useMutation({
     mutationFn: deleteAllFailedReports,
-    onSuccess: (_, slugs) => {
+    onSuccess: (_, { slugs }) => {
       queryClient.invalidateQueries({ queryKey: ["processing-reports"] });
       toast.success(`Deleted ${slugs.length} failed report${slugs.length > 1 ? 's' : ''}`);
     },
