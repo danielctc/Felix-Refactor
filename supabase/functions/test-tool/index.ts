@@ -1,5 +1,5 @@
-// Supabase client will be available at runtime via Deno
-declare function createClient(url: string, key: string, options?: any): any;
+// @ts-nocheck
+import { createClient } from "@supabase/supabase-js";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -13,8 +13,41 @@ Deno.serve(async (req: Request) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    
+    // Authentication check - allow service role (internal calls) or authenticated users
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Unauthorized - Missing authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+    
+    // Check if it's a service role call (internal function-to-function)
+    const isServiceRole = token === supabaseServiceKey;
+    
+    if (!isServiceRole) {
+      // Validate user JWT for external calls
+      const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey);
+      const { data: { user }, error: authError } = await supabaseAuth.auth.getUser(token);
+      
+      if (authError || !user) {
+        console.error('Authentication failed:', authError?.message);
+        return new Response(
+          JSON.stringify({ success: false, error: 'Unauthorized - Invalid token' }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      console.log(`Authenticated user: ${user.id}`);
+    } else {
+      console.log('Internal service call authenticated');
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body = await req.json() as { toolId: string; testParams?: Record<string, any> };
     const { toolId, testParams } = body;
@@ -35,7 +68,7 @@ Deno.serve(async (req: Request) => {
     // Get default test params based on provider
     const params = testParams || getDefaultTestParams(tool.provider);
 
-    // Execute tool via execute-tool function
+    // Execute tool via execute-tool function (uses service role key for internal call)
     const executeResponse = await supabase.functions.invoke('execute-tool', {
       body: {
         toolName: tool.name,
