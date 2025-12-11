@@ -190,7 +190,9 @@ export function AppSidebar() {
           <SidebarGroupLabel>Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mainItems.map((item) => {
+              {mainItems
+                .filter((item) => item.title !== "Guide") // Hide Guide for now
+                .map((item) => {
                 const navLinkProps = item.exact ? { end: true } : {};
                 return (
                   <SidebarMenuItem key={item.title}>
