@@ -507,8 +507,32 @@ function ReportWizardContent() {
                           setProgressStage("complete");
                           toast({
                             title: "Report is generating!",
-                            description: "Redirecting you to your reports page to track progress...",
+                            description: "We'll email you when it's ready. Redirecting to your reports...",
                           });
+                          
+                          // Send email notification
+                          (async () => {
+                            try {
+                              const { data: { user } } = await supabase.auth.getUser();
+                              if (user?.email) {
+                                await supabase.functions.invoke('send-email', {
+                                  body: {
+                                    templateKey: 'report_completed',
+                                    recipientEmail: user.email,
+                                    variables: {
+                                      reportTitle: reportTitle || 'Your report',
+                                      userName: user.email.split('@')[0],
+                                      reportUrl: `${window.location.origin}/d/${report.slug || `${customWizard.slug}-${Date.now()}`}`
+                                    }
+                                  }
+                                });
+                                console.log('[ReportWizard] Email notification queued');
+                              }
+                            } catch (error) {
+                              console.error('[ReportWizard] Failed to queue email:', error);
+                            }
+                          })();
+                          
                           setTimeout(() => navigate('/reports'), 500);
                         } else {
                           console.error('[ReportWizard] buildReport returned null');
@@ -555,7 +579,6 @@ function ReportWizardContent() {
                         // Track wizard usage
                         await trackWizardUsage(customWizard.id);
                         
-                        // Extract practice/agile enhancement configs for practice reports (DynamicWizardForm path)
                         // Extract the proper subject (vendor/technology name) and title
                         const { subject: reportSubject, title: reportTitle } = extractReportSubject(
                           wizardData as Record<string, unknown>,
@@ -618,8 +641,32 @@ function ReportWizardContent() {
                           setProgressStage("complete");
                           toast({
                             title: "Report is generating!",
-                            description: "Redirecting you to your reports page to track progress...",
+                            description: "We'll email you when it's ready. Redirecting to your reports...",
                           });
+                          
+                          // Send email notification
+                          (async () => {
+                            try {
+                              const { data: { user } } = await supabase.auth.getUser();
+                              if (user?.email) {
+                                await supabase.functions.invoke('send-email', {
+                                  body: {
+                                    templateKey: 'report_completed',
+                                    recipientEmail: user.email,
+                                    variables: {
+                                      reportTitle: reportTitle || 'Your report',
+                                      userName: user.email.split('@')[0],
+                                      reportUrl: `${window.location.origin}/d/${report.slug || `${customWizard.slug}-${Date.now()}`}`
+                                    }
+                                  }
+                                });
+                                console.log('[ReportWizard:DynamicForm] Email notification queued');
+                              }
+                            } catch (error) {
+                              console.error('[ReportWizard:DynamicForm] Failed to queue email:', error);
+                            }
+                          })();
+                          
                           setTimeout(() => navigate('/reports'), 500);
                         }
                       } catch (error: any) {
