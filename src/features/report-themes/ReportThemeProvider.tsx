@@ -207,7 +207,7 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
     >
       {!adminMode && theme && (
         <div style={cssVariables} data-report-theme="applied" className="report-themed-content">
-          <style>{`
+        <style>{`
             .report-themed-content h1,
             .report-themed-content h2,
             .report-themed-content h3,
@@ -215,6 +215,8 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
             .report-themed-content h5,
             .report-themed-content h6 {
               font-family: var(--report-font-heading);
+              font-size: var(--report-typography-heading-size, 1.5rem);
+              font-weight: var(--report-typography-heading-weight, 600);
             }
             
             .report-themed-content p,
@@ -222,6 +224,8 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
             .report-themed-content div:not(.report-themed-content),
             .report-themed-content li {
               font-family: var(--report-font-body);
+              font-size: var(--report-typography-body-size, 1rem);
+              line-height: var(--report-typography-body-height, 1.75);
             }
           `}</style>
           {children}
