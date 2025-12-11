@@ -144,7 +144,7 @@ const fetchAdminUsers = async (): Promise<AdminUserRecord[]> => {
     supabase
       .from("user_profiles")
       .select(
-        "user_id, status, interest_tags, updated_at, email_preferences, search_credits, search_credits_refresh_at, advanced_builder_enabled, email, company_name, job_title",
+        "user_id, status, interest_tags, updated_at, email_preferences, search_credits, search_credits_refresh_at, advanced_builder_enabled, email, company_name, job_title, subscription_tier",
       ),
     supabase.from("user_roles").select("user_id, role"),
     supabase
