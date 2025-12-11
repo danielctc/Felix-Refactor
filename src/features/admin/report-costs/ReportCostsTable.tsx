@@ -4,7 +4,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, Info } from "lucide-react";
 import { useReportCosts, useBulkUpdateReportCosts } from "./hooks";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -62,90 +61,70 @@ export function ReportCostsTable() {
     );
   }
 
-  // Group costs by report type
-  const groupedCosts = costs?.reduce((acc, cost) => {
-    if (!acc[cost.report_type]) {
-      acc[cost.report_type] = [];
-    }
-    acc[cost.report_type].push(cost);
-    return acc;
-  }, {} as Record<string, typeof costs>);
-
   return (
     <div className="space-y-6">
       <Alert>
         <Info className="h-4 w-4" />
         <AlertTitle>Credit Configuration</AlertTitle>
         <AlertDescription>
-          Configure the credit costs for each report type and detail level. Base credits are charged upfront for each report build.
+          Configure the credit cost for each report type. Credits are charged upfront for each report build.
         </AlertDescription>
       </Alert>
 
-      {Object.entries(groupedCosts || {}).map(([reportType, typeCosts]) => (
-        <Card key={reportType}>
-          <CardHeader>
-            <CardTitle className="capitalize">{reportType} Reports</CardTitle>
-            <CardDescription>
-              Configure credit costs for different detail levels
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Detail Level</TableHead>
-                  <TableHead>Base Credits</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {typeCosts.map((cost) => {
-                  const edit = edits[cost.id];
-                  const currentCredits = edit?.base_credits !== undefined ? edit.base_credits : cost.base_credits;
-                  const currentEnabled = edit?.enabled !== undefined ? edit.enabled : cost.enabled;
-                  
-                  return (
-                    <TableRow key={cost.id}>
-                      <TableCell className="font-medium capitalize">
-                        {cost.detail_level}
-                        {cost.detail_level === 'brief' && (
-                          <Badge variant="secondary" className="ml-2">Quick</Badge>
-                        )}
-                        {cost.detail_level === 'balanced' && (
-                          <Badge variant="secondary" className="ml-2">Standard</Badge>
-                        )}
-                        {cost.detail_level === 'comprehensive' && (
-                          <Badge variant="secondary" className="ml-2">Deep</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          type="number"
-                          min="0"
-                          value={currentCredits}
-                          onChange={(e) => handleCreditChange(cost.id, e.target.value)}
-                          className="w-24"
+      <Card>
+        <CardHeader>
+          <CardTitle>Report Type Credits</CardTitle>
+          <CardDescription>
+            Set the credit cost per report type
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Report Type</TableHead>
+                <TableHead>Credits</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {costs?.map((cost) => {
+                const edit = edits[cost.id];
+                const currentCredits = edit?.base_credits !== undefined ? edit.base_credits : cost.base_credits;
+                const currentEnabled = edit?.enabled !== undefined ? edit.enabled : cost.enabled;
+                
+                return (
+                  <TableRow key={cost.id}>
+                    <TableCell className="font-medium capitalize">
+                      {cost.report_type}
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={currentCredits}
+                        onChange={(e) => handleCreditChange(cost.id, e.target.value)}
+                        className="w-24"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={currentEnabled}
+                          onCheckedChange={(checked) => handleEnabledToggle(cost.id, checked)}
                         />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={currentEnabled}
-                            onCheckedChange={(checked) => handleEnabledToggle(cost.id, checked)}
-                          />
-                          <span className="text-sm text-muted-foreground">
-                            {currentEnabled ? 'Enabled' : 'Disabled'}
-                          </span>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      ))}
+                        <span className="text-sm text-muted-foreground">
+                          {currentEnabled ? 'Enabled' : 'Disabled'}
+                        </span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {hasChanges && (
         <div className="flex justify-end">
