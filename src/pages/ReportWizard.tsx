@@ -23,6 +23,7 @@ import {
   extractAgileConfig, 
   isAgileReport 
 } from "@/features/report-wizard/practiceFieldExtractor";
+import { extractReportSubject } from "@/features/custom-wizards/extractReportSubject";
 
 function ReportWizardContent() {
   const navigate = useNavigate();
@@ -437,16 +438,14 @@ function ReportWizardContent() {
                         // Track wizard usage
                         await trackWizardUsage(customWizard.id);
                         
-                        // Extract report title from common field names
-                        const reportTitle =
-                          wizardData.reportName || 
-                          wizardData['report-name'] || 
-                          wizardData['project-name'] ||
-                          wizardData.projectName ||
-                          wizardData.name ||
-                          customWizard.name;
+                        // Extract the proper subject (vendor/technology name) and title
+                        const { subject: reportSubject, title: reportTitle } = extractReportSubject(
+                          wizardData as Record<string, unknown>,
+                          customWizard.wizard_type,
+                          customWizard.name
+                        );
 
-                        console.log('[ReportWizard] Building report with title:', reportTitle);
+                        console.log('[ReportWizard] Building report:', { reportTitle, reportSubject });
 
                         // Extract practice/agile enhancement configs for practice reports
                         const practiceEnhancement = customWizard.wizard_type === 'practice'
@@ -468,10 +467,10 @@ function ReportWizardContent() {
                         const report = await buildReport({
                           title: reportTitle,
                           slug: `${customWizard.slug}-${Date.now()}`,
-                          subject: reportTitle,
+                          subject: reportSubject,
                           reportType: customWizard.wizard_type,
                           brief: {
-                            entity: reportTitle,
+                            entity: reportSubject,
                             objective: customWizard.description,
                             timeframe: "90",
                             tone: 50,
@@ -557,6 +556,15 @@ function ReportWizardContent() {
                         await trackWizardUsage(customWizard.id);
                         
                         // Extract practice/agile enhancement configs for practice reports (DynamicWizardForm path)
+                        // Extract the proper subject (vendor/technology name) and title
+                        const { subject: reportSubject, title: reportTitle } = extractReportSubject(
+                          wizardData as Record<string, unknown>,
+                          customWizard.wizard_type,
+                          customWizard.name
+                        );
+
+                        console.log('[ReportWizard:DynamicForm] Building report:', { reportTitle, reportSubject });
+
                         const practiceEnhancement = customWizard.wizard_type === 'practice'
                           ? extractPracticeConfig(wizardData, customWizard.name, customWizard.wizard_type)
                           : null;
@@ -574,12 +582,12 @@ function ReportWizardContent() {
                         });
 
                         const report = await buildReport({
-                          title: wizardData.reportName || customWizard.name,
+                          title: reportTitle,
                           slug: `${customWizard.slug}-${Date.now()}`,
-                          subject: wizardData.reportName || customWizard.name,
+                          subject: reportSubject,
                           reportType: customWizard.wizard_type,
                           brief: {
-                            entity: wizardData.reportName || customWizard.name,
+                            entity: reportSubject,
                             objective: customWizard.description,
                             timeframe: "90",
                             tone: 50,
