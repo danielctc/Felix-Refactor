@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export interface ProcessingReport {
   slug: string;
@@ -88,6 +89,86 @@ export const useProcessingReports = () =>
   useQuery<ProcessingReport[], Error>({
     queryKey: ["processing-reports"],
     queryFn: fetchProcessingReports,
-    refetchInterval: 10000, // Refetch every 10 seconds to catch status changes
+    refetchInterval: 10000,
     staleTime: 5000,
   });
+
+// Delete a single failed report
+const deleteFailedReport = async (slug: string): Promise<void> => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  // Delete from report_progress first (if exists)
+  await supabase
+    .from('report_progress')
+    .delete()
+    .eq('slug', slug);
+
+  // Delete from dashboard
+  const { error } = await supabase
+    .from('dashboard')
+    .delete()
+    .eq('slug', slug)
+    .eq('owner_id', user.id);
+
+  if (error) {
+    console.error('[deleteFailedReport] Error:', error);
+    throw error;
+  }
+};
+
+// Delete multiple failed reports
+const deleteAllFailedReports = async (slugs: string[]): Promise<void> => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  // Delete from report_progress
+  await supabase
+    .from('report_progress')
+    .delete()
+    .in('slug', slugs);
+
+  // Delete from dashboard
+  const { error } = await supabase
+    .from('dashboard')
+    .delete()
+    .in('slug', slugs)
+    .eq('owner_id', user.id);
+
+  if (error) {
+    console.error('[deleteAllFailedReports] Error:', error);
+    throw error;
+  }
+};
+
+export const useDeleteFailedReport = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: deleteFailedReport,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["processing-reports"] });
+      toast.success("Report deleted");
+    },
+    onError: (error) => {
+      console.error('[useDeleteFailedReport] Error:', error);
+      toast.error("Failed to delete report");
+    },
+  });
+};
+
+export const useDeleteAllFailedReports = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: deleteAllFailedReports,
+    onSuccess: (_, slugs) => {
+      queryClient.invalidateQueries({ queryKey: ["processing-reports"] });
+      toast.success(`Deleted ${slugs.length} failed report${slugs.length > 1 ? 's' : ''}`);
+    },
+    onError: (error) => {
+      console.error('[useDeleteAllFailedReports] Error:', error);
+      toast.error("Failed to delete reports");
+    },
+  });
+};
