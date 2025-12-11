@@ -2339,6 +2339,9 @@ async function markDashboardFailed(
   slug: string,
   message: string,
   requestId?: string,
+  userEmail?: string,
+  reportTitle?: string,
+  reportType?: string,
 ) {
   const logPrefix = requestId ? `[${requestId}] ` : "";
   const { error } = await client
@@ -2354,6 +2357,31 @@ async function markDashboardFailed(
     console.error(`${logPrefix}Failed to mark dashboard ${slug} as failed:`, error);
   } else {
     console.log(`${logPrefix}Marked dashboard ${slug} as failed: ${message}`);
+  }
+
+  // Send admin alert email for all failures
+  try {
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    
+    if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      
+      await adminClient.functions.invoke('send-admin-alert', {
+        body: {
+          alertType: 'report_failed',
+          reportSlug: slug,
+          userEmail: userEmail || 'unknown@example.com',
+          reportTitle: reportTitle || slug,
+          errorMessage: message,
+          reportType: reportType || 'unknown',
+          requestId: requestId,
+        }
+      });
+      console.log(`${logPrefix}Admin alert email sent for failed report: ${slug}`);
+    }
+  } catch (alertError) {
+    console.error(`${logPrefix}Failed to send admin alert email:`, alertError);
   }
 }
 
@@ -3472,7 +3500,7 @@ If you need to show configuration options or settings, use a Table or List compo
     if (tokensError) {
       console.error("Error checking user tokens:", tokensError);
       const errorMessage = "Failed to check user credits";
-      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
+      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId, user.email, subject, report_type);
       throw new Error(errorMessage);
     }
 
@@ -3490,12 +3518,12 @@ If you need to show configuration options or settings, use a Table or List compo
       if (insertError) {
         console.error("Failed to create tokens record:", insertError);
         const errorMessage = "Failed to initialize user credits";
-        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
+        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId, user.email, subject, report_type);
         throw new Error(errorMessage);
       }
     } else if (userTokens.tokens_remaining <= 0) {
       const errorMessage = "[CREDITS_EXHAUSTED] You have no remaining credits to generate new reports.";
-      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
+      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId, user.email, subject, report_type);
       throw new Error(errorMessage);
     }
 
@@ -3512,13 +3540,13 @@ If you need to show configuration options or settings, use a Table or List compo
       if (controlFrameError) {
         console.error("Error fetching control frame template:", controlFrameError);
         const errorMessage = "Failed to load control frame template";
-        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
+        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId, user.email, subject, report_type);
         throw new Error(errorMessage);
       }
 
       if (!controlFrameRow) {
         const errorMessage = "Invalid control frame template selection";
-        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
+        await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId, user.email, subject, report_type);
         throw new Error(errorMessage);
       }
 
@@ -3538,7 +3566,7 @@ If you need to show configuration options or settings, use a Table or List compo
     if (creditDeducted.error || !creditDeducted.data) {
       console.error("Failed to deduct credit:", creditDeducted.error);
       const errorMessage = "Unable to process credit deduction. Please try again.";
-      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId);
+      await markDashboardFailed(adminSupabase as any, slug, errorMessage, requestId, user.email, subject, report_type);
       throw new Error(errorMessage);
     }
 
@@ -4061,14 +4089,8 @@ YOU MUST:
                 const errorMsg = `AI generated content about "${generatedTitle}" instead of "${subject}". This indicates an AI hallucination or prompt corruption.`;
                 console.error(`[${requestId}] ⚠️ CONTENT MISMATCH: ${errorMsg}`);
                 
-                // Save failed status to dashboard
-                await adminSupabase
-                  .from("dashboard")
-                  .update({
-                    processing_status: "failed",
-                    processing_error: errorMsg,
-                  })
-                  .eq("slug", slug);
+                // Save failed status to dashboard and send admin alert
+                await markDashboardFailed(adminSupabase as any, slug, errorMsg, requestId, user.email, subject, report_type);
                 
                 // Save failed status to report
                 await adminSupabase
@@ -4126,21 +4148,8 @@ YOU MUST:
               userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
             }
             
-            // Save failed response to dashboard for debugging
-            await adminSupabase
-              .from("dashboard")
-              .update({
-                processing_status: "failed",
-                processing_error: userFriendlyError,
-                report_data: { 
-                  error: error.message,
-                  contentLength: content.length,
-                  isTruncated,
-                  contentPreview: content.substring(0, 1000),
-                  contentEnd: content.substring(Math.max(0, content.length - 500))
-                }
-              })
-              .eq("slug", slug);
+            // Save failed response to dashboard and send admin alert
+            await markDashboardFailed(adminSupabase as any, slug, userFriendlyError, requestId, user.email, subject, report_type);
             
             throw new Error(userFriendlyError);
           }
@@ -4155,14 +4164,8 @@ YOU MUST:
       if (c1Data === undefined) {
         console.error(`[${requestId}] ❌ All analysis endpoints failed. Last error: ${lastErrorMessage}`);
         
-        // Update dashboard status to failed
-        await adminSupabase
-          .from('dashboard')
-          .update({ 
-            processing_status: 'failed',
-            processing_error: lastErrorMessage 
-          })
-          .eq('slug', slug);
+        // Update dashboard status to failed and send admin alert
+        await markDashboardFailed(adminSupabase as any, slug, lastErrorMessage || 'Unknown error', requestId, user.email, subject, report_type);
           
         throw new Error(`All analysis endpoints failed: ${lastErrorMessage}`);
       }
@@ -4195,7 +4198,7 @@ YOU MUST:
       } catch (validationError) {
         if (validationError instanceof ValidationError) {
           console.error("Analysis response failed validation", validationError.violations);
-          await markDashboardFailed(adminSupabase as any, slug, validationError.message, requestId);
+          await markDashboardFailed(adminSupabase as any, slug, validationError.message, requestId, user.email, subject, report_type);
           throw validationError;
         }
 
