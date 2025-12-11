@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import { useCallback, useEffect, useState } from "react";
 
 interface NotificationConfig {

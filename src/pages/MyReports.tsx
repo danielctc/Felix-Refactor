@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ReportTypeCard } from "@/components/report-studio/ReportTypeCard";
 import { ReportTemplateCard } from "@/components/ReportTemplateCard";
 import { ReportsGrid } from "@/features/reports/ReportsGrid";
+import { ProcessingReportsSection } from "@/features/reports/ProcessingReportsSection";
 import { useNavigate } from "react-router-dom";
 import { REPORT_TYPE_WIZARD_MAPPING } from "@/features/report-wizard/reportTypeWizardMapping";
 import { useWizardTemplates } from "@/features/custom-wizards";
@@ -404,7 +405,12 @@ function MyReportsContent() {
           )}
          </section>
 
-        {/* Section 4: Your Generated Reports */}
+        {/* Section 5: Processing & Failed Reports */}
+        <section>
+          <ProcessingReportsSection />
+        </section>
+
+        {/* Section 6: Your Generated Reports */}
         <section>
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-2">
