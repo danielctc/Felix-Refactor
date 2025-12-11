@@ -71,7 +71,7 @@ import {
 } from "@/components/ui/carousel";
 import { AdoptionCurves } from "@/components/report-studio/AdoptionCurves";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 
 // Text truncation component for long markdown blocks
 function TruncatedMarkdown({ markdown, characterLimit = 600 }: { markdown: string; characterLimit?: number }) {
@@ -140,7 +140,7 @@ interface ThesysComponent {
 interface ThesysRendererProps {
   data: {
     component: ThesysComponent;
-  };
+  } | ThesysComponent[];  // Support both single object and array of components
 }
 
 // ============================================================================
@@ -693,6 +693,13 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
     console.warn(`[ThesysRenderer] No chartData found for ${component}`);
     return null;
   }
+  
+  // Guard against non-array data for PieChart/RadialChart which expect arrays
+  const isArrayData = Array.isArray(chartData);
+  if (!isArrayData && (component === 'PieChartV2' || component === 'RadialChartV2')) {
+    console.warn(`[ThesysRenderer] ${component} expects array data but got:`, typeof chartData);
+    return null;
+  }
 
   switch (component) {
     case 'BarChartV2':
@@ -1100,6 +1107,23 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
             </h3>
           )}
           {props.description && <p className="text-sm text-muted-foreground">{props.description}</p>}
+        </div>
+      );
+
+    case 'Paragraph':
+      // Simple paragraph component - render text content
+      return (
+        <p key={key} className="text-muted-foreground leading-relaxed mb-4">
+          {props.text || props.children}
+        </p>
+      );
+
+    case 'SectionHeader':
+      // Section header with title and optional subtitle
+      return (
+        <div key={key} className="mb-6 mt-8">
+          <h3 className="text-xl font-semibold text-foreground mb-2">{props.title || props.text}</h3>
+          {props.subtitle && <p className="text-muted-foreground">{props.subtitle}</p>}
         </div>
       );
 
@@ -2661,8 +2685,31 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 export function ThesysRenderer({ data }: ThesysRendererProps) {
   console.log('[ThesysRenderer] Starting render with data:', JSON.stringify(data).slice(0, 500));
   
+  // Check if data is an array of components
+  const isArrayFormat = Array.isArray(data);
+  
+  // If array format, render each component directly
+  if (isArrayFormat) {
+    console.log('[ThesysRenderer] Rendering array of', data.length, 'components');
+    
+    return (
+      <div className="report-canvas">
+        <div className="report-body space-y-6">
+          {data.map((component, index) => (
+            <div key={`component-${index}`}>
+              {renderComponent(component, `array-${index}`)}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  
+  // Standard object format with { component: ... }
+  const normalizedData = data;
+  
   // Filter out empty sections to avoid showing blank content
-  const filteredData = filterEmptySections(data);
+  const filteredData = filterEmptySections(normalizedData);
   
   if (!filteredData || !hasComponentContent(filteredData.component)) {
     return (
