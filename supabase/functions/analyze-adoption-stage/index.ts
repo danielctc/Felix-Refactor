@@ -73,7 +73,7 @@ async function tryOpenAI(systemPrompt: string, userPrompt: string): Promise<AIRe
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-5-2025-08-07',
+        model: 'gpt-5.2',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }

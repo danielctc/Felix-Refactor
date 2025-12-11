@@ -42,7 +42,7 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
     throw new Error("OPENAI_API_KEY is not configured");
   }
 
-  const modelToUse = "gpt-5-2025-08-07";
+  const modelToUse = "gpt-5.2";
   const endpoint = "https://api.openai.com/v1/chat/completions";
 
   // Track accumulated response

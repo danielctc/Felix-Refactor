@@ -20,6 +20,7 @@ import { Slider } from "@/components/ui/slider";
 import { useToast, toast } from "@/hooks/use-toast";
 import C1Component, { type C1ReportData } from "@/components/C1Component";
 import { ThesysRenderer } from "@/components/report-studio/ThesysRenderer";
+import { ComparisonReportRenderer } from "@/components/report-studio/ComparisonReportRenderer";
 import { ReportThemeProvider } from "@/components/report-studio/ReportThemeProvider";
 import { ReportProgressIndicator } from "@/components/ReportProgressIndicator";
 import { WizardComponentRenderer } from "@/features/custom-wizards";
@@ -193,6 +194,16 @@ export default function Dashboard() {
     return dashboard?.c1_response && 
            typeof dashboard.c1_response === "object" && 
            "component" in dashboard.c1_response;
+  }, [dashboard?.c1_response]);
+
+  // Detect if data is in Comparison report format (has sections array and reportTitle)
+  const isComparisonFormat = useMemo(() => {
+    return dashboard?.c1_response && 
+           typeof dashboard.c1_response === "object" && 
+           ("sections" in dashboard.c1_response || "reportTitle" in dashboard.c1_response) &&
+           !("component" in dashboard.c1_response) &&
+           (Array.isArray((dashboard.c1_response as any).sections) || 
+            typeof (dashboard.c1_response as any).reportTitle === "string");
   }, [dashboard?.c1_response]);
 
   const lastUpdated = useMemo(() => {
@@ -556,6 +567,10 @@ export default function Dashboard() {
                 startTime={dashboard.created_at || undefined}
                 reportType={dashboard.slug?.includes('comparison') ? 'comparison' : dashboard.slug?.includes('practice') ? 'practice' : ''}
               />
+            ) : isComparisonFormat ? (
+              <ReportThemeProvider theme={C1_THEMES.default}>
+                <ComparisonReportRenderer data={dashboard.c1_response as any} />
+              </ReportThemeProvider>
             ) : isThesysFormat ? (
               <ReportThemeProvider theme={C1_THEMES.thesys}>
                 <ThesysRenderer data={dashboard.c1_response as any} />

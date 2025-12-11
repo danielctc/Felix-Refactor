@@ -4068,7 +4068,7 @@ YOU MUST:
     const requestedModel =
       typeof model === "string" && model.trim().length > 0 ? model.trim() : undefined;
     const envModel = Deno.env.get("OPENAI_MODEL")?.trim();
-    const defaultModel = "gpt-5-2025-08-07";
+    const defaultModel = OPENAI_MODEL; // Use the constant defined at top of file (gpt-5.2)
     const modelToUse = requestedModel ?? (envModel && envModel.length > 0 ? envModel : defaultModel);
 
     console.log(`Using OpenAI model: ${modelToUse}`);

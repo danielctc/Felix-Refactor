@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThesysRenderer } from "./ThesysRenderer";
+import { ComparisonReportRenderer } from "./ComparisonReportRenderer";
 import { ReportThemeProvider } from "./ReportThemeProvider";
 import { SponsorCard } from "./SponsorCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -57,12 +59,33 @@ export function PreviewTab({ reportData }: PreviewTabProps) {
   // Handle the data structure - reportData might have {error, component} or just {component}
   const displayData = reportData.component ? reportData : { component: reportData };
 
-  console.log('PreviewTab rendering with data:', displayData);
+  // Detect if data is in Comparison report format
+  const isComparisonFormat = useMemo(() => {
+    return reportData && 
+           typeof reportData === "object" && 
+           ("sections" in reportData || "reportTitle" in reportData) &&
+           !("component" in reportData) &&
+           (Array.isArray((reportData as any).sections) || 
+            typeof (reportData as any).reportTitle === "string");
+  }, [reportData]);
+
+  // Detect if data is in Thesys format
+  const isThesysFormat = useMemo(() => {
+    return reportData && 
+           typeof reportData === "object" && 
+           "component" in reportData;
+  }, [reportData]);
+
+  console.log('PreviewTab rendering with data:', displayData, { isComparisonFormat, isThesysFormat });
 
   return (
     <ReportThemeProvider theme={C1_THEMES.default}>
       <div className="space-y-6">
-        <ThesysRenderer data={displayData} />
+        {isComparisonFormat ? (
+          <ComparisonReportRenderer data={reportData as any} />
+        ) : (
+          <ThesysRenderer data={displayData} />
+        )}
         
         {sponsors && sponsors.length > 0 && (
           <div className="mt-8 space-y-4">
