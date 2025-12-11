@@ -192,23 +192,40 @@ Deno.serve(async (req) => {
 
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
   
-  // Authentication: Require service role key
+  // Authentication: Accept authenticated user requests via JWT
   const authHeader = req.headers.get('Authorization');
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   
-  if (!authHeader || authHeader !== `Bearer ${serviceRoleKey}`) {
-    console.error('❌ Unauthorized: Invalid or missing service role key');
+  if (!authHeader) {
+    console.error('❌ Unauthorized: Missing authorization header');
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
   
+  // Verify the user's JWT token
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authHeader } }
+  });
+  
+  const { data: { user }, error: authError } = await userClient.auth.getUser();
+  
+  if (authError || !user) {
+    console.error('❌ Unauthorized: Invalid JWT token', authError?.message);
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  
+  console.log(`✅ Authenticated user: ${user.id}`);
+  
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      serviceRoleKey
-    );
+    // Use service role client for database operations
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const body = await req.json() as { reportId?: string };
     const { reportId } = body;
