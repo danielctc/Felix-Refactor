@@ -318,27 +318,41 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Analyze chart types with variety tracking - MUST be sequential for proper diversity
+    // Analyze chart types with variety tracking - PRESERVE AI-generated types
     const previousTypes: string[] = [];
     const allChartsWithTypes: any[] = [];
     
     for (let index = 0; index < rawCharts.length; index++) {
       const chart = rawCharts[index];
-      const result = await analyzeChartType({
-        data: chart.data,
-        context: chart.title,
-        dataDescription: `Chart showing ${chart.dataKey} by ${chart.xAxisKey}`,
-        previousTypes: previousTypes
-      });
       
-      previousTypes.push(result.type);
+      // PRESERVE AI-generated chart types - only use heuristic for non-AI charts
+      let chartType: string;
+      let source: string;
       
-      console.log(`📊 Chart ${index + 1}: "${chart.title}" → ${result.type} (${result.source}, ${chart.extraction_method})`);
+      if (chart.extraction_method === 'ai' && chart.type) {
+        // Trust the AI-selected chart type
+        chartType = chart.type;
+        source = 'ai';
+        console.log(`📊 Chart ${index + 1}: "${chart.title}" → ${chartType} (preserved from AI)`);
+      } else {
+        // Use heuristic for table/regex extracted charts
+        const result = await analyzeChartType({
+          data: chart.data,
+          context: chart.title,
+          dataDescription: `Chart showing ${chart.dataKey} by ${chart.xAxisKey}`,
+          previousTypes: previousTypes
+        });
+        chartType = result.type;
+        source = result.source;
+        console.log(`📊 Chart ${index + 1}: "${chart.title}" → ${chartType} (${source}, ${chart.extraction_method})`);
+      }
+      
+      previousTypes.push(chartType);
       
       allChartsWithTypes.push({
         ...chart,
-        type: result.type,
-        source: result.source
+        type: chartType,
+        source: source
       });
     }
 
