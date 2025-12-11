@@ -174,21 +174,42 @@ ${truncatedMarkdown}`;
         continue;
       }
 
-      // Ensure data has proper structure
+      // Ensure data has proper structure - NORMALIZE TO label/value format
+      const xKey = chart.xAxisKey || 'label';
+      let actualDataKey = chart.dataKey || 'value';
+      
+      // Find actual numeric key in the data if dataKey doesn't exist
+      const firstDataPoint = chart.data[0] || {};
+      const allKeys = Object.keys(firstDataPoint);
+      const numericKeys = allKeys.filter(k => {
+        const val = firstDataPoint[k];
+        return k !== xKey && (typeof val === 'number' || !isNaN(parseFloat(String(val).replace(/[,$%]/g, ''))));
+      });
+      
+      // If dataKey doesn't exist in data, use the first numeric key
+      if (!allKeys.includes(actualDataKey) && numericKeys.length > 0) {
+        actualDataKey = numericKeys[0];
+        console.log(`🔄 Remapped dataKey from "${chart.dataKey}" to "${actualDataKey}"`);
+      }
+      
       const normalizedData = chart.data.map(d => {
         const normalized: { [key: string]: string | number } = {};
-        // Copy all properties
-        for (const [key, value] of Object.entries(d)) {
-          if (typeof value === 'number') {
-            normalized[key] = value;
-          } else if (typeof value === 'string') {
-            // Try to parse numeric strings
-            const num = parseFloat(value.replace(/[,$%]/g, ''));
-            normalized[key] = isNaN(num) ? value : num;
-          } else {
-            normalized[key] = String(value);
-          }
+        
+        // Get the x-axis value (label)
+        const xValue = d[xKey] || d['label'] || d['name'] || d['category'] || 'Unknown';
+        normalized['label'] = typeof xValue === 'string' ? xValue : String(xValue);
+        
+        // Get the primary value
+        const rawValue = d[actualDataKey] ?? d['value'] ?? d['amount'] ?? 0;
+        if (typeof rawValue === 'number') {
+          normalized['value'] = rawValue;
+        } else if (typeof rawValue === 'string') {
+          const num = parseFloat(rawValue.replace(/[,$%]/g, ''));
+          normalized['value'] = isNaN(num) ? 0 : num;
+        } else {
+          normalized['value'] = 0;
         }
+        
         return normalized;
       });
 
@@ -199,8 +220,8 @@ ${truncatedMarkdown}`;
       validCharts.push({
         type: chart.type,
         title: chart.title,
-        xAxisKey: chart.xAxisKey || 'label',
-        dataKey: chart.dataKey || 'value',
+        xAxisKey: 'label',  // Always use normalized keys
+        dataKey: 'value',   // Always use normalized keys
         data: normalizedData,
         section_hint: chart.section_hint,
         extraction_method: 'ai'
