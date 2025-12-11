@@ -8,6 +8,7 @@ export interface ProcessingReport {
   processing_error: string | null;
   created_at: string | null;
   updated_at: string | null;
+  owner_email?: string | null;
   c1_response: {
     title?: string;
     subject?: string;
@@ -57,36 +58,100 @@ export function getErrorCategoryColor(category: string): string {
   return colors[category] || colors['UNKNOWN'];
 }
 
-const fetchProcessingReports = async (): Promise<ProcessingReport[]> => {
+// Check if user is admin
+const checkIsAdmin = async (): Promise<boolean> => {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (!user) return false;
 
-  // Fetch dashboard entries that are processing or failed (not completed)
-  const { data, error } = await supabase
-    .from('dashboard')
-    .select('slug, processing_status, processing_error, created_at, updated_at, c1_response, owner_id')
-    .or(`processing_status.eq.processing,processing_status.eq.failed`)
-    .eq('owner_id', user.id)
-    .order('updated_at', { ascending: false })
-    .limit(20);
+  const { data } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id)
+    .in('role', ['admin', 'superadmin'])
+    .limit(1);
 
-  if (error) {
-    console.error('[useProcessingReports] Error fetching:', error);
-    throw error;
+  return (data?.length ?? 0) > 0;
+};
+
+const fetchProcessingReports = async (): Promise<{ reports: ProcessingReport[]; isAdmin: boolean }> => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { reports: [], isAdmin: false };
+
+  const isAdmin = await checkIsAdmin();
+
+  if (isAdmin) {
+    // Admins see ALL failed reports across all users
+    const { data, error } = await supabase
+      .from('dashboard')
+      .select('slug, processing_status, processing_error, created_at, updated_at, c1_response, owner_id')
+      .eq('processing_status', 'failed')
+      .order('updated_at', { ascending: false })
+      .limit(50);
+
+    if (error) {
+      console.error('[useProcessingReports] Error fetching admin reports:', error);
+      throw error;
+    }
+
+    // Get owner emails for admin view
+    const ownerIds = [...new Set((data || []).map(r => r.owner_id).filter(Boolean))];
+    let emailMap: Record<string, string> = {};
+    
+    if (ownerIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, email')
+        .in('id', ownerIds);
+      
+      emailMap = (profiles || []).reduce((acc, p) => {
+        acc[p.id] = p.email || 'Unknown';
+        return acc;
+      }, {} as Record<string, string>);
+    }
+
+    return {
+      reports: (data || []).map(row => ({
+        slug: row.slug,
+        processing_status: row.processing_status,
+        processing_error: row.processing_error,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        owner_email: row.owner_id ? emailMap[row.owner_id] : null,
+        c1_response: row.c1_response as ProcessingReport['c1_response'],
+      })),
+      isAdmin: true,
+    };
+  } else {
+    // Regular users only see their OWN processing reports (not failed)
+    const { data, error } = await supabase
+      .from('dashboard')
+      .select('slug, processing_status, processing_error, created_at, updated_at, c1_response, owner_id')
+      .eq('processing_status', 'processing')
+      .eq('owner_id', user.id)
+      .order('updated_at', { ascending: false })
+      .limit(10);
+
+    if (error) {
+      console.error('[useProcessingReports] Error fetching user reports:', error);
+      throw error;
+    }
+
+    return {
+      reports: (data || []).map(row => ({
+        slug: row.slug,
+        processing_status: row.processing_status,
+        processing_error: row.processing_error,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        c1_response: row.c1_response as ProcessingReport['c1_response'],
+      })),
+      isAdmin: false,
+    };
   }
-
-  return (data || []).map(row => ({
-    slug: row.slug,
-    processing_status: row.processing_status,
-    processing_error: row.processing_error,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    c1_response: row.c1_response as ProcessingReport['c1_response'],
-  }));
 };
 
 export const useProcessingReports = () =>
-  useQuery<ProcessingReport[], Error>({
+  useQuery<{ reports: ProcessingReport[]; isAdmin: boolean }, Error>({
     queryKey: ["processing-reports"],
     queryFn: fetchProcessingReports,
     refetchInterval: 10000,
