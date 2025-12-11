@@ -313,7 +313,7 @@ export function useReportBuilder() {
           
           toast({
             title: "Report ready! 🎉",
-            description: "Your report has been generated successfully.",
+            description: "Your report has been generated successfully. We've also sent you an email notification.",
             duration: 5000,
           });
         } catch (pollError) {
@@ -381,7 +381,7 @@ export function useReportBuilder() {
         title: finalResult.cached ? "Report cache reused" : "Report generated",
         description: finalResult.cached
           ? "Identical inputs found an existing cached dashboard."
-          : "Your report has been created successfully.",
+          : "Your report has been created successfully. A confirmation email has been sent to your inbox.",
       });
 
       return report;
