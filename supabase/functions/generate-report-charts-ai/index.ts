@@ -28,6 +28,18 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Authentication: Require service role key
+  const authHeader = req.headers.get('Authorization');
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  
+  if (!authHeader || authHeader !== `Bearer ${serviceRoleKey}`) {
+    console.error('❌ Unauthorized: Invalid or missing service role key');
+    return new Response(JSON.stringify({ error: "Unauthorized", charts: [] }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   try {
     const body = await req.json() as { markdown?: string; reportTitle?: string };
     const { markdown, reportTitle } = body;
