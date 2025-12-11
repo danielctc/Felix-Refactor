@@ -156,11 +156,28 @@ export default function PremiumDeepResearchDetail() {
     },
   });
 
+  // Clean citation markers like "Basis\n1" that break formatting
+  const cleanCitationMarkers = (text: string): string => {
+    if (!text) return text;
+    
+    // Remove "Basis\n[number]" patterns (inline citation markers)
+    let cleaned = text.replace(/Basis\s*\n\s*(\d+)/gi, '[$1]');
+    
+    // Clean up multiple consecutive newlines (more than 2)
+    cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+    
+    // Fix broken sentences where citation markers split text
+    cleaned = cleaned.replace(/\.\s*\[\d+\]\s*\n+/g, '. ');
+    
+    return cleaned;
+  };
+
   // Split markdown into main content and citations - MUST be before early returns to avoid hooks order issue
   const { mainContent, citationsContent, citationCount, reportMarkdown } = useMemo(() => {
     const outputData = report?.output_data as any;
     const rawMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || outputData?.markdown || "";
-    const markdown = fixMarkdownTables(rawMarkdown);
+    const cleanedMarkdown = cleanCitationMarkers(rawMarkdown);
+    const markdown = fixMarkdownTables(cleanedMarkdown);
     
     if (!markdown) return { mainContent: '', citationsContent: '', citationCount: 0, reportMarkdown: '' };
     
@@ -225,22 +242,19 @@ export default function PremiumDeepResearchDetail() {
   });
 
   const CHART_COLORS = [
-    "hsl(var(--chart-1))",
-    "hsl(var(--chart-2))",
-    "hsl(var(--chart-3))",
-    "hsl(var(--chart-4))",
-    "hsl(var(--chart-5))",
-    "hsl(var(--chart-6))",
-    "hsl(var(--chart-7))",
-    "hsl(var(--chart-8))",
+    "#ef4444",
+    "#dc2626",
+    "#b91c1c",
+    "#991b1b",
+    "#7f1d1d",
   ];
 
   const renderChart = (chart: any) => {
     const tooltipStyle = {
-      backgroundColor: "hsl(var(--popover))",
-      border: "1px solid hsl(var(--border))",
-      borderRadius: "0.5rem",
-      color: "hsl(var(--popover-foreground))",
+      backgroundColor: "hsl(var(--card))",
+      border: "2px solid #ef4444",
+      borderRadius: "8px",
+      color: "hsl(var(--foreground))",
       padding: "12px",
     };
 
@@ -635,17 +649,17 @@ export default function PremiumDeepResearchDetail() {
           if (!chart.data || chart.data.length === 0) {
             console.warn('Chart has no data:', chart.title);
             elements.push(
-              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-xl border bg-card p-6 shadow-sm">
-                <h3 className="text-lg font-semibold mb-4 text-muted-foreground">
+              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-yellow-500 bg-card p-6">
+                <h3 className="text-xl font-bold mb-4 text-yellow-600 dark:text-yellow-400">
                   {chart.title}
                 </h3>
-                <p className="text-muted-foreground text-sm">No data available for this chart</p>
+                <p className="text-muted-foreground">No data available for this chart</p>
               </div>
             );
           } else {
             elements.push(
-              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-xl border bg-card p-6 shadow-md">
-                <h3 className="text-lg font-semibold mb-6 text-foreground">
+              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
+                <h3 className="text-xl font-bold mb-6 text-red-600 dark:text-red-400">
                   {chart.title}
                 </h3>
                 {renderChart(chart)}
