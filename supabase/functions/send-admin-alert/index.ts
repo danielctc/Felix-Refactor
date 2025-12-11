@@ -265,7 +265,7 @@ Deno.serve(async (req: Request) => {
     console.log('='.repeat(80));
 
     // Send email via Resend
-    const adminEmail = 'success@disruptive.live';
+    const adminEmail = 'development@comparethecloud.net';
     const emailResult = await sendEmail(adminEmail, subject, htmlContent);
 
     if (!emailResult.success) {
