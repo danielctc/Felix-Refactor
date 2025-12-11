@@ -538,21 +538,15 @@ export default function PremiumDeepResearchDetail() {
               remarkPlugins={[remarkGfm]}
               rehypePlugins={[rehypeRaw]}
               components={{
-                a: ({ node, children, href, ...props }) => {
-                  const isReferenceLink = href && (href.includes('http') || href.includes('www'));
-                  return (
-                    <a 
-                      {...props} 
-                      href={href}
-                      className={isReferenceLink 
-                        ? "!text-[10px] !font-normal !not-italic !text-muted-foreground/50 hover:!text-muted-foreground hover:underline break-all" 
-                        : "text-primary hover:underline font-medium"
-                      } 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                    >{children}</a>
-                  );
-                },
+                a: ({ node, children, href, ...props }) => (
+                  <a 
+                    {...props} 
+                    href={href}
+                    className="text-primary hover:underline font-medium"
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                  >{children}</a>
+                ),
                 h1: ({ node, children, ...props }) => {
                   const text = String(children || '');
                   const isReferences = /references|sources|citations|bibliography/i.test(text);
@@ -573,39 +567,18 @@ export default function PremiumDeepResearchDetail() {
                 h4: ({ node, ...props }) => (
                   <h4 {...props} className="text-lg font-semibold mt-3 mb-2 text-foreground" />
                 ),
-                p: ({ node, children, ...props }) => {
-                  const text = String(children || '');
-                  const isReferenceItem = /^\[\d+\]/.test(text.trim()) || /^https?:\/\//.test(text.trim());
-                  return (
-                    <p {...props} className={isReferenceItem 
-                      ? "!mb-1 !text-[10px] !leading-tight !text-muted-foreground/50 break-all" 
-                      : "mb-4 leading-relaxed text-foreground/90"
-                    }>{children}</p>
-                  );
-                },
+                p: ({ node, children, ...props }) => (
+                  <p {...props} className="mb-4 leading-relaxed text-foreground/90">{children}</p>
+                ),
                 ul: ({ node, ...props }) => (
                   <ul {...props} className="list-disc pl-6 mb-4 space-y-1 text-foreground/90" />
                 ),
-                ol: ({ node, children, ...props }) => {
-                  const childText = String(children || '');
-                  const looksLikeReferences = /https?:\/\/|www\.|\.com|\.org|\.net/i.test(childText);
-                  return (
-                    <ol {...props} className={looksLikeReferences 
-                      ? "!list-decimal !pl-4 !mb-2 !space-y-0 !text-[10px] !text-muted-foreground/50" 
-                      : "list-decimal pl-6 mb-4 space-y-1 text-foreground/90"
-                    }>{children}</ol>
-                  );
-                },
-                li: ({ node, children, ...props }) => {
-                  const text = String(children || '');
-                  const isReferenceItem = /https?:\/\/|www\.|\.com|\.org|\.net|\[\d+\]/i.test(text);
-                  return (
-                    <li {...props} className={isReferenceItem 
-                      ? "!text-[10px] !leading-tight !text-muted-foreground/50 !font-normal !not-italic break-all !mb-0.5" 
-                      : "leading-relaxed"
-                    }>{children}</li>
-                  );
-                },
+                ol: ({ node, ...props }) => (
+                  <ol {...props} className="list-decimal pl-6 mb-4 space-y-1 text-foreground/90" />
+                ),
+                li: ({ node, ...props }) => (
+                  <li {...props} className="leading-relaxed" />
+                ),
                 blockquote: ({ node, ...props }) => (
                   <blockquote {...props} className="border-l-4 border-primary bg-muted/50 pl-4 py-2 my-4 italic" />
                 ),
