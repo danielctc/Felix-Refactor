@@ -88,11 +88,21 @@ export default function Dashboard() {
 
   const { data: reportCosts } = useReportCosts();
 
+  // Extract proper report title from c1_response
+  const reportTitle = useMemo(() => {
+    if (dashboard?.c1_response && 
+        typeof dashboard.c1_response === 'object' && 
+        'title' in dashboard.c1_response) {
+      return String(dashboard.c1_response.title);
+    }
+    return slug || 'Your report';
+  }, [dashboard?.c1_response, slug]);
+
   // Enable browser notifications for report completion
   useReportNotifications({
     reportSlug: slug,
     processingStatus: dashboard?.processing_status,
-    reportTitle: dashboard?.slug,
+    reportTitle,
   });
 
   const rebuildMutation = useMutation({
