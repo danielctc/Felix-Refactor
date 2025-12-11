@@ -266,162 +266,60 @@ interface HybridGenerationOptions {
   detailLevel?: string;
 }
 
-// Timeout wrapper for chart generation with fallback
-async function generateChartsWithTimeout(
-  requestId: string,
-  subject: string,
-  contentJSON: any,
-  contentSummary: string,
-  chartSystemPrompt: string,
-  chartUserMessage: string,
-  timeoutMs: number = 120000 // 2 minutes default
-): Promise<any[]> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  
-  try {
-    // Try Claude first
-    console.log(`[${requestId}] 📊 Attempting Claude chart generation (timeout: ${timeoutMs / 1000}s)...`);
-    const charts = await generateChartsWithClaude(
-      requestId,
-      subject,
-      contentSummary,
-      chartSystemPrompt,
-      chartUserMessage,
-      controller.signal
-    );
-    clearTimeout(timeoutId);
-    return charts;
-  } catch (claudeError) {
-    clearTimeout(timeoutId);
-    
-    if (claudeError.name === 'AbortError') {
-      console.warn(`[${requestId}] ⏰ Claude timed out after ${timeoutMs / 1000}s`);
-    } else {
-      console.warn(`[${requestId}] ⚠️ Claude failed:`, claudeError.message);
-    }
-    
-    // Fallback to GPT-5 for charts
-    console.log(`[${requestId}] 🔄 Falling back to GPT-5 for chart generation...`);
-    try {
-      const gpt5Charts = await generateChartsWithGPT5(
-        requestId,
-        subject,
-        contentSummary,
-        chartSystemPrompt,
-        chartUserMessage
-      );
-      console.log(`[${requestId}] ✅ GPT-5 fallback successful - ${gpt5Charts.length} charts generated`);
-      return gpt5Charts;
-    } catch (gpt5Error) {
-      console.error(`[${requestId}] ❌ GPT-5 fallback also failed:`, gpt5Error.message);
-      console.warn(`[${requestId}] 📄 Returning content without charts (graceful degradation)`);
-      return [];
-    }
-  }
-}
+// OpenAI API configuration
+const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
+const OPENAI_MODEL = 'gpt-4o'; // Fast, capable, cost-effective
 
-// Generate charts using Claude
-async function generateChartsWithClaude(
-  requestId: string,
-  subject: string,
-  contentSummary: string,
-  chartSystemPrompt: string,
-  chartUserMessage: string,
-  signal?: AbortSignal
-): Promise<any[]> {
-  const chartMessages = buildThesysMessages(
-    chartSystemPrompt,
-    null,
-    chartUserMessage
-  );
-  
-  const chartPayload = {
-    model: 'c1/anthropic/claude-sonnet-4/v-20250930',
-    messages: chartMessages,
-    response_format: { type: "json_object" }
-  };
-  
-  const chartResponse = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(chartPayload),
-    signal
-  });
-  
-  if (!chartResponse.ok) {
-    const errorText = await chartResponse.text();
-    throw new Error(`Claude API error ${chartResponse.status}: ${errorText.slice(0, 200)}`);
-  }
-  
-  const chartResponseText = await chartResponse.text();
-  console.log(`[${requestId}] Claude raw response (first 500 chars):`, chartResponseText.substring(0, 500));
-  
-  const chartData = JSON.parse(chartResponseText);
-  
-  if (!chartData.choices?.[0]?.message) {
-    throw new Error('Invalid Claude response structure');
-  }
-  
-  let chartContent = chartData.choices[0].message.content;
-  chartContent = cleanupThesysContent(chartContent);
-  
-  console.log(`[${requestId}] Chart content after cleanup (first 500 chars):`, chartContent.substring(0, 500));
-  
-  const chartJSON = JSON.parse(chartContent);
-  return extractChartsFromResponse(chartJSON);
-}
-
-// Generate charts using GPT-5 (fallback)
-async function generateChartsWithGPT5(
+// Generate charts using OpenAI GPT-4o
+async function generateChartsWithOpenAI(
   requestId: string,
   subject: string,
   contentSummary: string,
   chartSystemPrompt: string,
   chartUserMessage: string
 ): Promise<any[]> {
-  const chartMessages = buildThesysMessages(
-    chartSystemPrompt,
-    null,
-    chartUserMessage
-  );
-  
+  const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+  if (!OPENAI_API_KEY) {
+    throw new Error('OPENAI_API_KEY is not configured');
+  }
+
   const chartPayload = {
-    model: 'c1/openai/gpt-5/v-20250930',
-    messages: chartMessages,
-    response_format: { type: "json_object" }
+    model: OPENAI_MODEL,
+    messages: [
+      { role: 'system', content: chartSystemPrompt },
+      { role: 'user', content: chartUserMessage }
+    ],
+    response_format: { type: "json_object" },
+    max_tokens: 4096
   };
   
-  console.log(`[${requestId}] 📊 Calling GPT-5 for chart generation (fallback)...`);
+  console.log(`[${requestId}] 📊 Calling OpenAI for chart generation...`);
   
   const chartResponse = await fetchWithTimeout(
-    'https://api.thesys.dev/v1/embed/chat/completions',
+    OPENAI_API_URL,
     {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(chartPayload),
     },
     120000, // 2 minute timeout for charts
     requestId,
-    1 // 1 retry = 2 total attempts for fallback
+    1 // 1 retry = 2 total attempts
   );
   
   if (!chartResponse.ok) {
     const errorText = await chartResponse.text();
-    throw new Error(`GPT-5 API error ${chartResponse.status}: ${errorText.slice(0, 200)}`);
+    throw new Error(`OpenAI API error ${chartResponse.status}: ${errorText.slice(0, 200)}`);
   }
   
   const chartResponseText = await chartResponse.text();
   const chartData = JSON.parse(chartResponseText);
   
   if (!chartData.choices?.[0]?.message) {
-    throw new Error('Invalid GPT-5 response structure');
+    throw new Error('Invalid OpenAI response structure');
   }
   
   let chartContent = chartData.choices[0].message.content;
@@ -536,12 +434,12 @@ function extractChartsFromResponse(chartJSON: any): any[] {
   return charts;
 }
 
-// Hybrid AI: GPT-5 content + Claude charts (NO explanations to avoid JSON errors)
+// Single-pass OpenAI generation with inline charts (replaces hybrid GPT-5 + Claude approach)
 async function generateWithHybridAI(options: HybridGenerationOptions): Promise<any> {
   const { requestId, subject, report_type, expectedChartCount, userMessage, controlFrame, detailLevel } = options;
   const startTime = Date.now();
   
-  console.log(`[${requestId}] 🔄 Starting hybrid AI generation (GPT-5 content + Claude charts)`);
+  console.log(`[${requestId}] 🔄 Starting OpenAI generation with inline charts`);
   
   // Get optimized settings for comparison reports
   const isComparison = report_type === 'comparison';
@@ -712,6 +610,11 @@ OTHER COMPONENTS (use as before):
 
 Your output should be comprehensive content with ${expectedChartCount} embedded V2 charts distributed naturally.`;
 
+    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+    if (!OPENAI_API_KEY) {
+      throw new Error('OPENAI_API_KEY is not configured');
+    }
+
     const contentMessages = buildThesysMessages(
       contentSystemPrompt,
       controlFrame,
@@ -719,19 +622,20 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
     );
     
     const contentPayload = {
-      model: 'c1/openai/gpt-5/v-20250930',
+      model: OPENAI_MODEL,
       messages: contentMessages,
-      response_format: { type: "json_object" }
+      response_format: { type: "json_object" },
+      max_tokens: 16384 // GPT-4o supports large outputs
     };
     
-    console.log(`[${requestId}] 📝 Calling GPT-5 for content generation...`);
+    console.log(`[${requestId}] 📝 Calling OpenAI GPT-4o for content generation...`);
     
     const contentResponse = await fetchWithTimeout(
-      'https://api.thesys.dev/v1/embed/chat/completions',
+      OPENAI_API_URL,
       {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+          'Authorization': `Bearer ${OPENAI_API_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(contentPayload),
@@ -743,17 +647,17 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
     
     if (!contentResponse.ok) {
       const errorText = await contentResponse.text();
-      console.error(`[${requestId}] ❌ GPT-5 API error (${contentResponse.status}):`, errorText);
-      throw new Error(`GPT-5 content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
+      console.error(`[${requestId}] ❌ OpenAI API error (${contentResponse.status}):`, errorText);
+      throw new Error(`OpenAI content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
     }
     
     const responseText = await contentResponse.text();
-    console.log(`[${requestId}] GPT-5 raw response (first 500 chars):`, responseText.substring(0, 500));
+    console.log(`[${requestId}] OpenAI raw response (first 500 chars):`, responseText.substring(0, 500));
     
     const contentData = JSON.parse(responseText);
     
     if (!contentData.choices?.[0]?.message) {
-      throw new Error('Invalid response structure from GPT-5');
+      throw new Error('Invalid response structure from OpenAI');
     }
     
     let content = contentData.choices[0].message.content;
@@ -762,7 +666,7 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
     const contentJSON = JSON.parse(content);
     const contentDuration = Date.now() - contentStartTime;
     
-    console.log(`[${requestId}] ✅ GPT-5 content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
+    console.log(`[${requestId}] ✅ OpenAI content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
     
     // ========== VALIDATION: Check Chart Generation ==========
     const chartCount = countV2Charts(contentJSON);
@@ -859,14 +763,12 @@ Content context: ${contentSummary}
 Requirements:
 ${chartRequests || 'Generate relevant charts based on the report type and subject'}`;
 
-        const charts = await generateChartsWithTimeout(
+        const charts = await generateChartsWithOpenAI(
           requestId,
           subject,
-          contentJSON,
           contentSummary,
           chartSystemPrompt,
-          chartUserMessage,
-          120000 // 2 minute timeout
+          chartUserMessage
         );
         
         console.log(`[${requestId}] ✅ Generated ${charts.length} charts`);
@@ -1039,20 +941,27 @@ ${placeholders.length > 0 ? `YOU MUST generate these exact charts:\n${requiredCh
 
 Return format: {"charts": [chart1, chart2, ..., chart${targetCount}]}`;
 
+  const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+  if (!OPENAI_API_KEY) {
+    console.error(`[${requestId}] OPENAI_API_KEY not configured for chart retry`);
+    return { charts: [] };
+  }
+
   const retryPayload = {
-    model: 'c1/anthropic/claude-sonnet-4/v-20250930',
+    model: OPENAI_MODEL,
     messages: [
       { role: 'system', content: retrySystemPrompt },
       { role: 'user', content: retryUserMessage }
     ],
-    response_format: { type: "json_object" }
+    response_format: { type: "json_object" },
+    max_tokens: 8192
   };
 
   try {
-    const response = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+    const response = await fetch(OPENAI_API_URL, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(retryPayload),
@@ -1285,20 +1194,27 @@ ${charts.map((c: any, i: number) => {
 
 Return JSON: {"explanations": ["text1", "text2", ...]}`;
 
+  const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+  if (!OPENAI_API_KEY) {
+    console.error(`[${requestId}] OPENAI_API_KEY not configured for chart explanations`);
+    return explanations;
+  }
+
   try {
-    const response = await fetch('https://api.thesys.dev/v1/embed/chat/completions', {
+    const response = await fetch(OPENAI_API_URL, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${Deno.env.get('THESYS_API_KEY')}`,
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'c1/openai/gpt-5/v-20250930',
+        model: OPENAI_MODEL,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
         ],
-        response_format: { type: "json_object" }
+        response_format: { type: "json_object" },
+        max_tokens: 2048
       }),
     });
 
@@ -3817,10 +3733,10 @@ If you need to show configuration options or settings, use a Table or List compo
       ) as Record<string, unknown>;
     }
 
-    // Call analysis service
-    const THESYS_API_KEY = Deno.env.get("THESYS_API_KEY");
-    if (!THESYS_API_KEY) {
-      throw new Error("THESYS_API_KEY not configured");
+    // Call analysis service - using OpenAI directly
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    if (!OPENAI_API_KEY) {
+      throw new Error("OPENAI_API_KEY not configured");
     }
 
       // Extract comparison targets and dimensions from form_data for comparison reports
@@ -3949,13 +3865,13 @@ YOU MUST:
 
     const requestedModel =
       typeof model === "string" && model.trim().length > 0 ? model.trim() : undefined;
-    const envModel = Deno.env.get("THESYS_MODEL")?.trim();
-    const defaultThesysModel = "c1/openai/gpt-5/v-20250930";
-    const modelToUse = requestedModel ?? (envModel && envModel.length > 0 ? envModel : defaultThesysModel);
+    const envModel = Deno.env.get("OPENAI_MODEL")?.trim();
+    const defaultModel = "gpt-4o";
+    const modelToUse = requestedModel ?? (envModel && envModel.length > 0 ? envModel : defaultModel);
 
-    console.log(`Using Thesys model: ${modelToUse}`);
+    console.log(`Using OpenAI model: ${modelToUse}`);
 
-    // Apply banned terms filter to all text before sending to Thesys (but allow terms matching the subject)
+    // Apply banned terms filter to all text before sending to OpenAI (but allow terms matching the subject)
     const sanitizedSubject = subject; // Never sanitize the subject itself
     const sanitizedSystemPrompt = replaceBannedTerms(systemPrompt, subject);
     const sanitizedExtendedUserMessage = replaceBannedTerms(extendedUserMessageWithTools, subject);
@@ -3996,8 +3912,8 @@ YOU MUST:
         controlFrameTemplate: controlFrameContent
       });
     } else if (resolvedReportType === 'technology' || resolvedReportType === 'vendor' || resolvedReportType === 'comparison') {
-      // Hybrid AI: GPT-5 content + Claude charts (no explanations)
-      console.log(`[${requestId}] 🚀 Using HYBRID AI for ${resolvedReportType} report (GPT-5 + Claude)`);
+      // Single-pass OpenAI generation with inline charts
+      console.log(`[${requestId}] 🚀 Using OpenAI GPT-4o for ${resolvedReportType} report`);
       
       // Check execution time before expensive operation
       checkExecutionTime();
@@ -4019,7 +3935,7 @@ YOU MUST:
         detailLevel: detail_level || 'balanced'
       });
       
-      console.log(`[${requestId}] ✅ Hybrid generation complete with integrated charts`);
+      console.log(`[${requestId}] ✅ OpenAI generation complete with integrated charts`);
     } else {
       // Standard single-call generation
 
@@ -4029,96 +3945,77 @@ YOU MUST:
         sanitizedExtendedUserMessage
       );
 
-      console.log(`[${requestId}] 📊 Building Thesys payload with control frame:`, ENABLE_CONTROL_FRAME ? (control_frame_id || 'none') : 'disabled');
+      console.log(`[${requestId}] 📊 Building OpenAI payload with control frame:`, ENABLE_CONTROL_FRAME ? (control_frame_id || 'none') : 'disabled');
       
       const c1Payload = {
         model: modelToUse,
         messages,
-        response_format: { type: "json_object" }
+        response_format: { type: "json_object" },
+        max_tokens: 16384 // GPT-4o supports large outputs
       };
       
       // Log subject before AI call for debugging
       console.log(`[${requestId}] 🎯 Calling AI with subject: "${subject}"`);
       console.log(`[${requestId}] 📝 User message preview: ${extendedUserMessageWithTools.substring(0, 300)}...`);
 
-      const analysisEndpoints = [
-        Deno.env.get("THESYS_ANALYSIS_URL")?.trim(),
-        "https://api.thesys.dev/v1/embed/chat/completions"
-      ]
-        .filter((endpoint): endpoint is string => Boolean(endpoint && endpoint.length > 0))
-        // Ensure we only attempt each endpoint once while preserving order.
-        .filter((endpoint, index, array) => array.indexOf(endpoint) === index);
-
-      if (analysisEndpoints.length === 0) {
-        throw new Error("No analysis endpoints configured");
-      }
+      // Use OpenAI API directly
+      const openaiEndpoint = "https://api.openai.com/v1/chat/completions";
 
       let c1Data: unknown;
-      let lastErrorMessage = "";
 
-      for (const endpoint of analysisEndpoints) {
-        console.log(`[${requestId}] 🚀 Calling Thesys endpoint: ${endpoint}`);
-        console.log(`[${requestId}] 🚀 Using model: ${modelToUse}`);
+      console.log(`[${requestId}] 🚀 Calling OpenAI endpoint: ${openaiEndpoint}`);
+      console.log(`[${requestId}] 🚀 Using model: ${modelToUse}`);
+      
+      let response: Response;
+
+      try {
+        // Create abort controller with 3-minute timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 180000); // 3 minutes
         
-        let response: Response;
-
-        try {
-          // Create abort controller with 3-minute timeout
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 180000); // 3 minutes
-          
-          console.log(`[${requestId}] 🚀 Making API call with 180s timeout...`);
-          
-          response = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${THESYS_API_KEY}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify(c1Payload),
-            signal: controller.signal
-          });
-          
-          clearTimeout(timeoutId);
-          console.log(`[${requestId}] 📥 Thesys response status: ${response.status}`);
-        } catch (err) {
-          lastErrorMessage = err instanceof Error ? err.message : String(err);
-          
-          // Distinguish between timeout and other errors
-          if (err instanceof Error && err.name === 'AbortError') {
-            console.error(`[${requestId}] ⏱️ Thesys API call timed out after 180s for ${endpoint}`);
-            lastErrorMessage = 'API call timed out after 3 minutes';
-          } else {
-            console.error(`[${requestId}] Analysis service call failed for ${endpoint}:`, lastErrorMessage);
-          }
-          
-          continue;
-        }
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          const errorMessage = `Analysis service request failed: ${response.status} ${errorText}`;
-          console.error(`Analysis service error from ${endpoint}:`, errorMessage);
-
-          if (response.status === 404) {
-            lastErrorMessage = errorMessage;
-            continue;
-          }
-
-          throw new Error(errorMessage);
-        }
-
-        let apiResponse: any;
-        const responseText = await response.text();
+        console.log(`[${requestId}] 🚀 Making OpenAI API call with 180s timeout...`);
         
-        console.log("Raw API response (first 500 chars):", responseText.substring(0, 500));
+        response = await fetch(openaiEndpoint, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${OPENAI_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(c1Payload),
+          signal: controller.signal
+        });
         
-        try {
-          apiResponse = JSON.parse(responseText);
-        } catch (parseError) {
-          console.error("Failed to parse API response as JSON:", parseError);
-          throw new Error(`Invalid JSON response from analysis service: ${responseText.substring(0, 200)}`);
-        }
+        clearTimeout(timeoutId);
+        console.log(`[${requestId}] 📥 OpenAI response status: ${response.status}`);
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : String(err);
+        
+        // Distinguish between timeout and other errors
+        if (err instanceof Error && err.name === 'AbortError') {
+          console.error(`[${requestId}] ⏱️ OpenAI API call timed out after 180s`);
+          throw new Error('OpenAI API call timed out after 3 minutes');
+        } else {
+          console.error(`[${requestId}] OpenAI API call failed:`, errorMessage);
+          throw new Error(`OpenAI API call failed: ${errorMessage}`);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        const errorMessage = `OpenAI API request failed: ${response.status} ${errorText}`;
+        console.error(`[${requestId}] OpenAI API error:`, errorMessage);
+        throw new Error(errorMessage);
+      }
+
+      let apiResponse: any;
+      const responseText = await response.text();
+      
+      console.log("Raw API response (first 500 chars):", responseText.substring(0, 500));
+      
+      try {
+        apiResponse = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error("Failed to parse API response as JSON:", parseError);
+        throw new Error(`Invalid JSON response from OpenAI: ${responseText.substring(0, 200)}`);
+      }
         
         // Parse OpenAI-compatible response
         if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
@@ -4235,20 +4132,8 @@ YOU MUST:
           }
         } else {
           console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
-          throw new Error("Invalid response format from analysis service");
+          throw new Error("Invalid response format from OpenAI");
         }
-        
-        break;
-      }
-
-      if (c1Data === undefined) {
-        console.error(`[${requestId}] ❌ All analysis endpoints failed. Last error: ${lastErrorMessage}`);
-        
-        // Update dashboard status to failed and send admin alert
-        await markDashboardFailed(adminSupabase as any, slug, lastErrorMessage || 'Unknown error', requestId, user.email, subject, report_type);
-          
-        throw new Error(`All analysis endpoints failed: ${lastErrorMessage}`);
-      }
 
       console.log("Analysis response received");
 
