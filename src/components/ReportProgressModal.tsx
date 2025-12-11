@@ -128,7 +128,7 @@ export function ReportProgressModal({
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription className="ml-2">
-                You can navigate away if needed - we'll notify you when your report is ready. Stay here to watch real-time progress. Reports typically complete in 3-5 minutes (15-20 minutes for Maximum Detail).
+                You can navigate away if needed - we'll send you a browser notification and email when your report is ready. Stay here to watch real-time progress. Reports typically complete in 3-5 minutes (15-20 minutes for Maximum Detail).
               </AlertDescription>
             </Alert>
           )}
