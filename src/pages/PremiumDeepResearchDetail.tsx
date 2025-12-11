@@ -437,7 +437,7 @@ export default function PremiumDeepResearchDetail() {
         p: ({ node, children, ...props }) => (
           <p {...props} className={isCitations 
             ? "mb-2 text-sm leading-relaxed text-muted-foreground break-all" 
-            : "mb-4 leading-relaxed text-foreground/90"
+            : "mb-6 text-base leading-7 text-foreground/90"
           }>{children}</p>
         ),
         ul: ({ node, ...props }) => (
@@ -504,7 +504,7 @@ export default function PremiumDeepResearchDetail() {
     if (!chartData || chartData.length === 0) {
       return (
         <>
-          <div className="prose prose-slate dark:prose-invert max-w-none">
+          <div className="prose prose-lg prose-slate dark:prose-invert max-w-none prose-p:text-base prose-p:leading-7 prose-p:mb-6 prose-headings:text-foreground prose-strong:text-foreground">
             {renderMarkdown(mainContent)}
           </div>
           {citationsContent && (
@@ -550,7 +550,7 @@ export default function PremiumDeepResearchDetail() {
       paragraphs.forEach((paragraph, pIndex) => {
         // Render the paragraph
         elements.push(
-          <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-slate dark:prose-invert max-w-none">
+          <div key={`p-${sectionIndex}-${pIndex}`} className="prose prose-lg prose-slate dark:prose-invert max-w-none prose-p:text-base prose-p:leading-7 prose-p:mb-6 prose-headings:text-foreground prose-strong:text-foreground">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               rehypePlugins={[rehypeRaw]}
@@ -812,7 +812,7 @@ export default function PremiumDeepResearchDetail() {
                 </AlertDescription>
               </Alert>
 
-              <div className="mt-6">
+              <div className="mt-8 space-y-6">
                 {renderContentWithCharts()}
               </div>
             </>
