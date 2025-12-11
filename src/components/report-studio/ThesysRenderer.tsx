@@ -2024,7 +2024,19 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 
     case 'GanttChart':
       // === PROJECT TIMELINE VISUALIZATION ===
-      // Displays phases, sprints, and milestones on a timeline
+      // RESTRICTED: Only render for practice assessment reports
+      // For other report types, return null (skip rendering)
+      // Check for practice-related context in props or title
+      const isPracticeAssessment = 
+        props.reportType === 'practice' ||
+        props.reportType === 'practice-assessment' ||
+        (props.title && props.title.toLowerCase().includes('practice')) ||
+        (props.context?.reportType === 'practice');
+      
+      if (!isPracticeAssessment) {
+        console.log('[ThesysRenderer] GanttChart skipped - only available for practice assessments');
+        return null;
+      }
       
       // Ensure we have some data to render
       if (!props.phases && !props.milestones && !props.sprints && !props.startDate) {
