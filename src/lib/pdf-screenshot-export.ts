@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 /**
  * Screenshot-Based PDF Export
  * Captures the report as pixel-perfect screenshots

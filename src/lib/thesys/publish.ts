@@ -37,33 +37,160 @@ export interface PublishDesignResult {
 
 const cleanString = (value?: string) => value?.trim() ?? "";
 
+// Error categories for better visibility and debugging
+export type ErrorCategory = 
+  | 'TIMEOUT'
+  | 'RATE_LIMIT'
+  | 'AUTH_ERROR'
+  | 'NETWORK_ERROR'
+  | 'PARSE_ERROR'
+  | 'VALIDATION_ERROR'
+  | 'NOT_FOUND'
+  | 'CREDITS_EXHAUSTED'
+  | 'API_ERROR'
+  | 'UNKNOWN';
+
+export interface CategorizedError {
+  category: ErrorCategory;
+  message: string;
+  isRetryable: boolean;
+  userFriendlyMessage: string;
+  suggestedAction?: string;
+}
+
 // Categorize errors for better visibility and debugging
-function categorizeError(message: string): string {
+export function categorizeError(message: string): CategorizedError {
   const lowered = message.toLowerCase();
   
-  if (lowered.includes('timeout') || lowered.includes('timed out')) {
-    return 'TIMEOUT';
+  if (lowered.includes('timeout') || lowered.includes('timed out') || lowered.includes('aborted')) {
+    return {
+      category: 'TIMEOUT',
+      message,
+      isRetryable: true,
+      userFriendlyMessage: 'Report generation timed out',
+      suggestedAction: 'Try reducing Maximum Detail settings or Chart Density'
+    };
   }
   if (lowered.includes('rate limit') || lowered.includes('429')) {
-    return 'RATE_LIMIT';
+    return {
+      category: 'RATE_LIMIT',
+      message,
+      isRetryable: true,
+      userFriendlyMessage: 'AI service is temporarily overloaded',
+      suggestedAction: 'Please wait a few minutes and try again'
+    };
   }
   if (lowered.includes('unauthorized') || lowered.includes('401') || lowered.includes('api key')) {
-    return 'AUTH_ERROR';
+    return {
+      category: 'AUTH_ERROR',
+      message,
+      isRetryable: false,
+      userFriendlyMessage: 'Authentication error with AI service',
+      suggestedAction: 'Contact support if this persists'
+    };
   }
-  if (lowered.includes('network') || lowered.includes('fetch') || lowered.includes('connection')) {
-    return 'NETWORK_ERROR';
+  if (lowered.includes('network') || lowered.includes('fetch') || lowered.includes('connection') || lowered.includes('econnreset')) {
+    return {
+      category: 'NETWORK_ERROR',
+      message,
+      isRetryable: true,
+      userFriendlyMessage: 'Network connection issue',
+      suggestedAction: 'Check your connection and try again'
+    };
   }
-  if (lowered.includes('json') || lowered.includes('parse')) {
-    return 'PARSE_ERROR';
+  if (lowered.includes('json') || lowered.includes('parse') || lowered.includes('syntax')) {
+    return {
+      category: 'PARSE_ERROR',
+      message,
+      isRetryable: true,
+      userFriendlyMessage: 'AI response was malformed',
+      suggestedAction: 'Try generating the report again'
+    };
   }
   if (lowered.includes('validation') || lowered.includes('invalid')) {
-    return 'VALIDATION_ERROR';
+    return {
+      category: 'VALIDATION_ERROR',
+      message,
+      isRetryable: false,
+      userFriendlyMessage: 'Invalid input parameters',
+      suggestedAction: 'Check your report settings and try again'
+    };
   }
   if (lowered.includes('not found') || lowered.includes('404')) {
-    return 'NOT_FOUND';
+    return {
+      category: 'NOT_FOUND',
+      message,
+      isRetryable: false,
+      userFriendlyMessage: 'Required resource not found',
+      suggestedAction: 'Contact support if this persists'
+    };
+  }
+  if (lowered.includes('credit') || lowered.includes('token') || lowered.includes('quota')) {
+    return {
+      category: 'CREDITS_EXHAUSTED',
+      message,
+      isRetryable: false,
+      userFriendlyMessage: 'You have run out of report credits',
+      suggestedAction: 'Request additional credits from your administrator'
+    };
+  }
+  if (lowered.includes('api') || lowered.includes('500') || lowered.includes('502') || lowered.includes('503')) {
+    return {
+      category: 'API_ERROR',
+      message,
+      isRetryable: true,
+      userFriendlyMessage: 'AI service encountered an error',
+      suggestedAction: 'Please try again in a few minutes'
+    };
   }
   
-  return 'UNKNOWN';
+  return {
+    category: 'UNKNOWN',
+    message,
+    isRetryable: true,
+    userFriendlyMessage: 'An unexpected error occurred',
+    suggestedAction: 'Please try again or contact support'
+  };
+}
+
+// Send admin alert for report failures
+async function sendAdminAlert(options: {
+  slug: string;
+  userEmail: string;
+  userName?: string;
+  reportTitle?: string;
+  errorMessage: string;
+  errorCategory: ErrorCategory;
+  reportType?: string;
+  duration?: number;
+}) {
+  try {
+    console.log('📧 [publishDesign] Sending admin alert for failure:', {
+      slug: options.slug,
+      category: options.errorCategory,
+    });
+    
+    const { error } = await supabase.functions.invoke('send-admin-alert', {
+      body: {
+        alertType: 'report_failed',
+        reportSlug: options.slug,
+        userEmail: options.userEmail,
+        userName: options.userName,
+        reportTitle: options.reportTitle || options.slug,
+        errorMessage: `[${options.errorCategory}] ${options.errorMessage}`,
+        reportType: options.reportType,
+        requestId: `frontend-${Date.now()}`,
+      }
+    });
+    
+    if (error) {
+      console.error('❌ [publishDesign] Failed to send admin alert:', error);
+    } else {
+      console.log('✅ [publishDesign] Admin alert sent successfully');
+    }
+  } catch (alertError) {
+    console.error('❌ [publishDesign] Exception sending admin alert:', alertError);
+  }
 }
 
 export async function publishDesign(
@@ -154,6 +281,28 @@ export async function publishDesign(
 
   console.log("📤 [publishDesign] Invoking build function with payload:", payload);
   
+  // Get user info for alerts
+  let userEmail = 'unknown';
+  let userName: string | undefined;
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    userEmail = user?.email || 'unknown';
+    
+    // Try to get user profile for name
+    if (user?.id) {
+      const { data: profile } = await supabase
+        .from('user_profiles')
+        .select('company_name')
+        .eq('user_id', user.id)
+        .single();
+      userName = profile?.company_name || undefined;
+    }
+  } catch (e) {
+    console.warn('[publishDesign] Could not get user info:', e);
+  }
+  
+  const startTime = Date.now();
+  
   try {
     // Set a timeout for the function call (uses shared config)
     const timeoutPromise = new Promise((_, reject) => {
@@ -169,15 +318,16 @@ export async function publishDesign(
     console.log("📥 [publishDesign] Response received:", { data, error });
 
     if (error) {
-      // Categorize error for better visibility
+      const duration = Date.now() - startTime;
       const errorMessage = error instanceof Error ? error.message : String(error);
-      const errorCategory = categorizeError(errorMessage);
+      const categorized = categorizeError(errorMessage);
       
       console.error("❌ [publishDesign] Error from build function:", {
         message: errorMessage,
-        category: errorCategory,
+        category: categorized.category,
         slug,
         reportType: payload.report_type,
+        duration,
       });
       
       // Log error to edge_function_errors table with category
@@ -191,7 +341,10 @@ export async function publishDesign(
           metadata: { 
             slug,
             reportType: payload.report_type as string,
-            category: errorCategory,
+            category: categorized.category,
+            isRetryable: categorized.isRetryable,
+            duration_ms: duration,
+            source: 'frontend',
             timestamp: new Date().toISOString(),
           } as any
         }]);
@@ -209,7 +362,7 @@ export async function publishDesign(
           .from('dashboard')
           .update({ 
             processing_status: 'failed',
-            processing_error: `[${errorCategory}] ${errorMessage}`,
+            processing_error: `[${categorized.category}] ${categorized.userFriendlyMessage}. ${categorized.suggestedAction || ''}`,
             updated_at: new Date().toISOString()
           })
           .eq('slug', slug);
@@ -221,15 +374,30 @@ export async function publishDesign(
         console.error('Exception while updating dashboard:', updateErr);
       }
       
+      // Send admin alert for the failure
+      await sendAdminAlert({
+        slug,
+        userEmail,
+        userName,
+        reportTitle: subject,
+        errorMessage,
+        errorCategory: categorized.category,
+        reportType: reportType || undefined,
+        duration,
+      });
+      
       const message =
         error instanceof Error
           ? error.message
           : (error as FunctionsError)?.message ?? "Failed to publish design";
-      throw new Error(`[${errorCategory}] ${message}`);
+      throw new Error(`[${categorized.category}] ${message}`);
     }
 
     if (!data) {
+      const duration = Date.now() - startTime;
       console.error("❌ [publishDesign] No data returned from build function");
+      
+      const categorized = categorizeError('No data returned from build function');
       
       // Mark as failed
       try {
@@ -237,7 +405,7 @@ export async function publishDesign(
           .from('dashboard')
           .update({ 
             processing_status: 'failed',
-            processing_error: 'Build function returned no data',
+            processing_error: `[${categorized.category}] Build function returned no data`,
             updated_at: new Date().toISOString()
           })
           .eq('slug', slug);
@@ -248,6 +416,18 @@ export async function publishDesign(
       } catch (updateErr) {
         console.error('Exception while updating dashboard:', updateErr);
       }
+      
+      // Send admin alert
+      await sendAdminAlert({
+        slug,
+        userEmail,
+        userName,
+        reportTitle: subject,
+        errorMessage: 'Build function returned no data',
+        errorCategory: categorized.category,
+        reportType: reportType || undefined,
+        duration,
+      });
       
       throw new Error("Build function returned no data");
     }
@@ -256,8 +436,16 @@ export async function publishDesign(
     return (data ?? {}) as PublishDesignResult;
     
   } catch (error) {
+    const duration = Date.now() - startTime;
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const categorized = categorizeError(errorMessage);
+    
     // Handle timeout or other errors
-    console.error("❌ [publishDesign] Exception during build:", error);
+    console.error("❌ [publishDesign] Exception during build:", {
+      error,
+      category: categorized.category,
+      duration,
+    });
     
     // Mark dashboard as failed
     try {
@@ -265,7 +453,7 @@ export async function publishDesign(
         .from('dashboard')
         .update({ 
           processing_status: 'failed',
-          processing_error: error instanceof Error ? error.message : 'Unknown error',
+          processing_error: `[${categorized.category}] ${categorized.userFriendlyMessage}. ${categorized.suggestedAction || ''}`,
           updated_at: new Date().toISOString()
         })
         .eq('slug', slug);
@@ -275,6 +463,20 @@ export async function publishDesign(
       }
     } catch (updateErr) {
       console.error('Exception while updating dashboard:', updateErr);
+    }
+    
+    // Send admin alert for the failure (only if not already sent in error block above)
+    if (!errorMessage.startsWith('[')) {
+      await sendAdminAlert({
+        slug,
+        userEmail,
+        userName,
+        reportTitle: subject,
+        errorMessage,
+        errorCategory: categorized.category,
+        reportType: reportType || undefined,
+        duration,
+      });
     }
     
     throw error;
