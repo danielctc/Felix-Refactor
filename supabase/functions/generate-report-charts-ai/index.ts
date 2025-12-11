@@ -52,19 +52,26 @@ Deno.serve(async (req) => {
 
     const systemPrompt = `You are a data visualization expert. Analyze research reports and extract data that can be visualized as charts.
 
-Your task is to identify 4-6 distinct data visualizations from the content. For EACH visualization, choose the MOST APPROPRIATE chart type:
+Your task is to identify 4-6 distinct data visualizations from the content. You MUST use VARIETY in chart types.
+
+MANDATORY CHART DISTRIBUTION (follow this order of priority):
+1. First chart: PIE (market share, breakdown, composition - any "parts of whole" data)
+2. Second chart: LINE or AREA (trends over time, growth, projections, yearly data)
+3. Third chart: RADAR (capability scores, feature comparisons, ratings across dimensions)
+4. Fourth chart: BAR (rankings, top N comparisons, category values)
+5. Fifth/Sixth: Mix of any type not yet used, or SCATTER if correlation data exists
 
 CHART TYPE SELECTION RULES:
-- PIE: For market share, percentage breakdowns, composition data (2-7 segments only). Use when showing "parts of a whole".
-- LINE: For trends over time, yearly progressions, growth rates. Must have time on X-axis.
-- AREA: For cumulative/stacked data over time periods, showing magnitude changes. Good for showing volume/quantity over time.
-- RADAR: For comparing multiple metrics across few entities (3-8 metrics, 1-3 entities). Good for capability scores, ratings, feature comparisons.
-- SCATTER: For showing correlations between two numeric variables. Needs two numeric axes.
-- BAR: For rankings, comparisons, top N lists. Default for category vs. value comparisons.
+- PIE: Market share %, adoption rates %, budget allocation, category breakdown (2-7 segments, values sum to ~100)
+- LINE: Year-over-year trends, growth trajectories, price changes over time
+- AREA: Revenue growth, cumulative metrics, volume over time periods
+- RADAR: Technology capabilities (1-10 scale), vendor comparisons across metrics, feature ratings
+- SCATTER: Correlation data (cost vs benefit, size vs performance)
+- BAR: Rankings, "Top 5/10" lists, single-dimension comparisons
 
-DIVERSITY REQUIREMENT: You MUST use at least 3 different chart types. Do NOT use the same type more than twice.
+CRITICAL: Do NOT create more than 2 bar charts. Prioritize pie, line, radar, and area charts.
 
-OUTPUT FORMAT: Return ONLY valid JSON (no markdown, no code blocks) with this exact structure:
+OUTPUT FORMAT: Return ONLY valid JSON (no markdown, no code blocks):
 {
   "charts": [
     {
@@ -81,16 +88,17 @@ OUTPUT FORMAT: Return ONLY valid JSON (no markdown, no code blocks) with this ex
 }
 
 DATA RULES:
-- Extract REAL numbers from the text (percentages, dollar amounts, counts, etc.)
-- Each chart needs at least 2 data points
-- For PIE charts: values should sum to ~100 if showing percentages
-- For LINE/AREA charts: data should be sorted by time (earliest to latest)
-- For RADAR charts: provide scores/ratings (typically 1-10 or 1-100 scale)
-- Use "label" and "value" as the default key names unless the data has natural category names
+- Extract REAL numbers from the text (percentages, dollar amounts, counts, scores)
+- Each chart needs at least 3 data points (except scatter which needs pairs)
+- PIE: percentages summing to ~100, or proportional values
+- LINE/AREA: chronological order (earliest to latest)
+- RADAR: scores on 1-10 or 1-100 scale, 4-8 dimensions
 
-If you cannot find enough data for 4 charts, return fewer. Quality over quantity.`;
+If report lacks variety of data, create radar charts by synthesizing comparative scores mentioned qualitatively.`;
 
-    const userPrompt = `Analyze this research report and extract 4-6 visualizable data sets. Remember to use at least 3 different chart types (pie, line, area, radar, scatter, bar).
+    const userPrompt = `Analyze this research report and extract 4-6 visualizable data sets.
+
+IMPORTANT: Create chart variety - aim for: 1 pie, 1-2 line/area, 1 radar, and only 1-2 bar charts maximum.
 
 Report Content:
 ${truncatedMarkdown}`;
