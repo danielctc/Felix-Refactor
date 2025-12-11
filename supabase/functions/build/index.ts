@@ -3451,28 +3451,10 @@ If you need to show configuration options or settings, use a Table or List compo
         });
     }
 
-    // Return immediately with 202 Accepted - processing continues in background
-    const responsePromise = new Response(
-      JSON.stringify({
-        slug,
-        status: 'processing',
-        message: isMaximumDetail 
-          ? `Chunked generation started with ${sections.length} sections. Estimated time: ${Math.ceil(sections.length * 3)} minutes.`
-          : 'Report generation started. Poll for completion.',
-        chunked: isMaximumDetail,
-        sections: isMaximumDetail ? sections.length : undefined
-      }),
-      {
-        status: 202,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      }
-    );
-
-    // Continue processing in background (function stays alive)
-    console.log(`[${requestId}] Starting background report generation...`);
+    // Keep request alive until completion - don't use EdgeRuntime.waitUntil
+    // This prevents premature function shutdown that was causing stuck reports
+    console.log(`[${requestId}] Starting synchronous report generation (keeping request alive)...`);
     
-    // Wrap the rest of the processing in a promise that continues after response
-    EdgeRuntime.waitUntil((async () => {
     try {
     const checkExecutionTime = () => {
       const elapsed = Date.now() - requestStart;
@@ -4810,19 +4792,36 @@ YOU MUST:
       console.error(`[${requestId}] Failed to send notification (non-critical):`, notifError);
       // Don't fail the build if notification fails
     }
-    } catch (backgroundError) {
-      // Global error handler for background task - ensures dashboard is marked as failed
-      const errorMessage = backgroundError instanceof Error 
-        ? backgroundError.message 
-        : String(backgroundError);
-      console.error(`[${requestId}] ❌ Background task failed:`, errorMessage);
+    // Return success response after completion
+    const totalDuration = Date.now() - requestStart;
+    console.log(`[${requestId}] ✅ Report generation completed successfully in ${(totalDuration / 1000).toFixed(1)}s`);
+    
+    return new Response(
+      JSON.stringify({
+        slug,
+        status: 'completed',
+        message: 'Report generation completed successfully.',
+        duration_seconds: Math.round(totalDuration / 1000)
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      }
+    );
+    
+    } catch (generationError) {
+      // Error handler for generation - ensures dashboard is marked as failed
+      const errorMessage = generationError instanceof Error 
+        ? generationError.message 
+        : String(generationError);
+      console.error(`[${requestId}] ❌ Report generation failed:`, errorMessage);
       
       // Mark dashboard as failed
       try {
         await markDashboardFailed(
           adminSupabase as any, 
           slug, 
-          `[API_ERROR] ${errorMessage}`, 
+          `[GENERATION_ERROR] ${errorMessage}`, 
           requestId, 
           user?.email, 
           subject, 
@@ -4831,10 +4830,20 @@ YOU MUST:
       } catch (markError) {
         console.error(`[${requestId}] Failed to mark dashboard as failed:`, markError);
       }
+      
+      // Return error response
+      return new Response(
+        JSON.stringify({
+          slug,
+          status: 'failed',
+          error: errorMessage
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        }
+      );
     }
-  })());
-
-    return responsePromise;
     
   } catch (error) {
     const duration = Date.now() - requestStart;
