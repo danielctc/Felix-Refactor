@@ -61,7 +61,7 @@ function ProcessingReportCard({ report, isAdmin }: ProcessingReportCardProps) {
   };
 
   const handleDelete = () => {
-    deleteReport.mutate(report.slug);
+    deleteReport.mutate({ slug: report.slug, isAdmin: isAdmin ?? false });
   };
   
   return (
@@ -195,7 +195,7 @@ export function ProcessingReportsSection() {
 
   const handleDeleteAllFailed = () => {
     const slugs = failedReports.map(r => r.slug);
-    deleteAllFailed.mutate(slugs);
+    deleteAllFailed.mutate({ slugs, isAdmin });
     setShowDeleteAllDialog(false);
   };
   
