@@ -701,9 +701,9 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
           },
           body: JSON.stringify(contentPayload),
         },
-        comparisonOpts?.timeoutMs || 180000, // Use optimized timeout for comparisons, 3 min default
+        comparisonOpts?.timeoutMs || 90000, // Reduced to 90s to allow faster fallback
         requestId,
-        comparisonOpts?.retries ?? 1 // Reduced retries to allow faster fallback
+        0 // No retries - fail fast to fallback
       );
       
       if (!contentResponse.ok) {
@@ -4046,11 +4046,11 @@ YOU MUST:
 
       // Try OpenAI first
       try {
-        // Create abort controller with 3-minute timeout
+        // Create abort controller with 90s timeout (faster fallback)
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 180000); // 3 minutes
+        const timeoutId = setTimeout(() => controller.abort(), 90000); // 90 seconds
         
-        console.log(`[${requestId}] 🚀 Making OpenAI API call with 180s timeout...`);
+        console.log(`[${requestId}] 🚀 Making OpenAI API call with 90s timeout...`);
         
         response = await fetch(openaiEndpoint, {
           method: "POST",
