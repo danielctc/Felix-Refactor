@@ -156,6 +156,32 @@ export default function PremiumDeepResearchDetail() {
     },
   });
 
+  // Split markdown into main content and citations - MUST be before early returns to avoid hooks order issue
+  const { mainContent, citationsContent, citationCount, reportMarkdown } = useMemo(() => {
+    const outputData = report?.output_data as any;
+    const rawMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || outputData?.markdown || "";
+    const markdown = fixMarkdownTables(rawMarkdown);
+    
+    if (!markdown) return { mainContent: '', citationsContent: '', citationCount: 0, reportMarkdown: '' };
+    
+    // Find citations section (## References, ## Sources, ## Citations, ## Bibliography)
+    const citationsMatch = markdown.match(/\n(#{1,2}\s*(References|Sources|Citations|Bibliography)[\s\S]*)/i);
+    
+    if (citationsMatch) {
+      const citationsStart = markdown.indexOf(citationsMatch[1]);
+      const main = markdown.substring(0, citationsStart).trim();
+      const citations = citationsMatch[1].trim();
+      
+      // Count citations (numbered items like [1], [2], etc. or list items)
+      const citationMatches = citations.match(/\[\d+\]|\d+\.\s+http|^\s*-\s+http/gm);
+      const count = citationMatches ? citationMatches.length : 0;
+      
+      return { mainContent: main, citationsContent: citations, citationCount: count, reportMarkdown: markdown };
+    }
+    
+    return { mainContent: markdown, citationsContent: '', citationCount: 0, reportMarkdown: markdown };
+  }, [report?.output_data]);
+
   if (isLoading) {
     return (
       <DashboardLayout>
@@ -187,8 +213,6 @@ export default function PremiumDeepResearchDetail() {
   }
 
   const outputData = report.output_data as any;
-  const rawMarkdown = outputData?.output?.content || outputData?.text || outputData?.report_markdown || outputData?.markdown || "";
-  const reportMarkdown = fixMarkdownTables(rawMarkdown);
   const summary = outputData?.summary || report.question;
   const chartData = outputData?.chart_data || outputData?.chartDataPoints || [];
   
@@ -362,27 +386,6 @@ export default function PremiumDeepResearchDetail() {
     }
   };
 
-  // Split markdown into main content and citations
-  const { mainContent, citationsContent, citationCount } = useMemo(() => {
-    if (!reportMarkdown) return { mainContent: '', citationsContent: '', citationCount: 0 };
-    
-    // Find citations section (## References, ## Sources, ## Citations, ## Bibliography)
-    const citationsMatch = reportMarkdown.match(/\n(#{1,2}\s*(References|Sources|Citations|Bibliography)[\s\S]*)/i);
-    
-    if (citationsMatch) {
-      const citationsStart = reportMarkdown.indexOf(citationsMatch[1]);
-      const main = reportMarkdown.substring(0, citationsStart).trim();
-      const citations = citationsMatch[1].trim();
-      
-      // Count citations (numbered items like [1], [2], etc. or list items)
-      const citationMatches = citations.match(/\[\d+\]|\d+\.\s+http|^\s*-\s+http/gm);
-      const count = citationMatches ? citationMatches.length : 0;
-      
-      return { mainContent: main, citationsContent: citations, citationCount: count };
-    }
-    
-    return { mainContent: reportMarkdown, citationsContent: '', citationCount: 0 };
-  }, [reportMarkdown]);
 
   // Helper to render markdown with custom components
   const renderMarkdown = (content: string, isCitations: boolean = false) => (
