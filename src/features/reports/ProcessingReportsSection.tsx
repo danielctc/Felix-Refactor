@@ -31,10 +31,10 @@ import {
 
 interface ProcessingReportCardProps {
   report: ProcessingReport;
-  onRetry?: (slug: string) => void;
+  isAdmin?: boolean;
 }
 
-function ProcessingReportCard({ report }: ProcessingReportCardProps) {
+function ProcessingReportCard({ report, isAdmin }: ProcessingReportCardProps) {
   const navigate = useNavigate();
   const deleteReport = useDeleteFailedReport();
   const isFailed = report.processing_status === 'failed';
@@ -48,6 +48,8 @@ function ProcessingReportCard({ report }: ProcessingReportCardProps) {
   const title = report.c1_response?.title || 
                 report.c1_response?.subject || 
                 report.slug.replace(/-/g, ' ').replace(/^\w/, c => c.toUpperCase());
+
+  const ownerInfo = isAdmin && report.owner_email ? ` (${report.owner_email})` : '';
   
   const timeAgo = report.updated_at 
     ? formatDistanceToNow(new Date(report.updated_at), { addSuffix: true })
@@ -82,8 +84,9 @@ function ProcessingReportCard({ report }: ProcessingReportCardProps) {
             ) : (
               <XCircle className="h-4 w-4 text-destructive flex-shrink-0" />
             )}
-            <CardTitle className="text-sm font-medium line-clamp-1">
+            <CardTitle className="text-sm font-medium line-clamp-1" title={title + ownerInfo}>
               {title}
+              {ownerInfo && <span className="text-muted-foreground font-normal">{ownerInfo}</span>}
             </CardTitle>
           </div>
           
@@ -176,9 +179,12 @@ function ProcessingReportCard({ report }: ProcessingReportCardProps) {
 }
 
 export function ProcessingReportsSection() {
-  const { data: processingReports = [], isPending, isError } = useProcessingReports();
+  const { data, isPending, isError } = useProcessingReports();
   const deleteAllFailed = useDeleteAllFailedReports();
   const [showDeleteAllDialog, setShowDeleteAllDialog] = useState(false);
+
+  const processingReports = data?.reports || [];
+  const isAdmin = data?.isAdmin || false;
   
   if (isPending || isError || processingReports.length === 0) {
     return null;
@@ -195,7 +201,8 @@ export function ProcessingReportsSection() {
   
   return (
     <div className="space-y-4">
-      {failedReports.length > 0 && (
+      {/* Failed Reports Section - Admin Only */}
+      {isAdmin && failedReports.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -240,7 +247,7 @@ export function ProcessingReportsSection() {
           </div>
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {failedReports.map((report) => (
-              <ProcessingReportCard key={report.slug} report={report} />
+              <ProcessingReportCard key={report.slug} report={report} isAdmin={isAdmin} />
             ))}
           </div>
         </div>
