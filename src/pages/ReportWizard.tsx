@@ -503,37 +503,14 @@ function ReportWizardContent() {
                         });
 
                         if (report) {
-                          console.log('[ReportWizard] Report generated successfully:', report);
+                          console.log('[ReportWizard] Report generation initiated:', report);
                           setProgressStage("complete");
                           toast({
                             title: "Report is generating!",
-                            description: "We'll email you when it's ready. Redirecting to your reports...",
+                            description: "We'll send you a browser notification and email when it's ready.",
                           });
-                          
-                          // Send email notification
-                          (async () => {
-                            try {
-                              const { data: { user } } = await supabase.auth.getUser();
-                              if (user?.email) {
-                                await supabase.functions.invoke('send-email', {
-                                  body: {
-                                    templateKey: 'report_completed',
-                                    recipientEmail: user.email,
-                                    variables: {
-                                      reportTitle: reportTitle || 'Your report',
-                                      userName: user.email.split('@')[0],
-                                      reportUrl: `${window.location.origin}/d/${report.slug || `${customWizard.slug}-${Date.now()}`}`
-                                    }
-                                  }
-                                });
-                                console.log('[ReportWizard] Email notification queued');
-                              }
-                            } catch (error) {
-                              console.error('[ReportWizard] Failed to queue email:', error);
-                            }
-                          })();
-                          
-                          setTimeout(() => navigate('/reports'), 500);
+                          // Navigate to report page to monitor progress - email will be sent when processing_status changes to completed
+                          setTimeout(() => navigate(`/d/${report.slug}`), 500);
                         } else {
                           console.error('[ReportWizard] buildReport returned null');
                           setProgressStage("error");
@@ -638,36 +615,14 @@ function ReportWizardContent() {
                         });
 
                         if (report) {
+                          console.log('[ReportWizard:DynamicForm] Report generation initiated:', report);
                           setProgressStage("complete");
                           toast({
                             title: "Report is generating!",
-                            description: "We'll email you when it's ready. Redirecting to your reports...",
+                            description: "We'll send you a browser notification and email when it's ready.",
                           });
-                          
-                          // Send email notification
-                          (async () => {
-                            try {
-                              const { data: { user } } = await supabase.auth.getUser();
-                              if (user?.email) {
-                                await supabase.functions.invoke('send-email', {
-                                  body: {
-                                    templateKey: 'report_completed',
-                                    recipientEmail: user.email,
-                                    variables: {
-                                      reportTitle: reportTitle || 'Your report',
-                                      userName: user.email.split('@')[0],
-                                      reportUrl: `${window.location.origin}/d/${report.slug || `${customWizard.slug}-${Date.now()}`}`
-                                    }
-                                  }
-                                });
-                                console.log('[ReportWizard:DynamicForm] Email notification queued');
-                              }
-                            } catch (error) {
-                              console.error('[ReportWizard:DynamicForm] Failed to queue email:', error);
-                            }
-                          })();
-                          
-                          setTimeout(() => navigate('/reports'), 500);
+                          // Navigate to report page to monitor progress - email will be sent when processing_status changes to completed
+                          setTimeout(() => navigate(`/d/${report.slug}`), 500);
                         }
                       } catch (error: any) {
                         console.error("Error:", error);
