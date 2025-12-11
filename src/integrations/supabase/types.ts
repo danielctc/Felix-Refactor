@@ -2848,6 +2848,42 @@ export type Database = {
           },
         ]
       }
+      tier_limits: {
+        Row: {
+          created_at: string | null
+          daily_credits: number
+          features: Json | null
+          id: string
+          is_active: boolean | null
+          max_reports_per_day: number | null
+          monthly_credits: number
+          tier: Database["public"]["Enums"]["subscription_tier"]
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          daily_credits?: number
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          max_reports_per_day?: number | null
+          monthly_credits?: number
+          tier: Database["public"]["Enums"]["subscription_tier"]
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          daily_credits?: number
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          max_reports_per_day?: number | null
+          monthly_credits?: number
+          tier?: Database["public"]["Enums"]["subscription_tier"]
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       topic_monitors: {
         Row: {
           category: string
@@ -2899,6 +2935,86 @@ export type Database = {
         }
         Relationships: []
       }
+      usage_alerts: {
+        Row: {
+          alert_type: string
+          created_at: string | null
+          email_template: string | null
+          id: string
+          is_active: boolean | null
+          notify_admin: boolean | null
+          notify_user: boolean | null
+          threshold_percent: number
+          updated_at: string | null
+        }
+        Insert: {
+          alert_type: string
+          created_at?: string | null
+          email_template?: string | null
+          id?: string
+          is_active?: boolean | null
+          notify_admin?: boolean | null
+          notify_user?: boolean | null
+          threshold_percent?: number
+          updated_at?: string | null
+        }
+        Update: {
+          alert_type?: string
+          created_at?: string | null
+          email_template?: string | null
+          id?: string
+          is_active?: boolean | null
+          notify_admin?: boolean | null
+          notify_user?: boolean | null
+          threshold_percent?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      usage_logs: {
+        Row: {
+          action: string
+          created_at: string | null
+          credits_used: number
+          id: string
+          metadata: Json | null
+          report_id: string | null
+          report_slug: string | null
+          report_type: string | null
+          user_id: string
+        }
+        Insert: {
+          action?: string
+          created_at?: string | null
+          credits_used?: number
+          id?: string
+          metadata?: Json | null
+          report_id?: string | null
+          report_slug?: string | null
+          report_type?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          credits_used?: number
+          id?: string
+          metadata?: Json | null
+          report_id?: string | null
+          report_slug?: string | null
+          report_type?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_logs_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "report"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_profiles: {
         Row: {
           advanced_builder_enabled: boolean
@@ -2914,6 +3030,9 @@ export type Database = {
           search_credits: number | null
           search_credits_refresh_at: string | null
           status: Database["public"]["Enums"]["profile_status"] | null
+          subscription_tier:
+            | Database["public"]["Enums"]["subscription_tier"]
+            | null
           updated_at: string | null
           user_id: string
           user_type: Database["public"]["Enums"]["user_type"] | null
@@ -2932,6 +3051,9 @@ export type Database = {
           search_credits?: number | null
           search_credits_refresh_at?: string | null
           status?: Database["public"]["Enums"]["profile_status"] | null
+          subscription_tier?:
+            | Database["public"]["Enums"]["subscription_tier"]
+            | null
           updated_at?: string | null
           user_id: string
           user_type?: Database["public"]["Enums"]["user_type"] | null
@@ -2950,6 +3072,9 @@ export type Database = {
           search_credits?: number | null
           search_credits_refresh_at?: string | null
           status?: Database["public"]["Enums"]["profile_status"] | null
+          subscription_tier?:
+            | Database["public"]["Enums"]["subscription_tier"]
+            | null
           updated_at?: string | null
           user_id?: string
           user_type?: Database["public"]["Enums"]["user_type"] | null
@@ -3239,6 +3364,7 @@ export type Database = {
         | "superadmin"
       profile_status: "pending" | "active" | "disabled"
       report_status: "draft" | "published" | "archived" | "failed"
+      subscription_tier: "free" | "pro" | "enterprise"
       user_type:
         | "superadmin"
         | "admin"
@@ -3391,6 +3517,7 @@ export const Constants = {
       ],
       profile_status: ["pending", "active", "disabled"],
       report_status: ["draft", "published", "archived", "failed"],
+      subscription_tier: ["free", "pro", "enterprise"],
       user_type: [
         "superadmin",
         "admin",

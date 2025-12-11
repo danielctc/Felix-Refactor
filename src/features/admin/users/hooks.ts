@@ -80,6 +80,7 @@ const createUserProfileDefaults = (
   is_premium: profile.is_premium ?? false,
   premium_expires_at: profile.premium_expires_at ?? null,
   user_type: profile.user_type ?? "end_user",
+  subscription_tier: profile.subscription_tier ?? "free",
   created_at: profile.created_at ?? new Date().toISOString(),
   updated_at: profile.updated_at ?? new Date().toISOString(),
 });
@@ -925,6 +926,28 @@ export const useDeleteUser = () => {
       if (context?.previous) {
         queryClient.setQueryData(ADMIN_USERS_QUERY_KEY, context.previous);
       }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
+    },
+  });
+};
+
+export const useUpdateSubscriptionTier = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ userId, tier }: { userId: string; tier: 'free' | 'pro' | 'enterprise' }) => {
+      const { error } = await supabase
+        .from("user_profiles")
+        .update({ 
+          subscription_tier: tier,
+          updated_at: new Date().toISOString() 
+        })
+        .eq("user_id", userId);
+
+      if (error) throw error;
+      return { userId, tier };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
