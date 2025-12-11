@@ -270,6 +270,61 @@ interface HybridGenerationOptions {
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 const OPENAI_MODEL = 'gpt-5-2025-08-07'; // GPT-5.1 flagship model
 
+// Lovable AI Gateway configuration (fallback - no API key required)
+const LOVABLE_AI_URL = 'https://ai.gateway.lovable.dev/v1/chat/completions';
+const LOVABLE_AI_MODEL = 'google/gemini-2.5-flash'; // Fast, reliable fallback
+
+// Helper: Generate content using Lovable AI (Gemini) as fallback
+async function generateWithLovableAI(
+  requestId: string,
+  systemPrompt: string,
+  userMessage: string,
+  timeoutMs: number = 180000
+): Promise<string> {
+  const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+  if (!LOVABLE_API_KEY) {
+    throw new Error('LOVABLE_API_KEY is not configured');
+  }
+  
+  console.log(`[${requestId}] 🔄 Calling Lovable AI (Gemini) as fallback...`);
+  
+  const payload = {
+    model: LOVABLE_AI_MODEL,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userMessage }
+    ],
+    response_format: { type: 'json_object' }
+  };
+  
+  const response = await fetchWithTimeout(
+    LOVABLE_AI_URL,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    },
+    timeoutMs,
+    requestId,
+    1 // 1 retry
+  );
+  
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Lovable AI error ${response.status}: ${errorText.slice(0, 200)}`);
+  }
+  
+  const data = await response.json();
+  if (!data.choices?.[0]?.message?.content) {
+    throw new Error('Invalid Lovable AI response structure');
+  }
+  
+  return data.choices[0].message.content;
+}
+
 // Generate charts using OpenAI GPT-4o
 async function generateChartsWithOpenAI(
   requestId: string,
@@ -628,43 +683,83 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
       max_completion_tokens: 16384 // GPT-5 uses max_completion_tokens
     };
     
-    console.log(`[${requestId}] 📝 Calling OpenAI GPT-5 for content generation...`);
+    console.log(`[${requestId}] 📝 Attempting OpenAI GPT-5 for content generation...`);
     
-    const contentResponse = await fetchWithTimeout(
-      OPENAI_API_URL,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${OPENAI_API_KEY}`,
-          'Content-Type': 'application/json',
+    let contentJSON: any;
+    let contentDuration: number;
+    let usedFallback = false;
+    
+    // Try OpenAI first, fallback to Lovable AI (Gemini) if it fails
+    try {
+      const contentResponse = await fetchWithTimeout(
+        OPENAI_API_URL,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${OPENAI_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(contentPayload),
         },
-        body: JSON.stringify(contentPayload),
-      },
-      comparisonOpts?.timeoutMs || 180000, // Use optimized timeout for comparisons, 3 min default
-      requestId,
-      comparisonOpts?.retries ?? 2 // Use optimized retries for comparisons
-    );
-    
-    if (!contentResponse.ok) {
-      const errorText = await contentResponse.text();
-      console.error(`[${requestId}] ❌ OpenAI API error (${contentResponse.status}):`, errorText);
-      throw new Error(`OpenAI content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
+        comparisonOpts?.timeoutMs || 180000, // Use optimized timeout for comparisons, 3 min default
+        requestId,
+        comparisonOpts?.retries ?? 1 // Reduced retries to allow faster fallback
+      );
+      
+      if (!contentResponse.ok) {
+        const errorText = await contentResponse.text();
+        console.error(`[${requestId}] ❌ OpenAI API error (${contentResponse.status}):`, errorText);
+        throw new Error(`OpenAI content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
+      }
+      
+      const responseText = await contentResponse.text();
+      console.log(`[${requestId}] OpenAI raw response (first 500 chars):`, responseText.substring(0, 500));
+      
+      const contentData = JSON.parse(responseText);
+      
+      if (!contentData.choices?.[0]?.message) {
+        throw new Error('Invalid response structure from OpenAI');
+      }
+      
+      let content = contentData.choices[0].message.content;
+      content = cleanupThesysContent(content);
+      
+      contentJSON = JSON.parse(content);
+      contentDuration = Date.now() - contentStartTime;
+      
+      console.log(`[${requestId}] ✅ OpenAI content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
+      
+    } catch (openaiError) {
+      // OpenAI failed - try Lovable AI (Gemini) as fallback
+      console.warn(`[${requestId}] ⚠️ OpenAI failed: ${openaiError.message}`);
+      console.log(`[${requestId}] 🔄 Falling back to Lovable AI (Gemini 2.5 Flash)...`);
+      
+      usedFallback = true;
+      const fallbackStartTime = Date.now();
+      
+      try {
+        const fallbackContent = await generateWithLovableAI(
+          requestId,
+          contentSystemPrompt,
+          userMessage,
+          180000 // 3 minute timeout
+        );
+        
+        let cleanedContent = cleanupThesysContent(fallbackContent);
+        contentJSON = JSON.parse(cleanedContent);
+        contentDuration = Date.now() - fallbackStartTime;
+        
+        console.log(`[${requestId}] ✅ Lovable AI fallback complete (${(contentDuration / 1000).toFixed(1)}s)`);
+      } catch (fallbackError) {
+        // Both providers failed
+        console.error(`[${requestId}] ❌ Lovable AI fallback also failed:`, fallbackError.message);
+        throw new Error(`All AI providers failed. OpenAI: ${openaiError.message}. Lovable AI: ${fallbackError.message}`);
+      }
     }
     
-    const responseText = await contentResponse.text();
-    console.log(`[${requestId}] OpenAI raw response (first 500 chars):`, responseText.substring(0, 500));
-    
-    const contentData = JSON.parse(responseText);
-    
-    if (!contentData.choices?.[0]?.message) {
-      throw new Error('Invalid response structure from OpenAI');
+    if (usedFallback) {
+      console.log(`[${requestId}] ℹ️ Report generated using fallback provider (Lovable AI / Gemini)`);
     }
-    
-    let content = contentData.choices[0].message.content;
-    content = cleanupThesysContent(content);
-    
-    const contentJSON = JSON.parse(content);
-    const contentDuration = Date.now() - contentStartTime;
     
     console.log(`[${requestId}] ✅ OpenAI content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
     
@@ -3942,12 +4037,14 @@ YOU MUST:
       const openaiEndpoint = "https://api.openai.com/v1/chat/completions";
 
       let c1Data: unknown;
+      let usedFallbackProvider = false;
 
       console.log(`[${requestId}] 🚀 Calling OpenAI endpoint: ${openaiEndpoint}`);
       console.log(`[${requestId}] 🚀 Using model: ${modelToUse}`);
       
-      let response: Response;
+      let response: Response | null = null;
 
+      // Try OpenAI first
       try {
         // Create abort controller with 3-minute timeout
         const controller = new AbortController();
@@ -3967,155 +4064,173 @@ YOU MUST:
         
         clearTimeout(timeoutId);
         console.log(`[${requestId}] 📥 OpenAI response status: ${response.status}`);
-      } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : String(err);
         
-        // Distinguish between timeout and other errors
-        if (err instanceof Error && err.name === 'AbortError') {
-          console.error(`[${requestId}] ⏱️ OpenAI API call timed out after 180s`);
-          throw new Error('OpenAI API call timed out after 3 minutes');
-        } else {
-          console.error(`[${requestId}] OpenAI API call failed:`, errorMessage);
-          throw new Error(`OpenAI API call failed: ${errorMessage}`);
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`OpenAI API error ${response.status}: ${errorText.slice(0, 200)}`);
+        }
+      } catch (openaiErr) {
+        const errorMessage = openaiErr instanceof Error ? openaiErr.message : String(openaiErr);
+        const isTimeout = openaiErr instanceof Error && openaiErr.name === 'AbortError';
+        
+        console.warn(`[${requestId}] ⚠️ OpenAI ${isTimeout ? 'timed out' : 'failed'}: ${errorMessage}`);
+        console.log(`[${requestId}] 🔄 Falling back to Lovable AI (Gemini 2.5 Flash)...`);
+        
+        // Try Lovable AI as fallback
+        try {
+          const fallbackContent = await generateWithLovableAI(
+            requestId,
+            sanitizedSystemPrompt,
+            sanitizedExtendedUserMessage,
+            180000 // 3 minute timeout
+          );
+          
+          usedFallbackProvider = true;
+          
+          // Parse the fallback response
+          let cleanedContent = cleanupThesysContent(fallbackContent);
+          c1Data = JSON.parse(cleanedContent);
+          
+          console.log(`[${requestId}] ✅ Lovable AI fallback successful`);
+          
+        } catch (fallbackErr) {
+          console.error(`[${requestId}] ❌ Lovable AI fallback also failed:`, fallbackErr);
+          throw new Error(`All AI providers failed. OpenAI: ${errorMessage}. Lovable AI: ${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)}`);
         }
       }
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        const errorMessage = `OpenAI API request failed: ${response.status} ${errorText}`;
-        console.error(`[${requestId}] OpenAI API error:`, errorMessage);
-        throw new Error(errorMessage);
-      }
-
-      let apiResponse: any;
-      const responseText = await response.text();
-      
-      console.log("Raw API response (first 500 chars):", responseText.substring(0, 500));
-      
-      try {
-        apiResponse = JSON.parse(responseText);
-      } catch (parseError) {
-        console.error("Failed to parse API response as JSON:", parseError);
-        throw new Error(`Invalid JSON response from OpenAI: ${responseText.substring(0, 200)}`);
-      }
-      
-      // Parse OpenAI-compatible response
-      if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
-        let content = apiResponse.choices[0].message.content;
-        console.log("Message content (first 500 chars):", content.substring(0, 500));
+      // Process OpenAI response if we didn't use fallback
+      if (!usedFallbackProvider && response) {
+        let apiResponse: any;
+        const responseText = await response.text();
         
-        // Strip <content> tags if present (with any attributes and whitespace)
-        content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
-        
-        // Decode HTML entities (multiple passes to handle nested encoding)
-        let previousContent = '';
-        let iterations = 0;
-        while (content !== previousContent && iterations < 3) {
-          previousContent = content;
-          content = content
-            .replace(/&quot;/g, '"')
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&#39;/g, "'")
-            .replace(/&#x27;/g, "'")
-            .replace(/&apos;/g, "'");
-          iterations++;
-        }
-        
-        console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
-        console.log("Content length after cleanup:", content.length);
+        console.log("Raw API response (first 500 chars):", responseText.substring(0, 500));
         
         try {
-          c1Data = JSON.parse(content);
-          console.log("Successfully parsed C1 data");
-          
-          // Validate generated content matches requested subject
-          try {
-            const generatedTitle = (c1Data as any)?.component?.props?.children?.find?.((child: any) => 
-              child?.component === 'Header'
-            )?.props?.title || '';
-            
-            console.log(`[${requestId}] Generated title: "${generatedTitle}"`);
-            console.log(`[${requestId}] Requested subject: "${subject}"`);
-            
-            // Check if generated content matches requested subject
-            const subjectWords = subject.toLowerCase().split(/\s+/).filter(w => w.length > 3);
-            const titleWords = generatedTitle.toLowerCase();
-            const hasMatchingWords = subjectWords.some(word => titleWords.includes(word));
-            
-            if (!hasMatchingWords && subjectWords.length > 0 && generatedTitle.length > 0) {
-              const errorMsg = `AI generated content about "${generatedTitle}" instead of "${subject}". This indicates an AI hallucination or prompt corruption.`;
-              console.error(`[${requestId}] ⚠️ CONTENT MISMATCH: ${errorMsg}`);
-              
-              // Save failed status to dashboard and send admin alert
-              await markDashboardFailed(adminSupabase as any, slug, errorMsg, requestId, user.email, subject, report_type);
-              
-              // Save failed status to report
-              await adminSupabase
-                .from("report")
-                .upsert(
-                  {
-                    slug,
-                    user_id: user.id,
-                    tenant_id,
-                    title: subject + " (Failed - Content Mismatch)",
-                    content: null,
-                    is_confidential,
-                    status: 'failed',
-                    error_message: errorMsg,
-                    report_type: resolvedReportType || 'other',
-                    updated_at: new Date().toISOString()
-                  },
-                  { onConflict: "slug" }
-                );
-              
-              throw new Error(errorMsg);
-            } else {
-              console.log(`[${requestId}] ✅ Content validation passed: title matches subject`);
-            }
-          } catch (validationError) {
-            // If validation itself fails, log but don't stop the process
-            if (validationError instanceof Error && validationError.message.includes('AI generated content about')) {
-              throw validationError; // Re-throw content mismatch errors
-            }
-            console.warn(`[${requestId}] Content validation check failed (non-critical):`, validationError);
-          }
-        } catch (jsonError) {
-          const error = jsonError as Error;
-          console.error("Failed to parse content as JSON:", error.message);
-          console.error("Content length:", content.length);
-          
-          // Try to identify where the parsing failed
-          const match = error.message.match(/position (\d+)/);
-          if (match) {
-            const errorPos = parseInt(match[1]);
-            const contextStart = Math.max(0, errorPos - 100);
-            const contextEnd = Math.min(content.length, errorPos + 100);
-            console.error("Content around error position:", content.substring(contextStart, contextEnd));
-          }
-          
-          // Log last 500 chars to see if content was truncated
-          console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
-          
-          // Check if the response appears to be truncated (unterminated string typically indicates this)
-          const isTruncated = error.message.includes("Unterminated string") || 
-                             error.message.includes("Unexpected end of JSON");
-          
-          let userFriendlyError = `Failed to parse AI response: ${error.message}`;
-          if (isTruncated) {
-            userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
-          }
-          
-          // Save failed response to dashboard and send admin alert
-          await markDashboardFailed(adminSupabase as any, slug, userFriendlyError, requestId, user.email, subject, report_type);
-          
-          throw new Error(userFriendlyError);
+          apiResponse = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error("Failed to parse API response as JSON:", parseError);
+          throw new Error(`Invalid JSON response from OpenAI: ${responseText.substring(0, 200)}`);
         }
-      } else {
-        console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
-        throw new Error("Invalid response format from OpenAI");
-      }
+      
+        // Parse OpenAI-compatible response
+        if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
+          let content = apiResponse.choices[0].message.content;
+          console.log("Message content (first 500 chars):", content.substring(0, 500));
+          
+          // Strip <content> tags if present (with any attributes and whitespace)
+          content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
+          
+          // Decode HTML entities (multiple passes to handle nested encoding)
+          let previousContent = '';
+          let iterations = 0;
+          while (content !== previousContent && iterations < 3) {
+            previousContent = content;
+            content = content
+              .replace(/&quot;/g, '"')
+              .replace(/&amp;/g, '&')
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>')
+              .replace(/&#39;/g, "'")
+              .replace(/&#x27;/g, "'")
+              .replace(/&apos;/g, "'");
+            iterations++;
+          }
+          
+          console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
+          console.log("Content length after cleanup:", content.length);
+          
+          try {
+            c1Data = JSON.parse(content);
+            console.log("Successfully parsed C1 data");
+            
+            // Validate generated content matches requested subject
+            try {
+              const generatedTitle = (c1Data as any)?.component?.props?.children?.find?.((child: any) => 
+                child?.component === 'Header'
+              )?.props?.title || '';
+              
+              console.log(`[${requestId}] Generated title: "${generatedTitle}"`);
+              console.log(`[${requestId}] Requested subject: "${subject}"`);
+              
+              // Check if generated content matches requested subject
+              const subjectWords = subject.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+              const titleWords = generatedTitle.toLowerCase();
+              const hasMatchingWords = subjectWords.some(word => titleWords.includes(word));
+              
+              if (!hasMatchingWords && subjectWords.length > 0 && generatedTitle.length > 0) {
+                const errorMsg = `AI generated content about "${generatedTitle}" instead of "${subject}". This indicates an AI hallucination or prompt corruption.`;
+                console.error(`[${requestId}] ⚠️ CONTENT MISMATCH: ${errorMsg}`);
+                
+                // Save failed status to dashboard and send admin alert
+                await markDashboardFailed(adminSupabase as any, slug, errorMsg, requestId, user.email, subject, report_type);
+                
+                // Save failed status to report
+                await adminSupabase
+                  .from("report")
+                  .upsert(
+                    {
+                      slug,
+                      user_id: user.id,
+                      tenant_id,
+                      title: subject + " (Failed - Content Mismatch)",
+                      content: null,
+                      is_confidential,
+                      status: 'failed',
+                      error_message: errorMsg,
+                      report_type: resolvedReportType || 'other',
+                      updated_at: new Date().toISOString()
+                    },
+                    { onConflict: "slug" }
+                  );
+                
+                throw new Error(errorMsg);
+              } else {
+                console.log(`[${requestId}] ✅ Content validation passed: title matches subject`);
+              }
+            } catch (validationError) {
+              // If validation itself fails, log but don't stop the process
+              if (validationError instanceof Error && validationError.message.includes('AI generated content about')) {
+                throw validationError; // Re-throw content mismatch errors
+              }
+              console.warn(`[${requestId}] Content validation check failed (non-critical):`, validationError);
+            }
+          } catch (jsonError) {
+            const error = jsonError as Error;
+            console.error("Failed to parse content as JSON:", error.message);
+            console.error("Content length:", content.length);
+            
+            // Try to identify where the parsing failed
+            const match = error.message.match(/position (\d+)/);
+            if (match) {
+              const errorPos = parseInt(match[1]);
+              const contextStart = Math.max(0, errorPos - 100);
+              const contextEnd = Math.min(content.length, errorPos + 100);
+              console.error("Content around error position:", content.substring(contextStart, contextEnd));
+            }
+            
+            // Log last 500 chars to see if content was truncated
+            console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
+            
+            // Check if the response appears to be truncated (unterminated string typically indicates this)
+            const isTruncated = error.message.includes("Unterminated string") || 
+                               error.message.includes("Unexpected end of JSON");
+            
+            let userFriendlyError = `Failed to parse AI response: ${error.message}`;
+            if (isTruncated) {
+              userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
+            }
+            
+            // Save failed response to dashboard and send admin alert
+            await markDashboardFailed(adminSupabase as any, slug, userFriendlyError, requestId, user.email, subject, report_type);
+            
+            throw new Error(userFriendlyError);
+          }
+        } else {
+          console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
+          throw new Error("Invalid response format from OpenAI");
+        }
+      } // End of if (!usedFallbackProvider && response)
 
       console.log("Analysis response received");
 
