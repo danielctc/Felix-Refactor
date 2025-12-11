@@ -39,6 +39,7 @@ import AdminControlFrames from "./pages/AdminControlFrames";
 import AdminReferenceSources from "./pages/AdminReferenceSources";
 import AdminReportTypes from "./pages/AdminReportTypes";
 import AdminReportCosts from "./pages/AdminReportCosts";
+import AdminUsageManagement from "./pages/AdminUsageManagement";
 import AdminSettings from "./pages/AdminSettings";
 import AdminTools from "./pages/AdminTools";
 import AdminPromptExperiments from "./pages/AdminPromptExperiments";
@@ -151,6 +152,7 @@ const App = () => {
             <Route path="/admin/control-frames" element={<AdminControlFrames />} />
             <Route path="/admin/reference-sources" element={<AdminReferenceSources />} />
             <Route path="/admin/report-costs" element={<AdminReportCosts />} />
+            <Route path="/admin/usage" element={<AdminUsageManagement />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
             <Route path="/admin/tools" element={<AdminTools />} />
             <Route path="/admin/report-cache" element={<AdminReportCache />} />
