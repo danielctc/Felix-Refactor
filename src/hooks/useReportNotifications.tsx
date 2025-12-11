@@ -142,7 +142,7 @@ export function useReportNotifications({
         </DialogHeader>
         <div className="mb-4 rounded-lg bg-muted/50 p-3">
           <p className="text-sm text-muted-foreground">
-            💡 Feel free to close this and continue working. We'll notify you when your report is ready!
+            💡 Feel free to close this and continue working. We'll notify you by browser notification and email when your report is ready!
           </p>
         </div>
         <ReportProgressTracker 
