@@ -393,77 +393,54 @@ export default function PremiumDeepResearchDetail() {
       remarkPlugins={[remarkGfm]}
       rehypePlugins={[rehypeRaw]}
       components={{
-        a: ({ node, children, href, ...props }) => {
-          const isReferenceLink = href && (href.includes('http') || href.includes('www'));
-          return (
-            <a 
-              {...props} 
-              href={href}
-              className={isReferenceLink || isCitations
-                ? "!text-[10px] !font-normal !not-italic !text-muted-foreground/50 hover:!text-muted-foreground hover:underline break-all" 
-                : "text-primary hover:underline font-medium"
-              } 
-              target="_blank" 
-              rel="noopener noreferrer"
-            >{children}</a>
-          );
-        },
-        h1: ({ node, children, ...props }) => {
-          const text = String(children || '');
-          const isReferences = /references|sources|citations|bibliography/i.test(text);
-          return isReferences 
-            ? <h1 {...props} className="text-xs font-medium mt-2 mb-1 text-muted-foreground/70 uppercase tracking-wide">{children}</h1>
-            : <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2">{children}</h1>;
-        },
-        h2: ({ node, children, ...props }) => {
-          const text = String(children || '');
-          const isReferences = /references|sources|citations|bibliography/i.test(text);
-          return isReferences 
-            ? <h2 {...props} className="text-xs font-medium mt-2 mb-1 text-muted-foreground/70 uppercase tracking-wide">{children}</h2>
-            : <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground">{children}</h2>;
-        },
+        a: ({ node, children, href, ...props }) => (
+          <a 
+            {...props} 
+            href={href}
+            className={isCitations
+              ? "text-sm text-muted-foreground hover:text-foreground hover:underline break-all" 
+              : "text-primary hover:underline font-medium"
+            } 
+            target="_blank" 
+            rel="noopener noreferrer"
+          >{children}</a>
+        ),
+        h1: ({ node, children, ...props }) => (
+          <h1 {...props} className="text-3xl font-bold mt-8 mb-4 text-foreground border-b pb-2">{children}</h1>
+        ),
+        h2: ({ node, children, ...props }) => (
+          <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-foreground">{children}</h2>
+        ),
         h3: ({ node, ...props }) => (
           <h3 {...props} className="text-xl font-semibold mt-4 mb-2 text-foreground" />
         ),
         h4: ({ node, ...props }) => (
           <h4 {...props} className="text-lg font-semibold mt-3 mb-2 text-foreground" />
         ),
-        p: ({ node, children, ...props }) => {
-          const text = String(children || '');
-          const isReferenceItem = /^\[\d+\]/.test(text.trim()) || /^https?:\/\//.test(text.trim()) || isCitations;
-          return (
-            <p {...props} className={isReferenceItem 
-              ? "mb-1 text-xs leading-tight text-muted-foreground/60 break-all" 
-              : "mb-4 leading-relaxed text-foreground/90"
-            }>{children}</p>
-          );
-        },
+        p: ({ node, children, ...props }) => (
+          <p {...props} className={isCitations 
+            ? "mb-2 text-sm leading-relaxed text-muted-foreground break-all" 
+            : "mb-4 leading-relaxed text-foreground/90"
+          }>{children}</p>
+        ),
         ul: ({ node, ...props }) => (
           <ul {...props} className={isCitations 
-            ? "list-disc pl-4 mb-2 space-y-0.5 text-muted-foreground/60" 
+            ? "list-disc pl-5 mb-3 space-y-1 text-sm text-muted-foreground" 
             : "list-disc pl-6 mb-4 space-y-1 text-foreground/90"
           } />
         ),
-        ol: ({ node, children, ...props }) => {
-          const childText = String(children || '');
-          const looksLikeReferences = /https?:\/\/|www\.|\.com|\.org|\.net/i.test(childText) || isCitations;
-          return (
-            <ol {...props} className={looksLikeReferences 
-              ? "!list-decimal !pl-4 !mb-2 !space-y-0 !text-[10px] !text-muted-foreground/50" 
-              : "list-decimal pl-6 mb-4 space-y-1 text-foreground/90"
-            }>{children}</ol>
-          );
-        },
-        li: ({ node, children, ...props }) => {
-          const text = String(children || '');
-          const isReferenceItem = /https?:\/\/|www\.|\.com|\.org|\.net|\[\d+\]/i.test(text) || isCitations;
-          return (
-            <li {...props} className={isReferenceItem 
-              ? "!text-[10px] !leading-tight !text-muted-foreground/50 !font-normal !not-italic break-all !mb-0.5" 
-              : "leading-relaxed"
-            }>{children}</li>
-          );
-        },
+        ol: ({ node, children, ...props }) => (
+          <ol {...props} className={isCitations 
+            ? "list-decimal pl-5 mb-3 space-y-1 text-sm text-muted-foreground" 
+            : "list-decimal pl-6 mb-4 space-y-1 text-foreground/90"
+          }>{children}</ol>
+        ),
+        li: ({ node, children, ...props }) => (
+          <li {...props} className={isCitations 
+            ? "text-sm leading-relaxed text-muted-foreground break-all" 
+            : "leading-relaxed"
+          }>{children}</li>
+        ),
         blockquote: ({ node, ...props }) => (
           <blockquote {...props} className="border-l-4 border-primary bg-muted/50 pl-4 py-2 my-4 italic" />
         ),
