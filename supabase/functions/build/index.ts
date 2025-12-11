@@ -268,7 +268,7 @@ interface HybridGenerationOptions {
 
 // OpenAI API configuration
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-const OPENAI_MODEL = 'gpt-4o'; // Fast, capable, cost-effective
+const OPENAI_MODEL = 'gpt-5-2025-08-07'; // GPT-5.1 flagship model
 
 // Generate charts using OpenAI GPT-4o
 async function generateChartsWithOpenAI(
@@ -625,10 +625,10 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
       model: OPENAI_MODEL,
       messages: contentMessages,
       response_format: { type: "json_object" },
-      max_tokens: 16384 // GPT-4o supports large outputs
+      max_completion_tokens: 16384 // GPT-5 uses max_completion_tokens
     };
     
-    console.log(`[${requestId}] 📝 Calling OpenAI GPT-4o for content generation...`);
+    console.log(`[${requestId}] 📝 Calling OpenAI GPT-5 for content generation...`);
     
     const contentResponse = await fetchWithTimeout(
       OPENAI_API_URL,
@@ -3473,9 +3473,7 @@ If you need to show configuration options or settings, use a Table or List compo
     
     // Wrap the rest of the processing in a promise that continues after response
     const backgroundWork = (async () => {
-      try {
-
-    // Monitor execution time to prevent hitting edge function timeout
+      // Monitor execution time to prevent hitting edge function timeout
     const checkExecutionTime = () => {
       const elapsed = Date.now() - requestStart;
       if (elapsed > 780000) { // 13 minutes - warn
@@ -3866,7 +3864,7 @@ YOU MUST:
     const requestedModel =
       typeof model === "string" && model.trim().length > 0 ? model.trim() : undefined;
     const envModel = Deno.env.get("OPENAI_MODEL")?.trim();
-    const defaultModel = "gpt-4o";
+    const defaultModel = "gpt-5-2025-08-07";
     const modelToUse = requestedModel ?? (envModel && envModel.length > 0 ? envModel : defaultModel);
 
     console.log(`Using OpenAI model: ${modelToUse}`);
@@ -3913,7 +3911,7 @@ YOU MUST:
       });
     } else if (resolvedReportType === 'technology' || resolvedReportType === 'vendor' || resolvedReportType === 'comparison') {
       // Single-pass OpenAI generation with inline charts
-      console.log(`[${requestId}] 🚀 Using OpenAI GPT-4o for ${resolvedReportType} report`);
+      console.log(`[${requestId}] 🚀 Using OpenAI GPT-5 for ${resolvedReportType} report`);
       
       // Check execution time before expensive operation
       checkExecutionTime();
@@ -3951,7 +3949,7 @@ YOU MUST:
         model: modelToUse,
         messages,
         response_format: { type: "json_object" },
-        max_tokens: 16384 // GPT-4o supports large outputs
+        max_completion_tokens: 16384 // GPT-5 uses max_completion_tokens
       };
       
       // Log subject before AI call for debugging
@@ -4810,95 +4808,7 @@ YOU MUST:
       console.error(`[${requestId}] Failed to send notification (non-critical):`, notifError);
       // Don't fail the build if notification fails
     }
-    
-  } catch (bgError) {
-    const duration = Date.now() - requestStart;
-    console.error(`[${requestId}] ========== BACKGROUND BUILD FAILED after ${duration}ms ==========`);
-    console.error(`[${requestId}] Error:`, bgError);
-    
-    // Check if this is a timeout-related error
-    const isTimeoutError = 
-      bgError instanceof Error && (
-        bgError.message?.includes('timeout') ||
-        bgError.message?.includes('timed out') ||
-        bgError.message?.includes('aborted') ||
-        bgError.name === 'AbortError' ||
-        duration > 840000 // 14 minutes - approaching edge function limit
-      );
-    
-    const errorMessage = isTimeoutError
-      ? 'AI generation timed out. Try reducing Maximum Detail settings or Chart Density in the report wizard.'
-      : (bgError instanceof Error ? bgError.message : 'Unknown error');
-    
-    console.error(`[${requestId}] Error type: ${isTimeoutError ? 'TIMEOUT' : 'OTHER'}`);
-    console.error(`[${requestId}] Duration: ${(duration / 1000).toFixed(1)}s`);
-    
-    // Log error to database with timeout flag
-    await logEdgeFunctionError({
-      functionName: 'build',
-      error: bgError,
-      requestId,
-      userId: user?.id,
-      metadata: {
-        slug,
-        subject,
-        duration_ms: duration,
-        report_type: reportType,
-        is_timeout: isTimeoutError,
-        approaching_limit: duration > 780000, // 13+ minutes
-      }
-    });
-    
-    // Delete progress entry to prevent stuck state
-    await adminSupabase
-      .from("report_progress")
-      .delete()
-      .eq('slug', slug);
-    
-    // Update dashboard with error
-    await adminSupabase
-      .from("dashboard")
-      .update({
-        processing_status: 'failed',
-        processing_error: errorMessage,
-        c1_response: {
-          status: 'failed',
-          error: errorMessage,
-          is_timeout: isTimeoutError,
-          duration_seconds: Math.round(duration / 1000),
-        },
-      })
-      .eq('slug', slug);
-    
-    // Send admin alert for failure
-    try {
-      const errorMessage = bgError instanceof Error ? bgError.message : 'Unknown error';
-      console.error(`[${requestId}] Sending admin alert for failure`);
-      
-      // Get user profile for name
-      const { data: profile } = await adminSupabase
-        .from('user_profiles')
-        .select('company_name')
-        .eq('user_id', user?.id)
-        .single();
-      
-      await adminSupabase.functions.invoke('send-admin-alert', {
-        body: {
-          reportSlug: slug,
-          userEmail: user?.email || 'unknown',
-          userName: profile?.company_name || user?.email,
-          reportTitle: subject,
-          errorMessage,
-          reportType,
-          requestId
-        }
-      });
-    } catch (alertError) {
-      console.error(`[${requestId}] Failed to send admin alert (non-critical):`, alertError);
-      // Don't fail - this is just alerting
-    }
-  }
-})(); // End of background processing
+  })(); // End of background processing
 
     return responsePromise;
     
