@@ -101,12 +101,17 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Process charts asynchronously (don't wait for it)
+      // Process charts asynchronously with service role key (don't wait for it)
       console.log(`[manual-poll] Triggering chart processing for report ${report.id}`);
-      supabase.functions.invoke("process-report-charts", {
-        body: { reportId: report.id }
-      }).then(() => {
-        console.log(`[manual-poll] Chart processing initiated`);
+      fetch(`${supabaseUrl}/functions/v1/process-report-charts`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${supabaseKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ reportId: report.id }),
+      }).then((res) => {
+        console.log(`[manual-poll] Chart processing initiated, status: ${res.status}`);
       }).catch((err) => {
         console.error(`[manual-poll] Chart processing failed:`, err);
       });
