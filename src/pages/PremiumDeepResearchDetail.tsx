@@ -225,19 +225,22 @@ export default function PremiumDeepResearchDetail() {
   });
 
   const CHART_COLORS = [
-    "#ef4444",
-    "#dc2626",
-    "#b91c1c",
-    "#991b1b",
-    "#7f1d1d",
+    "hsl(var(--chart-1))",
+    "hsl(var(--chart-2))",
+    "hsl(var(--chart-3))",
+    "hsl(var(--chart-4))",
+    "hsl(var(--chart-5))",
+    "hsl(var(--chart-6))",
+    "hsl(var(--chart-7))",
+    "hsl(var(--chart-8))",
   ];
 
   const renderChart = (chart: any) => {
     const tooltipStyle = {
-      backgroundColor: "hsl(var(--card))",
-      border: "2px solid #ef4444",
-      borderRadius: "8px",
-      color: "hsl(var(--foreground))",
+      backgroundColor: "hsl(var(--popover))",
+      border: "1px solid hsl(var(--border))",
+      borderRadius: "0.5rem",
+      color: "hsl(var(--popover-foreground))",
       padding: "12px",
     };
 
@@ -632,17 +635,17 @@ export default function PremiumDeepResearchDetail() {
           if (!chart.data || chart.data.length === 0) {
             console.warn('Chart has no data:', chart.title);
             elements.push(
-              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-yellow-500 bg-card p-6">
-                <h3 className="text-xl font-bold mb-4 text-yellow-600 dark:text-yellow-400">
+              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-xl border bg-card p-6 shadow-sm">
+                <h3 className="text-lg font-semibold mb-4 text-muted-foreground">
                   {chart.title}
                 </h3>
-                <p className="text-muted-foreground">No data available for this chart</p>
+                <p className="text-muted-foreground text-sm">No data available for this chart</p>
               </div>
             );
           } else {
             elements.push(
-              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-lg border-2 border-red-500 bg-card p-6 shadow-lg">
-                <h3 className="text-xl font-bold mb-6 text-red-600 dark:text-red-400">
+              <div key={`c-${sectionIndex}-${chartIndex}`} className="my-10 rounded-xl border bg-card p-6 shadow-md">
+                <h3 className="text-lg font-semibold mb-6 text-foreground">
                   {chart.title}
                 </h3>
                 {renderChart(chart)}
