@@ -84,7 +84,7 @@ async function tryOpenAI(prompt: string): Promise<AIResponseData | null> {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-5-2025-08-07',
+        model: 'gpt-5.2',
         messages: [
           { role: 'system', content: 'You are a technology adoption research analyst. Provide precise, data-driven insights about technology adoption timelines based on historical market data, industry reports, and adoption patterns. Use UK English spelling throughout your response.' },
           { role: 'user', content: prompt }

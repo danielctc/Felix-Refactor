@@ -222,7 +222,7 @@ async function executeOpenAI(params: any, apiKey: string) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: params.model || 'gpt-5-2025-08-07',
+      model: params.model || 'gpt-5.2',
       messages: [
         { role: 'user', content: params.prompt }
       ],
