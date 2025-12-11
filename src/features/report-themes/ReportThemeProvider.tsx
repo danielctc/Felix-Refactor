@@ -225,17 +225,6 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
               font-weight: var(--report-typography-heading-weight, 600) !important;
             }
             
-            /* Bold text used as section headers (e.g., **Strategic Evolution:**) */
-            .report-themed-content .prose strong,
-            .report-themed-content .prose b {
-              font-family: var(--report-font-heading);
-              font-size: var(--report-typography-heading-size, 1.5rem) !important;
-              font-weight: var(--report-typography-heading-weight, 600) !important;
-              display: block;
-              margin-top: 1.5rem;
-              margin-bottom: 0.5rem;
-            }
-            
             .report-themed-content p,
             .report-themed-content span,
             .report-themed-content div:not(.report-themed-content),
