@@ -176,9 +176,9 @@ ${truncatedMarkdown}`;
         chart.type = 'bar';
       }
 
-      // Validate data has at least 2 points
-      if (chart.data.length < 2) {
-        console.log(`⚠️ Skipping "${chart.title}": not enough data points`);
+      // Validate data has at least 3 meaningful points
+      if (chart.data.length < 3) {
+        console.log(`⚠️ Skipping "${chart.title}": not enough data points (${chart.data.length} < 3)`);
         continue;
       }
 
@@ -220,6 +220,43 @@ ${truncatedMarkdown}`;
         
         return normalized;
       });
+
+      // QUALITY CHECK: Skip charts with useless/forced data
+      const values = normalizedData.map(d => d.value as number);
+      const nonZeroValues = values.filter(v => v !== 0 && !isNaN(v));
+      const uniqueValues = new Set(values);
+      const maxValue = Math.max(...values);
+      const minValue = Math.min(...values);
+      
+      // Skip if all values are zero or near-zero
+      if (nonZeroValues.length < 2) {
+        console.log(`⚠️ Skipping "${chart.title}": insufficient non-zero values (${nonZeroValues.length})`);
+        continue;
+      }
+      
+      // Skip if all values are identical (no variance)
+      if (uniqueValues.size === 1) {
+        console.log(`⚠️ Skipping "${chart.title}": all values identical (${values[0]})`);
+        continue;
+      }
+      
+      // Skip if range is suspiciously small (likely made-up data)
+      if (maxValue > 0 && (maxValue - minValue) / maxValue < 0.01) {
+        console.log(`⚠️ Skipping "${chart.title}": negligible variance (${minValue}-${maxValue})`);
+        continue;
+      }
+      
+      // Skip if labels are all generic/placeholder
+      const labels = normalizedData.map(d => d.label as string);
+      const genericLabels = labels.filter(l => 
+        /^(item|category|data|point|value)\s*\d*$/i.test(l) || 
+        l === 'Unknown' ||
+        l.length < 2
+      );
+      if (genericLabels.length > labels.length / 2) {
+        console.log(`⚠️ Skipping "${chart.title}": too many generic labels`);
+        continue;
+      }
 
       // Track type usage
       const typeCount = typeCounts.get(chart.type) || 0;
