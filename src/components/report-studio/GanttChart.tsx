@@ -65,8 +65,12 @@ const MILESTONE_COLORS = {
 /**
  * DATE PARSING HELPER
  * Handles both ISO (YYYY-MM-DD) and UK (DD/MM/YYYY) formats
+ * Returns null for invalid/missing dates
  */
-const parseDate = (dateStr: string): Date => {
+const parseDate = (dateStr: string | undefined | null): Date | null => {
+  // Return null if no date string provided
+  if (!dateStr || typeof dateStr !== 'string') return null;
+  
   // Try ISO format first
   let date = parseISO(dateStr);
   if (isValid(date)) return date;
@@ -79,8 +83,16 @@ const parseDate = (dateStr: string): Date => {
     if (isValid(date)) return date;
   }
   
-  // Fallback to current date
-  return new Date();
+  // Return null for unparseable dates
+  return null;
+};
+
+/**
+ * Safe date parser that returns current date as fallback
+ */
+const parseDateSafe = (dateStr: string | undefined | null): Date => {
+  const parsed = parseDate(dateStr);
+  return parsed || new Date();
 };
 
 /**
@@ -88,7 +100,7 @@ const parseDate = (dateStr: string): Date => {
  * Converts dates to percentage positions on the timeline
  */
 const calculatePosition = (date: string, projectStart: Date, projectEnd: Date): number => {
-  const targetDate = parseDate(date);
+  const targetDate = parseDateSafe(date);
   const totalDays = differenceInDays(projectEnd, projectStart);
   const daysFromStart = differenceInDays(targetDate, projectStart);
   return Math.max(0, Math.min(100, (daysFromStart / totalDays) * 100));
@@ -139,12 +151,17 @@ export function GanttChart({
   startDate,
   endDate,
 }: GanttChartProps) {
-  // Determine project bounds
+  // Filter out items with invalid dates
+  const validPhases = phases.filter(p => p.startDate && p.endDate && parseDate(p.startDate) && parseDate(p.endDate));
+  const validSprints = sprints.filter(s => s.startDate && s.endDate && parseDate(s.startDate) && parseDate(s.endDate));
+  const validMilestones = milestones.filter(m => m.date && parseDate(m.date));
+
+  // Determine project bounds from valid items only
   const allDates = [
-    ...phases.flatMap(p => [p.startDate, p.endDate]),
-    ...sprints.flatMap(s => [s.startDate, s.endDate]),
-    ...milestones.map(m => m.date),
-  ].filter(Boolean);
+    ...validPhases.flatMap(p => [p.startDate, p.endDate]),
+    ...validSprints.flatMap(s => [s.startDate, s.endDate]),
+    ...validMilestones.map(m => m.date),
+  ].filter(d => d && parseDate(d));
 
   if (allDates.length === 0 && !startDate && !endDate) {
     return (
@@ -160,8 +177,8 @@ export function GanttChart({
     );
   }
 
-  const projectStart = startDate ? parseDate(startDate) : parseDate(allDates[0]);
-  const projectEnd = endDate ? parseDate(endDate) : parseDate(allDates[allDates.length - 1]);
+  const projectStart = parseDateSafe(startDate || allDates[0]);
+  const projectEnd = parseDateSafe(endDate || allDates[allDates.length - 1]);
 
   // Generate month markers
   const totalDays = differenceInDays(projectEnd, projectStart);
@@ -219,10 +236,10 @@ export function GanttChart({
           </div>
 
           {/* === PHASES === */}
-          {phases.length > 0 && (
+          {validPhases.length > 0 && (
             <div className="space-y-3">
               <h4 className="text-sm font-semibold">Rollout Phases</h4>
-              {phases.map((phase, idx) => {
+              {validPhases.map((phase, idx) => {
                 const startPos = calculatePosition(phase.startDate, projectStart, projectEnd);
                 const width = calculateWidth(phase.startDate, phase.endDate, projectStart, projectEnd);
                 const color = getPhaseColor(phase.name, phase.color);
@@ -244,7 +261,7 @@ export function GanttChart({
                         <div className="bg-popover text-popover-foreground p-3 rounded-md shadow-lg border text-xs min-w-[200px]">
                           <div className="font-semibold mb-1">{phase.name}</div>
                           <div className="text-muted-foreground">
-                            {format(parseDate(phase.startDate), 'dd/MM/yyyy')} - {format(parseDate(phase.endDate), 'dd/MM/yyyy')}
+                            {format(parseDateSafe(phase.startDate), 'dd/MM/yyyy')} - {format(parseDateSafe(phase.endDate), 'dd/MM/yyyy')}
                           </div>
                           {phase.description && (
                             <div className="mt-2 text-muted-foreground">{phase.description}</div>
@@ -269,11 +286,11 @@ export function GanttChart({
           )}
 
           {/* === SPRINTS === */}
-          {sprints.length > 0 && (
+          {validSprints.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-sm font-semibold">Sprint Schedule</h4>
               <div className="relative h-8">
-                {sprints.map((sprint, idx) => {
+                {validSprints.map((sprint, idx) => {
                   const startPos = calculatePosition(sprint.startDate, projectStart, projectEnd);
                   const width = calculateWidth(sprint.startDate, sprint.endDate, projectStart, projectEnd);
 
@@ -294,7 +311,7 @@ export function GanttChart({
                           <div className="bg-popover text-popover-foreground p-2 rounded-md shadow-lg border text-xs min-w-[150px]">
                             <div className="font-semibold mb-1">Sprint {sprint.number}</div>
                             <div className="text-muted-foreground text-xs">
-                              {format(parseDate(sprint.startDate), 'dd/MM/yyyy')} - {format(parseDate(sprint.endDate), 'dd/MM/yyyy')}
+                              {format(parseDateSafe(sprint.startDate), 'dd/MM/yyyy')} - {format(parseDateSafe(sprint.endDate), 'dd/MM/yyyy')}
                             </div>
                             <div className="mt-1 text-muted-foreground">{sprint.goal}</div>
                           </div>
@@ -308,11 +325,11 @@ export function GanttChart({
           )}
 
           {/* === MILESTONES === */}
-          {milestones.length > 0 && (
+          {validMilestones.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-sm font-semibold">Key Milestones</h4>
               <div className="relative h-16">
-                {milestones.map((milestone, idx) => {
+                {validMilestones.map((milestone, idx) => {
                   const position = calculatePosition(milestone.date, projectStart, projectEnd);
                   const color = getMilestoneColor(milestone.type);
 
@@ -346,7 +363,7 @@ export function GanttChart({
                         <div className="bg-popover text-popover-foreground p-2 rounded-md shadow-lg border text-xs min-w-[150px]">
                           <div className="font-semibold mb-1">{milestone.name}</div>
                           <div className="text-muted-foreground">
-                            {format(parseDate(milestone.date), 'dd/MM/yyyy')}
+                            {format(parseDateSafe(milestone.date), 'dd/MM/yyyy')}
                           </div>
                           {milestone.type && (
                             <Badge variant="secondary" className="mt-1 text-xs">
