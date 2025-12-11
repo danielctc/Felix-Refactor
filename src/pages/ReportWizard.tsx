@@ -6,9 +6,10 @@ import { DashboardPage } from "@/components/DashboardPage";
 import { DynamicWizardForm, MultiStepWizardForm, trackWizardUsage } from "@/features/custom-wizards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useReportBuilder } from "@/features/reports/useReportBuilder";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
 import { ReportProgressModal } from "@/components/ReportProgressModal";
 import { ReportTypeSelector } from "@/features/report-wizard";
 import { 
@@ -37,11 +38,75 @@ function ReportWizardContent() {
   // Custom wizard support
   const [customWizard, setCustomWizard] = useState<any>(null);
   const [isLoadingWizard, setIsLoadingWizard] = useState(false);
+  
+  // Credit check
+  const [userCredits, setUserCredits] = useState<number | null>(null);
+  const [isLoadingCredits, setIsLoadingCredits] = useState(true);
+  const [isRequestingCredits, setIsRequestingCredits] = useState(false);
 
   console.log("[ReportWizard] Mounted", {
     isAdmin,
     searchParams: Object.fromEntries(searchParams.entries())
   });
+
+  // Check user credits on mount
+  useEffect(() => {
+    async function checkCredits() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          setIsLoadingCredits(false);
+          return;
+        }
+        
+        const { data: tokens, error } = await supabase
+          .from("user_tokens")
+          .select("tokens_remaining")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        if (error) {
+          console.error("[ReportWizard] Error fetching credits:", error);
+        }
+        
+        setUserCredits(tokens?.tokens_remaining ?? 0);
+      } catch (err) {
+        console.error("[ReportWizard] Credit check failed:", err);
+      } finally {
+        setIsLoadingCredits(false);
+      }
+    }
+    
+    checkCredits();
+  }, []);
+
+  const handleRequestMoreCredits = async () => {
+    setIsRequestingCredits(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.functions.invoke('send-admin-alert', {
+        body: {
+          alertType: 'quota_exhausted',
+          userEmail: user?.email || '',
+          userName: user?.user_metadata?.full_name || user?.email?.split('@')[0],
+          userId: user?.id,
+          tokensRemaining: 0,
+        }
+      });
+      toast({
+        title: "Request sent!",
+        description: "The Compare the Cloud team has been notified. We'll review your account shortly.",
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to send request",
+        description: "Please try again or contact support directly.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRequestingCredits(false);
+    }
+  };
 
   // Auto-load wizard from URL parameters
   useEffect(() => {
@@ -202,7 +267,7 @@ function ReportWizardContent() {
   };
 
   // Show loading state
-  if (isLoadingWizard) {
+  if (isLoadingWizard || isLoadingCredits) {
     return (
       <DashboardPage
         title="Create New Report"
@@ -215,6 +280,54 @@ function ReportWizardContent() {
       >
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </DashboardPage>
+    );
+  }
+
+  // Show no credits message
+  if (userCredits !== null && userCredits <= 0) {
+    return (
+      <DashboardPage
+        title="Create New Report"
+        description="You need credits to generate reports"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/home" },
+          { label: "Templates", href: "/reports/templates" },
+          { label: "New Report" },
+        ]}
+      >
+        <div className="mx-auto max-w-2xl">
+          <Alert variant="destructive" className="mb-6">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>No Credits Available</AlertTitle>
+            <AlertDescription className="mt-2 space-y-3">
+              <p>You've used all your available credits to generate reports.</p>
+              <p className="text-sm opacity-80">
+                To request more credits, click below to notify the Compare the Cloud team.
+              </p>
+              <div className="flex gap-3 mt-4">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleRequestMoreCredits}
+                  disabled={isRequestingCredits}
+                >
+                  {isRequestingCredits ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Sending request...
+                    </>
+                  ) : (
+                    'Request More Credits'
+                  )}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
+                  View My Reports
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
         </div>
       </DashboardPage>
     );
