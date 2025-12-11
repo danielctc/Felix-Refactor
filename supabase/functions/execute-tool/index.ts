@@ -15,8 +15,44 @@ Deno.serve(async (req: Request) => {
   
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    
+    // Authentication check - allow service role (internal calls) or authenticated users
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Unauthorized - Missing authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+    
+    // Check if it's a service role call (internal function-to-function)
+    const isServiceRole = token === supabaseServiceKey;
+    
+    let userId: string | null = null;
+    
+    if (!isServiceRole) {
+      // Validate user JWT for external calls
+      const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey);
+      const { data: { user }, error: authError } = await supabaseAuth.auth.getUser(token);
+      
+      if (authError || !user) {
+        console.error('Authentication failed:', authError?.message);
+        return new Response(
+          JSON.stringify({ success: false, error: 'Unauthorized - Invalid token' }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      userId = user.id;
+      console.log(`Authenticated user: ${userId}`);
+    } else {
+      console.log('Internal service call authenticated');
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body = await req.json() as { toolName: string; params?: Record<string, any> };
     const { toolName, params = {} } = body;
@@ -70,13 +106,14 @@ Deno.serve(async (req: Request) => {
 
     const duration = Date.now() - startTime;
 
-    // Log execution
+    // Log execution with user attribution
     await supabase.from('c1_tool_executions').insert({
       tool_id: tool.id,
       input_params: params,
       output_result: result,
       success: true,
       duration_ms: duration,
+      user_id: userId, // Track which user made the call (null for internal calls)
     });
 
     console.log(`Tool ${toolName} executed successfully in ${duration}ms`);
