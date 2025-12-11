@@ -113,13 +113,13 @@ export function useUsageStats(days: number = 30) {
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - days);
       
-      // Fetch usage logs
-      const { data: usageLogs, error: logsError } = await supabase
-        .from("usage_logs")
+      // Fetch actual reports from the report table
+      const { data: reports, error: reportsError } = await supabase
+        .from("report")
         .select("user_id, report_type, credits_used, created_at")
         .gte("created_at", startDate.toISOString());
       
-      if (logsError) throw logsError;
+      if (reportsError) throw reportsError;
 
       // Fetch user profiles for email and tier info
       const { data: profiles, error: profilesError } = await supabase
@@ -135,22 +135,28 @@ export function useUsageStats(days: number = 30) {
       
       if (tokensError) throw tokensError;
 
-      // Calculate stats
+      // Calculate stats from actual reports
       const userCredits = new Map<string, number>();
       const reportTypes = new Map<string, number>();
       const dailyUsage = new Map<string, number>();
       
-      for (const log of usageLogs || []) {
+      for (const report of reports || []) {
         // User credits
-        userCredits.set(log.user_id, (userCredits.get(log.user_id) || 0) + log.credits_used);
+        if (report.user_id) {
+          const credits = report.credits_used || 1;
+          userCredits.set(report.user_id, (userCredits.get(report.user_id) || 0) + credits);
+        }
         
         // Report types
-        const type = log.report_type || 'unknown';
+        const type = report.report_type || 'unknown';
         reportTypes.set(type, (reportTypes.get(type) || 0) + 1);
         
         // Daily usage
-        const date = new Date(log.created_at).toISOString().split('T')[0];
-        dailyUsage.set(date, (dailyUsage.get(date) || 0) + log.credits_used);
+        if (report.created_at) {
+          const date = new Date(report.created_at).toISOString().split('T')[0];
+          const credits = report.credits_used || 1;
+          dailyUsage.set(date, (dailyUsage.get(date) || 0) + credits);
+        }
       }
 
       // Email lookup
