@@ -213,16 +213,24 @@ export function ReportThemeProvider({ children, adminMode = false }: ReportTheme
             .report-themed-content h3,
             .report-themed-content h4,
             .report-themed-content h5,
-            .report-themed-content h6 {
+            .report-themed-content h6,
+            .report-themed-content .prose h1,
+            .report-themed-content .prose h2,
+            .report-themed-content .prose h3,
+            .report-themed-content .prose h4,
+            .report-themed-content .prose h5,
+            .report-themed-content .prose h6 {
               font-family: var(--report-font-heading);
-              font-size: var(--report-typography-heading-size, 1.5rem);
-              font-weight: var(--report-typography-heading-weight, 600);
+              font-size: var(--report-typography-heading-size, 1.5rem) !important;
+              font-weight: var(--report-typography-heading-weight, 600) !important;
             }
             
             .report-themed-content p,
             .report-themed-content span,
             .report-themed-content div:not(.report-themed-content),
-            .report-themed-content li {
+            .report-themed-content li,
+            .report-themed-content .prose p,
+            .report-themed-content .prose li {
               font-family: var(--report-font-body);
               font-size: var(--report-typography-body-size, 1rem);
               line-height: var(--report-typography-body-height, 1.75);
