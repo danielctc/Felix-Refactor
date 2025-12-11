@@ -23,7 +23,7 @@ import {
   extractAgileConfig, 
   isAgileReport 
 } from "@/features/report-wizard/practiceFieldExtractor";
-import { extractReportSubject } from "@/features/custom-wizards/extractReportSubject";
+import { extractReportSubject, extractComparisonTargets, extractComparisonDimensions } from "@/features/custom-wizards/extractReportSubject";
 
 function ReportWizardContent() {
   const navigate = useNavigate();
@@ -464,21 +464,29 @@ function ReportWizardContent() {
                           hasAgileConfig: !!agileRolloutConfig,
                         });
 
+                        // Extract comparison-specific data if this is a comparison report
+                        const comparisonTargets = customWizard.wizard_type === 'comparison' 
+                          ? extractComparisonTargets(wizardData as Record<string, unknown>)
+                          : [];
+                        const comparisonDimensions = customWizard.wizard_type === 'comparison'
+                          ? extractComparisonDimensions(wizardData as Record<string, unknown>)
+                          : [];
+
                         const report = await buildReport({
                           title: reportTitle,
                           slug: `${customWizard.slug}-${Date.now()}`,
                           subject: reportSubject,
                           reportType: customWizard.wizard_type,
+                          comparisonTargets,
                           brief: {
                             entity: reportSubject,
                             objective: customWizard.description,
                             timeframe: "90",
-                            tone: 50,
                             language: "English",
-                            comparisonTargets: [],
-                            keyQuestions: "",
+                            comparisonTargets,
+                            comparisonDimensions,
+                            keyQuestions: (wizardData as any).keyQuestions || "",
                             additionalContext: JSON.stringify(wizardData, null, 2),
-                            technicalityLevel: 50,
                           },
                           practiceEnhancement: practiceEnhancement || undefined,
                           agileRolloutConfig: agileRolloutConfig || undefined,
@@ -581,25 +589,33 @@ function ReportWizardContent() {
                           hasAgileConfig: !!agileRolloutConfig,
                         });
 
+                        // Extract comparison-specific data if this is a comparison report
+                        const comparisonTargetsDynamic = customWizard.wizard_type === 'comparison' 
+                          ? extractComparisonTargets(wizardData as Record<string, unknown>)
+                          : [];
+                        const comparisonDimensionsDynamic = customWizard.wizard_type === 'comparison'
+                          ? extractComparisonDimensions(wizardData as Record<string, unknown>)
+                          : [];
+
                         const report = await buildReport({
                           title: reportTitle,
                           slug: `${customWizard.slug}-${Date.now()}`,
                           subject: reportSubject,
                           reportType: customWizard.wizard_type,
+                          comparisonTargets: comparisonTargetsDynamic,
                           brief: {
                             entity: reportSubject,
                             objective: customWizard.description,
                             timeframe: "90",
-                            tone: 50,
                             language: "English",
-                            comparisonTargets: [],
-                            keyQuestions: "",
+                            comparisonTargets: comparisonTargetsDynamic,
+                            comparisonDimensions: comparisonDimensionsDynamic,
+                            keyQuestions: (wizardData as any).keyQuestions || "",
                             additionalContext: JSON.stringify(wizardData, null, 2),
-                            technicalityLevel: 50,
                           },
                           practiceEnhancement: practiceEnhancement || undefined,
                           agileRolloutConfig: agileRolloutConfig || undefined,
-                          isConfidential: wizardData.isConfidential || false,
+                          isConfidential: (wizardData as any).isConfidential || false,
                           meta: {
                             wizard_id: customWizard.id,
                             wizard_slug: customWizard.slug,

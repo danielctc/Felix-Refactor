@@ -50,6 +50,7 @@ const SUBJECT_FIELD_PRIORITY: Record<string, string[]> = {
     'framework',
   ],
   comparison: [
+    'entities',  // PRIORITY: comma-separated list of items to compare
     'comparisonSubject',
     'comparison_subject',
     'primaryVendor',
@@ -99,6 +100,19 @@ export function extractReportSubject(
     }
   }
   
+  // SPECIAL HANDLING FOR COMPARISON REPORTS: Format entities as "A vs B vs C"
+  if (wizardType === 'comparison' && subject) {
+    // Check if this is the entities field (comma-separated list)
+    const entities = wizardData['entities'];
+    if (typeof entities === 'string' && entities.includes(',')) {
+      const entityList = entities.split(',').map(e => e.trim()).filter(Boolean);
+      if (entityList.length >= 2) {
+        subject = entityList.join(' vs ');
+        console.log('[extractReportSubject] Formatted comparison entities:', subject);
+      }
+    }
+  }
+  
   // Try to find the title from common title fields
   let title: string | null = null;
   for (const field of TITLE_FIELD_PRIORITY) {
@@ -136,6 +150,28 @@ export function extractReportSubject(
   });
   
   return { subject, title };
+}
+
+/**
+ * Extracts comparison targets from wizard data
+ */
+export function extractComparisonTargets(wizardData: Record<string, unknown>): string[] {
+  const entities = wizardData['entities'];
+  if (typeof entities === 'string' && entities.trim().length > 0) {
+    return entities.split(',').map(e => e.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+/**
+ * Extracts comparison dimensions from wizard data
+ */
+export function extractComparisonDimensions(wizardData: Record<string, unknown>): string[] {
+  const dimensions = wizardData['dimensions'];
+  if (typeof dimensions === 'string' && dimensions.trim().length > 0) {
+    return dimensions.split(',').map(d => d.trim()).filter(Boolean);
+  }
+  return [];
 }
 
 /**

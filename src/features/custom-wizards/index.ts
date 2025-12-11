@@ -10,7 +10,7 @@ export { WizardComponentRenderer } from "./WizardComponentRenderer";
 export { COMPONENT_REGISTRY } from "./componentRegistry";
 export { evaluateCondition } from "./conditionEvaluator";
 export { mapFieldsToProps } from "./fieldMapper";
-export { extractReportSubject } from "./extractReportSubject";
+export { extractReportSubject, extractComparisonTargets, extractComparisonDimensions } from "./extractReportSubject";
 export { trackWizardUsage } from "./trackWizardUsage";
 export { IconPicker } from "./IconPicker";
 export { TagsInput } from "./TagsInput";

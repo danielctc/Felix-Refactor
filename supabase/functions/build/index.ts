@@ -2492,15 +2492,24 @@ Deno.serve(async (req: Request) => {
       included_sections,
       customization,
       rebuild = false,
-      wizard_id,
-      form_data
+      wizard_id: rawWizardId,
+      form_data: rawFormData,
+      meta
     } = parsedRequest as any;
+    
+    // Extract wizard_id and form_data from meta if not provided directly
+    const wizard_id = rawWizardId || meta?.wizard_id;
+    const form_data = rawFormData || meta?.wizard_data;
     
     console.log(`[${requestId}] Build handler started`, {
       slug,
       rebuild,
       report_type,
       detail_level,
+      hasWizardId: !!wizard_id,
+      hasFormData: !!form_data,
+      formDataEntities: form_data?.entities,
+      formDataDimensions: form_data?.dimensions,
       timestamp: new Date().toISOString()
     });
     
@@ -3706,8 +3715,42 @@ If you need to show configuration options or settings, use a Table or List compo
       throw new Error("THESYS_API_KEY not configured");
     }
 
+      // Extract comparison targets and dimensions from form_data for comparison reports
+      let comparisonSection = '';
+      if (resolvedReportType === 'comparison' && form_data) {
+        const entities = form_data.entities;
+        const dimensions = form_data.dimensions;
+        
+        if (typeof entities === 'string' && entities.trim()) {
+          const entityList = entities.split(',').map((e: string) => e.trim()).filter(Boolean);
+          if (entityList.length > 0) {
+            comparisonSection += `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMPARISON TARGETS (CRITICAL - USE THESE EXACT NAMES)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Compare the following entities: ${entityList.join(', ')}
+
+YOU MUST:
+1. Use these EXACT entity names throughout the report: ${entityList.join(', ')}
+2. Compare ALL entities in every section and chart
+3. NEVER use generic labels like "Option A", "Vendor 1", "Product B"
+4. NEVER use the report title as a subject - use the individual entity names
+`;
+            console.log(`[${requestId}] Comparison entities extracted: ${entityList.join(', ')}`);
+          }
+        }
+        
+        if (typeof dimensions === 'string' && dimensions.trim()) {
+          const dimensionList = dimensions.split(',').map((d: string) => d.trim()).filter(Boolean);
+          if (dimensionList.length > 0) {
+            comparisonSection += `\nEvaluate across these dimensions: ${dimensionList.join(', ')}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+            console.log(`[${requestId}] Comparison dimensions extracted: ${dimensionList.join(', ')}`);
+          }
+        }
+      }
+
       const userMessage = enrichedContext.length > 0
-        ? `Subject: ${subject}\n\nContext:\n${enrichedContext
+        ? `Subject: ${subject}${comparisonSection}\n\nContext:\n${enrichedContext
             .map((contextItem: ContextItem) => {
               const tags = Array.isArray(contextItem.tags)
                 ? contextItem.tags.filter((tag): tag is string => typeof tag === "string")
@@ -3716,7 +3759,7 @@ If you need to show configuration options or settings, use a Table or List compo
               return `[${contextItem.id}] ${contextItem.title}\n${contextItem.excerpt}\nSource: ${contextItem.source_url}\nTags: ${tags.join(", ")}`;
             })
             .join("\n\n")}${partnerContext}`
-        : `Subject: ${subject}${partnerContext}`;
+        : `Subject: ${subject}${comparisonSection}${partnerContext}`;
 
     const metadataSections: string[] = [];
 
