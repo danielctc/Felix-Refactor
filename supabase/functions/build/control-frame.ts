@@ -61,7 +61,10 @@ export function buildThesysMessages(
   controlFrame: Record<string, unknown> | string | null,
   userContent: string,
 ): ChatMessage[] {
-  const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
+  // Append JSON instruction to system prompt to satisfy OpenAI's json_object response_format requirement
+  const systemPromptWithJson = `${systemPrompt}\n\nIMPORTANT: You must respond with valid JSON.`;
+  
+  const messages: ChatMessage[] = [{ role: "system", content: systemPromptWithJson }];
 
   if (controlFrame) {
     const content = typeof controlFrame === "string" ? controlFrame : JSON.stringify(controlFrame);
