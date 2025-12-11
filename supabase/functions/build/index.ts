@@ -266,12 +266,17 @@ interface HybridGenerationOptions {
   detailLevel?: string;
 }
 
-// OpenAI API configuration
+// OpenAI API configuration - GPT-5.2 flagship (fastest, smartest)
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-const OPENAI_MODEL = 'gpt-5-2025-08-07'; // GPT-5 flagship model
+const OPENAI_MODEL = 'gpt-5.2'; // GPT-5.2 flagship - faster + smarter than gpt-5-2025-08-07
+const OPENAI_TIMEOUT_MS = 60000; // 60s timeout for primary
 
-// Google Gemini API configuration (primary fallback)
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent';
+// Google Gemini API configuration (primary fallback) - FIXED model name
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const GEMINI_TIMEOUT_MS = 90000; // 90s timeout for fallback 1
+
+// Perplexity timeout
+const PERPLEXITY_TIMEOUT_MS = 120000; // 120s timeout for fallback 2
 
 // Helper: Generate content using Google Gemini Direct API as primary fallback
 async function generateWithGeminiDirect(
@@ -841,7 +846,7 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
           requestId,
           contentSystemPrompt,
           userMessage,
-          90000 // 90 second timeout
+          GEMINI_TIMEOUT_MS
         );
         
         let cleanedContent = cleanupThesysContent(fallbackContent);
@@ -860,7 +865,7 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
             requestId,
             contentSystemPrompt,
             userMessage,
-            120000 // 120 second timeout
+            PERPLEXITY_TIMEOUT_MS
           );
           
           let cleanedContent = cleanupThesysContent(perplexityContent);
@@ -4196,16 +4201,16 @@ YOU MUST:
         const isTimeout = openaiErr instanceof Error && openaiErr.name === 'AbortError';
         
         console.warn(`[${requestId}] ⚠️ [PRIMARY] OpenAI ${isTimeout ? 'timed out' : 'failed'}: ${errorMessage}`);
-        console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] OpenAI -> Lovable AI -> Perplexity`);
+        console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] OpenAI (${OPENAI_TIMEOUT_MS/1000}s) -> Gemini Direct (${GEMINI_TIMEOUT_MS/1000}s) -> Perplexity (${PERPLEXITY_TIMEOUT_MS/1000}s)`);
         
-        // Try Lovable AI as primary fallback
+        // Try Google Gemini Direct as primary fallback
         try {
-          console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying Lovable AI (Gemini 2.5 Flash)...`);
-          const fallbackContent = await generateWithLovableAI(
+          console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying Google Gemini Direct API...`);
+          const fallbackContent = await generateWithGeminiDirect(
             requestId,
             sanitizedSystemPrompt,
             sanitizedExtendedUserMessage,
-            120000 // 2 minute timeout (faster to allow Perplexity fallback)
+            GEMINI_TIMEOUT_MS
           );
           
           usedFallbackProvider = true;
@@ -4214,11 +4219,11 @@ YOU MUST:
           let cleanedContent = cleanupThesysContent(fallbackContent);
           c1Data = JSON.parse(cleanedContent);
           
-          console.log(`[${requestId}] ✅ [FALLBACK 1] Lovable AI succeeded`);
+          console.log(`[${requestId}] ✅ [FALLBACK 1] Gemini Direct succeeded`);
           
         } catch (geminiErr) {
-          // Lovable AI failed - try Perplexity as secondary fallback
-          console.warn(`[${requestId}] ⚠️ [FALLBACK 1] Lovable AI failed: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}`);
+          // Gemini failed - try Perplexity as secondary fallback
+          console.warn(`[${requestId}] ⚠️ [FALLBACK 1] Gemini Direct failed: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}`);
           console.log(`[${requestId}] 🔄 [FALLBACK 2/2] Trying Perplexity Sonar Pro...`);
           
           try {
@@ -4226,7 +4231,7 @@ YOU MUST:
               requestId,
               sanitizedSystemPrompt,
               sanitizedExtendedUserMessage,
-              120000 // 2 minute timeout
+              PERPLEXITY_TIMEOUT_MS
             );
             
             usedFallbackProvider = true;
@@ -4240,10 +4245,10 @@ YOU MUST:
           } catch (perplexityErr) {
             // All three providers failed
             console.error(`[${requestId}] ❌ ALL PROVIDERS FAILED:`);
-            console.error(`[${requestId}]   - OpenAI: ${errorMessage}`);
-            console.error(`[${requestId}]   - Lovable AI: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}`);
-            console.error(`[${requestId}]   - Perplexity: ${perplexityErr instanceof Error ? perplexityErr.message : String(perplexityErr)}`);
-            throw new Error(`All AI providers failed. OpenAI: ${errorMessage}. Lovable AI: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}. Perplexity: ${perplexityErr instanceof Error ? perplexityErr.message : String(perplexityErr)}`);
+            console.error(`[${requestId}]   - OpenAI GPT-5.2 (${OPENAI_TIMEOUT_MS/1000}s): ${errorMessage}`);
+            console.error(`[${requestId}]   - Gemini Direct (${GEMINI_TIMEOUT_MS/1000}s): ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}`);
+            console.error(`[${requestId}]   - Perplexity (${PERPLEXITY_TIMEOUT_MS/1000}s): ${perplexityErr instanceof Error ? perplexityErr.message : String(perplexityErr)}`);
+            throw new Error(`All AI providers failed. OpenAI: ${errorMessage}. Gemini: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}. Perplexity: ${perplexityErr instanceof Error ? perplexityErr.message : String(perplexityErr)}`);
           }
         }
       }
