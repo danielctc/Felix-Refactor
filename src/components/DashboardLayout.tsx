@@ -47,9 +47,9 @@ function DashboardLayoutShell({
       <SidebarProvider>
         <AppSidebar />
         <main 
-          className="relative flex min-h-screen w-full flex-col bg-background"
+          className="relative flex min-h-screen w-full flex-col bg-primary"
         >
-          <div className="absolute inset-0 bg-background/95 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-primary" />
           <div className="relative z-10 flex min-h-screen w-full flex-col">
           <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <SidebarTrigger className="h-8 w-8" />
@@ -75,9 +75,9 @@ function DashboardLayoutShell({
   // Regular users get burger menu
   return (
     <main 
-      className="relative flex min-h-screen w-full flex-col bg-background"
+      className="relative flex min-h-screen w-full flex-col bg-primary"
     >
-      <div className="absolute inset-0 bg-background/95 backdrop-blur-sm halftone-overlay" data-pdf-background="true" />
+      <div className="absolute inset-0 bg-primary" data-pdf-background="true" />
       <div className="relative z-10 flex min-h-screen w-full flex-col">
       <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <BurgerMenu />
