@@ -53,7 +53,7 @@ import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import * as Icons from "lucide-react";
-import { Play, ListOrdered, Settings, ExternalLink, Calendar } from 'lucide-react';
+import { Play, ListOrdered, Settings, ExternalLink, Calendar, CheckCircle } from 'lucide-react';
 import ReactMarkdown from "react-markdown";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, RadarChart, Radar, RadialBar, RadialBarChart,
@@ -1491,10 +1491,32 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       return (
         <div key={key} className="space-y-3">
           {props.items?.map((item: any, i: number) => {
+            // Handle string items (OpenAI format) - parse **bold:** format
+            if (typeof item === 'string') {
+              const boldMatch = item.match(/^\*\*(.+?)\*\*:?\s*(.*)/s);
+              const title = boldMatch ? boldMatch[1] : item;
+              const description = boldMatch ? boldMatch[2] : '';
+              
+              return (
+                <div key={i} className="flex gap-3 p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+                  <CheckCircle className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
+                  <div className="flex-1">
+                    <h4 className="font-semibold">{title}</h4>
+                    {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
+                  </div>
+                </div>
+              );
+            }
+            
+            // Handle object items (original format)
             const ListIconComponent = item.iconName ? getIconComponent(item.iconName) : null;
             return (
               <div key={i} className="flex gap-3 p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-                {ListIconComponent && <ListIconComponent className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />}
+                {ListIconComponent ? (
+                  <ListIconComponent className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
+                ) : (
+                  <CheckCircle className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
+                )}
                 <div className="flex-1">
                   <h4 className="font-semibold">{item.title}</h4>
                   {item.subtitle && <p className="text-sm text-muted-foreground mt-1">{item.subtitle}</p>}
