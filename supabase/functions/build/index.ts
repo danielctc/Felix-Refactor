@@ -3472,8 +3472,7 @@ If you need to show configuration options or settings, use a Table or List compo
     console.log(`[${requestId}] Starting background report generation...`);
     
     // Wrap the rest of the processing in a promise that continues after response
-    const backgroundWork = (async () => {
-      // Monitor execution time to prevent hitting edge function timeout
+    EdgeRuntime.waitUntil((async () => {
     const checkExecutionTime = () => {
       const elapsed = Date.now() - requestStart;
       if (elapsed > 780000) { // 13 minutes - warn
@@ -4808,7 +4807,7 @@ YOU MUST:
       console.error(`[${requestId}] Failed to send notification (non-critical):`, notifError);
       // Don't fail the build if notification fails
     }
-  })(); // End of background processing
+    })());
 
     return responsePromise;
     
