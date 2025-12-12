@@ -3334,6 +3334,41 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
     );
   }
   
+  // Check if data is in props.sections format (from Gemini with grounding)
+  // This format has { props: { sections: [...] } } at the root level
+  if (typeof data === 'object' && data !== null && 'props' in data && !('_type' in data)) {
+    const propsData = data as unknown as { props: { sections?: any[]; children?: any[]; layout?: string } };
+    const sections = propsData.props?.sections || propsData.props?.children || [];
+    
+    if (Array.isArray(sections) && sections.length > 0) {
+      console.log('[ThesysRenderer] Rendering props.sections format with', sections.length, 'sections');
+      
+      // Flatten sections into components for rendering
+      const allComponents: any[] = [];
+      sections.forEach((section: any) => {
+        if (section.props?.children) {
+          allComponents.push(...section.props.children);
+        } else if (section.component) {
+          allComponents.push(section);
+        } else {
+          allComponents.push(section);
+        }
+      });
+      
+      if (allComponents.length > 0) {
+        const groupedSections = groupComponentsIntoSections(allComponents);
+        
+        return (
+          <div className="report-canvas">
+            <div className="report-body space-y-8">
+              {groupedSections.map((section, index) => renderSectionCard(section, index))}
+            </div>
+          </div>
+        );
+      }
+    }
+  }
+  
   // Standard object format with { component: ... }
   const normalizedData = data as { component: ThesysComponent };
   
