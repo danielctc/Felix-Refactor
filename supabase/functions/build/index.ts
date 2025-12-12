@@ -4225,10 +4225,36 @@ YOU MUST:
       detailLevel: detail_level || 'balanced'
     };
     
+    // Close the outer try block - setup is complete
+    // Any errors from this point are handled inside the background task
+    } catch (setupError) {
+      const duration = Date.now() - requestStart;
+      console.error(`[${requestId}] ❌ Setup failed before background generation:`, setupError);
+      
+      const errorMessage = setupError instanceof Error ? setupError.message : String(setupError);
+      
+      // Mark dashboard as failed
+      try {
+        await markDashboardFailed(
+          adminSupabase as any,
+          slug,
+          `[SETUP_ERROR] ${errorMessage}`,
+          requestId,
+          user?.email,
+          subject,
+          report_type
+        );
+      } catch (markError) {
+        console.error(`[${requestId}] Failed to mark dashboard as failed:`, markError);
+      }
+      
+      return respond(500, { error: errorMessage });
+    }
+    
     // Fire-and-forget: Start background generation and return immediately
     EdgeRuntime.waitUntil((async () => {
+      console.log(`[${requestId}] 🔄 Starting background generation...`);
       try {
-        console.log(`[${requestId}] 🔄 Starting background generation...`);
         let processedC1Data = await generateReportInChunks(generationOptions);
 
     // Detect if response is in Thesys format (component tree structure)
@@ -4901,29 +4927,17 @@ YOU MUST:
       console.error(`[${requestId}] Failed to send notification (non-critical):`, notifError);
       // Don't fail the build if notification fails
     }
-    // Return success response after completion
-    const totalDuration = Date.now() - requestStart;
-    console.log(`[${requestId}] ✅ Report generation completed successfully in ${(totalDuration / 1000).toFixed(1)}s`);
     
-    return new Response(
-      JSON.stringify({
-        slug,
-        status: 'completed',
-        message: 'Report generation completed successfully.',
-        duration_seconds: Math.round(totalDuration / 1000)
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      }
-    );
+    // Background processing complete
+    const totalDuration = Date.now() - requestStart;
+    console.log(`[${requestId}] ✅ Background generation completed successfully in ${(totalDuration / 1000).toFixed(1)}s`);
     
     } catch (generationError) {
-      // Error handler for generation - ensures dashboard is marked as failed
+      // Error handler for background generation - ensures dashboard is marked as failed
       const errorMessage = generationError instanceof Error 
         ? generationError.message 
         : String(generationError);
-      console.error(`[${requestId}] ❌ Report generation failed:`, errorMessage);
+      console.error(`[${requestId}] ❌ Background report generation failed:`, errorMessage);
       
       // Mark dashboard as failed
       try {
@@ -4939,107 +4953,46 @@ YOU MUST:
       } catch (markError) {
         console.error(`[${requestId}] Failed to mark dashboard as failed:`, markError);
       }
-      
-      // Return error response
-      return new Response(
-        JSON.stringify({
-          slug,
-          status: 'failed',
-          error: errorMessage
-        }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" }
-        }
-      );
     }
+    })());
     
+    // Return immediately with processing status (fire-and-forget pattern)
+    console.log(`[${requestId}] 🚀 Returning immediate response, generation continues in background`);
+    return new Response(
+      JSON.stringify({
+        slug,
+        status: 'processing',
+        message: 'Report generation started. Poll report_progress for updates.'
+      }),
+      {
+        status: 202,
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      }
+    );
   } catch (error) {
+    // Outer catch for any unhandled errors in the request processing
     const duration = Date.now() - requestStart;
-    console.error(`[${requestId}] ========== BUILD FAILED after ${duration}ms ==========`);
-    console.error(`[${requestId}] Error type: ${error?.constructor?.name || typeof error}`);
-    console.error(`[${requestId}] Error details:`, error);
+    console.error(`[${requestId}] ❌ Unhandled error after ${duration}ms:`, error);
     
-    // Extract HTTP status code from error message if present
-    let httpStatusCode: number | null = null;
-    const statusMatch = error?.message?.match(/HTTP (\d{3})/);
-    if (statusMatch) {
-      httpStatusCode = parseInt(statusMatch[1]);
-    }
+    const errorMessage = error instanceof Error ? error.message : String(error);
     
-    // Log stack trace if available
-    if (error instanceof Error && error.stack) {
-      console.error(`[${requestId}] Stack trace:`, error.stack);
-    }
-    
-    // Log user context for debugging
-    console.error(`[${requestId}] User context: ${user?.email || 'unknown'} (${user?.id || 'unknown'})`);
-
-    // Log error to database with enhanced diagnostics
-    await logEdgeFunctionError({
-      functionName: 'build',
-      error,
-      requestId,
-      userId: user?.id,
-      metadata: {
-        slug,
-        subject,
-        duration_ms: duration,
-        user_email: user?.email,
-        report_type: reportType,
-        // Enhanced diagnostic info
-        http_status_code: httpStatusCode,
-        request_timestamp: new Date(requestStart).toISOString(),
-        detail_level: detail_level || null,
-        report_mode: hybrid_mode ? 'hybrid' : customization?.enable_chunked_generation ? 'chunked' : 'standard',
-        has_control_frame: !!controlFrame,
-        error_category: httpStatusCode 
-          ? (httpStatusCode >= 500 ? 'server_error' : httpStatusCode === 429 ? 'rate_limit' : 'client_error')
-          : 'unknown',
-      }
-    });
-
-    const errorMessage = (() => {
-      if (error instanceof Error) {
-        return error.message;
-      }
-
-      if (typeof error === "object" && error !== null) {
-        const maybeMessage = (error as { message?: unknown }).message;
-        if (typeof maybeMessage === "string" && maybeMessage.trim().length > 0) {
-          return maybeMessage;
-        }
-
-        try {
-          return JSON.stringify(error);
-        } catch (_jsonError) {
-          // fall through to default message below
-        }
-      }
-
-      if (typeof error === "string" && error.trim().length > 0) {
-        return error;
-      }
-
-      return "Unknown error";
-    })();
-
-    // CRITICAL: Mark dashboard as failed so users don't get stuck in processing state
+    // Log error to database
     try {
-      await markDashboardFailed(
-        adminSupabase as any,
-        slug,
-        `[FATAL_ERROR] ${errorMessage}`,
+      await logEdgeFunctionError({
+        functionName: 'build',
+        error,
         requestId,
-        user?.email,
-        subject,
-        reportType
-      );
-      console.log(`[${requestId}] ✅ Marked dashboard as failed after catastrophic error`);
-    } catch (markError) {
-      console.error(`[${requestId}] ❌ Failed to mark dashboard as failed:`, markError);
+        userId: user?.id,
+        metadata: {
+          duration_ms: duration,
+          error_type: 'unhandled'
+        }
+      });
+    } catch (logError) {
+      console.error(`[${requestId}] Failed to log error:`, logError);
     }
-
+    
     return respond(500, { error: errorMessage });
   }
 });
+
