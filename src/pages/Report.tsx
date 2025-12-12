@@ -221,13 +221,8 @@ export default function Report() {
               {/* Use ComparisonReportRenderer for structured content */}
               <ComparisonReportRenderer data={content as any} />
               
-              {/* Analyst Opinions Section */}
-              {content.analyst_quotes && Array.isArray(content.analyst_quotes) && content.analyst_quotes.length > 0 && (
-                <AnalystOpinionBlock 
-                  quotes={content.analyst_quotes as any} 
-                  title="Industry Analyst Insights"
-                />
-              )}
+              {/* Analyst Opinions Section - DISABLED per bannedFirms rule */}
+              {/* Analyst quotes are banned - Gartner, Forrester, IDC etc */}
               
               {/* Sentiment Analysis Section */}
               {content.sentiment_analysis && (
