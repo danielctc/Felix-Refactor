@@ -1,13 +1,15 @@
 /**
  * Google Gemini API provider
- * Primary fallback for content generation
+ * PRIMARY provider for one-shot report generation using Gemini 2.5 Pro (Deep Research)
  */
 
 import { GEMINI_API_URL, GEMINI_TIMEOUT_MS } from '../config.ts';
-// Note: Using gemini-2.5-pro (Deep Research model) via config.ts
+
+// Gemini 2.5 Pro supports up to 65K output tokens for complete report generation
+const GEMINI_MAX_OUTPUT_TOKENS = 65536;
 
 /**
- * Generate content using Google Gemini Direct API
+ * Generate content using Google Gemini 2.5 Pro (Deep Research)
  */
 export async function generateWithGemini(
   requestId: string,
@@ -20,8 +22,8 @@ export async function generateWithGemini(
     throw new Error('GEMINI_API_KEY is not configured');
   }
   
-  console.log(`[${requestId}] 🔄 [FALLBACK 1] Calling Google Gemini Direct API...`);
-  console.log(`[${requestId}] ⏱️ Timeout: ${timeoutMs}ms`);
+  console.log(`[${requestId}] 🚀 [PRIMARY] Calling Gemini 2.5 Pro (Deep Research)...`);
+  console.log(`[${requestId}] ⏱️ Timeout: ${timeoutMs}ms, Max tokens: ${GEMINI_MAX_OUTPUT_TOKENS}`);
   
   const startTime = Date.now();
   
@@ -34,7 +36,7 @@ export async function generateWithGemini(
     ],
     generationConfig: {
       responseMimeType: 'application/json',
-      maxOutputTokens: 16384
+      maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
     }
   };
   
@@ -54,7 +56,7 @@ export async function generateWithGemini(
     clearTimeout(timeoutId);
     
     const duration = Date.now() - startTime;
-    console.log(`[${requestId}] 📥 Gemini response received after ${(duration/1000).toFixed(1)}s, status: ${response.status}`);
+    console.log(`[${requestId}] 📥 Gemini 2.5 Pro response received after ${(duration/1000).toFixed(1)}s, status: ${response.status}`);
     
     if (!response.ok) {
       const errorText = await response.text();
@@ -62,7 +64,12 @@ export async function generateWithGemini(
       throw new Error(`Gemini error ${response.status}: ${errorText.slice(0, 200)}`);
     }
     
-    const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    const data = await response.json() as { 
+      candidates?: Array<{ 
+        content?: { parts?: Array<{ text?: string }> },
+        finishReason?: string 
+      }> 
+    };
     
     if (!data.candidates?.[0]?.content?.parts?.[0]?.text) {
       console.error(`[${requestId}] ❌ Invalid Gemini response structure:`, JSON.stringify(data).slice(0, 500));
@@ -70,13 +77,20 @@ export async function generateWithGemini(
     }
     
     const content = data.candidates[0].content.parts[0].text;
+    const finishReason = data.candidates?.[0]?.finishReason;
     
-    console.log(`[${requestId}] ✅ [FALLBACK 1] Gemini Direct succeeded in ${(duration/1000).toFixed(1)}s`);
+    console.log(`[${requestId}] ✅ [PRIMARY] Gemini 2.5 Pro succeeded in ${(duration/1000).toFixed(1)}s (finishReason: ${finishReason})`);
+    
+    // Warn if truncated but don't fail
+    if (finishReason === 'MAX_TOKENS') {
+      console.warn(`[${requestId}] ⚠️ Response may be truncated (MAX_TOKENS). Consider increasing timeout or reducing content.`);
+    }
+    
     return content;
   } catch (err) {
     clearTimeout(timeoutId);
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error(`Gemini timed out after ${timeoutMs}ms`);
+      throw new Error(`Gemini 2.5 Pro timed out after ${timeoutMs}ms`);
     }
     throw err;
   }
