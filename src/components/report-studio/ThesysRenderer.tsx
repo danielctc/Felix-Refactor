@@ -79,10 +79,12 @@ import { useState, useMemo } from "react";
 // Text truncation component for long markdown blocks
 function TruncatedMarkdown({ markdown, characterLimit = 600 }: { markdown: string; characterLimit?: number }) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const shouldTruncate = markdown.length > characterLimit;
+  // Normalize escape sequences before processing
+  const normalizedMarkdown = markdown?.replace(/\\n/g, '\n').replace(/\\\*/g, '*') || '';
+  const shouldTruncate = normalizedMarkdown.length > characterLimit;
   const displayMarkdown = shouldTruncate && !isExpanded 
-    ? markdown.substring(0, characterLimit) + '...' 
-    : markdown;
+    ? normalizedMarkdown.substring(0, characterLimit) + '...' 
+    : normalizedMarkdown;
 
   return (
     <>
