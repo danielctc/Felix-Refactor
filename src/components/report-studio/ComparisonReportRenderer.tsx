@@ -31,16 +31,16 @@ import { SignalHorizonWithExplanation } from "./SignalHorizonWithExplanation";
 import { FeaturePriorityGridWithExplanation } from "./FeaturePriorityGridWithExplanation";
 import { AdoptionCurves } from "./AdoptionCurves";
 
-// Utility function to split text into paragraphs (by sentences or logical breaks)
-function splitIntoParagraphs(text: string): string[] {
-  if (!text) return [];
+// Utility function to format markdown content with proper paragraph breaks
+function formatMarkdownWithParagraphs(text: string): string {
+  if (!text) return '';
   
-  // If text already has double newlines, split by them
+  // If text already has double newlines, it's already formatted
   if (text.includes('\n\n')) {
-    return text.split(/\n\n+/).map(p => p.trim()).filter(Boolean);
+    return text;
   }
   
-  // Otherwise, split by sentences (roughly every 2-3 sentences = 1 paragraph)
+  // Split by sentences and group into paragraphs (every 2-3 sentences)
   const sentences = text.split(/(?<=[.!?])\s+/);
   const paragraphs: string[] = [];
   let currentParagraph: string[] = [];
@@ -58,7 +58,8 @@ function splitIntoParagraphs(text: string): string[] {
     paragraphs.push(currentParagraph.join(' '));
   }
   
-  return paragraphs.filter(p => p.trim());
+  // Join with double newlines to create markdown paragraphs
+  return paragraphs.filter(p => p.trim()).join('\n\n');
 }
 
 // Chart color palette - matching the classic report colors (blue, green, orange, grey)
@@ -290,7 +291,7 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
         {section.content && (
           <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground prose-headings:text-foreground">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {section.content}
+              {formatMarkdownWithParagraphs(section.content)}
             </ReactMarkdown>
           </div>
         )}
@@ -315,7 +316,7 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
                 {subsection.content && (
                   <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {subsection.content}
+                      {formatMarkdownWithParagraphs(subsection.content)}
                     </ReactMarkdown>
                   </div>
                 )}
@@ -396,10 +397,10 @@ function InnovationAnalysisSection({ data }: { data: InnovationAnalysis }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {data.summary && (
-          <div className="space-y-6">
-            {splitIntoParagraphs(data.summary).map((paragraph, i) => (
-              <p key={i} className="text-base leading-8 text-muted-foreground">{paragraph}</p>
-            ))}
+          <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {formatMarkdownWithParagraphs(data.summary)}
+            </ReactMarkdown>
           </div>
         )}
 
@@ -475,7 +476,7 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
           </CardHeader>
           <CardContent className="pt-6">
             <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary}</ReactMarkdown>
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{formatMarkdownWithParagraphs(summary)}</ReactMarkdown>
             </div>
           </CardContent>
         </Card>
