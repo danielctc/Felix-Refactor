@@ -1646,6 +1646,56 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       // Handle Markdown component from _type format (Gemini) and V2 format
       const markdownText = props.content || props.text || props.children || props.textMarkdown || '';
       
+      // Check if this is a numbered section heading (e.g., "## 1. Core Architecture")
+      const numberedSectionMatch = markdownText.match(/^##\s*(\d+)\.\s+(.+?)(?:\n|$)/);
+      const isNumberedSection = numberedSectionMatch !== null;
+      const sectionNum = numberedSectionMatch ? parseInt(numberedSectionMatch[1]) : 0;
+      const sectionTitle = numberedSectionMatch ? numberedSectionMatch[2].trim() : '';
+      const remainingMarkdown = isNumberedSection ? markdownText.replace(/^##\s*\d+\.\s+.+?\n+/, '').trim() : markdownText;
+      
+      // Color variants for numbered sections
+      const sectionColors = [
+        { text: 'text-violet-600 dark:text-violet-400', border: 'border-violet-500', bg: 'bg-violet-500' },
+        { text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500', bg: 'bg-blue-500' },
+        { text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500', bg: 'bg-emerald-500' },
+        { text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-500', bg: 'bg-amber-500' },
+        { text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500', bg: 'bg-rose-500' },
+        { text: 'text-indigo-600 dark:text-indigo-400', border: 'border-indigo-500', bg: 'bg-indigo-500' },
+        { text: 'text-teal-600 dark:text-teal-400', border: 'border-teal-500', bg: 'bg-teal-500' },
+        { text: 'text-fuchsia-600 dark:text-fuchsia-400', border: 'border-fuchsia-500', bg: 'bg-fuchsia-500' },
+        { text: 'text-sky-600 dark:text-sky-400', border: 'border-sky-500', bg: 'bg-sky-500' },
+      ];
+      const colorVariant = sectionColors[(sectionNum - 1) % sectionColors.length] || sectionColors[0];
+      
+      // Special styling for numbered sections
+      if (isNumberedSection) {
+        return (
+          <article key={key} className="report-section">
+            <Card className={`border-l-4 ${colorVariant.border} shadow-md overflow-hidden`}>
+              <CardHeader className="pb-4">
+                <div className="flex items-center gap-4">
+                  <div className={`w-10 h-10 rounded-lg ${colorVariant.bg} flex items-center justify-center shadow-sm flex-shrink-0`}>
+                    <span className="text-white font-bold text-lg">{sectionNum}</span>
+                  </div>
+                  <h2 className={`text-2xl font-bold tracking-tight ${colorVariant.text}`}>
+                    {sectionTitle}
+                  </h2>
+                </div>
+              </CardHeader>
+              {remainingMarkdown && (
+                <CardContent className="pt-0">
+                  <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-8 prose-p:mb-4 prose-headings:text-foreground prose-headings:font-bold prose-strong:text-foreground prose-h3:text-xl prose-h3:font-semibold">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {formatMarkdownWithParagraphs(remainingMarkdown)}
+                    </ReactMarkdown>
+                  </div>
+                </CardContent>
+              )}
+            </Card>
+          </article>
+        );
+      }
+      
       // Check if this is a conclusion/recommendation section for special styling
       const isConclusion = markdownText.toLowerCase().includes('conclusion') || 
                           markdownText.toLowerCase().includes('recommendation') ||
@@ -3228,27 +3278,6 @@ function groupComponentsIntoSections(components: ThesysComponent[], isComparison
            text.includes('manufacturing ltd');
   };
   
-  // Helper to extract markdown header from MarkdownV2 content
-  // Only treat as header if it's a main section heading (## followed by number or specific keywords)
-  const extractMarkdownHeader = (comp: ThesysComponent): string | null => {
-    if (comp.component !== 'MarkdownV2') return null;
-    const content = String(comp.props?.content || comp.props?.text || comp.props?.textMarkdown || comp.props?.children || '');
-    // Match ## Header at the start of content - only for numbered sections or key section types
-    const match = content.match(/^##\s+(\d+\.\s+.+?)(?:\n|$)/);
-    if (match) return match[1].trim();
-    
-    // Also match specific section keywords that should be headers
-    const keywordMatch = content.match(/^##\s+(Executive Summary|Conclusion|Recommendations?|Final Verdict|Overview|Introduction)(?:\n|$)/i);
-    if (keywordMatch) return keywordMatch[1].trim();
-    
-    return null;
-  };
-  
-  // Helper to remove markdown header from content
-  const removeMarkdownHeader = (content: string): string => {
-    return content.replace(/^##\s+(?:\d+\.\s+)?[^\n]+\n+/, '').trim();
-  };
-  
   for (const comp of components) {
     // Skip null/undefined components
     if (!comp || !comp.component) continue;
@@ -3275,10 +3304,6 @@ function groupComponentsIntoSections(components: ThesysComponent[], isComparison
     // Filter out Case Study sections (hallucinated content) - but KEEP for comparison reports
     const isHeader = comp.component === 'Header' || comp.component === 'CardHeader';
     
-    // Check if MarkdownV2 content starts with a markdown header (## Title)
-    const markdownHeader = extractMarkdownHeader(comp);
-    const isMarkdownHeader = markdownHeader !== null;
-    
     if (isHeader && !isComparisonReport) {
       skipUntilNextHeader = false; // Reset flag on any new header
       
@@ -3295,7 +3320,7 @@ function groupComponentsIntoSections(components: ThesysComponent[], isComparison
     }
     
     // Skip content if we're in a case study section (only for non-comparison reports)
-    if (skipUntilNextHeader && !isHeader && !isMarkdownHeader && !isComparisonReport) {
+    if (skipUntilNextHeader && !isHeader && !isComparisonReport) {
       console.log('[ThesysRenderer] Skipping content in case study section');
       continue;
     }
@@ -3303,36 +3328,6 @@ function groupComponentsIntoSections(components: ThesysComponent[], isComparison
     // Skip individual case study content (already handled by isCaseStudyContent which checks isComparisonReport)
     if (isCaseStudyContent(comp)) {
       console.log('[ThesysRenderer] Filtering out case study content');
-      continue;
-    }
-    
-    // Handle MarkdownV2 with embedded header - treat as new section
-    if (isMarkdownHeader) {
-      // Start new section with synthetic header
-      if (currentSection) {
-        if (currentSection.content.length > 0) {
-          sections.push(currentSection);
-        }
-      }
-      
-      // Create synthetic header component
-      const syntheticHeader: ThesysComponent = {
-        component: 'Header',
-        props: { title: markdownHeader }
-      };
-      
-      currentSection = { header: syntheticHeader, content: [] };
-      
-      // Check if there's remaining content after the header
-      const content = String(comp.props?.content || comp.props?.text || comp.props?.textMarkdown || comp.props?.children || '');
-      const remainingContent = removeMarkdownHeader(content);
-      if (remainingContent) {
-        // Add remaining content as a paragraph
-        currentSection.content.push({
-          component: 'Paragraph',
-          props: { text: remainingContent }
-        } as ThesysComponent);
-      }
       continue;
     }
     
