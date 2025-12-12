@@ -15,13 +15,13 @@ interface RadialProgressChartProps {
   targetLevel?: number;
 }
 
-// Theme-aware colors that work in both light and dark mode
+// Unified chart colors - classic report palette
 const THEME_COLORS = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))',
-  'hsl(var(--chart-5))',
+  '#4285f4', // Blue
+  '#34a853', // Green
+  '#ea8c00', // Orange
+  '#9aa0a6', // Grey
+  '#fbbc04', // Yellow
 ];
 
 export function RadialProgressChart({ 

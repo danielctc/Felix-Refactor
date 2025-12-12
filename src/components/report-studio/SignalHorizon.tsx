@@ -107,7 +107,7 @@ export function SignalHorizon({ data, title = "Signal Horizon" }: SignalHorizonP
                   llmCuriosity: item.llmCuriosity ?? item.curiosity ?? 0,
                   confidence: item.confidence ?? 50
                 }))} 
-                fill="hsl(var(--primary))" 
+                fill="#4285f4"
               />
             </ScatterChart>
           </div>

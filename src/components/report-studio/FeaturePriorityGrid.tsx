@@ -70,7 +70,7 @@ export function FeaturePriorityGrid({ data, title = "Feature Priority Grid" }: F
               <ReferenceLine y={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" />
               <Scatter 
                 data={data} 
-                fill="hsl(var(--primary))" 
+                fill="#4285f4"
                 shape="circle"
               />
             </ScatterChart>

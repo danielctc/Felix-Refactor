@@ -29,16 +29,16 @@ interface SentimentSectionProps {
   data: SentimentData;
 }
 
-// Design system chart colors - vibrant professional palette
+// Unified chart colors - classic report palette
 const CHART_COLORS = {
-  primary: "hsl(217, 91%, 60%)",      // Blue
-  secondary: "hsl(280, 65%, 60%)",     // Purple/Accent
-  success: "hsl(142, 71%, 45%)",       // Green
-  warning: "hsl(38, 92%, 50%)",        // Orange/Gold
-  info: "hsl(199, 89%, 48%)",          // Cyan
-  radar: "hsl(280, 65%, 60%)",         // Purple for radar
-  line: "hsl(142, 71%, 45%)",          // Green for trends
-  bar: "hsl(217, 91%, 60%)",           // Blue for bars
+  primary: "#4285f4",    // Blue
+  secondary: "#34a853",  // Green
+  success: "#34a853",    // Green
+  warning: "#ea8c00",    // Orange/Amber
+  info: "#46bdc6",       // Teal
+  radar: "#4285f4",      // Blue for radar
+  line: "#34a853",       // Green for trends
+  bar: "#4285f4",        // Blue for bars
 };
 
 function getScoreColor(score: number): string {

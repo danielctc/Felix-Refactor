@@ -80,7 +80,7 @@ export function ValueMap({ data, title = "Value Map" }: ValueMapProps) {
               <ReferenceLine y={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" />
               <Scatter 
                 data={data} 
-                fill="hsl(var(--primary))" 
+                fill="#4285f4"
               />
             </ScatterChart>
           </div>

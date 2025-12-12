@@ -31,6 +31,7 @@ import { AnalystOpinionBlock } from "./AnalystOpinionBlock";
 import { ComparisonGrid } from "./ComparisonGrid";
 import { RadialProgressChart } from "./RadialProgressChart";
 import { GanttChart } from "./GanttChart";
+import { InteractiveGanttChart } from "./InteractiveGanttChart";
 import { DemoAvailabilityCard } from "@/features/dashboards/c1/components/DemoAvailabilityCard";
 import { TechFitMapWithExplanation } from "./TechFitMapWithExplanation";
 import { SignalCurveWithExplanation } from "./SignalCurveWithExplanation";
@@ -504,18 +505,18 @@ const EXAMPLE_RADAR_DATA = [
 // Chart Renderers
 // ============================================================================
 
-// Use report-isolated CSS variables for chart colors
+// Unified chart color palette - classic report colors (blue, green, orange, grey)
 const CHART_COLORS = [
-  'hsl(var(--chart-1))', 
-  'hsl(var(--chart-2))', 
-  'hsl(var(--chart-3))', 
-  'hsl(var(--chart-4))', 
-  'hsl(var(--chart-5))',
-  'hsl(var(--chart-6))',
-  'hsl(var(--chart-7))',
-  'hsl(var(--chart-8))',
-  'hsl(var(--chart-9))',
-  'hsl(var(--chart-10))'
+  '#4285f4', // Blue (primary)
+  '#34a853', // Green
+  '#ea8c00', // Orange/Amber
+  '#9aa0a6', // Grey
+  '#fbbc04', // Yellow
+  '#46bdc6', // Teal
+  '#7baaf7', // Light blue
+  '#f07b72', // Coral
+  '#a142f4', // Purple
+  '#24c1e0', // Cyan
 ];
 
 /**
@@ -2195,7 +2196,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       }
       
       return (
-        <GanttChart
+        <InteractiveGanttChart
           key={key}
           title={props.title}
           description={props.description}

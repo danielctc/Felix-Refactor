@@ -75,9 +75,9 @@ export function SignalCurve({ data, theme = "Technology", title = "Signal Curve"
               <Line 
                 type="monotone" 
                 dataKey="value" 
-                stroke="hsl(var(--primary))" 
+                stroke="#4285f4"
                 strokeWidth={2}
-                dot={{ fill: "hsl(var(--primary))", r: 4 }}
+                dot={{ fill: "#4285f4", r: 4 }}
               />
             </LineChart>
           </div>
