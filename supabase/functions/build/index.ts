@@ -9,8 +9,26 @@ import { generateReportInChunks } from "./chunked-generation.ts";
 import { logEdgeFunctionError } from "../_shared/error-logger.ts";
 import { validateAndCorrectReportType, updateReportType, generateContentIsolationInstructions } from "./report-type-validator.ts";
 
-// Control frame toggle (defaults to true for backward compatibility)
-const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !== "false";
+// Import new modular types and config
+import type { HybridGenerationOptions, ComparisonOptimizations, ChartPlaceholder, JSONRepairResult } from "./types.ts";
+import {
+  ENABLE_CONTROL_FRAME,
+  OPENAI_API_URL,
+  OPENAI_MODEL,
+  OPENAI_TIMEOUT_MS,
+  GEMINI_API_URL,
+  GEMINI_TIMEOUT_MS,
+  PERPLEXITY_TIMEOUT_MS,
+  TOKEN_LIMITS,
+  V2_CHART_COMPONENTS,
+  ALL_CHART_COMPONENTS,
+  BASE_CHARTS_PER_SECTION,
+  REPORT_TYPE_FOCUS,
+  VALID_SLUG_PREFIXES,
+  SECTION_TEMPLATES,
+  DEFAULT_SECTION_TEMPLATE,
+} from "./config.ts";
+import { repairJSON, safeJSONParse, cleanupThesysContent, fetchWithTimeout, shouldRetryError, getBackoffMs } from "./utils/index.ts";
 
 import {
   validateAndSanitizeC1Response,
@@ -21,17 +39,7 @@ import {
 // Slug validation to ensure slug matches report type
 function validateSlugMatchesReportType(slug: string, reportType: string, requestId: string): void {
   const slugPrefix = slug.split('-')[0];
-  
-  // Map of valid prefixes for each report type
-  const validPrefixes: Record<string, string[]> = {
-    'technology': ['technology', 'tech'],
-    'vendor': ['vendor'],
-    'practice': ['practice'],
-    'comparison': ['comparison', 'compare'],
-    'other': ['other']
-  };
-  
-  const allowed = validPrefixes[reportType] || validPrefixes['other'];
+  const allowed = VALID_SLUG_PREFIXES[reportType] || VALID_SLUG_PREFIXES['other'];
   
   if (!allowed.includes(slugPrefix)) {
     console.warn(`[${requestId}] ⚠️ SLUG MISMATCH: Slug prefix "${slugPrefix}" doesn't match report type "${reportType}"`);
@@ -41,8 +49,6 @@ function validateSlugMatchesReportType(slug: string, reportType: string, request
     console.log(`[${requestId}] ✅ Slug validation passed: "${slugPrefix}" matches report type "${reportType}"`);
   }
 }
-
-// Section templates for chunked generation (8-10 smaller sections = 500-600 words each)
 
 // Helper: Detect number of vendors in comparison report subject
 function detectVendorCount(subject: string): number {
@@ -55,32 +61,24 @@ function detectVendorCount(subject: string): number {
 }
 
 // Helper: Get optimized settings for comparison reports based on vendor count
-function getComparisonOptimizations(vendorCount: number): {
-  timeoutMs: number;
-  retries: number;
-  chartCount: number;
-  useLiteMode: boolean;
-} {
+function getComparisonOptimizations(vendorCount: number): ComparisonOptimizations {
   if (vendorCount >= 4) {
-    // 4+ vendors: Use lite mode with reduced expectations
     return {
-      timeoutMs: 120000,   // 2 minutes (faster timeout)
-      retries: 1,          // 1 retry only
-      chartCount: 15,      // Fewer charts
+      timeoutMs: 120000,
+      retries: 1,
+      chartCount: 15,
       useLiteMode: true
     };
   } else if (vendorCount >= 3) {
-    // 3 vendors: Slightly reduced
     return {
-      timeoutMs: 150000,   // 2.5 minutes
+      timeoutMs: 150000,
       retries: 1,
       chartCount: 20,
       useLiteMode: false
     };
   }
-  // Default for 2 vendors
   return {
-    timeoutMs: 180000,    // 3 minutes
+    timeoutMs: 180000,
     retries: 2,
     chartCount: 25,
     useLiteMode: false
@@ -94,281 +92,22 @@ function calculateSmartChartCount(
   sectionCount: number,
   subject?: string
 ): number {
-  // For comparison reports, check vendor count
   if (reportType === 'comparison' && subject) {
     const vendorCount = detectVendorCount(subject);
     const optimizations = getComparisonOptimizations(vendorCount);
     return optimizations.chartCount;
   }
   
-  // Base chart count per section based on report type
-  const baseChartsPerSection: Record<string, number> = {
-    'vendor': 3.5,        // More architecture diagrams
-    'technology': 3.8,    // Technical charts, benchmarks
-    'practice': 3.2,      // Process flows, maturity models
-    'comparison': 4.0,    // Side-by-side comparisons
-    'default': 3.3
-  };
-
-  const chartsPerSection = baseChartsPerSection[reportType || 'default'] || baseChartsPerSection.default;
-  
-  // Calculate base count
+  const chartsPerSection = BASE_CHARTS_PER_SECTION[reportType || 'default'] || BASE_CHARTS_PER_SECTION.default;
   let totalCharts = Math.ceil(sectionCount * chartsPerSection);
   
-  // Adjust for detail level
   if (maxDetailLevel?.chartCount === 'maximum') {
-    totalCharts = Math.ceil(totalCharts * 1.3); // 30% more charts
+    totalCharts = Math.ceil(totalCharts * 1.3);
   } else if (maxDetailLevel?.chartCount === 'minimum') {
-    totalCharts = Math.ceil(totalCharts * 0.7); // 30% fewer charts
+    totalCharts = Math.ceil(totalCharts * 0.7);
   }
   
-  // Reasonable bounds
   return Math.max(10, Math.min(50, totalCharts));
-}
-
-// Smart retry logic helper
-function shouldRetryError(statusCode: number | null, isTimeout: boolean, attempt: number, maxRetries: number): boolean {
-  // Don't retry on last attempt
-  if (attempt > maxRetries) return false;
-  
-  // Retry timeouts once with extended timeout
-  if (isTimeout && attempt === 1) return true;
-  
-  // No status code means network error - retry
-  if (!statusCode) return true;
-  
-  // Retry 5xx errors (server errors)
-  if (statusCode >= 500 && statusCode < 600) return true;
-  
-  // Retry 429 (rate limit)
-  if (statusCode === 429) return true;
-  
-  // Don't retry 4xx errors (client errors)
-  if (statusCode >= 400 && statusCode < 500) return false;
-  
-  return false;
-}
-
-// Calculate backoff time based on error type
-function getBackoffMs(statusCode: number | null, isTimeout: boolean, attempt: number): number {
-  // Rate limit - wait longer (60 seconds)
-  if (statusCode === 429) return 60000;
-  
-  // Timeout - double the timeout for next attempt
-  if (isTimeout && attempt === 1) return 2000;
-  
-  // Server errors - exponential backoff (max 10 seconds)
-  return Math.min(1000 * Math.pow(2, attempt - 1), 10000);
-}
-
-// Timeout wrapper for API calls with smart retry logic
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit,
-  timeoutMs: number = 180000, // 3 minutes default (reduced to stay under edge function limit)
-  requestId: string = 'unknown',
-  retries: number = 2
-): Promise<Response> {
-  let lastError: Error | null = null;
-  let lastStatusCode: number | null = null;
-  let currentTimeout = timeoutMs;
-  
-  for (let attempt = 1; attempt <= retries + 1; attempt++) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), currentTimeout);
-      
-      console.log(`[${requestId}] 🚀 API call attempt ${attempt}/${retries + 1} (timeout: ${currentTimeout / 1000}s)`);
-      
-      const response = await fetch(url, {
-        ...options,
-        signal: controller.signal,
-      });
-      
-      clearTimeout(timeoutId);
-      
-      // Check if response indicates an error
-      if (!response.ok) {
-        const statusCode = response.status;
-        lastStatusCode = statusCode;
-        
-        // Try to get error details from response
-        let errorMessage = `HTTP ${statusCode}`;
-        try {
-          const errorBody = await response.text();
-          const truncatedError = errorBody.substring(0, 200);
-          errorMessage = `HTTP ${statusCode}: ${truncatedError}`;
-        } catch (e) {
-          // Ignore error reading body
-        }
-        
-        console.error(`[${requestId}] ❌ API returned error status ${statusCode} on attempt ${attempt}/${retries + 1}`);
-        
-        // Determine if we should retry
-        if (shouldRetryError(statusCode, false, attempt, retries)) {
-          const backoffMs = getBackoffMs(statusCode, false, attempt);
-          const reason = statusCode === 429 ? 'Rate limit' : 
-                        statusCode >= 500 ? 'Server error' : 'Error';
-          console.log(`[${requestId}] ⏳ ${reason} - Retrying in ${backoffMs / 1000}s...`);
-          await new Promise(resolve => setTimeout(resolve, backoffMs));
-          continue;
-        } else {
-          // Don't retry - throw immediately
-          throw new Error(errorMessage);
-        }
-      }
-      
-      console.log(`[${requestId}] ✅ API call successful (status ${response.status}, attempt ${attempt})`);
-      return response;
-      
-    } catch (error) {
-      const isTimeout = error.name === 'AbortError' || error.message?.includes('aborted');
-      const isNetworkError = error.message?.includes('fetch') || error.message?.includes('network');
-      const errorType = isTimeout ? 'TIMEOUT' : isNetworkError ? 'NETWORK_ERROR' : 'ERROR';
-      
-      console.error(`[${requestId}] ❌ API ${errorType} on attempt ${attempt}/${retries + 1}:`, error.message);
-      lastError = error as Error;
-      
-      // Check if we should retry
-      if (shouldRetryError(lastStatusCode, isTimeout, attempt, retries)) {
-        const backoffMs = getBackoffMs(lastStatusCode, isTimeout, attempt);
-        
-        // Extend timeout for next attempt if this was a timeout
-        if (isTimeout && attempt === 1) {
-          currentTimeout = timeoutMs * 2;
-          console.log(`[${requestId}] ⏰ Timeout detected - extending timeout to ${currentTimeout / 1000}s for next attempt`);
-        }
-        
-        console.log(`[${requestId}] ⏳ ${errorType} - Retrying in ${backoffMs / 1000}s...`);
-        await new Promise(resolve => setTimeout(resolve, backoffMs));
-      } else if (attempt <= retries) {
-        // This shouldn't happen with our logic, but handle it anyway
-        const backoffMs = getBackoffMs(lastStatusCode, isTimeout, attempt);
-        console.log(`[${requestId}] ⏳ Retrying in ${backoffMs / 1000}s...`);
-        await new Promise(resolve => setTimeout(resolve, backoffMs));
-      }
-    }
-  }
-  
-  // All retries exhausted
-  const statusInfo = lastStatusCode ? ` (HTTP ${lastStatusCode})` : '';
-  throw new Error(`API call failed after ${retries + 1} attempts${statusInfo}: ${lastError?.message || 'Unknown error'}`);
-}
-
-// Hybrid AI generation: GPT-5 for content + Claude for charts
-interface HybridGenerationOptions {
-  requestId: string;
-  subject: string;
-  report_type: string;
-  expectedChartCount: number;
-  userMessage: string;
-  controlFrame: Record<string, unknown> | null;
-  detailLevel?: string;
-}
-
-// OpenAI API configuration - GPT-5 flagship
-const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-const OPENAI_MODEL = 'gpt-5-2025-08-07'; // Correct GPT-5 model name
-const OPENAI_TIMEOUT_MS = 90000; // 90s timeout for primary (increased from 60s)
-
-// Google Gemini API configuration (primary fallback) - Updated to gemini-2.5-flash
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-const GEMINI_TIMEOUT_MS = 60000; // 60s timeout for fallback 1 (reduced from 90s)
-
-// Perplexity timeout
-const PERPLEXITY_TIMEOUT_MS = 120000; // 120s timeout for fallback 2
-
-// Robust JSON repair utility - handles Gemini and other AI provider quirks
-function repairJSON(jsonString: string): { repaired: string; fixes: string[] } {
-  const fixes: string[] = [];
-  let repaired = jsonString.trim();
-  
-  // Remove BOM if present
-  if (repaired.charCodeAt(0) === 0xFEFF) {
-    repaired = repaired.slice(1);
-    fixes.push('Removed BOM');
-  }
-  
-  // Remove markdown code blocks (common Gemini issue)
-  if (repaired.includes('```json') || repaired.includes('```')) {
-    repaired = repaired.replace(/```json\s*/gi, '').replace(/```\s*/g, '');
-    fixes.push('Removed markdown code blocks');
-  }
-  
-  // Extract JSON from surrounding text
-  const firstBrace = repaired.indexOf('{');
-  const lastBrace = repaired.lastIndexOf('}');
-  if (firstBrace !== -1 && lastBrace !== -1 && firstBrace < lastBrace) {
-    const extracted = repaired.substring(firstBrace, lastBrace + 1);
-    if (extracted !== repaired) {
-      repaired = extracted;
-      fixes.push('Extracted JSON from text');
-    }
-  }
-  
-  // Fix trailing commas before ] or }
-  const beforeTrailing = repaired;
-  repaired = repaired.replace(/,(\s*[}\]])/g, '$1');
-  if (repaired !== beforeTrailing) fixes.push('Removed trailing commas');
-  
-  // Fix unescaped newlines in strings
-  repaired = repaired.replace(/([^\\])\\n(?=.*")/g, '$1\\\\n');
-  
-  // Fix single quotes to double quotes (common Gemini issue)
-  const beforeQuotes = repaired;
-  repaired = repaired.replace(/'([^']+)':/g, '"$1":');
-  repaired = repaired.replace(/:\s*'([^']*)'/g, ': "$1"');
-  if (repaired !== beforeQuotes) fixes.push('Fixed single quotes');
-  
-  // Try to close unterminated strings (count unescaped quotes)
-  const quoteMatches = repaired.match(/(?<!\\)"/g) || [];
-  if (quoteMatches.length % 2 !== 0) {
-    repaired += '"';
-    fixes.push('Closed unterminated string');
-  }
-  
-  // Balance brackets and braces
-  const openBraces = (repaired.match(/{/g) || []).length;
-  const closeBraces = (repaired.match(/}/g) || []).length;
-  const openBrackets = (repaired.match(/\[/g) || []).length;
-  const closeBrackets = (repaired.match(/]/g) || []).length;
-  
-  // Add missing closing brackets
-  for (let i = 0; i < openBrackets - closeBrackets; i++) {
-    repaired += ']';
-  }
-  if (openBrackets > closeBrackets) fixes.push(`Added ${openBrackets - closeBrackets} closing brackets`);
-  
-  // Add missing closing braces
-  for (let i = 0; i < openBraces - closeBraces; i++) {
-    repaired += '}';
-  }
-  if (openBraces > closeBraces) fixes.push(`Added ${openBraces - closeBraces} closing braces`);
-  
-  return { repaired, fixes };
-}
-
-// Safe JSON parse with robust repair fallback
-function safeJSONParse(jsonString: string, requestId: string): any {
-  try {
-    return JSON.parse(jsonString);
-  } catch (firstError) {
-    console.warn(`[${requestId}] ⚠️ Initial JSON parse failed, attempting repair...`);
-    try {
-      const { repaired, fixes } = repairJSON(jsonString);
-      if (fixes.length > 0) {
-        console.log(`[${requestId}] 🔧 Applied JSON repairs: ${fixes.join(', ')}`);
-      }
-      const result = JSON.parse(repaired);
-      console.log(`[${requestId}] ✅ JSON repair succeeded`);
-      return result;
-    } catch (repairError) {
-      console.error(`[${requestId}] ❌ JSON repair also failed:`, repairError);
-      // Log first 500 chars of problematic JSON for debugging
-      console.error(`[${requestId}] 📄 Problematic JSON (first 500 chars): ${jsonString.substring(0, 500)}`);
-      throw firstError; // Throw original error for better debugging
-    }
-  }
 }
 
 // Helper: Generate content using Google Gemini Direct API as primary fallback
@@ -603,30 +342,7 @@ async function generateChartsWithOpenAI(
   
   return extractChartsFromResponse(chartJSON);
 }
-
-// Helper to cleanup Thesys content
-function cleanupThesysContent(content: string): string {
-  // Strip <content> tags if present
-  content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
-  
-  // Decode HTML entities (multiple passes)
-  let previousContent = '';
-  let iterations = 0;
-  while (content !== previousContent && iterations < 3) {
-    previousContent = content;
-    content = content
-      .replace(/&quot;/g, '"')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&#39;/g, "'")
-      .replace(/&#x27;/g, "'")
-      .replace(/&apos;/g, "'");
-    iterations++;
-  }
-  
-  return content;
-}
+// cleanupThesysContent is now imported from ./utils/index.ts
 
 // Helper to extract charts from various response formats
 function extractChartsFromResponse(chartJSON: any): any[] {
@@ -1910,52 +1626,7 @@ function insertChartsLegacyMode(actualContent: any, charts: any[], explanations:
   return originalContent;
 }
 
-const SECTION_TEMPLATES = {
-  vendor: [
-    { id: 'overview', name: 'Company Overview', focus: 'Company background, mission, market presence (500 words max)' },
-    { id: 'differentiators', name: 'Key Differentiators', focus: 'Unique value propositions, competitive advantages (500 words max)' },
-    { id: 'architecture', name: 'Architecture & Tech Stack', focus: 'Technical architecture, infrastructure (500 words max)' },
-    { id: 'performance', name: 'Performance & Scalability', focus: 'Performance metrics, scaling capabilities (500 words max)' },
-    { id: 'integrations', name: 'Integrations & Ecosystem', focus: 'API capabilities, third-party integrations (500 words max)' },
-    { id: 'security', name: 'Security & Compliance', focus: 'Security posture, certifications (500 words max)' },
-    { id: 'pricing', name: 'Pricing Models', focus: 'Pricing tiers, cost structure (500 words max)' },
-    { id: 'tco', name: 'Total Cost of Ownership', focus: 'TCO analysis, ROI considerations (500 words max)' },
-    { id: 'recommendations', name: 'Strategic Recommendations', focus: 'Adoption guidance, next steps (500 words max)' }
-  ],
-  technology: [
-    { id: 'overview', name: 'Technology Overview', focus: 'Core capabilities, fundamental architecture (500 words max)' },
-    { id: 'features', name: 'Key Features', focus: 'Major features, unique capabilities (500 words max)' },
-    { id: 'implementation', name: 'Implementation Guide', focus: 'Setup, configuration, getting started (500 words max)' },
-    { id: 'integration', name: 'Integration Patterns', focus: 'API usage, integration approaches (500 words max)' },
-    { id: 'performance', name: 'Performance Analysis', focus: 'Benchmarks, optimisation strategies (500 words max)' },
-    { id: 'scalability', name: 'Scalability & Limits', focus: 'Scaling strategies, known limitations (500 words max)' },
-    { id: 'security', name: 'Security Features', focus: 'Security controls, best practices (500 words max)' },
-    { id: 'ecosystem', name: 'Ecosystem & Community', focus: 'Community support, plugin ecosystem (500 words max)' },
-    { id: 'recommendations', name: 'Recommendations', focus: 'Use case fit, adoption strategy (500 words max)' }
-  ],
-  practice: [
-    { id: 'overview', name: 'Practice Overview', focus: 'Methodology fundamentals, core principles (500 words max)' },
-    { id: 'principles', name: 'Key Principles', focus: 'Guiding principles, philosophy (500 words max)' },
-    { id: 'adoption', name: 'Industry Adoption', focus: 'Adoption trends, case studies (500 words max)' },
-    { id: 'implementation', name: 'Implementation Steps', focus: 'Step-by-step guidance, tooling (500 words max)' },
-    { id: 'maturity', name: 'Maturity Models', focus: 'Assessment frameworks, maturity levels (500 words max)' },
-    { id: 'challenges', name: 'Common Challenges', focus: 'Typical pitfalls, anti-patterns (500 words max)' },
-    { id: 'solutions', name: 'Solutions & Best Practices', focus: 'Proven solutions, lessons learned (500 words max)' },
-    { id: 'metrics', name: 'Success Metrics', focus: 'KPIs, measurement strategies (500 words max)' },
-    { id: 'recommendations', name: 'Adoption Roadmap', focus: 'Strategic guidance, next steps (500 words max)' }
-  ],
-  comparison: [
-    { id: 'overview', name: 'Market Landscape', focus: 'Overview of options, market context (500 words max)' },
-    { id: 'criteria', name: 'Evaluation Criteria', focus: 'Key decision factors, priorities (500 words max)' },
-    { id: 'features', name: 'Feature Comparison', focus: 'Core capabilities comparison (500 words max)' },
-    { id: 'technical', name: 'Technical Comparison', focus: 'Architecture, performance comparison (500 words max)' },
-    { id: 'integration', name: 'Integration Capabilities', focus: 'API, ecosystem comparison (500 words max)' },
-    { id: 'security', name: 'Security Comparison', focus: 'Security features, compliance (500 words max)' },
-    { id: 'pricing', name: 'Pricing Comparison', focus: 'Cost models, TCO analysis (500 words max)' },
-    { id: 'usecases', name: 'Use Case Fit', focus: 'Best fit scenarios for each option (500 words max)' },
-    { id: 'recommendations', name: 'Decision Matrix', focus: 'Selection guidance, final recommendations (500 words max)' }
-  ]
-};
+// SECTION_TEMPLATES is now imported from ./config.ts
 
 // Chart requirements generator
 function generateChartRequirementsFromSections(
