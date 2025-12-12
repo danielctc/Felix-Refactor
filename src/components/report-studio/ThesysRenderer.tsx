@@ -1509,7 +1509,7 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       }
       
       // Check for <SocialSentimentCard> markdown format
-      if (mdContent.includes('<SocialSentimentCard>') || mdContent.includes('### Positive Sentiment')) {
+      if (mdContent.includes('<SocialSentimentCard>') || mdContent.includes('Positive Sentiment')) {
         try {
           // Parse the markdown format into structured data
           const sentimentData: { positive: any[]; negative: any[]; neutral: any[] } = {
@@ -1518,17 +1518,25 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
             neutral: []
           };
           
-          // Split by sentiment sections
-          const sections = mdContent.split(/###\s*(Positive|Negative|Neutral)\s+Sentiment/i);
+          // Extract content between <SocialSentimentCard> tags if present
+          let contentToParse = mdContent;
+          const tagMatch = mdContent.match(/<SocialSentimentCard>([\s\S]*?)<\/SocialSentimentCard>/);
+          if (tagMatch) {
+            contentToParse = tagMatch[1];
+          }
+          
+          // Split by sentiment sections - handle both "### Positive Sentiment" and "Positive Sentiment" formats
+          const sections = contentToParse.split(/(?:^|\n)(?:#{1,3}\s*)?(Positive|Negative|Neutral)\s+Sentiment\s*\n/i);
           
           for (let i = 1; i < sections.length; i += 2) {
             const sentimentType = sections[i]?.toLowerCase() as 'positive' | 'negative' | 'neutral';
             const content = sections[i + 1] || '';
             
             // Extract quotes - handle formats like:
-            // - "Quote text" - Source
             // "Quote text" - Source
-            const quoteMatches = content.matchAll(/[-•]?\s*[""]([^""]+)[""][\s]*[-–—][\s]*([^\n]+)/g);
+            // "Quote text" — Source  
+            // Also handle smart quotes
+            const quoteMatches = content.matchAll(/[""]([^""]+)[""][\s]*[-–—]+[\s]*([^\n"]+)/g);
             
             for (const match of quoteMatches) {
               const quote = match[1]?.trim();
@@ -1548,7 +1556,11 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
           const hasData = sentimentData.positive.length > 0 || sentimentData.negative.length > 0 || sentimentData.neutral.length > 0;
           
           if (hasData) {
-            console.info('[ThesysRenderer] Parsed SocialSentimentCard markdown format');
+            console.info('[ThesysRenderer] Parsed SocialSentimentCard markdown format, found:', {
+              positive: sentimentData.positive.length,
+              negative: sentimentData.negative.length,
+              neutral: sentimentData.neutral.length
+            });
             return renderComponent(
               { 
                 component: 'SocialSentiment', 
