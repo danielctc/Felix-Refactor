@@ -188,10 +188,6 @@ export default function Report() {
                 {isPublic ? "Public" : "Private"}
               </div>
             </div>
-            <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">Generation</div>
-              <div className="font-medium">{isMarkdownReport ? "Quick Generate (AI)" : "Full Build"}</div>
-            </div>
           </div>
 
           {/* Quick Generate Markdown Content */}
