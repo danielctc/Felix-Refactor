@@ -3679,8 +3679,97 @@ function renderSectionCard(
 // Main Export
 // ============================================================================
 
+// Helper to extract SocialSentiment from markdown anywhere in the data
+function extractSocialSentimentFromData(data: any): { positive: any[]; negative: any[]; neutral: any[] } | null {
+  const sentimentData: { positive: any[]; negative: any[]; neutral: any[] } = {
+    positive: [],
+    negative: [],
+    neutral: []
+  };
+  
+  const processMarkdown = (content: string) => {
+    if (!content || typeof content !== 'string') return;
+    
+    // Check for SocialSentimentCard block or sentiment sections
+    if (!content.includes('<SocialSentimentCard>') && !content.includes('Positive Sentiment') && !content.includes('Negative Sentiment')) {
+      return;
+    }
+    
+    let contentToParse = content;
+    const tagMatch = content.match(/<SocialSentimentCard>([\s\S]*?)<\/SocialSentimentCard>/);
+    if (tagMatch) {
+      contentToParse = tagMatch[1];
+    }
+    
+    // Split by sentiment sections
+    const sections = contentToParse.split(/(?:^|\n)(?:#{1,3}\s*)?(Positive|Negative|Neutral)\s+Sentiment\s*\n?/i);
+    
+    for (let i = 1; i < sections.length; i += 2) {
+      const sentimentType = sections[i]?.toLowerCase() as 'positive' | 'negative' | 'neutral';
+      const sectionContent = sections[i + 1] || '';
+      
+      // Extract quotes with various formats
+      const quoteMatches = sectionContent.matchAll(/[""]([^""]+)[""][\s]*[-–—]+[\s]*([^\n"]+)/g);
+      
+      for (const match of quoteMatches) {
+        const quote = match[1]?.trim();
+        const source = match[2]?.trim();
+        
+        if (quote && quote.length > 10 && sentimentData[sentimentType]) {
+          sentimentData[sentimentType].push({
+            text: `"${quote}" - ${source}`,
+            quote,
+            source,
+            upvotes: 0
+          });
+        }
+      }
+    }
+  };
+  
+  // Recursively search for markdown content
+  const searchData = (obj: any) => {
+    if (!obj) return;
+    if (typeof obj === 'string') {
+      processMarkdown(obj);
+      return;
+    }
+    if (Array.isArray(obj)) {
+      obj.forEach(searchData);
+      return;
+    }
+    if (typeof obj === 'object') {
+      // Check common markdown field names
+      if (obj.content && typeof obj.content === 'string') processMarkdown(obj.content);
+      if (obj.markdown && typeof obj.markdown === 'string') processMarkdown(obj.markdown);
+      if (obj.text && typeof obj.text === 'string') processMarkdown(obj.text);
+      if (obj.body && typeof obj.body === 'string') processMarkdown(obj.body);
+      
+      // Recurse into nested structures
+      Object.values(obj).forEach(searchData);
+    }
+  };
+  
+  searchData(data);
+  
+  const hasData = sentimentData.positive.length > 0 || sentimentData.negative.length > 0 || sentimentData.neutral.length > 0;
+  
+  if (hasData) {
+    console.info('[ThesysRenderer] Extracted SocialSentiment from markdown:', {
+      positive: sentimentData.positive.length,
+      negative: sentimentData.negative.length,
+      neutral: sentimentData.neutral.length
+    });
+  }
+  
+  return hasData ? sentimentData : null;
+}
+
 export function ThesysRenderer({ data }: ThesysRendererProps) {
   console.log('[ThesysRenderer] Starting render with data:', JSON.stringify(data).slice(0, 500));
+  
+  // Extract sentiment from any markdown in the data
+  const extractedSentiment = extractSocialSentimentFromData(data);
   
   // Check if data is an array of components
   const isArrayFormat = Array.isArray(data);
@@ -3695,6 +3784,18 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
       <div className="report-canvas">
         <div className="report-body space-y-8">
           {sections.map((section, index) => renderSectionCard(section, index))}
+          {/* Render extracted sentiment as standalone section */}
+          {extractedSentiment && (
+            <div className="mt-8">
+              {renderComponent(
+                { 
+                  component: 'SocialSentiment', 
+                  props: { data: extractedSentiment } 
+                },
+                'extracted-sentiment'
+              )}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -3715,6 +3816,18 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
               {renderComponent(child, `root-child-${index}`)}
             </div>
           ))}
+          {/* Render extracted sentiment as standalone section */}
+          {extractedSentiment && (
+            <div className="mt-8">
+              {renderComponent(
+                { 
+                  component: 'SocialSentiment', 
+                  props: { data: extractedSentiment } 
+                },
+                'extracted-sentiment-type'
+              )}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -3761,6 +3874,18 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
           <div className="report-canvas">
             <div className="report-body space-y-8">
               {groupedSections.map((section, index) => renderSectionCard(section, index))}
+              {/* Render extracted sentiment as standalone section */}
+              {extractedSentiment && (
+                <div className="mt-8">
+                  {renderComponent(
+                    { 
+                      component: 'SocialSentiment', 
+                      props: { data: extractedSentiment } 
+                    },
+                    'extracted-sentiment-props'
+                  )}
+                </div>
+              )}
             </div>
           </div>
         );
@@ -3848,6 +3973,19 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
                 props: { data: (data as any).sentiment } 
               },
               'root-sentiment'
+            )}
+          </div>
+        )}
+        
+        {/* Render extracted sentiment from markdown if no root sentiment */}
+        {!hasRootSentiment && extractedSentiment && (
+          <div className="mt-8">
+            {renderComponent(
+              { 
+                component: 'SocialSentiment', 
+                props: { data: extractedSentiment } 
+              },
+              'extracted-sentiment-standard'
             )}
           </div>
         )}
