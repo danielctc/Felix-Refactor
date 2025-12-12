@@ -21,6 +21,8 @@ import {
   PolarRadiusAxis,
   Radar,
   Legend,
+  AreaChart,
+  Area,
 } from "recharts";
 
 // Import custom chart components
@@ -106,6 +108,7 @@ interface InnovationAnalysis {
   opportunities?: string[];
   risks?: string[];
   recommendations?: string[];
+  models?: any[];
 }
 
 interface ComparisonReportData {
@@ -116,6 +119,10 @@ interface ComparisonReportData {
   innovation_analysis?: InnovationAnalysis;
   summary?: string;
   executive_summary?: string;
+  signalCurve?: any[];
+  signal_curve?: any[];
+  signalHorizon?: any[];
+  signal_horizon?: any[];
   meta?: {
     generatedAt?: string;
     subject?: string;
@@ -127,11 +134,62 @@ interface ComparisonReportRendererProps {
   data: ComparisonReportData;
 }
 
+// Normalize chart data to handle various formats from AI
+function normalizeChartData(data: any[]): any[] {
+  if (!Array.isArray(data) || data.length === 0) return [];
+  
+  // Check if data has nested series (e.g., { name: "Accuracy (%)", series: [...] })
+  if (data.length === 1 && data[0]?.series && Array.isArray(data[0].series)) {
+    return data[0].series.map((item: any) => ({
+      name: item.name || item.label || item.x || `Point ${item.t || ''}`,
+      value: item.value ?? item.y ?? 0,
+      ...item
+    }));
+  }
+  
+  // Check if first item has series property
+  if (data[0]?.series && Array.isArray(data[0].series)) {
+    // Multi-series data - flatten for simple charts
+    return data.flatMap((seriesItem: any) => 
+      seriesItem.series.map((point: any) => ({
+        name: point.name || point.label || point.x,
+        value: point.value ?? point.y ?? 0,
+        series: seriesItem.name,
+        ...point
+      }))
+    );
+  }
+  
+  // Standard format - ensure name and value exist
+  return data.map((item: any) => ({
+    name: item.name || item.label || item.category || 'Unknown',
+    value: item.value ?? item.y ?? 0,
+    ...item
+  }));
+}
+
+// Get data keys for multi-value charts (bar/area with multiple values per item)
+function getValueKeys(data: any[]): string[] {
+  if (!data || data.length === 0) return ['value'];
+  
+  const firstItem = data[0];
+  const keys = Object.keys(firstItem).filter(key => 
+    key !== 'name' && key !== 'label' && key !== 'category' && 
+    typeof firstItem[key] === 'number'
+  );
+  
+  return keys.length > 0 ? keys : ['value'];
+}
+
 // Chart Renderer Component
 function ChartRenderer({ chart }: { chart: ChartData }) {
   if (!chart || !chart.data || !Array.isArray(chart.data) || chart.data.length === 0) {
     return null;
   }
+
+  const normalizedData = normalizeChartData(chart.data);
+  const valueKeys = getValueKeys(normalizedData);
+  const isMultiSeries = valueKeys.length > 1 && valueKeys[0] !== 'value';
 
   const renderChart = () => {
     switch (chart.chartType?.toLowerCase()) {
@@ -139,7 +197,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
       case "barchart":
         return (
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={chart.data}>
+            <BarChart data={normalizedData}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="name" className="text-xs fill-muted-foreground" />
               <YAxis className="text-xs fill-muted-foreground" />
@@ -150,7 +208,16 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
                   borderRadius: "8px"
                 }} 
               />
-              <Bar dataKey="value" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
+              {isMultiSeries ? (
+                <>
+                  <Legend />
+                  {valueKeys.map((key, i) => (
+                    <Bar key={key} dataKey={key} fill={CHART_COLORS[i % CHART_COLORS.length]} radius={[4, 4, 0, 0]} />
+                  ))}
+                </>
+              ) : (
+                <Bar dataKey="value" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
+              )}
             </BarChart>
           </ResponsiveContainer>
         );
@@ -161,7 +228,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
-                data={chart.data || []}
+                data={normalizedData}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
@@ -170,7 +237,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
                 dataKey="value"
                 label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
               >
-                {(chart.data || []).map((_, index) => (
+                {normalizedData.map((_, index) => (
                   <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                 ))}
               </Pie>
@@ -184,7 +251,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
       case "linechart":
         return (
           <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={chart.data}>
+            <LineChart data={normalizedData}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="name" className="text-xs fill-muted-foreground" />
               <YAxis className="text-xs fill-muted-foreground" />
@@ -194,8 +261,53 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
                   border: "1px solid hsl(var(--border))" 
                 }} 
               />
-              <Line type="monotone" dataKey="value" stroke={CHART_COLORS[0]} strokeWidth={2} />
+              {isMultiSeries ? (
+                <>
+                  <Legend />
+                  {valueKeys.map((key, i) => (
+                    <Line key={key} type="monotone" dataKey={key} stroke={CHART_COLORS[i % CHART_COLORS.length]} strokeWidth={2} />
+                  ))}
+                </>
+              ) : (
+                <Line type="monotone" dataKey="value" stroke={CHART_COLORS[0]} strokeWidth={2} />
+              )}
             </LineChart>
+          </ResponsiveContainer>
+        );
+
+      case "area":
+      case "areachart":
+        return (
+          <ResponsiveContainer width="100%" height={300}>
+            <AreaChart data={normalizedData}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+              <XAxis dataKey="name" className="text-xs fill-muted-foreground" />
+              <YAxis className="text-xs fill-muted-foreground" />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: "hsl(var(--card))", 
+                  border: "1px solid hsl(var(--border))" 
+                }} 
+              />
+              {isMultiSeries ? (
+                <>
+                  <Legend />
+                  {valueKeys.map((key, i) => (
+                    <Area 
+                      key={key} 
+                      type="monotone" 
+                      dataKey={key} 
+                      stroke={CHART_COLORS[i % CHART_COLORS.length]} 
+                      fill={CHART_COLORS[i % CHART_COLORS.length]} 
+                      fillOpacity={0.3}
+                      stackId="1"
+                    />
+                  ))}
+                </>
+              ) : (
+                <Area type="monotone" dataKey="value" stroke={CHART_COLORS[0]} fill={CHART_COLORS[0]} fillOpacity={0.3} />
+              )}
+            </AreaChart>
           </ResponsiveContainer>
         );
 
@@ -203,7 +315,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
       case "radarchart":
         return (
           <ResponsiveContainer width="100%" height={300}>
-            <RadarChart cx="50%" cy="50%" outerRadius="80%" data={chart.data}>
+            <RadarChart cx="50%" cy="50%" outerRadius="80%" data={normalizedData}>
               <PolarGrid />
               <PolarAngleAxis dataKey="name" className="text-xs fill-muted-foreground" />
               <PolarRadiusAxis />
@@ -223,7 +335,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
         // Default to bar chart
         return (
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={chart.data}>
+            <BarChart data={normalizedData}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="name" className="text-xs fill-muted-foreground" />
               <YAxis className="text-xs fill-muted-foreground" />
@@ -475,8 +587,14 @@ function PartnersSection({ partners }: { partners: Record<string, Partner[]> | P
   );
 }
 
-// Innovation Analysis Component
+// Innovation Analysis Component - supports both legacy format and new models format
 function InnovationAnalysisSection({ data }: { data: InnovationAnalysis }) {
+  const hasLegacyFormat = data.summary || data.opportunities || data.risks || data.recommendations;
+  const hasModels = data.models && Array.isArray(data.models) && data.models.length > 0;
+  
+  // If no content at all, don't render
+  if (!hasLegacyFormat && !hasModels) return null;
+  
   return (
     <Card>
       <CardHeader>
@@ -523,6 +641,38 @@ function InnovationAnalysisSection({ data }: { data: InnovationAnalysis }) {
             </ul>
           </div>
         )}
+        
+        {/* Render models/charts if present */}
+        {hasModels && (
+          <div className="space-y-6 mt-6">
+            {data.models!.map((model, index) => {
+              // If model has a component property, try to render as chart
+              if (model.component) {
+                const chartData: ChartData = {
+                  chartType: model.component.toLowerCase().replace('chart', ''),
+                  title: model.title || model.name,
+                  data: model.data || model.props?.data
+                };
+                
+                if (isCustomChartType(chartData.chartType)) {
+                  return <CustomChartRenderer key={index} chart={chartData} />;
+                }
+                return <ChartRenderer key={index} chart={chartData} />;
+              }
+              
+              // If model is a string, render as text
+              if (typeof model === 'string') {
+                return (
+                  <div key={index} className="text-sm text-muted-foreground">
+                    {model}
+                  </div>
+                );
+              }
+              
+              return null;
+            })}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -539,6 +689,7 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
   // Extract custom visualizations from data if present
   const techFitMapData = (data as any).techFitMap || (data as any).tech_fit_map;
   const signalCurveData = (data as any).signalCurve || (data as any).signal_curve;
+  const signalHorizonData = (data as any).signalHorizon || (data as any).signal_horizon;
   const valueMapData = (data as any).valueMap || (data as any).value_map;
   const adoptionCurvesData = (data as any).adoptionCurves || (data as any).adoption_curves;
   const featurePriorityData = (data as any).featurePriorityGrid || (data as any).feature_priority_grid;
@@ -562,7 +713,7 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
       )}
 
       {/* Custom Visualizations Section - single column */}
-      {(techFitMapData || signalCurveData || valueMapData || adoptionCurvesData || featurePriorityData) && (
+      {(techFitMapData || signalCurveData || signalHorizonData || valueMapData || adoptionCurvesData || featurePriorityData) && (
         <Card className="rounded-xl shadow-lg border border-border/50 bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
           <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/3 to-transparent border-b border-border/30 pb-4">
             <CardTitle className="text-xl font-semibold text-foreground">Analysis Visualisations</CardTitle>
@@ -574,6 +725,9 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
               )}
               {signalCurveData && Array.isArray(signalCurveData) && signalCurveData.length > 0 && (
                 <SignalCurveWithExplanation data={signalCurveData} theme="Technology" showExplanation={true} />
+              )}
+              {signalHorizonData && Array.isArray(signalHorizonData) && signalHorizonData.length > 0 && (
+                <SignalHorizonWithExplanation data={signalHorizonData} showExplanation={true} />
               )}
               {valueMapData && Array.isArray(valueMapData) && valueMapData.length > 0 && (
                 <ValueMapWithExplanation data={normalizeValueMapData({ data: valueMapData })} showExplanation={true} />
