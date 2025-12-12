@@ -2061,11 +2061,32 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
     
     // Innovation Models (Perplexity-powered charts with UK English explanations)
     case 'TechFitMap':
-      if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
+      // Handle both standard format (data) and Gemini _type format (points, xAxis, yAxis)
+      const techFitData = props.data || props.points;
+      const techFitXLabel = props.xLabel || props.xAxis?.label || 'Customer proof';
+      const techFitYLabel = props.yLabel || props.yAxis?.label || 'Execution';
+      
+      // Normalize data - Gemini format uses name, standard uses vendor
+      // Also scale if values are 0-10 (Gemini) vs 0-100 (standard)
+      const normalizedTechFitData = techFitData?.map((point: any) => {
+        const x = point.x ?? point.customer_proof ?? 0;
+        const y = point.y ?? point.execution_strength ?? 0;
+        // Scale up if values appear to be 0-10
+        const scaledX = x <= 10 ? x * 10 : x;
+        const scaledY = y <= 10 ? y * 10 : y;
+        return {
+          vendor: point.vendor || point.name || 'Unknown',
+          x: scaledX,
+          y: scaledY,
+        };
+      });
+      
+      if (!normalizedTechFitData || normalizedTechFitData.length === 0) {
         return (
-          <Card key={key}>
-            <CardHeader>
+          <Card key={key} className="rounded-xl shadow-lg overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent border-b">
               <CardTitle>{props.title || 'Technology Fit Analysis'}</CardTitle>
+              {props.description && <CardDescription>{props.description}</CardDescription>}
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 space-y-3">
@@ -2076,7 +2097,17 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
           </Card>
         );
       }
-      return <TechFitMapWithExplanation key={key} data={props.data} xLabel={props.xLabel} yLabel={props.yLabel} title={props.title} showExplanation={props.showExplanation !== false} />;
+      return (
+        <div key={key} className="w-full">
+          <TechFitMapWithExplanation 
+            data={normalizedTechFitData} 
+            xLabel={techFitXLabel} 
+            yLabel={techFitYLabel} 
+            title={props.title} 
+            showExplanation={props.showExplanation !== false} 
+          />
+        </div>
+      );
     
     case 'SignalCurve':
       if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
@@ -2097,11 +2128,31 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       return <SignalCurveWithExplanation key={key} data={props.data} theme={props.theme} showExplanation={props.showExplanation !== false} />;
     
     case 'ValueMap':
-      if (!props.data || (Array.isArray(props.data) && props.data.length === 0)) {
+      // Handle both standard format (data) and Gemini _type format (points, xAxis, yAxis)
+      const valueMapData = props.data || props.points;
+      const valueMapXLabel = props.xLabel || props.xAxis?.label || 'Value';
+      const valueMapYLabel = props.yLabel || props.yAxis?.label || 'Impact';
+      
+      // Normalize data - scale if values are 0-10
+      const normalizedValueMapData = valueMapData?.map((point: any) => {
+        const x = point.x ?? 0;
+        const y = point.y ?? 0;
+        const scaledX = x <= 10 ? x * 10 : x;
+        const scaledY = y <= 10 ? y * 10 : y;
+        return {
+          name: point.name || point.vendor || 'Unknown',
+          x: scaledX,
+          y: scaledY,
+          value: point.value,
+        };
+      });
+      
+      if (!normalizedValueMapData || normalizedValueMapData.length === 0) {
         return (
-          <Card key={key}>
-            <CardHeader>
+          <Card key={key} className="rounded-xl shadow-lg overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent border-b">
               <CardTitle>{props.title || 'Value Map'}</CardTitle>
+              {props.description && <CardDescription>{props.description}</CardDescription>}
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 space-y-3">
@@ -2112,7 +2163,17 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
           </Card>
         );
       }
-      return <ValueMapWithExplanation key={key} data={props.data} showExplanation={props.showExplanation !== false} />;
+      return (
+        <div key={key} className="w-full">
+          <ValueMapWithExplanation 
+            data={normalizedValueMapData} 
+            title={props.title}
+            xLabel={valueMapXLabel}
+            yLabel={valueMapYLabel}
+            showExplanation={props.showExplanation !== false} 
+          />
+        </div>
+      );
     
     case 'CapabilityLadder':
       // Handle missing data gracefully
