@@ -545,10 +545,7 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
 
   return (
     <div className="max-w-4xl mx-auto px-4 space-y-12">
-      {/* Report Title */}
-      <div className="space-y-3">
-        <h1 className="text-3xl font-bold text-foreground">{title}</h1>
-      </div>
+      {/* Report Title is rendered by the parent page - no duplicate needed */}
 
       {/* Executive Summary */}
       {summary && (
