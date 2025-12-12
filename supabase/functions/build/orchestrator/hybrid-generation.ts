@@ -13,7 +13,7 @@ import {
   PERPLEXITY_TIMEOUT_MS 
 } from '../config.ts';
 import { fetchWithTimeout, cleanupThesysContent, safeJSONParse } from '../utils/index.ts';
-import { generateWithGemini, generateWithPerplexity, generateChartsWithOpenAI } from '../providers/index.ts';
+import { generateWithGemini, generateWithPerplexity, generateChartsWithPerplexity } from '../providers/index.ts';
 import { 
   countV2Charts, 
   countPlaceholders, 
@@ -373,7 +373,7 @@ Content context: ${contentSummary}
 Requirements:
 ${chartRequests || 'Generate relevant charts based on the report type and subject'}`;
 
-        const charts = await generateChartsWithOpenAI(
+        const charts = await generateChartsWithPerplexity(
           requestId,
           subject,
           contentSummary,

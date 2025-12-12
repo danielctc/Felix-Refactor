@@ -84,3 +84,100 @@ export async function generateWithPerplexity(
     throw err;
   }
 }
+
+/**
+ * Generate charts using Perplexity Sonar Pro
+ */
+export async function generateChartsWithPerplexity(
+  requestId: string,
+  subject: string,
+  contentSummary: string,
+  chartSystemPrompt: string,
+  chartUserMessage: string
+): Promise<any[]> {
+  const PERPLEXITY_API_KEY = Deno.env.get('PERPLEXITY_API_KEY');
+  if (!PERPLEXITY_API_KEY) {
+    throw new Error('PERPLEXITY_API_KEY is not configured');
+  }
+  
+  console.log(`[${requestId}] 📊 Calling Perplexity Sonar Pro for chart generation...`);
+  
+  const startTime = Date.now();
+  
+  const payload = {
+    model: 'sonar-pro',
+    messages: [
+      { 
+        role: 'system', 
+        content: chartSystemPrompt + '\n\nIMPORTANT: You MUST respond with valid JSON only. No markdown, no code blocks, just raw JSON.' 
+      },
+      { role: 'user', content: chartUserMessage }
+    ]
+  };
+  
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
+  
+  try {
+    const response = await fetch('https://api.perplexity.ai/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${PERPLEXITY_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    
+    const duration = Date.now() - startTime;
+    console.log(`[${requestId}] 📥 Perplexity chart response received after ${(duration/1000).toFixed(1)}s, status: ${response.status}`);
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[${requestId}] ❌ Perplexity chart error: ${errorText.slice(0, 500)}`);
+      throw new Error(`Perplexity chart error ${response.status}: ${errorText.slice(0, 200)}`);
+    }
+    
+    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+    if (!data.choices?.[0]?.message?.content) {
+      throw new Error('Invalid Perplexity chart response structure');
+    }
+    
+    let content = data.choices[0].message.content;
+    
+    // Clean up potential markdown code blocks
+    content = content.replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
+    content = content.replace(/^```\s*/i, '').replace(/\s*```$/i, '');
+    
+    // Parse and extract charts
+    const { repairJSON } = await import('../utils/json-repair.ts');
+    
+    let chartJSON;
+    try {
+      chartJSON = JSON.parse(content);
+    } catch (parseError) {
+      console.warn(`[${requestId}] ⚠️ Perplexity chart JSON parse failed, attempting repair...`);
+      const { repaired, fixes } = repairJSON(content);
+      if (fixes.length > 0) {
+        console.log(`[${requestId}] 🔧 Applied JSON repairs to Perplexity charts: ${fixes.join(', ')}`);
+      }
+      chartJSON = JSON.parse(repaired);
+    }
+    
+    // Extract charts from the response
+    const { extractChartsFromResponse } = await import('./openai.ts');
+    const charts = extractChartsFromResponse(chartJSON);
+    
+    console.log(`[${requestId}] ✅ Perplexity generated ${charts.length} charts in ${(duration/1000).toFixed(1)}s`);
+    return charts;
+    
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(`Perplexity chart generation timed out after 120s`);
+    }
+    throw err;
+  }
+}
