@@ -216,7 +216,7 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
       </h2>
       
       {/* Render markdown content */}
-      <div className="prose prose-sm dark:prose-invert max-w-none">
+      <div className="prose prose-sm dark:prose-invert max-w-none prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border prose-tr:border-b prose-tr:border-border">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>
           {section.content || ""}
         </ReactMarkdown>
@@ -237,7 +237,7 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
           {section.subsections.map((subsection, subIndex) => (
             <div key={subIndex} className="space-y-2">
               <h3 className="text-lg font-medium text-foreground">{subsection.title}</h3>
-              <div className="prose prose-sm dark:prose-invert max-w-none">
+              <div className="prose prose-sm dark:prose-invert max-w-none prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {subsection.content || ""}
                 </ReactMarkdown>
