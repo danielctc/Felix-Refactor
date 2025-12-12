@@ -257,7 +257,7 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
       </h2>
       
       {/* Render markdown content with better spacing */}
-      <div className="prose prose-base dark:prose-invert max-w-none prose-p:leading-7 prose-p:mb-4 prose-headings:mt-6 prose-headings:mb-3 prose-li:my-1 prose-ul:my-4 prose-ol:my-4 prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border prose-tr:border-b prose-tr:border-border">
+      <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-headings:mt-8 prose-headings:mb-4 prose-li:my-2 prose-ul:my-5 prose-ol:my-5 prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border prose-tr:border-b prose-tr:border-border">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>
           {section.content || ""}
         </ReactMarkdown>
@@ -280,7 +280,7 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
           {section.subsections.map((subsection, subIndex) => (
             <div key={subIndex} className="space-y-4">
               <h3 className="text-lg font-medium text-foreground">{subsection.title}</h3>
-              <div className="prose prose-base dark:prose-invert max-w-none prose-p:leading-7 prose-p:mb-4 prose-headings:mt-5 prose-headings:mb-2 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border">
+              <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-headings:mt-6 prose-headings:mb-3 prose-li:my-2 prose-ul:my-4 prose-ol:my-4 prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {subsection.content || ""}
                 </ReactMarkdown>
@@ -405,7 +405,10 @@ function InnovationAnalysisSection({ data }: { data: InnovationAnalysis }) {
 
 export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps) {
   const title = data.reportTitle || data.title || "Comparison Report";
-  const sections = data.sections || [];
+  // Filter out executive summary sections to avoid duplication (we render it separately)
+  const sections = (data.sections || []).filter(
+    (section) => !section.title?.toLowerCase().includes('executive summary')
+  );
   const summary = data.summary || data.executive_summary;
 
   // Extract custom visualizations from data if present
@@ -434,7 +437,7 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
             <CardTitle>Executive Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="prose prose-base dark:prose-invert max-w-none prose-p:leading-7 prose-p:mb-4">
+            <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary}</ReactMarkdown>
             </div>
           </CardContent>

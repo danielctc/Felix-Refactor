@@ -1490,7 +1490,7 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       
       return (
         <article key={key} className="report-section report-prose">
-          <div className="prose prose-sm max-w-none dark:prose-invert">
+          <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-8 prose-p:mb-6">
             <TruncatedMarkdown markdown={mdContent} />
           </div>
         </article>
