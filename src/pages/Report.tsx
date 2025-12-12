@@ -8,10 +8,11 @@ import { ArrowLeft, Share2 } from "lucide-react";
 import { ReportShareDialog } from "@/features/reports/ReportShareDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ReportRow } from "@/features/reports/hooks";
 import { BentoReportRenderer } from "@/features/bento-layout/BentoReportRenderer";
 import type { ReportBentoComponent } from "@/features/bento-layout/types";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export default function Report() {
   const { slug } = useParams<{ slug: string }>();
@@ -139,6 +140,11 @@ export default function Report() {
   }
 
   const hasBentoLayout = !!(report as any).layout_id && layoutComponents.length > 0;
+  
+  // Check if this is a quick-generated markdown report
+  const content = report.content as Record<string, unknown> | null;
+  const isMarkdownReport = content?.raw === true && typeof content?.markdown === 'string';
+  const markdownContent = isMarkdownReport ? (content?.markdown as string) : null;
 
   return (
     <DashboardLayout>
@@ -149,30 +155,32 @@ export default function Report() {
           <div className="flex gap-2">
             <Button 
               variant="outline" 
-              onClick={() => navigate("/reports")}
+              onClick={() => navigate("/my-reports")}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back
             </Button>
             {isOwner && <ReportShareDialog report={report} />}
-            <Button
-              onClick={() => navigate(`/d/${report.slug}`)}
-            >
-              View Dashboard
-            </Button>
+            {!isMarkdownReport && (
+              <Button
+                onClick={() => navigate(`/d/${report.slug}`)}
+              >
+                View Dashboard
+              </Button>
+            )}
           </div>
         }
       >
         <div className="space-y-6">
           {/* Report Info */}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2">
               <div className="text-sm text-muted-foreground">Report Type</div>
-              <div className="font-medium">{report.report_type || "N/A"}</div>
+              <div className="font-medium capitalize">{report.report_type || "N/A"}</div>
             </div>
             <div className="space-y-2">
               <div className="text-sm text-muted-foreground">Status</div>
-              <div className="font-medium">{report.status || "published"}</div>
+              <div className="font-medium capitalize">{report.status || "published"}</div>
             </div>
             <div className="space-y-2">
               <div className="text-sm text-muted-foreground">Privacy</div>
@@ -181,36 +189,48 @@ export default function Report() {
               </div>
             </div>
             <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">Detail Level</div>
-              <div className="font-medium capitalize">{report.detail_level || "balanced"}</div>
+              <div className="text-sm text-muted-foreground">Generation</div>
+              <div className="font-medium">{isMarkdownReport ? "Quick Generate (AI)" : "Full Build"}</div>
             </div>
           </div>
 
-          {/* Quick Actions */}
-          <Alert>
-            <Share2 className="h-4 w-4" />
-            <AlertDescription>
-              {isOwner ? (
-                <>
-                  You own this report. You can make it public by clicking the share button above and toggling the privacy setting.
-                </>
-              ) : (
-                <>
-                  This is a {isPublic ? "public" : "private"} report.
-                </>
-              )}
-            </AlertDescription>
-          </Alert>
+          {/* Quick Generate Markdown Content */}
+          {isMarkdownReport && markdownContent && (
+            <div className="prose prose-slate dark:prose-invert max-w-none p-6 bg-card rounded-lg border">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {markdownContent}
+              </ReactMarkdown>
+            </div>
+          )}
 
-          {/* View Dashboard Button */}
-          <div className="flex justify-center pt-8">
-            <Button
-              size="lg"
-              onClick={() => navigate(`/d/${report.slug}`)}
-            >
-              View Full Dashboard Report
-            </Button>
-          </div>
+          {/* For non-markdown reports, show link to dashboard */}
+          {!isMarkdownReport && (
+            <>
+              <Alert>
+                <Share2 className="h-4 w-4" />
+                <AlertDescription>
+                  {isOwner ? (
+                    <>
+                      You own this report. You can make it public by clicking the share button above.
+                    </>
+                  ) : (
+                    <>
+                      This is a {isPublic ? "public" : "private"} report.
+                    </>
+                  )}
+                </AlertDescription>
+              </Alert>
+
+              <div className="flex justify-center pt-8">
+                <Button
+                  size="lg"
+                  onClick={() => navigate(`/d/${report.slug}`)}
+                >
+                  View Full Dashboard Report
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </DashboardPage>
     </DashboardLayout>
