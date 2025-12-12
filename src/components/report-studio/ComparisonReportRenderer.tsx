@@ -135,22 +135,25 @@ interface ComparisonReportRendererProps {
 }
 
 // Normalize chart data to handle various formats from AI
-function normalizeChartData(data: any[]): any[] {
-  if (!Array.isArray(data) || data.length === 0) return [];
+function normalizeChartData(data: any[]): { data: any[], isMultiKey: boolean, valueKeys: string[] } {
+  if (!Array.isArray(data) || data.length === 0) {
+    return { data: [], isMultiKey: false, valueKeys: ['value'] };
+  }
   
   // Check if data has nested series (e.g., { name: "Accuracy (%)", series: [...] })
   if (data.length === 1 && data[0]?.series && Array.isArray(data[0].series)) {
-    return data[0].series.map((item: any) => ({
+    const normalizedData = data[0].series.map((item: any) => ({
       name: item.name || item.label || item.x || `Point ${item.t || ''}`,
       value: item.value ?? item.y ?? 0,
       ...item
     }));
+    return { data: normalizedData, isMultiKey: false, valueKeys: ['value'] };
   }
   
-  // Check if first item has series property
+  // Check if first item has series property (multiple series)
   if (data[0]?.series && Array.isArray(data[0].series)) {
     // Multi-series data - flatten for simple charts
-    return data.flatMap((seriesItem: any) => 
+    const normalizedData = data.flatMap((seriesItem: any) => 
       seriesItem.series.map((point: any) => ({
         name: point.name || point.label || point.x,
         value: point.value ?? point.y ?? 0,
@@ -158,27 +161,46 @@ function normalizeChartData(data: any[]): any[] {
         ...point
       }))
     );
+    return { data: normalizedData, isMultiKey: false, valueKeys: ['value'] };
   }
   
-  // Standard format - ensure name and value exist
-  return data.map((item: any) => ({
-    name: item.name || item.label || item.category || 'Unknown',
-    value: item.value ?? item.y ?? 0,
-    ...item
-  }));
-}
-
-// Get data keys for multi-value charts (bar/area with multiple values per item)
-function getValueKeys(data: any[]): string[] {
-  if (!data || data.length === 0) return ['value'];
-  
+  // Check for multi-key data (e.g., { name: "Year 1", Implementation: 70000, Infrastructure: 100000 })
   const firstItem = data[0];
-  const keys = Object.keys(firstItem).filter(key => 
+  const numericKeys = Object.keys(firstItem).filter(key => 
     key !== 'name' && key !== 'label' && key !== 'category' && 
     typeof firstItem[key] === 'number'
   );
   
-  return keys.length > 0 ? keys : ['value'];
+  if (numericKeys.length > 1 || (numericKeys.length === 1 && numericKeys[0] !== 'value')) {
+    // Multi-key data - keep as-is but ensure name exists
+    const normalizedData = data.map((item: any) => ({
+      name: item.name || item.label || item.category || 'Unknown',
+      ...item
+    }));
+    return { data: normalizedData, isMultiKey: numericKeys.length > 1, valueKeys: numericKeys };
+  }
+  
+  // Standard format - ensure name and value exist
+  const normalizedData = data.map((item: any) => {
+    // Try to find a numeric value if 'value' doesn't exist
+    let valueToUse = item.value ?? item.y ?? 0;
+    if (valueToUse === 0 || valueToUse === undefined) {
+      // Look for any numeric key that could be the value
+      for (const key of Object.keys(item)) {
+        if (key !== 'name' && key !== 'label' && key !== 'category' && typeof item[key] === 'number') {
+          valueToUse = item[key];
+          break;
+        }
+      }
+    }
+    return {
+      name: item.name || item.label || item.category || 'Unknown',
+      value: valueToUse,
+      ...item
+    };
+  });
+  
+  return { data: normalizedData, isMultiKey: false, valueKeys: ['value'] };
 }
 
 // Chart Renderer Component
@@ -187,9 +209,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
     return null;
   }
 
-  const normalizedData = normalizeChartData(chart.data);
-  const valueKeys = getValueKeys(normalizedData);
-  const isMultiSeries = valueKeys.length > 1 && valueKeys[0] !== 'value';
+  const { data: normalizedData, isMultiKey, valueKeys } = normalizeChartData(chart.data);
 
   const renderChart = () => {
     switch (chart.chartType?.toLowerCase()) {
@@ -208,7 +228,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
                   borderRadius: "8px"
                 }} 
               />
-              {isMultiSeries ? (
+              {isMultiKey ? (
                 <>
                   <Legend />
                   {valueKeys.map((key, i) => (
@@ -225,14 +245,14 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
       case "pie":
       case "piechart":
         return (
-          <ResponsiveContainer width="100%" height={300}>
+          <ResponsiveContainer width="100%" height={380}>
             <PieChart>
               <Pie
                 data={normalizedData}
                 cx="50%"
-                cy="50%"
-                labelLine={false}
-                outerRadius={100}
+                cy="45%"
+                labelLine={true}
+                outerRadius={90}
                 fill="#8884d8"
                 dataKey="value"
                 label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
@@ -242,7 +262,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
                 ))}
               </Pie>
               <Tooltip />
-              <Legend />
+              <Legend wrapperStyle={{ paddingTop: '20px' }} />
             </PieChart>
           </ResponsiveContainer>
         );
@@ -261,7 +281,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
                   border: "1px solid hsl(var(--border))" 
                 }} 
               />
-              {isMultiSeries ? (
+              {isMultiKey ? (
                 <>
                   <Legend />
                   {valueKeys.map((key, i) => (
@@ -289,7 +309,7 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
                   border: "1px solid hsl(var(--border))" 
                 }} 
               />
-              {isMultiSeries ? (
+              {isMultiKey ? (
                 <>
                   <Legend />
                   {valueKeys.map((key, i) => (
