@@ -43,6 +43,7 @@ import {
 import { markDashboardFailed, authenticateRequest, type AuthResult } from "./db/index.ts";
 import { generateWithHybridAI, detectVendorCount, getComparisonOptimizations } from "./orchestrator/index.ts";
 import { 
+  calculateSmartChartCount,
   generateChartRequirementsFromSections, 
   generateCustomizationInstructions, 
   generateTokenBudgetInstructions 

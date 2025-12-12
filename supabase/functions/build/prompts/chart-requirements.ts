@@ -4,6 +4,43 @@
  */
 
 /**
+ * Calculate smart chart count based on report type and settings
+ */
+export function calculateSmartChartCount(
+  reportType: string,
+  maxDetailLevel?: { chartCount?: string; wordCount?: string; contextDepth?: string },
+  sectionCount: number = 10
+): number {
+  // Base chart count per section
+  const basePerSection = 1.2;
+  
+  // Report type multiplier
+  const typeMultipliers: Record<string, number> = {
+    comparison: 1.5,
+    analysis: 1.3,
+    assessment: 1.2,
+    standard: 1.0
+  };
+  
+  const typeMultiplier = typeMultipliers[reportType?.toLowerCase()] || 1.0;
+  
+  // Detail level multiplier
+  let detailMultiplier = 1.0;
+  if (maxDetailLevel?.chartCount === 'maximum') {
+    detailMultiplier = 2.0;
+  } else if (maxDetailLevel?.chartCount === 'high') {
+    detailMultiplier = 1.5;
+  } else if (maxDetailLevel?.chartCount === 'compact') {
+    detailMultiplier = 0.5;
+  }
+  
+  // Calculate target with minimum of 5 charts
+  const target = Math.max(5, Math.ceil(sectionCount * basePerSection * typeMultiplier * detailMultiplier));
+  
+  return Math.min(target, 25); // Cap at 25 charts maximum
+}
+
+/**
  * Generate chart requirements instructions for the AI model
  */
 export function generateChartRequirementsFromSections(
