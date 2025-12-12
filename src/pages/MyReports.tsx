@@ -9,6 +9,7 @@ import { ReportTypeCard } from "@/components/report-studio/ReportTypeCard";
 import { ReportTemplateCard } from "@/components/ReportTemplateCard";
 import { ReportsGrid } from "@/features/reports/ReportsGrid";
 import { ProcessingReportsSection } from "@/features/reports/ProcessingReportsSection";
+import { QuickGenerateCard } from "@/components/reports/QuickGenerateCard";
 import { useNavigate } from "react-router-dom";
 import { REPORT_TYPE_WIZARD_MAPPING } from "@/features/report-wizard/reportTypeWizardMapping";
 import { useWizardTemplates } from "@/features/custom-wizards";
@@ -160,8 +161,66 @@ function MyReportsContent() {
       </div>
       
       <div className="space-y-12 relative z-10">
-        {/* Section 1: Guided Report Builds */}
+        {/* Quick Generate Section */}
         <section>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <Zap className="h-5 w-5 text-primary" />
+                  <h2 className="text-2xl font-bold">Quick Generate</h2>
+                  <Badge variant="secondary" className="ml-2 bg-gradient-to-r from-emerald-400 to-teal-500 text-white">
+                    Fast
+                  </Badge>
+                </div>
+                <p className="text-muted-foreground">
+                  Generate a complete report in seconds with one-shot AI generation
+                </p>
+              </div>
+              <QuickGenerateCard />
+            </div>
+            
+            <div>
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="h-5 w-5 text-muted-foreground" />
+                  <h3 className="text-lg font-semibold text-muted-foreground">Or use guided builds</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Multi-step wizards for more control
+                </p>
+              </div>
+              <div className="grid gap-3">
+                {MAIN_REPORT_TYPES.slice(0, 2).map((type) => (
+                  <Card 
+                    key={type.id} 
+                    className="cursor-pointer hover:border-primary/50 transition-colors"
+                    onClick={() => handleReportTypeClick(type.slug)}
+                  >
+                    <CardHeader className="p-4">
+                      <CardTitle className="text-sm">{type.name}</CardTitle>
+                      <CardDescription className="text-xs line-clamp-1">{type.description}</CardDescription>
+                    </CardHeader>
+                  </Card>
+                ))}
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="text-xs text-muted-foreground"
+                  onClick={() => {
+                    const section = document.getElementById('guided-builds');
+                    section?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                >
+                  View all guided builds →
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 1: Guided Report Builds */}
+        <section id="guided-builds">
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp className="h-5 w-5 text-primary" />

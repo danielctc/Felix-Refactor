@@ -8,8 +8,8 @@ const corsHeaders = {
 
 /**
  * Deep Research Report Edge Function
- * Calls Google's Gemini API for deep research
- * Filters citations to only include www.comparethecloud.net
+ * Uses Google's Gemini API for one-shot report generation
+ * Saves directly to the report table for immediate availability
  */
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { slug, prompt, subject, reportType } = await req.json();
+    const { slug, prompt, subject, reportType, userId, quickGenerate } = await req.json();
     
     if (!slug || !prompt) {
       return new Response(
@@ -40,33 +40,83 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    console.log(`[deep-research] Starting deep research for slug: ${slug}`);
+    console.log(`[deep-research] Starting one-shot generation for slug: ${slug}, quickGenerate: ${quickGenerate}`);
 
-    // Build the research prompt
+    // If this is a quick generate request, create a progress entry
+    if (quickGenerate) {
+      await supabase
+        .from('report_progress')
+        .upsert({
+          slug,
+          stage: 'researching',
+          progress: 10,
+          current_section: 'Gathering research data...',
+          started_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'slug' });
+    }
+
+    // Build the research prompt for comprehensive report generation
     const researchPrompt = `
-You are a technology research analyst. Conduct deep research on the following topic:
+You are an expert technology research analyst creating a comprehensive report.
 
-Subject: ${subject || 'Technology Analysis'}
-Report Type: ${reportType || 'analysis'}
+**Subject:** ${subject || 'Technology Analysis'}
+**Report Type:** ${reportType || 'analysis'}
 
-Research Request:
+**Research Request:**
 ${prompt}
 
-Focus your research on:
-1. Current market landscape and key players
-2. Technical capabilities and limitations
-3. Industry trends and future outlook
-4. Real-world implementations and case studies
-5. Expert opinions and analyst perspectives
+**Instructions:**
+Generate a detailed, well-structured research report that includes:
 
-IMPORTANT: Prioritize sources from www.comparethecloud.net when available, as this is the authoritative source for cloud technology analysis.
+1. **Executive Summary** - A concise overview of key findings (2-3 paragraphs)
 
-Provide a comprehensive, well-structured analysis with specific data points, statistics, and expert insights.
+2. **Background & Context** - Set the stage with relevant history and current state
+
+3. **Key Findings** - Present 4-6 major findings with:
+   - Clear headings
+   - Supporting data and statistics where available
+   - Expert perspectives
+
+4. **Analysis** - Deep dive into:
+   - Strengths and opportunities
+   - Challenges and risks
+   - Market positioning
+   - Competitive landscape
+
+5. **Recommendations** - 3-5 actionable recommendations with:
+   - Priority level (High/Medium/Low)
+   - Implementation considerations
+   - Expected outcomes
+
+6. **Conclusion** - Summarize the key takeaways
+
+**Formatting:**
+- Use markdown formatting
+- Include bullet points for easy scanning
+- Add relevant statistics and data points
+- Keep paragraphs concise
+- Use headers (##) to structure sections
+
+Generate a comprehensive, professional-quality report that provides actionable insights.
 `;
+
+    // Update progress
+    if (quickGenerate) {
+      await supabase
+        .from('report_progress')
+        .update({
+          stage: 'generating',
+          progress: 30,
+          current_section: 'Generating report content...',
+          updated_at: new Date().toISOString()
+        })
+        .eq('slug', slug);
+    }
 
     // Call Google's Gemini API
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${GEMINI_API_KEY}`,
       {
         method: 'POST',
         headers: {
@@ -82,7 +132,7 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
           ],
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 8192,
+            maxOutputTokens: 16384,
             topP: 0.95,
             topK: 40
           },
@@ -100,13 +150,18 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
       const errorText = await response.text();
       console.error(`[deep-research] Gemini API error: ${response.status}`, errorText);
       
-      // Create failed job record
-      await supabase.from('deep_research_jobs').insert({
-        slug,
-        status: 'failed',
-        input_prompt: researchPrompt,
-        error: `Gemini API error: ${response.status} - ${errorText}`
-      });
+      // Update progress to failed
+      if (quickGenerate) {
+        await supabase
+          .from('report_progress')
+          .update({
+            stage: 'failed',
+            progress: 0,
+            current_section: `Generation failed: ${response.status}`,
+            updated_at: new Date().toISOString()
+          })
+          .eq('slug', slug);
+      }
 
       return new Response(
         JSON.stringify({ error: `Gemini API error: ${response.status}` }),
@@ -123,12 +178,17 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
     if (!generatedContent) {
       console.error('[deep-research] No content in Gemini response');
       
-      await supabase.from('deep_research_jobs').insert({
-        slug,
-        status: 'failed',
-        input_prompt: researchPrompt,
-        error: 'No content in Gemini response'
-      });
+      if (quickGenerate) {
+        await supabase
+          .from('report_progress')
+          .update({
+            stage: 'failed',
+            progress: 0,
+            current_section: 'No content generated',
+            updated_at: new Date().toISOString()
+          })
+          .eq('slug', slug);
+      }
 
       return new Response(
         JSON.stringify({ error: 'No content generated' }),
@@ -136,14 +196,104 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
       );
     }
 
-    // Filter and extract citations (only www.comparethecloud.net)
+    // Update progress
+    if (quickGenerate) {
+      await supabase
+        .from('report_progress')
+        .update({
+          stage: 'finalizing',
+          progress: 80,
+          current_section: 'Saving report...',
+          updated_at: new Date().toISOString()
+        })
+        .eq('slug', slug);
+    }
+
+    // Extract title from the content or use subject
+    const titleMatch = generatedContent.match(/^#\s+(.+)$/m);
+    const reportTitle = titleMatch?.[1] || subject || `Report: ${slug}`;
+
+    // Create the report content structure
+    const reportContent = {
+      markdown: generatedContent,
+      raw: true,
+      meta: {
+        report_type: reportType || 'analysis',
+        subject: subject,
+        generated_at: new Date().toISOString(),
+        generation_method: 'one-shot',
+        model: 'gemini-2.5-flash'
+      },
+      summary: generatedContent.slice(0, 500) + '...'
+    };
+
+    // Save directly to the report table for immediate availability
+    if (quickGenerate && userId) {
+      const { data: report, error: reportError } = await supabase
+        .from('report')
+        .insert({
+          slug,
+          title: reportTitle,
+          content: reportContent,
+          user_id: userId,
+          status: 'published',
+          report_type: reportType || 'analysis',
+          generation_strategy: 'one-shot',
+          has_charts: false,
+          expires_at: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
+        })
+        .select()
+        .single();
+
+      if (reportError) {
+        console.error('[deep-research] Report insert error:', reportError);
+        
+        await supabase
+          .from('report_progress')
+          .update({
+            stage: 'failed',
+            progress: 0,
+            current_section: 'Failed to save report',
+            updated_at: new Date().toISOString()
+          })
+          .eq('slug', slug);
+
+        return new Response(
+          JSON.stringify({ error: 'Failed to save report' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Update progress to complete
+      await supabase
+        .from('report_progress')
+        .update({
+          stage: 'complete',
+          progress: 100,
+          current_section: 'Report ready!',
+          updated_at: new Date().toISOString()
+        })
+        .eq('slug', slug);
+
+      console.log(`[deep-research] Report saved successfully: ${report.id}`);
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          reportId: report.id,
+          slug: report.slug,
+          title: reportTitle,
+          status: 'completed'
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Legacy behavior: save to deep_research_jobs table
     const citationRegex = /https?:\/\/(?:www\.)?comparethecloud\.net[^\s\)\"\'<>]*/gi;
     const allCitations = generatedContent.match(citationRegex) || [];
     const uniqueCitations = [...new Set(allCitations)];
 
-    console.log(`[deep-research] Found ${uniqueCitations.length} citations from comparethecloud.net`);
-
-    // Create job record with results
     const { data: job, error: insertError } = await supabase
       .from('deep_research_jobs')
       .insert({
@@ -152,7 +302,7 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
         input_prompt: researchPrompt,
         result: {
           content: generatedContent,
-          model: 'gemini-2.0-flash',
+          model: 'gemini-2.5-flash',
           generatedAt: new Date().toISOString()
         },
         citations: uniqueCitations
