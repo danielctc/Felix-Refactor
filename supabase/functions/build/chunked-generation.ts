@@ -198,7 +198,7 @@ CRITICAL: Return ONLY valid JSON. No markdown code blocks, no explanations.`
       model,
       messages,
       response_format: { type: "json_object" },
-      max_tokens: maxTokens
+      max_completion_tokens: maxTokens
     })
   });
 

@@ -8,8 +8,8 @@ verify_jwt = true
 
 [functions.build]
 verify_jwt = true
-# Keep request alive for full report generation (5 minutes max)
-wall_clock_timeout = 300
+# Keep request alive for full report generation (6 minutes max)
+wall_clock_timeout = 360
 
 [functions.track]
 verify_jwt = true
