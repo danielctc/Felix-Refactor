@@ -43,9 +43,27 @@ export function repairJSON(jsonString: string): JSONRepairResult {
   // Fix missing commas between properties (common Gemini issue)
   // Pattern: "value" followed by "key": without comma
   const beforeMissingComma = repaired;
+  
+  // Pattern 1: "value"\n"key": -> "value",\n"key":
   repaired = repaired.replace(/"(\s*)\n(\s*)"([^"]+)":/g, '",$1\n$2"$3":');
-  repaired = repaired.replace(/}(\s*)"(?=[^}:\]]*":)/g, '},$1"');
-  repaired = repaired.replace(/](\s*)"(?=[^}:\]]*":)/g, '],$1"');
+  
+  // Pattern 2: }\n"key": -> },\n"key":
+  repaired = repaired.replace(/}(\s*)\n(\s*)"([^"]+)":/g, '},$1\n$2"$3":');
+  
+  // Pattern 3: ]\n"key": -> ],\n"key":
+  repaired = repaired.replace(/](\s*)\n(\s*)"([^"]+)":/g, '],$1\n$2"$3":');
+  
+  // Pattern 4: true/false/null/number followed by "key": without comma
+  repaired = repaired.replace(/(true|false|null|\d+)(\s*)\n(\s*)"([^"]+)":/gi, '$1,$2\n$3"$4":');
+  
+  // Pattern 5: Handle }{ or ][ without comma (object/array concatenation)
+  repaired = repaired.replace(/}(\s*){/g, '},$1{');
+  repaired = repaired.replace(/](\s*)\[/g, '],$1[');
+  
+  // Pattern 6: Handle ]{ or }[ without comma
+  repaired = repaired.replace(/](\s*){/g, '],$1{');
+  repaired = repaired.replace(/}(\s*)\[/g, '},$1[');
+  
   if (repaired !== beforeMissingComma) fixes.push('Added missing commas');
   
   // Fix unescaped newlines in strings
