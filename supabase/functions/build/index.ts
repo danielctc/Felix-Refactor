@@ -1051,6 +1051,20 @@ If you need to show configuration options or settings, use a Table or List compo
     
     systemPrompt += `\n\n${tokenBudgetInstructions}`;
     
+    // Add real-time data grounding instructions (Gemini has Google Search enabled)
+    const currentDate = new Date().toISOString().split('T')[0];
+    const currentYear = new Date().getFullYear();
+    const realTimeDataInstruction = `
+CRITICAL - DATA CURRENCY:
+- You have Google Search grounding enabled and can access real-time web data
+- Current date is: ${currentDate}
+- All pricing, features, and market data MUST reflect ${currentYear} information
+- DO NOT add disclaimers about data currency - your search results are current
+- When comparing vendors/technologies, use current pricing and feature sets from search results
+- If search results provide updated information, prefer that over your training data
+`;
+    systemPrompt += realTimeDataInstruction;
+    
     // Add advanced customization instructions
     if (customization) {
       const customizationInstructions = generateCustomizationInstructions(customization);

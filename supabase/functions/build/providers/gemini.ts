@@ -37,7 +37,11 @@ export async function generateWithGemini(
     generationConfig: {
       responseMimeType: 'application/json',
       maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
-    }
+    },
+    // Enable Google Search grounding for real-time data across all report types
+    tools: [
+      { google_search: {} }
+    ]
   };
   
   // No AbortController - let fetch complete naturally within edge function's ~300s limit
