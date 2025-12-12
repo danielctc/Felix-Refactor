@@ -118,7 +118,16 @@ export async function generateWithGemini(
   // Extract JSON from the text response (may be wrapped in markdown code blocks)
   const content = extractJsonFromText(rawContent);
   
-  console.log(`[${requestId}] ✅ [PRIMARY] Gemini 2.5 Pro succeeded in ${(duration/1000).toFixed(1)}s (finishReason: ${finishReason})`);
+  console.log(`[${requestId}] ✅ [PRIMARY] Gemini 2.5 Pro (Deep Research) succeeded in ${(duration/1000).toFixed(1)}s (finishReason: ${finishReason})`);
+  console.log(`[${requestId}] 📊 Response length: ${rawContent.length} chars, extracted JSON: ${content.length} chars`);
+  
+  // Log grounding success summary
+  if (groundingMetadata) {
+    const sources = groundingMetadata.groundingChunks?.slice(0, 3).map(c => c.web?.title).filter(Boolean) || [];
+    if (sources.length > 0) {
+      console.log(`[${requestId}] 🌐 Google Deep Research sources: ${sources.join(', ')}`);
+    }
+  }
   
   // Warn if truncated but don't fail
   if (finishReason === 'MAX_TOKENS') {
