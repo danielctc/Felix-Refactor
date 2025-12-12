@@ -427,12 +427,7 @@ function ReportWizardContent() {
             const processedSchema = convertSectionSchemaToSteps(customWizard.form_schema);
             
             return (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{customWizard.name}</CardTitle>
-                  <CardDescription>{customWizard.description}</CardDescription>
-                </CardHeader>
-                <CardContent>
+              <div className="space-y-6">
                   {processedSchema?.steps ? (
                     <MultiStepWizardForm
                       steps={processedSchema.steps}
@@ -668,8 +663,7 @@ function ReportWizardContent() {
                       preview={false}
                     />
                   )}
-                </CardContent>
-              </Card>
+              </div>
             );
           })()}
 
