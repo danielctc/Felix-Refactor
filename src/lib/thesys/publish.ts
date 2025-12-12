@@ -317,6 +317,15 @@ export async function publishDesign(
 
     console.log("📥 [publishDesign] Response received:", { data, error });
 
+    // Handle fire-and-forget pattern - backend returns early with processing status
+    if (data && data.status === 'processing') {
+      console.log("📤 [publishDesign] Generation started in background, returning early");
+      return {
+        slug: data.slug,
+        status: 'processing'
+      } as unknown as PublishDesignResult;
+    }
+
     if (error) {
       const duration = Date.now() - startTime;
       const errorMessage = error instanceof Error ? error.message : String(error);
