@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ReportRow } from "@/features/reports/hooks";
 import { ComparisonReportRenderer } from "@/components/report-studio/ComparisonReportRenderer";
 import { SentimentSection } from "@/components/report-studio/SentimentSection";
+import { AnalystOpinionBlock } from "@/components/report-studio/AnalystOpinionBlock";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useState, useCallback } from "react";
@@ -236,6 +237,14 @@ export default function Report() {
             <div className="space-y-8">
               {/* Use ComparisonReportRenderer for structured content */}
               <ComparisonReportRenderer data={content as any} />
+              
+              {/* Analyst Opinions Section */}
+              {content.analyst_quotes && Array.isArray(content.analyst_quotes) && content.analyst_quotes.length > 0 && (
+                <AnalystOpinionBlock 
+                  quotes={content.analyst_quotes as any} 
+                  title="Industry Analyst Insights"
+                />
+              )}
               
               {/* Sentiment Analysis Section */}
               {content.sentiment_analysis && (

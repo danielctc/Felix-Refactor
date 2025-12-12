@@ -29,13 +29,17 @@ interface SentimentSectionProps {
   data: SentimentData;
 }
 
-const CHART_COLORS = [
-  "hsl(var(--primary))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
-];
+// Design system chart colors - vibrant professional palette
+const CHART_COLORS = {
+  primary: "hsl(217, 91%, 60%)",      // Blue
+  secondary: "hsl(280, 65%, 60%)",     // Purple/Accent
+  success: "hsl(142, 71%, 45%)",       // Green
+  warning: "hsl(38, 92%, 50%)",        // Orange/Gold
+  info: "hsl(199, 89%, 48%)",          // Cyan
+  radar: "hsl(280, 65%, 60%)",         // Purple for radar
+  line: "hsl(142, 71%, 45%)",          // Green for trends
+  bar: "hsl(217, 91%, 60%)",           // Blue for bars
+};
 
 function getScoreColor(score: number): string {
   if (score >= 75) return "text-green-500";
@@ -102,8 +106,8 @@ export function SentimentSection({ data }: SentimentSectionProps) {
                     <Radar
                       name="Score"
                       dataKey="value"
-                      stroke={CHART_COLORS[0]}
-                      fill={CHART_COLORS[0]}
+                      stroke={CHART_COLORS.radar}
+                      fill={CHART_COLORS.radar}
                       fillOpacity={0.5}
                     />
                     <Tooltip 
@@ -149,10 +153,10 @@ export function SentimentSection({ data }: SentimentSectionProps) {
                     <Line 
                       type="monotone" 
                       dataKey="value" 
-                      stroke={CHART_COLORS[0]} 
+                      stroke={CHART_COLORS.line} 
                       strokeWidth={3}
-                      dot={{ fill: CHART_COLORS[0], strokeWidth: 2, r: 4 }}
-                      activeDot={{ r: 6, fill: CHART_COLORS[0] }}
+                      dot={{ fill: CHART_COLORS.line, strokeWidth: 2, r: 4 }}
+                      activeDot={{ r: 6, fill: CHART_COLORS.line }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -192,7 +196,7 @@ export function SentimentSection({ data }: SentimentSectionProps) {
                     />
                     <Bar 
                       dataKey="value" 
-                      fill={CHART_COLORS[0]} 
+                      fill={CHART_COLORS.bar} 
                       radius={[0, 4, 4, 0]}
                     />
                   </BarChart>
