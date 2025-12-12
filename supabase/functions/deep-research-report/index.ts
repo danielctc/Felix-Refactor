@@ -58,7 +58,9 @@ Deno.serve(async (req) => {
 
     // Build the structured research prompt
     const researchPrompt = `
-You are an expert technology research analyst. Generate a comprehensive research report in VALID JSON format. Use US English only.
+You are an expert technology research analyst. Generate a comprehensive research report in VALID JSON format.
+
+**CRITICAL: Use UK English spelling throughout (e.g., "colour" not "color", "analyse" not "analyze", "organisation" not "organization", "recognise" not "recognize", "centre" not "center", "behaviour" not "behavior", "favour" not "favor", "prioritise" not "prioritize").**
 
 **Topic:** ${subject || 'Technology Analysis'}
 **Analysis Type:** ${reportType || 'analysis'}
@@ -66,7 +68,7 @@ You are an expert technology research analyst. Generate a comprehensive research
 **Research Request:**
 ${prompt}
 
-**CRITICAL: Output ONLY valid JSON. No markdown, no code blocks, no explanations.**
+**CRITICAL: Output ONLY valid JSON. No markdown, no code blocks, no explanations. Do NOT include any date, author, prepared by metadata in the content.**
 
 Generate a JSON object with this exact structure:
 {
@@ -86,6 +88,15 @@ Generate a JSON object with this exact structure:
           ]
         }
       ]
+    }
+  ],
+  "analyst_quotes": [
+    {
+      "analyst_name": "Analyst Name",
+      "firm": "Gartner|Forrester|IDC|McKinsey|Deloitte|etc",
+      "quote": "Notable analyst quote or insight about the topic",
+      "rating": "Positive|Neutral|Cautious|Critical",
+      "date": "2024-01-15"
     }
   ],
   "sentiment_analysis": {
@@ -129,6 +140,12 @@ Generate a JSON object with this exact structure:
 6. "Strengths & Weaknesses" - SWOT-style analysis
 7. "Recommendations" - Actionable recommendations with priority bar chart
 8. "Conclusion" - Final summary
+
+**ANALYST QUOTES REQUIREMENTS:**
+- Include 3-5 notable quotes from recognised industry analysts
+- Use real analyst firms like Gartner, Forrester, IDC, McKinsey, Deloitte
+- Quotes should be insightful and relevant to the topic
+- Include realistic ratings and recent dates
 
 **CHART DATA REQUIREMENTS:**
 - Each chart must have "chartType", "title", and "data" array
@@ -298,6 +315,7 @@ Generate complete, realistic data. Output ONLY the JSON object.`;
       title: reportTitle,
       executive_summary: reportData.executive_summary || reportData.summary,
       sections: reportData.sections || [],
+      analyst_quotes: reportData.analyst_quotes || [],
       sentiment_analysis: reportData.sentiment_analysis,
       innovation_analysis: reportData.innovation_analysis,
       partners: reportData.partners,
