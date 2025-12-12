@@ -1065,6 +1065,81 @@ CRITICAL - DATA CURRENCY:
 `;
     systemPrompt += realTimeDataInstruction;
     
+    // Add MANDATORY advanced chart schemas for technology reports
+    if (resolvedReportType === 'technology') {
+      const advancedChartSchemas = `
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MANDATORY ADVANCED CHART DATA (TECHNOLOGY REPORTS - CRITICAL)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚠️ Your JSON response MUST include these TOP-LEVEL keys alongside sections:
+
+1. "signalCurve" (MANDATORY) - Hype cycle visualization:
+{
+  "signalCurve": {
+    "phases": ["Innovation Trigger", "Peak of Inflated Expectations", "Trough of Disillusionment", "Slope of Enlightenment", "Plateau of Productivity"],
+    "currentPhase": "Slope of Enlightenment",
+    "signal": "Enterprise adoption accelerating with proven ROI",
+    "momentum": 75
+  }
+}
+
+2. "signalHorizon" (MANDATORY) - Future predictions:
+{
+  "signalHorizon": {
+    "timeframes": [
+      {"period": "6 months", "signal": "Major vendor announcements", "probability": 85, "impact": "high"},
+      {"period": "1 year", "signal": "Mainstream enterprise adoption", "probability": 70, "impact": "high"},
+      {"period": "3 years", "signal": "Market consolidation expected", "probability": 60, "impact": "medium"}
+    ],
+    "overallOutlook": "bullish"
+  }
+}
+
+3. "adoptionCurves" (MANDATORY) - Adoption trajectory:
+{
+  "adoptionCurves": {
+    "labels": ["2020", "2021", "2022", "2023", "2024", "2025"],
+    "datasets": [
+      {"label": "Enterprise Adoption", "data": [5, 12, 25, 42, 65, 85], "borderColor": "hsl(var(--primary))", "backgroundColor": "hsl(var(--primary) / 0.2)"},
+      {"label": "SMB Adoption", "data": [2, 8, 18, 30, 48, 68], "borderColor": "hsl(var(--secondary))", "backgroundColor": "hsl(var(--secondary) / 0.2)"}
+    ],
+    "projectedGrowth": "+45%"
+  }
+}
+
+4. "capabilityLadder" (MANDATORY) - Maturity levels:
+{
+  "capabilityLadder": {
+    "levels": [
+      {"level": 1, "name": "Experimental", "description": "Proof of concept stage", "capabilities": ["Basic functionality", "Limited testing"], "color": "hsl(var(--muted))"},
+      {"level": 2, "name": "Emerging", "description": "Early adopter phase", "capabilities": ["Core features stable", "Documentation available"], "color": "hsl(var(--accent))"},
+      {"level": 3, "name": "Mainstream", "description": "Broad market adoption", "capabilities": ["Enterprise-ready", "Support ecosystem"], "color": "hsl(var(--primary))"},
+      {"level": 4, "name": "Established", "description": "Industry standard", "capabilities": ["Best practices defined", "Mature tooling"], "color": "hsl(var(--success))"},
+      {"level": 5, "name": "Transformative", "description": "Market leadership", "capabilities": ["Innovation driver", "Platform ecosystem"], "color": "hsl(var(--chart-1))"}
+    ],
+    "currentLevel": 3
+  }
+}
+
+YOUR JSON STRUCTURE MUST BE:
+{
+  "reportTitle": "...",
+  "executive_summary": "...",
+  "sections": [...],
+  "signalCurve": {...},
+  "signalHorizon": {...},
+  "adoptionCurves": {...},
+  "capabilityLadder": {...},
+  "meta": {...}
+}
+
+⛔ FAILURE TO INCLUDE THESE KEYS WILL RESULT IN AN INCOMPLETE REPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`;
+      systemPrompt += advancedChartSchemas;
+    }
+    
     // Add advanced customization instructions
     if (customization) {
       const customizationInstructions = generateCustomizationInstructions(customization);
