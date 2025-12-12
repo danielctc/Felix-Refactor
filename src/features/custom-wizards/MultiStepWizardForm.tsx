@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,9 +26,17 @@ interface MultiStepWizardFormProps {
 export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizardFormProps) {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [formData, setFormData] = useState<Record<string, any>>({});
+  const cardRef = useRef<HTMLDivElement>(null);
   const form = useForm({
     defaultValues: formData,
   });
+
+  // Scroll to top of card when step changes
+  useEffect(() => {
+    if (cardRef.current) {
+      cardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [currentStepIndex]);
 
   if (!steps || steps.length === 0) {
     return (
@@ -272,7 +280,7 @@ export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizar
       </div>
 
       {/* Current step */}
-      <Card>
+      <Card ref={cardRef} key={`step-${currentStepIndex}`}>
         <CardHeader className="relative z-10 bg-card">
           <CardTitle>{currentStep.title}</CardTitle>
           {currentStep.description && (
