@@ -319,12 +319,59 @@ function isCustomChartType(chartType: string): boolean {
   return customTypes.includes(chartType?.toLowerCase() || '');
 }
 
-// Section Renderer Component - wrapped in premium bento card
+// Section Renderer Component - wrapped in premium bento card with enhanced headings
 function SectionRenderer({ section, index }: { section: ComparisonSection; index: number }) {
+  // Extract section number if present (e.g., "1. Core Architecture" -> 1)
+  const titleText = section.title || '';
+  const sectionNumberMatch = titleText.match(/^(\d+)\.\s*/);
+  const sectionNumber = sectionNumberMatch ? parseInt(sectionNumberMatch[1]) : null;
+  const titleWithoutNumber = sectionNumber ? titleText.replace(/^\d+\.\s*/, '') : titleText;
+  
+  // Choose gradient colors based on section number for visual variety
+  const gradientVariants = [
+    { bg: 'from-violet-500/20 via-purple-500/10 to-transparent', accent: 'from-violet-500 to-purple-600' },
+    { bg: 'from-blue-500/20 via-cyan-500/10 to-transparent', accent: 'from-blue-500 to-cyan-600' },
+    { bg: 'from-emerald-500/20 via-teal-500/10 to-transparent', accent: 'from-emerald-500 to-teal-600' },
+    { bg: 'from-amber-500/20 via-orange-500/10 to-transparent', accent: 'from-amber-500 to-orange-600' },
+    { bg: 'from-rose-500/20 via-pink-500/10 to-transparent', accent: 'from-rose-500 to-pink-600' },
+    { bg: 'from-indigo-500/20 via-blue-500/10 to-transparent', accent: 'from-indigo-500 to-blue-600' },
+    { bg: 'from-teal-500/20 via-emerald-500/10 to-transparent', accent: 'from-teal-500 to-emerald-600' },
+    { bg: 'from-fuchsia-500/20 via-purple-500/10 to-transparent', accent: 'from-fuchsia-500 to-purple-600' },
+    { bg: 'from-sky-500/20 via-blue-500/10 to-transparent', accent: 'from-sky-500 to-blue-600' },
+  ];
+  
+  const variantIndex = sectionNumber ? (sectionNumber - 1) % gradientVariants.length : index % gradientVariants.length;
+  const { bg: bgGradient, accent: accentGradient } = gradientVariants[variantIndex];
+
   return (
-    <Card className="rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 border border-border/50 bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
-      <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/3 to-transparent border-b border-border/30 pb-4">
-        <CardTitle className="text-xl font-semibold text-foreground">{section.title}</CardTitle>
+    <Card className="rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 border-0 overflow-hidden">
+      <CardHeader className={`relative bg-gradient-to-r ${bgGradient} border-b border-border/20 py-6`}>
+        {/* Decorative background pattern */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+        }} />
+        
+        <div className="relative flex items-start gap-4">
+          {/* Section number badge */}
+          {sectionNumber && (
+            <div className={`flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${accentGradient} flex items-center justify-center shadow-lg`}>
+              <span className="text-white font-bold text-lg">{sectionNumber}</span>
+            </div>
+          )}
+          
+          <div className="flex-1 min-w-0">
+            <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
+              {titleWithoutNumber}
+            </CardTitle>
+            
+            {/* Animated underline accent */}
+            <div className="mt-3 flex items-center gap-2">
+              <div className={`h-1 w-20 rounded-full bg-gradient-to-r ${accentGradient}`} />
+              <div className={`h-1 w-8 rounded-full bg-gradient-to-r ${accentGradient} opacity-60`} />
+              <div className={`h-1 w-3 rounded-full bg-gradient-to-r ${accentGradient} opacity-30`} />
+            </div>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="pt-6 text-base leading-relaxed text-foreground/90">
         {/* Render content with markdown support */}
