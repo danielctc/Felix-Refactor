@@ -3229,17 +3229,24 @@ function groupComponentsIntoSections(components: ThesysComponent[], isComparison
   };
   
   // Helper to extract markdown header from MarkdownV2 content
+  // Only treat as header if it's a main section heading (## followed by number or specific keywords)
   const extractMarkdownHeader = (comp: ThesysComponent): string | null => {
     if (comp.component !== 'MarkdownV2') return null;
     const content = String(comp.props?.content || comp.props?.text || comp.props?.textMarkdown || comp.props?.children || '');
-    // Match ## Header at the start of content
-    const match = content.match(/^##\s+(.+?)(?:\n|$)/);
-    return match ? match[1].trim() : null;
+    // Match ## Header at the start of content - only for numbered sections or key section types
+    const match = content.match(/^##\s+(\d+\.\s+.+?)(?:\n|$)/);
+    if (match) return match[1].trim();
+    
+    // Also match specific section keywords that should be headers
+    const keywordMatch = content.match(/^##\s+(Executive Summary|Conclusion|Recommendations?|Final Verdict|Overview|Introduction)(?:\n|$)/i);
+    if (keywordMatch) return keywordMatch[1].trim();
+    
+    return null;
   };
   
   // Helper to remove markdown header from content
   const removeMarkdownHeader = (content: string): string => {
-    return content.replace(/^##\s+.+?\n+/, '').trim();
+    return content.replace(/^##\s+(?:\d+\.\s+)?[^\n]+\n+/, '').trim();
   };
   
   for (const comp of components) {
