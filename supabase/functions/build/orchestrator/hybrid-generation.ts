@@ -107,12 +107,11 @@ export async function generateWithHybridAI(options: HybridGenerationOptions): Pr
     };
     const maxTokens = TOKEN_LIMITS[detailLevel || 'balanced'] || 8192;
     
-    // LEAN SYSTEM PROMPT (~800 chars) - strict UK English, banned weasel words
+    // LEAN SYSTEM PROMPT - strict UK English, structured JSON output format
     const contentSystemPrompt = `You are a technical analyst. Write in strict UK English.
 
 REPORT: ${report_type} analysis of "${subject}"
-OUTPUT: Valid JSON (Thesys component tree)
-CHARTS: ${adjustedChartCount} charts (RadarChartV2, BarChartV2, LineChartV2, PieChartV2)
+OUTPUT: Valid JSON using the STRUCTURED REPORT FORMAT (see below)
 
 UK ENGLISH (mandatory):
 - colour, organisation, behaviour, analyse, optimise, recognise
@@ -131,7 +130,64 @@ FORBIDDEN:
 
 FOCUS: ${reportTypeFocus}
 
-${isolationInstructions}`;
+${isolationInstructions}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STRUCTURED REPORT FORMAT (MANDATORY)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Your response MUST be a JSON object with this structure:
+
+{
+  "reportTitle": "Title of the Report",
+  "executive_summary": "A comprehensive executive summary paragraph...",
+  "meta": {
+    "generated_at": "ISO8601 timestamp",
+    "report_type": "${report_type}",
+    "subject": "${subject}"
+  },
+  "sections": [
+    {
+      "title": "Section Title",
+      "content": "Detailed markdown content for this section...",
+      "charts": [
+        {
+          "chartType": "bar|pie|line|radar|area",
+          "title": "Chart Title",
+          "data": [
+            { "name": "Category 1", "value": 100 },
+            { "name": "Category 2", "value": 200 }
+          ]
+        }
+      ]
+    }
+  ],
+  "analyst_quotes": [
+    {
+      "analyst_name": "Expert Name",
+      "firm": "Research Organisation",
+      "quote": "The quote...",
+      "date": "YYYY-MM-DD",
+      "rating": "Positive|Neutral|Cautious"
+    }
+  ],
+  "innovation_analysis": {
+    "summary": "Innovation analysis summary...",
+    "opportunities": ["Opportunity 1", "Opportunity 2"],
+    "risks": ["Risk 1", "Risk 2"],
+    "recommendations": ["Recommendation 1", "Recommendation 2"]
+  },
+  "demo_availability": {
+    "available": true|false,
+    "access_steps": "How to access demo...",
+    "evidence": [{"summary": "...", "source": "...", "permalink": "URL", "last_verified": "ISO8601"}]
+  }
+}
+
+CHARTS IN SECTIONS: Include ${adjustedChartCount} charts total distributed across sections.
+Each section should have 1-3 relevant charts. Use chartType: "bar", "pie", "line", "radar", or "area".
+Chart data must have "name" and "value" keys for simple data, or proper series format for complex charts.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
 
     const contentMessages = buildThesysMessages(
       contentSystemPrompt,
@@ -278,12 +334,27 @@ ${isolationInstructions}`;
     
     console.log(`[${requestId}] ✅ Content generation complete using ${usedProvider} (${(contentDuration / 1000).toFixed(1)}s)`);
     
-    // ========== VALIDATION: Check Chart Generation ==========
-    const chartCount = countV2Charts(contentJSON);
+    // ========== VALIDATION: Check Chart Generation (Structured Format) ==========
+    // Count charts in structured format: sections[].charts[]
+    const countStructuredCharts = (content: any): number => {
+      let count = 0;
+      if (content?.sections && Array.isArray(content.sections)) {
+        for (const section of content.sections) {
+          if (section?.charts && Array.isArray(section.charts)) {
+            count += section.charts.length;
+          }
+        }
+      }
+      // Also check V2 format as fallback
+      count += countV2Charts(content);
+      return count;
+    };
+    
+    const chartCount = countStructuredCharts(contentJSON);
     const placeholderCount = countPlaceholders(contentJSON);
     
     console.log(`[${requestId}] 📊 Chart Validation:`);
-    console.log(`[${requestId}]   - V2 Charts generated: ${chartCount}`);
+    console.log(`[${requestId}]   - Charts generated: ${chartCount}`);
     console.log(`[${requestId}]   - Placeholders remaining: ${placeholderCount}`);
     console.log(`[${requestId}]   - Expected charts: ${expectedChartCount}`);
     
@@ -303,101 +374,85 @@ ${isolationInstructions}`;
     const hasPlaceholders = placeholderCount > 0;
     const chartGenerationFailed = placeholderCount > 0 || chartCount === 0;
     
-    console.log(`[${requestId}] 📝 Database flags: has_v2_charts=${hasCharts}, has_placeholders=${hasPlaceholders}, chart_generation_failed=${chartGenerationFailed}`);
+    console.log(`[${requestId}] 📝 Database flags: has_charts=${hasCharts}, has_placeholders=${hasPlaceholders}, chart_generation_failed=${chartGenerationFailed}`);
     
-    // ========== PHASE 2: Generate Missing Charts if Needed ==========
+    // ========== PHASE 2: Generate Missing Charts if Needed (Structured Format) ==========
     let processedContent = contentJSON;
     
-    if (placeholderCount > 0 || chartCount === 0) {
-      console.log(`[${requestId}] 📊 Generating charts to replace ${placeholderCount} placeholders...`);
+    if (chartCount < expectedChartCount * 0.5 && contentJSON?.sections) {
+      console.log(`[${requestId}] 📊 Generating additional charts for sections...`);
       
       try {
         // Build a summary of the content for chart generation context
         const contentSummary = JSON.stringify(contentJSON).substring(0, 2000);
         
-        // Build chart generation prompt that matches the placeholders
-        const placeholders = findAllPlaceholders(contentJSON);
-        const chartRequests = placeholders.map(p => 
-          `${p.type}: "${p.title}"`
-        ).join('\n');
+        // Count sections that need charts
+        const sectionsNeedingCharts = contentJSON.sections.filter(
+          (s: any) => !s.charts || s.charts.length === 0
+        );
         
-        const chartSystemPrompt = `You are a data visualization specialist generating ${report_type} charts.
-Generate ${placeholderCount || expectedChartCount} charts as V2 components to match the following requirements:
+        if (sectionsNeedingCharts.length > 0) {
+          const chartSystemPrompt = `You are a data visualisation specialist. Generate charts for a ${report_type} report about "${subject}".
 
-${chartRequests || `Generate ${expectedChartCount} relevant charts for a ${report_type} report about "${subject}"`}
-
-CRITICAL REQUIREMENTS:
-- Output a JSON object with a "charts" array
-- Each chart must be a complete V2 component: RadarChartV2, BarChartV2, LineChartV2, PieChartV2, AreaChartV2
-- Each chart should be wrapped in a Card with a Header
-- Use realistic data with proper labels and series
-- Match chart types to the placeholder types where possible
-
-CHART FORMAT:
+OUTPUT FORMAT (MANDATORY):
 {
-  "charts": [
+  "section_charts": [
     {
-      "component": "Card",
-      "props": {
-        "children": [
-          {
-            "component": "Header",
-            "props": {
-              "title": "Chart Title",
-              "subtitle": "What this shows"
-            }
-          },
-          {
-            "component": "BarChartV2",
-            "props": {
-              "chartData": {
-                "data": {
-                  "labels": ["Q1", "Q2", "Q3", "Q4"],
-                  "series": [
-                    {"category": "Metric", "values": [100, 150, 200, 250]}
-                  ]
-                }
-              }
-            }
-          }
+      "section_title": "Exact section title to add chart to",
+      "chart": {
+        "chartType": "bar|pie|line|radar|area",
+        "title": "Chart Title",
+        "data": [
+          { "name": "Category 1", "value": 100 },
+          { "name": "Category 2", "value": 200 }
         ]
       }
     }
   ]
-}`;
+}
 
-        const chartUserMessage = `Generate ${placeholderCount || expectedChartCount} charts for this ${report_type} report about "${subject}".
+SECTIONS NEEDING CHARTS:
+${sectionsNeedingCharts.map((s: any) => `- "${s.title}"`).join('\n')}
 
-Content context: ${contentSummary}
+Generate 1-2 relevant charts per section. Use chartType: "bar", "pie", "line", "radar", or "area".`;
 
-Requirements:
-${chartRequests || 'Generate relevant charts based on the report type and subject'}`;
+          const chartUserMessage = `Generate charts for this ${report_type} report about "${subject}".
+Content: ${contentSummary}`;
 
-        const charts = await generateChartsWithPerplexity(
-          requestId,
-          subject,
-          contentSummary,
-          chartSystemPrompt,
-          chartUserMessage
-        );
-        
-        console.log(`[${requestId}] ✅ Generated ${charts.length} charts`);
-        
-        if (charts.length > 0) {
-          // Merge charts into content
-          const explanations = new Map<string, string>();
-          processedContent = mergeContentAndCharts(contentJSON, charts, explanations);
-          console.log(`[${requestId}] ✅ Charts merged into content`);
-        } else {
-          console.warn(`[${requestId}] ⚠️ No charts generated, using content as-is`);
+          const charts = await generateChartsWithPerplexity(
+            requestId,
+            subject,
+            contentSummary,
+            chartSystemPrompt,
+            chartUserMessage
+          );
+          
+          console.log(`[${requestId}] ✅ Generated additional charts`);
+          
+          // Merge charts into sections
+          if (charts && Array.isArray(charts)) {
+            for (const chartData of charts) {
+              if (chartData?.section_title && chartData?.chart) {
+                const section = contentJSON.sections.find(
+                  (s: any) => s.title === chartData.section_title
+                );
+                if (section) {
+                  if (!section.charts) section.charts = [];
+                  section.charts.push(chartData.chart);
+                }
+              }
+            }
+          }
         }
+        
+        processedContent = contentJSON;
       } catch (chartError: any) {
         console.error(`[${requestId}] ❌ Chart generation failed:`, chartError.message);
-        console.warn(`[${requestId}] ⚠️ Continuing without charts`);
+        console.warn(`[${requestId}] ⚠️ Continuing without additional charts`);
         processedContent = contentJSON;
       }
     } else {
-      console.log(`[${requestId}] ✅ Content already has ${chartCount} V2 charts, no additional generation needed`);
+      console.log(`[${requestId}] ✅ Content has ${chartCount} charts, no additional generation needed`);
       processedContent = contentJSON;
     }
     
