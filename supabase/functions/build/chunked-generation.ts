@@ -34,8 +34,8 @@ const CHUNK_TOKEN_LIMITS: Record<string, number> = {
 const CHUNK_TIMEOUT_MS = 60000;
 const OPENAI_CHUNK_TIMEOUT_MS = 45000;
 
-// Model configuration - Gemini PRIMARY, OpenAI fallback
-const PRIMARY_GEMINI_MODEL = "gemini-2.5-flash";
+// Model configuration - Gemini PRIMARY (Deep Research), OpenAI fallback
+const PRIMARY_GEMINI_MODEL = "gemini-2.5-pro";
 const FALLBACK_OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-5-mini-2025-08-07";
 const LEGACY_OPENAI_MODEL = "gpt-4o-mini";
 

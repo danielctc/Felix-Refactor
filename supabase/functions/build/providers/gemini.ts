@@ -4,6 +4,7 @@
  */
 
 import { GEMINI_API_URL, GEMINI_TIMEOUT_MS } from '../config.ts';
+// Note: Using gemini-2.5-pro (Deep Research model) via config.ts
 
 /**
  * Generate content using Google Gemini Direct API
