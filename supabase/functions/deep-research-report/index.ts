@@ -8,7 +8,7 @@ const corsHeaders = {
 
 /**
  * Deep Research Report Edge Function
- * Uses Google's Gemini API for one-shot report generation
+ * Uses Google's Gemini API for structured report generation with charts
  * Saves directly to the report table for immediate availability
  */
 Deno.serve(async (req) => {
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    console.log(`[deep-research] Starting one-shot generation for slug: ${slug}, quickGenerate: ${quickGenerate}`);
+    console.log(`[deep-research] Starting structured generation for slug: ${slug}, quickGenerate: ${quickGenerate}`);
 
     // If this is a quick generate request, create a progress entry
     if (quickGenerate) {
@@ -56,9 +56,9 @@ Deno.serve(async (req) => {
         }, { onConflict: 'slug' });
     }
 
-    // Build the research prompt for comprehensive report generation
+    // Build the structured research prompt
     const researchPrompt = `
-You are an expert technology research analyst creating a comprehensive report. Write in US English only.
+You are an expert technology research analyst. Generate a comprehensive research report in VALID JSON format. Use US English only.
 
 **Topic:** ${subject || 'Technology Analysis'}
 **Analysis Type:** ${reportType || 'analysis'}
@@ -66,45 +66,82 @@ You are an expert technology research analyst creating a comprehensive report. W
 **Research Request:**
 ${prompt}
 
-**Instructions:**
-Generate a detailed, well-structured research report. Do NOT include any meta information like date, author, or "prepared by" at the start. Start directly with a compelling title and then the content.
+**CRITICAL: Output ONLY valid JSON. No markdown, no code blocks, no explanations.**
 
-The report should include:
+Generate a JSON object with this exact structure:
+{
+  "reportTitle": "Clear, compelling title for the report",
+  "executive_summary": "2-3 paragraph executive summary with key findings and recommendations",
+  "sections": [
+    {
+      "title": "Section Title",
+      "content": "Detailed markdown content for this section. Use **bold** for emphasis, bullet points, and clear paragraphs.",
+      "charts": [
+        {
+          "chartType": "bar|pie|line|radar",
+          "title": "Chart title",
+          "data": [
+            { "name": "Category 1", "value": 85 },
+            { "name": "Category 2", "value": 72 }
+          ]
+        }
+      ]
+    }
+  ],
+  "sentiment_analysis": {
+    "overall_score": 75,
+    "summary": "Overall sentiment analysis summary",
+    "breakdown": [
+      { "name": "Industry Analysts", "value": 82 },
+      { "name": "Developer Community", "value": 78 },
+      { "name": "Enterprise Users", "value": 71 },
+      { "name": "Social Media", "value": 65 }
+    ],
+    "trends": [
+      { "name": "Jan", "value": 65 },
+      { "name": "Feb", "value": 68 },
+      { "name": "Mar", "value": 72 },
+      { "name": "Apr", "value": 75 },
+      { "name": "May", "value": 78 },
+      { "name": "Jun", "value": 75 }
+    ],
+    "key_themes": ["Theme 1", "Theme 2", "Theme 3"]
+  },
+  "innovation_analysis": {
+    "summary": "Innovation landscape summary",
+    "opportunities": ["Opportunity 1", "Opportunity 2", "Opportunity 3"],
+    "risks": ["Risk 1", "Risk 2", "Risk 3"],
+    "recommendations": ["Recommendation 1", "Recommendation 2", "Recommendation 3"]
+  },
+  "meta": {
+    "generatedAt": "${new Date().toISOString()}",
+    "subject": "${subject || 'Technology Analysis'}",
+    "model": "gemini-3-pro-preview"
+  }
+}
 
-1. **Executive Summary** - A concise overview of key findings (2-3 paragraphs)
+**REQUIRED SECTIONS (create all of these):**
+1. "Executive Summary" - Overview with key metrics chart (bar chart with 4-6 key metrics)
+2. "Market Overview" - Current state with market share pie chart
+3. "Technical Analysis" - Deep dive with comparison radar chart
+4. "Competitive Landscape" - Competitor comparison with bar chart
+5. "Sentiment Analysis" - Include social sentiment data with line chart showing trends
+6. "Strengths & Weaknesses" - SWOT-style analysis
+7. "Recommendations" - Actionable recommendations with priority bar chart
+8. "Conclusion" - Final summary
 
-2. **Background & Context** - Set the stage with relevant history and current state
+**CHART DATA REQUIREMENTS:**
+- Each chart must have "chartType", "title", and "data" array
+- Data array items must have "name" (string) and "value" (number 0-100)
+- Use realistic, plausible data based on your knowledge
+- Include 4-8 data points per chart
 
-3. **Key Findings** - Present 4-6 major findings with:
-   - Clear headings
-   - Supporting data and statistics where available
-   - Expert perspectives
+**SENTIMENT REQUIREMENTS:**
+- Include realistic sentiment scores (0-100)
+- Provide trend data for the past 6 months
+- Include key themes being discussed
 
-4. **Analysis** - Deep dive into:
-   - Strengths and opportunities
-   - Challenges and risks
-   - Market positioning
-   - Competitive landscape
-
-5. **Recommendations** - 3-5 actionable recommendations with:
-   - Priority level (High/Medium/Low)
-   - Implementation considerations
-   - Expected outcomes
-
-6. **Conclusion** - Summarize the key takeaways
-
-**Formatting:**
-- Start with a clear # Title (no date, no author, no metadata)
-- Use markdown formatting with proper headers (## for sections, ### for subsections)
-- Use US English spelling and grammar throughout (e.g., "analyze" not "analyse", "color" not "colour")
-- Include bullet points for easy scanning
-- Add relevant statistics and data points
-- Keep paragraphs concise
-- Use tables where comparing data makes sense
-- Use bold for emphasis on key terms
-
-Generate a comprehensive, professional-quality report that provides actionable insights.
-`;
+Generate complete, realistic data. Output ONLY the JSON object.`;
 
     // Update progress
     if (quickGenerate) {
@@ -113,13 +150,13 @@ Generate a comprehensive, professional-quality report that provides actionable i
         .update({
           stage: 'generating',
           progress: 30,
-          current_section: 'Generating report content...',
+          current_section: 'Generating structured report with charts...',
           updated_at: new Date().toISOString()
         })
         .eq('slug', slug);
     }
 
-    // Call Google's Gemini 3 API (using gemini-3-pro-preview for enhanced reasoning)
+    // Call Google's Gemini 3 API
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-preview:generateContent?key=${GEMINI_API_KEY}`,
       {
@@ -137,9 +174,10 @@ Generate a comprehensive, professional-quality report that provides actionable i
           ],
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 16384,
+            maxOutputTokens: 32768,
             topP: 0.95,
-            topK: 40
+            topK: 40,
+            responseMimeType: "application/json"
           },
           safetySettings: [
             { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
@@ -155,7 +193,6 @@ Generate a comprehensive, professional-quality report that provides actionable i
       const errorText = await response.text();
       console.error(`[deep-research] Gemini API error: ${response.status}`, errorText);
       
-      // Update progress to failed
       if (quickGenerate) {
         await supabase
           .from('report_progress')
@@ -178,9 +215,9 @@ Generate a comprehensive, professional-quality report that provides actionable i
     console.log(`[deep-research] Received response from Gemini`);
 
     // Extract the generated content
-    const generatedContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
     
-    if (!generatedContent) {
+    if (!generatedText) {
       console.error('[deep-research] No content in Gemini response');
       
       if (quickGenerate) {
@@ -201,6 +238,45 @@ Generate a comprehensive, professional-quality report that provides actionable i
       );
     }
 
+    // Parse the JSON response
+    let reportData;
+    try {
+      // Clean up potential markdown code blocks
+      let cleanJson = generatedText.trim();
+      if (cleanJson.startsWith('```json')) {
+        cleanJson = cleanJson.slice(7);
+      }
+      if (cleanJson.startsWith('```')) {
+        cleanJson = cleanJson.slice(3);
+      }
+      if (cleanJson.endsWith('```')) {
+        cleanJson = cleanJson.slice(0, -3);
+      }
+      reportData = JSON.parse(cleanJson.trim());
+    } catch (parseError) {
+      console.error('[deep-research] Failed to parse JSON:', parseError);
+      console.log('[deep-research] Raw response:', generatedText.slice(0, 500));
+      
+      // Fallback: create structured data from raw text
+      reportData = {
+        reportTitle: subject || `Report: ${slug}`,
+        executive_summary: generatedText.slice(0, 1000),
+        sections: [
+          {
+            title: "Analysis",
+            content: generatedText,
+            charts: []
+          }
+        ],
+        meta: {
+          generatedAt: new Date().toISOString(),
+          subject: subject,
+          model: 'gemini-3-pro-preview',
+          parseError: true
+        }
+      };
+    }
+
     // Update progress
     if (quickGenerate) {
       await supabase
@@ -208,31 +284,34 @@ Generate a comprehensive, professional-quality report that provides actionable i
         .update({
           stage: 'finalizing',
           progress: 80,
-          current_section: 'Saving report...',
+          current_section: 'Saving report with charts...',
           updated_at: new Date().toISOString()
         })
         .eq('slug', slug);
     }
 
-    // Extract title from the content or use subject
-    const titleMatch = generatedContent.match(/^#\s+(.+)$/m);
-    const reportTitle = titleMatch?.[1] || subject || `Report: ${slug}`;
+    const reportTitle = reportData.reportTitle || reportData.title || subject || `Report: ${slug}`;
 
-    // Create the report content structure
+    // Create the report content structure (ComparisonReport format)
     const reportContent = {
-      markdown: generatedContent,
-      raw: true,
+      reportTitle,
+      title: reportTitle,
+      executive_summary: reportData.executive_summary || reportData.summary,
+      sections: reportData.sections || [],
+      sentiment_analysis: reportData.sentiment_analysis,
+      innovation_analysis: reportData.innovation_analysis,
+      partners: reportData.partners,
       meta: {
+        ...reportData.meta,
         report_type: reportType || 'analysis',
         subject: subject,
         generated_at: new Date().toISOString(),
-        generation_method: 'one-shot',
+        generation_method: 'structured',
         model: 'gemini-3-pro-preview'
-      },
-      summary: generatedContent.slice(0, 500) + '...'
+      }
     };
 
-    // Save directly to the report table for immediate availability
+    // Save directly to the report table
     if (quickGenerate && userId) {
       const { data: report, error: reportError } = await supabase
         .from('report')
@@ -242,9 +321,9 @@ Generate a comprehensive, professional-quality report that provides actionable i
           content: reportContent,
           user_id: userId,
           status: 'published',
-          report_type: reportType || 'analysis',
-          generation_strategy: 'one-shot',
-          has_charts: false,
+          report_type: reportType || 'comparison',
+          generation_strategy: 'structured',
+          has_charts: true,
           expires_at: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
         })
         .select()
@@ -280,7 +359,7 @@ Generate a comprehensive, professional-quality report that provides actionable i
         })
         .eq('slug', slug);
 
-      console.log(`[deep-research] Report saved successfully: ${report.id}`);
+      console.log(`[deep-research] Structured report saved: ${report.id}`);
 
       return new Response(
         JSON.stringify({
@@ -288,29 +367,22 @@ Generate a comprehensive, professional-quality report that provides actionable i
           reportId: report.id,
           slug: report.slug,
           title: reportTitle,
-          status: 'completed'
+          status: 'completed',
+          hasCharts: true
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     // Legacy behavior: save to deep_research_jobs table
-    const citationRegex = /https?:\/\/(?:www\.)?comparethecloud\.net[^\s\)\"\'<>]*/gi;
-    const allCitations = generatedContent.match(citationRegex) || [];
-    const uniqueCitations = [...new Set(allCitations)];
-
     const { data: job, error: insertError } = await supabase
       .from('deep_research_jobs')
       .insert({
         slug,
         status: 'completed',
         input_prompt: researchPrompt,
-        result: {
-          content: generatedContent,
-          model: 'gemini-3-pro-preview',
-          generatedAt: new Date().toISOString()
-        },
-        citations: uniqueCitations
+        result: reportContent,
+        citations: []
       })
       .select()
       .single();
@@ -330,9 +402,8 @@ Generate a comprehensive, professional-quality report that provides actionable i
         success: true,
         jobId: job.id,
         status: 'completed',
-        content: generatedContent,
-        citations: uniqueCitations,
-        citationCount: uniqueCitations.length
+        content: reportContent,
+        hasCharts: true
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

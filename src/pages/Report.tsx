@@ -4,19 +4,24 @@ import { supabase } from "@/integrations/supabase/client";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardPage } from "@/components/DashboardPage";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Share2 } from "lucide-react";
+import { ArrowLeft, Share2, FileDown, Loader2 } from "lucide-react";
 import { ReportShareDialog } from "@/features/reports/ReportShareDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ReportRow } from "@/features/reports/hooks";
-import { BentoReportRenderer } from "@/features/bento-layout/BentoReportRenderer";
-import type { ReportBentoComponent } from "@/features/bento-layout/types";
+import { ComparisonReportRenderer } from "@/components/report-studio/ComparisonReportRenderer";
+import { SentimentSection } from "@/components/report-studio/SentimentSection";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useState, useCallback } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Report() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [isExporting, setIsExporting] = useState(false);
 
   // Fetch the report with timeout
   const { data: report, isLoading, error } = useQuery({
@@ -49,24 +54,6 @@ export default function Report() {
     staleTime: 1000 * 60 * 5,
   });
 
-  // Fetch layout components if layout_id exists
-  const { data: layoutComponents = [], isLoading: isLoadingLayout } = useQuery({
-    queryKey: ["report-layout", (report as any)?.layout_id],
-    queryFn: async () => {
-      if (!(report as any)?.layout_id) return [];
-
-      const { data, error } = await supabase
-        .from("report_components" as any)
-        .select("*")
-        .eq("layout_id", (report as any).layout_id)
-        .eq("is_active", true);
-
-      if (error) throw error;
-      return (data || []) as unknown as ReportBentoComponent[];
-    },
-    enabled: !!(report as any)?.layout_id,
-  });
-
   // Get current user to check access
   const { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
@@ -75,6 +62,50 @@ export default function Report() {
       return user;
     },
   });
+
+  const handleExport = useCallback(async () => {
+    if (!slug || !report || isExporting) return;
+    
+    setIsExporting(true);
+    
+    try {
+      const { exportScreenshotPdf } = await import('@/lib/pdf-screenshot-export');
+      
+      const { data: { user } } = await supabase.auth.getUser();
+      const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
+      const userEmail = user?.email || '';
+      
+      const title = report.title || slug;
+      const filename = `${slug}_${new Date().toISOString().split('T')[0]}.pdf`;
+      
+      toast({
+        title: "Generating PDF...",
+        description: "Capturing report content. This may take a moment.",
+      });
+
+      await exportScreenshotPdf({
+        filename,
+        reportTitle: title,
+        userName,
+        userEmail,
+        contentSelector: '[data-report-content="true"], .report-content, main',
+      });
+
+      toast({
+        title: "PDF downloaded",
+        description: `${filename} has been saved to your downloads.`,
+      });
+    } catch (error) {
+      console.error("Export failed:", error);
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Failed to generate PDF",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  }, [slug, report, isExporting, toast]);
 
   // Check if user has access
   const isOwner = currentUser?.id === report?.user_id;
@@ -139,10 +170,14 @@ export default function Report() {
     );
   }
 
-  const hasBentoLayout = !!(report as any).layout_id && layoutComponents.length > 0;
-  
-  // Check if this is a quick-generated markdown report
+  // Analyze content type
   const content = report.content as Record<string, unknown> | null;
+  
+  // Check for structured report (has sections array - new format with charts)
+  const isStructuredReport = content && 
+    (Array.isArray(content.sections) || content.reportTitle || content.executive_summary);
+  
+  // Check for legacy markdown report
   const isMarkdownReport = content?.raw === true && typeof content?.markdown === 'string';
   const markdownContent = isMarkdownReport ? (content?.markdown as string) : null;
 
@@ -161,19 +196,25 @@ export default function Report() {
               Back
             </Button>
             {isOwner && <ReportShareDialog report={report} />}
-            {!isMarkdownReport && (
-              <Button
-                onClick={() => navigate(`/d/${report.slug}`)}
-              >
-                View Dashboard
-              </Button>
-            )}
+            <Button
+              onClick={handleExport}
+              disabled={isExporting}
+              style={{ background: 'linear-gradient(135deg, hsl(45 100% 50%), hsl(25 100% 50%))', color: 'white' }}
+              className="hover:opacity-90 transition-opacity"
+            >
+              {isExporting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <FileDown className="mr-2 h-4 w-4" />
+              )}
+              Export PDF
+            </Button>
           </div>
         }
       >
-        <div className="space-y-6">
+        <div className="space-y-6" data-report-content="true">
           {/* Report Info */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-2">
               <div className="text-sm text-muted-foreground">Report Type</div>
               <div className="font-medium capitalize">{report.report_type || "N/A"}</div>
@@ -190,8 +231,21 @@ export default function Report() {
             </div>
           </div>
 
-          {/* Quick Generate Markdown Content */}
-          {isMarkdownReport && markdownContent && (
+          {/* Structured Report with Charts */}
+          {isStructuredReport && content && (
+            <div className="space-y-8">
+              {/* Use ComparisonReportRenderer for structured content */}
+              <ComparisonReportRenderer data={content as any} />
+              
+              {/* Sentiment Analysis Section */}
+              {content.sentiment_analysis && (
+                <SentimentSection data={content.sentiment_analysis as any} />
+              )}
+            </div>
+          )}
+
+          {/* Legacy Markdown Report */}
+          {isMarkdownReport && markdownContent && !isStructuredReport && (
             <div className="prose prose-lg prose-slate dark:prose-invert max-w-none p-8 bg-card rounded-lg border shadow-sm
               prose-headings:font-semibold prose-headings:text-foreground
               prose-h1:text-3xl prose-h1:border-b prose-h1:pb-4 prose-h1:mb-6
@@ -214,8 +268,8 @@ export default function Report() {
             </div>
           )}
 
-          {/* For non-markdown reports, show link to dashboard */}
-          {!isMarkdownReport && (
+          {/* For dashboard-linked reports, show link */}
+          {!isStructuredReport && !isMarkdownReport && (
             <>
               <Alert>
                 <Share2 className="h-4 w-4" />
