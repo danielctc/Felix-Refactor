@@ -13,11 +13,11 @@ export const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !
 // OpenAI API configuration - GPT-5 flagship
 export const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 export const OPENAI_MODEL = 'gpt-5-mini-2025-08-07';
-export const OPENAI_TIMEOUT_MS = 90000; // 90s timeout for primary
+export const OPENAI_TIMEOUT_MS = 180000; // 180s (3 min) timeout for one-shot full reports
 
 // Google Gemini API configuration (Deep Research model - gemini-2.5-pro)
 export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent';
-export const GEMINI_TIMEOUT_MS = 60000; // 60s timeout for fallback 1
+export const GEMINI_TIMEOUT_MS = 180000; // 180s (3 min) timeout for one-shot full reports
 
 // Perplexity timeout
 export const PERPLEXITY_TIMEOUT_MS = 120000; // 120s timeout for fallback 2
