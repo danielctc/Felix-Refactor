@@ -578,9 +578,10 @@ function getCardIconAndColor(title?: string, text?: string, value?: string): {
 
 function renderV2LineChart(comp: ThesysComponent, key: string | number): React.ReactNode {
   const { props = {} } = comp;
-  const chartData = props.chartData?.data;
+  // Support both nested (props.chartData.data) and direct (props.data) formats
+  const chartData = props.chartData?.data || props.data;
   
-  console.log(`[ThesysRenderer] Rendering LineChartV2 with data:`, chartData);
+  console.log(`[ThesysRenderer] Rendering LineChartV2 with data:`, JSON.stringify(chartData).slice(0, 200));
   if (!chartData) {
     console.warn(`[ThesysRenderer] No chartData found for LineChartV2`);
     return null;
@@ -645,9 +646,10 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
 
 function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.ReactNode {
   const { props = {} } = comp;
-  const chartData = props.chartData?.data;
+  // Support both nested (props.chartData.data) and direct (props.data) formats
+  const chartData = props.chartData?.data || props.data;
   
-  console.log(`[ThesysRenderer] Rendering AreaChartV2 with data:`, chartData);
+  console.log(`[ThesysRenderer] Rendering AreaChartV2 with data:`, JSON.stringify(chartData).slice(0, 200));
   if (!chartData) {
     console.warn(`[ThesysRenderer] No chartData found for AreaChartV2`);
     return null;
@@ -713,9 +715,10 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
 
 function renderV2Chart(comp: ThesysComponent, key: string | number): React.ReactNode {
   const { component, props = {} } = comp;
-  const chartData = props.chartData?.data;
+  // Support both nested (props.chartData.data) and direct (props.data) formats
+  const chartData = props.chartData?.data || props.data;
 
-  console.log(`[ThesysRenderer] Rendering ${component} with data:`, chartData);
+  console.log(`[ThesysRenderer] Rendering ${component} with data:`, JSON.stringify(chartData).slice(0, 200));
   // Handle missing chart data with a placeholder
   if (!chartData) {
     console.warn(`[ThesysRenderer] No chartData found for ${component}`);
