@@ -417,7 +417,7 @@ async function generateSectionWithGemini(
           }]
         }],
         generationConfig: {
-          maxOutputTokens: chunkTokenLimit,
+          maxOutputTokens: 16384, // Higher limit to prevent truncation
           temperature: 0.7
         }
       }),
