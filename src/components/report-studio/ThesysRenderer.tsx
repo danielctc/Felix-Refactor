@@ -2077,10 +2077,70 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
     
     // Innovation Models (Perplexity-powered charts with UK English explanations)
     case 'TechFitMap':
-      // Handle both standard format (data) and Gemini _type format (points, xAxis, yAxis)
-      const techFitData = props.data || props.points;
+      // Handle multiple data formats:
+      // 1. Standard: { data: [{ vendor, x, y }] }
+      // 2. Gemini _type format: { points: [{ name, x, y }], xAxis, yAxis }
+      // 3. Comparison format: { items: [{ name, vendor1, vendor2, description }] }
+      let techFitData = props.data || props.points;
       const techFitXLabel = props.xLabel || props.xAxis?.label || 'Customer proof';
       const techFitYLabel = props.yLabel || props.yAxis?.label || 'Execution';
+      
+      // Handle comparison format (items with vendor scores)
+      if (!techFitData && props.items && Array.isArray(props.items)) {
+        // Transform comparison format to chart-compatible format
+        // Each item becomes a comparison point
+        return (
+          <Card key={key} className="rounded-xl shadow-lg overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent border-b">
+              <CardTitle className="flex items-center gap-2">
+                <Icons.Grid3x3 className="h-5 w-5 text-primary" />
+                {props.title || 'Technology Fitment Analysis'}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="space-y-4">
+                {props.items.map((item: any, index: number) => {
+                  // Get the two vendor scores (dynamically detect vendor keys)
+                  const vendorKeys = Object.keys(item).filter(k => 
+                    k !== 'name' && k !== 'description' && typeof item[k] === 'number'
+                  );
+                  const vendor1Key = vendorKeys[0] || 'vendor1';
+                  const vendor2Key = vendorKeys[1] || 'vendor2';
+                  const score1 = item[vendor1Key] || 0;
+                  const score2 = item[vendor2Key] || 0;
+                  
+                  return (
+                    <div key={index} className="p-4 rounded-lg bg-muted/50 space-y-3">
+                      <div className="flex justify-between items-center">
+                        <h4 className="font-semibold text-foreground">{item.name}</h4>
+                        <div className="flex gap-4 text-sm">
+                          <span className="text-blue-600 font-medium">{vendor1Key}: {score1}%</span>
+                          <span className="text-orange-500 font-medium">{vendor2Key}: {score2}%</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 h-3">
+                        <div 
+                          className="bg-blue-500 rounded-full transition-all" 
+                          style={{ width: `${score1}%` }}
+                        />
+                      </div>
+                      <div className="flex gap-2 h-3">
+                        <div 
+                          className="bg-orange-400 rounded-full transition-all" 
+                          style={{ width: `${score2}%` }}
+                        />
+                      </div>
+                      {item.description && (
+                        <p className="text-sm text-muted-foreground">{item.description}</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       
       // Normalize data - Gemini format uses name, standard uses vendor
       // Also scale if values are 0-10 (Gemini) vs 0-100 (standard)
@@ -2144,10 +2204,68 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       return <SignalCurveWithExplanation key={key} data={props.data} theme={props.theme} showExplanation={props.showExplanation !== false} />;
     
     case 'ValueMap':
-      // Handle both standard format (data) and Gemini _type format (points, xAxis, yAxis)
-      const valueMapData = props.data || props.points;
+      // Handle multiple data formats:
+      // 1. Standard: { data: [{ name, x, y }] }
+      // 2. Gemini _type format: { points: [{ name, x, y }], xAxis, yAxis }
+      // 3. Comparison format: { items: [{ name, vendor1, vendor2, description }] }
+      let valueMapData = props.data || props.points;
       const valueMapXLabel = props.xLabel || props.xAxis?.label || 'Value';
       const valueMapYLabel = props.yLabel || props.yAxis?.label || 'Impact';
+      
+      // Handle comparison format (items with vendor scores)
+      if (!valueMapData && props.items && Array.isArray(props.items)) {
+        return (
+          <Card key={key} className="rounded-xl shadow-lg overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent border-b">
+              <CardTitle className="flex items-center gap-2">
+                <Icons.Target className="h-5 w-5 text-primary" />
+                {props.title || 'Business Value Proposition'}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="space-y-4">
+                {props.items.map((item: any, index: number) => {
+                  // Get the two vendor scores (dynamically detect vendor keys)
+                  const vendorKeys = Object.keys(item).filter(k => 
+                    k !== 'name' && k !== 'description' && typeof item[k] === 'number'
+                  );
+                  const vendor1Key = vendorKeys[0] || 'vendor1';
+                  const vendor2Key = vendorKeys[1] || 'vendor2';
+                  const score1 = item[vendor1Key] || 0;
+                  const score2 = item[vendor2Key] || 0;
+                  
+                  return (
+                    <div key={index} className="p-4 rounded-lg bg-muted/50 space-y-3">
+                      <div className="flex justify-between items-center">
+                        <h4 className="font-semibold text-foreground">{item.name}</h4>
+                        <div className="flex gap-4 text-sm">
+                          <span className="text-blue-600 font-medium">{vendor1Key}: {score1}%</span>
+                          <span className="text-orange-500 font-medium">{vendor2Key}: {score2}%</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 h-3">
+                        <div 
+                          className="bg-blue-500 rounded-full transition-all" 
+                          style={{ width: `${score1}%` }}
+                        />
+                      </div>
+                      <div className="flex gap-2 h-3">
+                        <div 
+                          className="bg-orange-400 rounded-full transition-all" 
+                          style={{ width: `${score2}%` }}
+                        />
+                      </div>
+                      {item.description && (
+                        <p className="text-sm text-muted-foreground">{item.description}</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
       
       // Normalize data - scale if values are 0-10
       const normalizedValueMapData = valueMapData?.map((point: any) => {
