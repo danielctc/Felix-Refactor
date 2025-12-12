@@ -701,16 +701,48 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
   const chartData = props.chartData?.data;
 
   console.log(`[ThesysRenderer] Rendering ${component} with data:`, chartData);
+  // Handle missing chart data with a placeholder
   if (!chartData) {
     console.warn(`[ThesysRenderer] No chartData found for ${component}`);
-    return null;
+    return (
+      <Card key={key} className="mb-8">
+        <CardHeader>
+          <CardTitle>{props.title || 'Chart'}</CardTitle>
+        </CardHeader>
+        <CardContent className="py-12 text-center">
+          <div className="text-4xl mb-4">📊</div>
+          <p className="text-muted-foreground">Chart data not available</p>
+        </CardContent>
+      </Card>
+    );
   }
   
-  // Guard against non-array data for PieChart/RadialChart which expect arrays
+  // Transform object format {labels, series} to array format for PieChart/RadialChart
+  let processedChartData = chartData;
   const isArrayData = Array.isArray(chartData);
+  
   if (!isArrayData && (component === 'PieChartV2' || component === 'RadialChartV2')) {
-    console.warn(`[ThesysRenderer] ${component} expects array data but got:`, typeof chartData);
-    return null;
+    // Check if it's in {labels, series} object format and transform it
+    if (chartData.labels && chartData.series && Array.isArray(chartData.labels) && Array.isArray(chartData.series)) {
+      console.log(`[ThesysRenderer] Transforming ${component} object data to array format`);
+      processedChartData = chartData.labels.map((label: string, i: number) => ({
+        category: label,
+        value: chartData.series[i] || 0
+      }));
+    } else {
+      console.warn(`[ThesysRenderer] ${component} expects array data but got:`, typeof chartData);
+      return (
+        <Card key={key} className="mb-8">
+          <CardHeader>
+            <CardTitle>{props.title || 'Chart'}</CardTitle>
+          </CardHeader>
+          <CardContent className="py-12 text-center">
+            <div className="text-4xl mb-4">📊</div>
+            <p className="text-muted-foreground">Invalid chart data format</p>
+          </CardContent>
+        </Card>
+      );
+    }
   }
 
   switch (component) {
@@ -812,8 +844,8 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
       );
 
     case 'PieChartV2':
-      const pieData = chartData.map((item: any, i: number) => ({
-        name: item.category,
+      const pieData = processedChartData.map((item: any, i: number) => ({
+        name: item.category || item.name,
         value: item.value,
         fill: CHART_COLORS[i % CHART_COLORS.length]
       }));
@@ -884,8 +916,8 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
         'hsl(var(--primary))',  // Primary brand color
       ];
       
-      const radialDataStyled = chartData.map((item: any, i: number) => {
-        const colorIndex = Math.floor((i / chartData.length) * RADIAL_GRADIENT_COLORS.length);
+      const radialDataStyled = processedChartData.map((item: any, i: number) => {
+        const colorIndex = Math.floor((i / processedChartData.length) * RADIAL_GRADIENT_COLORS.length);
         return {
           name: item.category || item.name,
           value: item.value,
@@ -2951,6 +2983,28 @@ function renderSectionCard(
   
   const headerProps = header.props || {};
   
+  // Helper to check if a component is a chart
+  const isChartComponent = (componentName: string): boolean => {
+    return componentName.includes('Chart') || 
+           componentName === 'BarChartV2' || 
+           componentName === 'LineChartV2' ||
+           componentName === 'AreaChartV2' ||
+           componentName === 'PieChartV2' ||
+           componentName === 'RadarChartV2' ||
+           componentName === 'RadialChartV2';
+  };
+
+  // Helper to check if a chart has valid data
+  const hasValidChartData = (comp: ThesysComponent): boolean => {
+    if (!isChartComponent(comp.component)) return true;
+    const chartData = comp.props?.chartData?.data;
+    if (!chartData) return false;
+    if (Array.isArray(chartData)) return chartData.length > 0;
+    // Check for object format {labels, series}
+    if (chartData.labels && chartData.series) return chartData.labels.length > 0;
+    return Object.keys(chartData).length > 0;
+  };
+  
   // Separate paragraphs from other content (charts, tables, lists, etc.)
   const paragraphContent: ThesysComponent[] = [];
   const otherContent: ThesysComponent[] = [];
@@ -2962,6 +3016,18 @@ function renderSectionCard(
       otherContent.push(comp);
     }
   }
+  
+  // Check if charts have valid data - if not, show placeholder
+  const chartsWithData = otherContent.filter(comp => {
+    if (isChartComponent(comp.component)) {
+      return hasValidChartData(comp);
+    }
+    return true;
+  });
+  
+  const chartsWithoutData = otherContent.filter(comp => 
+    isChartComponent(comp.component) && !hasValidChartData(comp)
+  );
   
   return (
     <Card key={`section-${index}`} className="overflow-hidden pdf-no-break">
@@ -2998,9 +3064,17 @@ function renderSectionCard(
         )}
         
         {/* Render other content (tables, charts, lists, etc.) */}
-        {otherContent.length > 0 && (
+        {chartsWithData.length > 0 && (
           <div className="space-y-6">
-            {otherContent.map((comp, i) => renderComponent(comp, `section-${index}-other-${i}`))}
+            {chartsWithData.map((comp, i) => renderComponent(comp, `section-${index}-other-${i}`))}
+          </div>
+        )}
+        
+        {/* Show placeholder for charts without data */}
+        {chartsWithoutData.length > 0 && paragraphContent.length === 0 && chartsWithData.length === 0 && (
+          <div className="py-8 text-center">
+            <div className="text-4xl mb-4">📊</div>
+            <p className="text-muted-foreground">Chart data not available for this section</p>
           </div>
         )}
       </CardContent>
