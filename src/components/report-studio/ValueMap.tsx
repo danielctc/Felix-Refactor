@@ -1,9 +1,10 @@
-import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip, ReferenceLine } from "recharts";
+import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 
 interface ValueMapProps {
   data: Array<{
-    name: string;
+    name?: string;
+    label?: string;
     ease?: number;
     impact?: number;
     traction?: number;
@@ -26,15 +27,30 @@ export function ValueMap({
 }: ValueMapProps) {
   // Normalize data to support both formats (ease/impact/traction and x/y/value)
   const normalizedData = data.map(item => ({
-    name: item.name,
+    name: item.name || item.label || 'Unknown',
     ease: item.ease ?? item.x ?? 0,
     impact: item.impact ?? item.y ?? 0,
     traction: item.traction ?? item.value ?? 50,
   }));
 
+  if (!data || data.length === 0) {
+    return (
+      <Card className="h-full rounded-xl shadow-lg border border-border/50 bg-gradient-to-br from-card via-card to-muted/20">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold">{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="flex items-center justify-center h-[260px] text-muted-foreground">
+            <p className="text-sm">No value map data available</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
-    <Card className="h-full rounded-xl shadow-lg overflow-hidden">
-      <CardHeader className="pb-3 bg-gradient-to-r from-primary/5 to-transparent border-b">
+    <Card className="h-full rounded-xl shadow-lg border border-border/50 bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
+      <CardHeader className="pb-3 bg-gradient-to-r from-primary/5 to-transparent border-b border-border/30">
         <CardTitle className="text-lg font-semibold">{title}</CardTitle>
         {description && <CardDescription className="mt-1">{description}</CardDescription>}
       </CardHeader>
@@ -45,31 +61,31 @@ export function ValueMap({
             Options sized by relative weight/traction
           </p>
         </div>
-        <div className="w-full overflow-x-auto">
-          <div className="min-w-[320px]" style={{ minHeight: '320px' }}>
+        <div className="w-full h-[320px]">
+          <ResponsiveContainer width="100%" height="100%">
             <ScatterChart
-              width={480}
-              height={320}
               margin={{ top: 20, right: 30, bottom: 50, left: 70 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis 
                 type="number" 
                 dataKey="ease" 
                 name={xLabel}
                 domain={[0, 100]}
-                label={{ value: xLabel, position: "insideBottom", offset: -10, fill: "hsl(var(--muted-foreground))" }}
+                label={{ value: xLabel, position: "insideBottom", offset: -10, className: "fill-muted-foreground" }}
                 stroke="hsl(var(--muted-foreground))"
                 tick={{ fill: "hsl(var(--muted-foreground))" }}
+                fontSize={12}
               />
               <YAxis 
                 type="number" 
                 dataKey="impact" 
                 name={yLabel}
                 domain={[0, 100]}
-                label={{ value: yLabel, angle: -90, position: "left", dx: -15, fill: "hsl(var(--muted-foreground))" }}
+                label={{ value: yLabel, angle: -90, position: "left", dx: -15, className: "fill-muted-foreground" }}
                 stroke="hsl(var(--muted-foreground))"
                 tick={{ fill: "hsl(var(--muted-foreground))" }}
+                fontSize={12}
               />
               <ZAxis 
                 type="number" 
@@ -83,15 +99,15 @@ export function ValueMap({
                   if (active && payload && payload.length) {
                     return (
                       <div className="bg-popover border border-border rounded-lg p-3 shadow-lg">
-                        <p className="font-semibold text-popover-foreground">{payload[0].payload.name}</p>
+                        <p className="font-semibold text-foreground">{payload[0].payload.name}</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {xLabel}: {payload[0].payload.ease}
+                          {xLabel}: <span className="font-medium text-foreground">{payload[0].payload.ease}</span>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {yLabel}: {payload[0].payload.impact}
+                          {yLabel}: <span className="font-medium text-foreground">{payload[0].payload.impact}</span>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Weight: {payload[0].payload.traction}
+                          Weight: <span className="font-medium text-foreground">{payload[0].payload.traction}</span>
                         </p>
                       </div>
                     );
@@ -106,7 +122,7 @@ export function ValueMap({
                 fill="hsl(var(--primary))"
               />
             </ScatterChart>
-          </div>
+          </ResponsiveContainer>
         </div>
       </CardContent>
     </Card>

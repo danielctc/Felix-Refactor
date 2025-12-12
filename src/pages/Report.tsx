@@ -186,7 +186,7 @@ export default function Report() {
     <DashboardLayout>
       <DashboardPage
         title={report.title || report.slug}
-        description={`Report generated on ${new Date(report.created_at).toLocaleDateString()}`}
+        description=""
         actions={
           <div className="flex gap-2">
             <Button 
@@ -214,23 +214,6 @@ export default function Report() {
         }
       >
         <div className="space-y-6" data-report-content="true">
-          {/* Report Info */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">Report Type</div>
-              <div className="font-medium capitalize">{report.report_type || "N/A"}</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">Status</div>
-              <div className="font-medium capitalize">{report.status || "published"}</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">Privacy</div>
-              <div className="font-medium">
-                {isPublic ? "Public" : "Private"}
-              </div>
-            </div>
-          </div>
 
           {/* Structured Report with Charts */}
           {isStructuredReport && content && (
