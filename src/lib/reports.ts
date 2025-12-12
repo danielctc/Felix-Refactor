@@ -183,14 +183,50 @@ export async function fetchRecentReports(tenantId?: string, limit = 10) {
 }
 
 export async function fetchDashboardBySlug(slug: string) {
-  const { data, error } = await supabase
+  // First try the dashboard table
+  const { data: dashboardData, error: dashboardError } = await supabase
     .from("dashboard")
     .select("*")
     .eq("slug", slug)
     .maybeSingle();
 
-  if (error) throw error;
-  return data;
+  if (dashboardError) throw dashboardError;
+  
+  // If found in dashboard table, return it
+  if (dashboardData) {
+    return dashboardData;
+  }
+  
+  // Fallback: check the report table and convert to dashboard-like format
+  const { data: reportData, error: reportError } = await supabase
+    .from("report")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+    
+  if (reportError) throw reportError;
+  
+  // If report exists, convert it to dashboard-compatible format
+  if (reportData) {
+    return {
+      slug: reportData.slug,
+      hash: reportData.id,
+      c1_response: reportData.content,
+      created_at: reportData.created_at,
+      updated_at: reportData.updated_at,
+      owner_id: reportData.user_id,
+      is_confidential: reportData.is_confidential,
+      is_stale: false,
+      processing_status: reportData.status === 'published' ? 'completed' : reportData.status,
+      processing_error: reportData.error_message,
+      // Preserve report metadata
+      _source: 'report' as const,
+      _report_id: reportData.id,
+      _report_type: reportData.report_type,
+    };
+  }
+  
+  return null;
 }
 
 export async function createReport(payload: TablesInsert<"report">) {
