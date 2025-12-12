@@ -1195,9 +1195,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const paragraphs = splitIntoParagraphs(paragraphText);
       
       return (
-        <div key={key} className="prose prose-sm max-w-none space-y-4">
+        <div key={key} className="prose prose-base max-w-none space-y-6">
           {paragraphs.map((p, i) => (
-            <p key={i} className="text-muted-foreground leading-relaxed break-words">{p}</p>
+            <p key={i} className="text-muted-foreground leading-7 mb-5 break-words">{p}</p>
           ))}
         </div>
       );
