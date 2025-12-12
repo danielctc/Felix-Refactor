@@ -279,9 +279,9 @@ export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizar
             <CardDescription>{currentStep.description}</CardDescription>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="max-h-[60vh] overflow-y-auto">
           <Form {...form}>
-            <form onSubmit={handleFormSubmit} className="space-y-6">
+            <form onSubmit={handleFormSubmit} className="space-y-6 pb-4">
               {currentStep.fields.map((field) => renderField(field))}
 
               {/* Navigation buttons */}
