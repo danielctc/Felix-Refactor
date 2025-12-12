@@ -196,7 +196,22 @@ export default function Report() {
 
           {/* Quick Generate Markdown Content */}
           {isMarkdownReport && markdownContent && (
-            <div className="prose prose-slate dark:prose-invert max-w-none p-6 bg-card rounded-lg border">
+            <div className="prose prose-lg prose-slate dark:prose-invert max-w-none p-8 bg-card rounded-lg border shadow-sm
+              prose-headings:font-semibold prose-headings:text-foreground
+              prose-h1:text-3xl prose-h1:border-b prose-h1:pb-4 prose-h1:mb-6
+              prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-h2:text-primary
+              prose-h3:text-xl prose-h3:mt-6 prose-h3:mb-3
+              prose-p:text-muted-foreground prose-p:leading-relaxed
+              prose-li:text-muted-foreground
+              prose-strong:text-foreground prose-strong:font-semibold
+              prose-table:border-collapse prose-table:w-full
+              prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border
+              prose-td:p-3 prose-td:border
+              prose-hr:my-8 prose-hr:border-border
+              prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:pl-4 prose-blockquote:italic
+              prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
+              prose-pre:bg-muted prose-pre:p-4 prose-pre:rounded-lg
+            ">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {markdownContent}
               </ReactMarkdown>

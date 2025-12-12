@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
 
     // Build the research prompt for comprehensive report generation
     const researchPrompt = `
-You are an expert technology research analyst creating a comprehensive report.
+You are an expert technology research analyst creating a comprehensive report. Write in US English only.
 
 **Subject:** ${subject || 'Technology Analysis'}
 **Report Type:** ${reportType || 'analysis'}
@@ -92,11 +92,13 @@ Generate a detailed, well-structured research report that includes:
 6. **Conclusion** - Summarize the key takeaways
 
 **Formatting:**
-- Use markdown formatting
+- Use markdown formatting with proper headers (# for title, ## for sections, ### for subsections)
+- Use US English spelling and grammar throughout (e.g., "analyze" not "analyse", "color" not "colour")
 - Include bullet points for easy scanning
 - Add relevant statistics and data points
 - Keep paragraphs concise
-- Use headers (##) to structure sections
+- Use tables where comparing data makes sense
+- Use bold for emphasis on key terms
 
 Generate a comprehensive, professional-quality report that provides actionable insights.
 `;
