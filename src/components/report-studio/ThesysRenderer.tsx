@@ -2784,6 +2784,25 @@ function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
 }> {
   const sections: Array<{ header: ThesysComponent | null; content: ThesysComponent[] }> = [];
   let currentSection: { header: ThesysComponent | null; content: ThesysComponent[] } | null = null;
+  let skipUntilNextHeader = false; // Flag to skip content after a filtered header
+  
+  // Helper to check if content is case study related
+  const isCaseStudyContent = (comp: ThesysComponent): boolean => {
+    if (!comp || !comp.component) return false;
+    const text = String(
+      comp.props?.text || 
+      comp.props?.textMarkdown || 
+      comp.props?.children || 
+      comp.props?.title ||
+      comp.props?.subtitle ||
+      ''
+    ).toLowerCase();
+    return text.includes('case study') || 
+           text.includes('case studies') || 
+           text.includes('retailsecure') ||
+           text.includes('globalbank') ||
+           text.includes('manufacturing ltd');
+  };
   
   for (const comp of components) {
     // Skip null/undefined components
@@ -2791,29 +2810,60 @@ function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
     
     // If this is a Card with children, render it standalone (don't duplicate children)
     if (comp.component === 'Card' && comp.props?.children) {
+      // Check if Card contains case study content
+      const cardChildren = comp.props.children || [];
+      const hasCaseStudy = cardChildren.some((child: ThesysComponent) => isCaseStudyContent(child));
+      if (hasCaseStudy) {
+        console.log('[ThesysRenderer] Filtering out Card with case study content');
+        continue;
+      }
+      
       if (currentSection) {
         sections.push(currentSection);
         currentSection = null;
       }
+      skipUntilNextHeader = false;
       sections.push({ header: null, content: [comp] });
       continue;
     }
     
     // Filter out Case Study sections (hallucinated content)
-    if (comp.component === 'Header' && comp.props?.title) {
-      const title = String(comp.props.title).toLowerCase();
-      if (title.includes('case study') || title.includes('case studies')) {
-        console.log('[ThesysRenderer] Filtering out hallucinated Case Study section:', comp.props.title);
-        continue; // Skip this component entirely
+    const isHeader = comp.component === 'Header' || comp.component === 'CardHeader';
+    
+    if (isHeader) {
+      skipUntilNextHeader = false; // Reset flag on any new header
+      
+      if (comp.props?.title) {
+        const title = String(comp.props.title).toLowerCase();
+        if (title.includes('case study') || title.includes('case studies') || title.includes('real-world')) {
+          console.log('[ThesysRenderer] Filtering out hallucinated Case Study section:', comp.props.title);
+          skipUntilNextHeader = true; // Skip all content until next header
+          continue;
+        }
       }
     }
     
-    const isHeader = comp.component === 'Header' || comp.component === 'CardHeader';
+    // Skip content if we're in a case study section
+    if (skipUntilNextHeader && !isHeader) {
+      console.log('[ThesysRenderer] Skipping content in case study section');
+      continue;
+    }
+    
+    // Skip individual case study content
+    if (isCaseStudyContent(comp)) {
+      console.log('[ThesysRenderer] Filtering out case study content');
+      continue;
+    }
     
     if (isHeader && comp.props?.title) {
       // Start new section with this header
       if (currentSection) {
-        sections.push(currentSection);
+        // Only push section if it has content (header without content is useless)
+        if (currentSection.content.length > 0) {
+          sections.push(currentSection);
+        } else if (currentSection.header) {
+          console.log('[ThesysRenderer] Dropping header-only section:', currentSection.header.props?.title);
+        }
       }
       currentSection = { header: comp, content: [] };
     } else if (currentSection) {
@@ -2825,7 +2875,8 @@ function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
     }
   }
   
-  if (currentSection) {
+  // Push final section only if it has content
+  if (currentSection && currentSection.content.length > 0) {
     sections.push(currentSection);
   }
   
@@ -2842,19 +2893,35 @@ function renderSectionCard(
 ): React.ReactNode {
   const { header, content } = section;
   
+  // Helper to check for case study content
+  const isCaseStudyText = (text: string): boolean => {
+    const lower = text.toLowerCase();
+    return lower.includes('case study') || 
+           lower.includes('case studies') || 
+           lower.includes('retailsecure') ||
+           lower.includes('globalbank') ||
+           lower.includes('manufacturing ltd');
+  };
+  
   // Filter out Case Study content from the section
   const filteredContent = content.filter(comp => {
     if (!comp || !comp.component) return false;
     
     // Skip Paragraph content that mentions case studies
-    if (comp.component === 'Paragraph') {
-      const text = String(comp.props?.text || comp.props?.children || '').toLowerCase();
-      if (text.includes('case study') || text.includes('case studies')) {
+    if (comp.component === 'Paragraph' || comp.component === 'TextContent') {
+      const text = String(comp.props?.text || comp.props?.textMarkdown || comp.props?.children || '');
+      if (isCaseStudyText(text)) {
+        console.log('[ThesysRenderer] Filtering case study paragraph');
         return false;
       }
     }
     return true;
   });
+  
+  // If no content left after filtering, don't render anything
+  if (filteredContent.length === 0) {
+    return null;
+  }
   
   // If no header, wrap standalone content in a card for consistent styling
   if (!header) {
