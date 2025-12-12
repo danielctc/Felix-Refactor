@@ -12,7 +12,7 @@ export const ENABLE_CONTROL_FRAME = Deno.env.get("BUILD_ENABLE_CONTROL_FRAME") !
 
 // OpenAI API configuration - GPT-5 flagship
 export const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-export const OPENAI_MODEL = 'gpt-5-2025-08-07';
+export const OPENAI_MODEL = 'gpt-5-mini-2025-08-07';
 export const OPENAI_TIMEOUT_MS = 90000; // 90s timeout for primary
 
 // Google Gemini API configuration (primary fallback)

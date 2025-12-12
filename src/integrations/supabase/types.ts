@@ -639,6 +639,45 @@ export type Database = {
         }
         Relationships: []
       }
+      deep_research_jobs: {
+        Row: {
+          citations: Json | null
+          created_at: string | null
+          error: string | null
+          id: string
+          input_prompt: string | null
+          interaction_id: string | null
+          result: Json | null
+          slug: string
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          citations?: Json | null
+          created_at?: string | null
+          error?: string | null
+          id?: string
+          input_prompt?: string | null
+          interaction_id?: string | null
+          result?: Json | null
+          slug: string
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          citations?: Json | null
+          created_at?: string | null
+          error?: string | null
+          id?: string
+          input_prompt?: string | null
+          interaction_id?: string | null
+          result?: Json | null
+          slug?: string
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       design_system: {
         Row: {
           created_at: string | null
