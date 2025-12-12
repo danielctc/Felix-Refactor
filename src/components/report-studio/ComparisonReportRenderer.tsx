@@ -278,61 +278,62 @@ function isCustomChartType(chartType: string): boolean {
   return customTypes.includes(chartType?.toLowerCase() || '');
 }
 
-// Section Renderer Component
+// Section Renderer Component - wrapped in bento card
 function SectionRenderer({ section, index }: { section: ComparisonSection; index: number }) {
   return (
-    <section className="space-y-6">
-      <h2 className="text-2xl font-semibold text-foreground border-b pb-3">
-        {section.title}
-      </h2>
-      
-      {/* Render content with paragraph spacing */}
-      {section.content && (
-        <div className="space-y-6">
-          {splitIntoParagraphs(section.content).map((paragraph, i) => (
-            <p key={i} className="text-base leading-8 text-muted-foreground">{paragraph}</p>
-          ))}
-        </div>
-      )}
+    <Card className="overflow-hidden">
+      <CardHeader className="bg-muted/30 border-b">
+        <CardTitle className="text-xl">{section.title}</CardTitle>
+      </CardHeader>
+      <CardContent className="pt-6">
+        {/* Render content with markdown support */}
+        {section.content && (
+          <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground prose-headings:text-foreground">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {section.content}
+            </ReactMarkdown>
+          </div>
+        )}
 
-      {/* Render charts */}
-      {section.charts && section.charts.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-          {section.charts.map((chart, chartIndex) => (
-            isCustomChartType(chart.chartType) 
-              ? <CustomChartRenderer key={chartIndex} chart={chart} />
-              : <ChartRenderer key={chartIndex} chart={chart} />
-          ))}
-        </div>
-      )}
+        {/* Render charts */}
+        {section.charts && section.charts.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            {section.charts.map((chart, chartIndex) => (
+              isCustomChartType(chart.chartType) 
+                ? <CustomChartRenderer key={chartIndex} chart={chart} />
+                : <ChartRenderer key={chartIndex} chart={chart} />
+            ))}
+          </div>
+        )}
 
-      {/* Render subsections */}
-      {section.subsections && section.subsections.length > 0 && (
-        <div className="space-y-8 pl-4 border-l-2 border-muted mt-6">
-          {section.subsections.map((subsection, subIndex) => (
-            <div key={subIndex} className="space-y-4">
-              <h3 className="text-lg font-medium text-foreground">{subsection.title}</h3>
-              {subsection.content && (
-                <div className="space-y-6">
-                  {splitIntoParagraphs(subsection.content).map((paragraph, i) => (
-                    <p key={i} className="text-base leading-8 text-muted-foreground">{paragraph}</p>
-                  ))}
-                </div>
-              )}
-              {subsection.charts && subsection.charts.length > 0 && (
-                <div className="grid grid-cols-1 gap-6 mt-4">
-                  {subsection.charts.map((chart, chartIndex) => (
-                    isCustomChartType(chart.chartType) 
-                      ? <CustomChartRenderer key={chartIndex} chart={chart} />
-                      : <ChartRenderer key={chartIndex} chart={chart} />
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+        {/* Render subsections */}
+        {section.subsections && section.subsections.length > 0 && (
+          <div className="space-y-6 mt-6">
+            {section.subsections.map((subsection, subIndex) => (
+              <div key={subIndex} className="p-4 rounded-lg bg-muted/20 border">
+                <h3 className="text-lg font-medium text-foreground mb-4">{subsection.title}</h3>
+                {subsection.content && (
+                  <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {subsection.content}
+                    </ReactMarkdown>
+                  </div>
+                )}
+                {subsection.charts && subsection.charts.length > 0 && (
+                  <div className="grid grid-cols-1 gap-6 mt-4">
+                    {subsection.charts.map((chart, chartIndex) => (
+                      isCustomChartType(chart.chartType) 
+                        ? <CustomChartRenderer key={chartIndex} chart={chart} />
+                        : <ChartRenderer key={chartIndex} chart={chart} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -468,15 +469,13 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
 
       {/* Executive Summary */}
       {summary && (
-        <Card className="bg-accent/30">
-          <CardHeader>
+        <Card className="bg-accent/30 overflow-hidden">
+          <CardHeader className="bg-primary/10 border-b">
             <CardTitle>Executive Summary</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-6">
-              {splitIntoParagraphs(summary).map((paragraph, i) => (
-                <p key={i} className="text-base leading-8 text-foreground">{paragraph}</p>
-              ))}
+          <CardContent className="pt-6">
+            <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary}</ReactMarkdown>
             </div>
           </CardContent>
         </Card>
@@ -484,26 +483,30 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
 
       {/* Custom Visualizations Section */}
       {(techFitMapData || signalCurveData || valueMapData || adoptionCurvesData || featurePriorityData) && (
-        <div className="space-y-8">
-          <h2 className="text-2xl font-semibold text-foreground border-b pb-3">Analysis Visualisations</h2>
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-            {techFitMapData && Array.isArray(techFitMapData) && techFitMapData.length > 0 && (
-              <TechFitMapWithExplanation data={techFitMapData} showExplanation={true} />
-            )}
-            {signalCurveData && Array.isArray(signalCurveData) && signalCurveData.length > 0 && (
-              <SignalCurveWithExplanation data={signalCurveData} theme="Technology" showExplanation={true} />
-            )}
-            {valueMapData && Array.isArray(valueMapData) && valueMapData.length > 0 && (
-              <ValueMapWithExplanation data={valueMapData} showExplanation={true} />
-            )}
-            {adoptionCurvesData && typeof adoptionCurvesData === 'object' && !Array.isArray(adoptionCurvesData) && (
-              <AdoptionCurves analysis={adoptionCurvesData as any} />
-            )}
-            {featurePriorityData && Array.isArray(featurePriorityData) && featurePriorityData.length > 0 && (
-              <FeaturePriorityGridWithExplanation data={featurePriorityData} showExplanation={true} />
-            )}
-          </div>
-        </div>
+        <Card className="overflow-hidden">
+          <CardHeader className="bg-muted/30 border-b">
+            <CardTitle className="text-xl">Analysis Visualisations</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+              {techFitMapData && Array.isArray(techFitMapData) && techFitMapData.length > 0 && (
+                <TechFitMapWithExplanation data={techFitMapData} showExplanation={true} />
+              )}
+              {signalCurveData && Array.isArray(signalCurveData) && signalCurveData.length > 0 && (
+                <SignalCurveWithExplanation data={signalCurveData} theme="Technology" showExplanation={true} />
+              )}
+              {valueMapData && Array.isArray(valueMapData) && valueMapData.length > 0 && (
+                <ValueMapWithExplanation data={valueMapData} showExplanation={true} />
+              )}
+              {adoptionCurvesData && typeof adoptionCurvesData === 'object' && !Array.isArray(adoptionCurvesData) && (
+                <AdoptionCurves analysis={adoptionCurvesData as any} />
+              )}
+              {featurePriorityData && Array.isArray(featurePriorityData) && featurePriorityData.length > 0 && (
+                <FeaturePriorityGridWithExplanation data={featurePriorityData} showExplanation={true} />
+              )}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Render all sections */}
