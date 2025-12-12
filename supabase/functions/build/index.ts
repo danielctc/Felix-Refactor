@@ -2720,6 +2720,64 @@ Deno.serve(async (req: Request) => {
 
   const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
 
+  // ============ OPENAI HEALTH CHECK - FAIL FAST ============
+  const openAIKey = Deno.env.get("OPENAI_API_KEY");
+  if (!openAIKey) {
+    console.error(`[${requestId}] ❌ OPENAI_API_KEY not configured!`);
+    return respond(503, { error: "OpenAI API key not configured" });
+  }
+
+  console.log(`[${requestId}] 🔑 OpenAI API Key check: ${openAIKey.substring(0,4)}...${openAIKey.slice(-4)}`);
+
+  try {
+    console.log(`[${requestId}] 🧪 Testing OpenAI connection with minimal request...`);
+    const testStart = Date.now();
+    
+    const controller = new AbortController();
+    const testTimeout = setTimeout(() => controller.abort(), 15000); // 15s timeout
+    
+    const testResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${openAIKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-5-2025-08-07',
+        messages: [{ role: 'user', content: 'Say OK' }],
+        max_completion_tokens: 10
+      }),
+      signal: controller.signal
+    });
+    
+    clearTimeout(testTimeout);
+    
+    console.log(`[${requestId}] 📊 OpenAI test response status: ${testResponse.status}`);
+    console.log(`[${requestId}] 📊 OpenAI test response headers:`, Object.fromEntries(testResponse.headers.entries()));
+    
+    const testBody = await testResponse.text();
+    console.log(`[${requestId}] 📊 OpenAI test response body (first 500 chars): ${testBody.substring(0, 500)}`);
+    
+    if (!testResponse.ok) {
+      console.error(`[${requestId}] ❌ OpenAI test FAILED with status ${testResponse.status}: ${testBody}`);
+      return respond(503, { 
+        error: "OpenAI API unavailable", 
+        details: `Status ${testResponse.status}`,
+        body: testBody.substring(0, 200)
+      });
+    }
+    
+    console.log(`[${requestId}] ✅ OpenAI test PASSED in ${Date.now() - testStart}ms`);
+    
+  } catch (testError) {
+    console.error(`[${requestId}] ❌ OpenAI test EXCEPTION:`, testError);
+    return respond(503, { 
+      error: "OpenAI API connection failed", 
+      details: testError instanceof Error ? testError.message : String(testError)
+    });
+  }
+  // ============ END OPENAI HEALTH CHECK ============
+
   try {
     let parsedRequest: BuildRequest;
     try {
