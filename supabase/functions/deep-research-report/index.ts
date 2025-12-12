@@ -74,6 +74,55 @@ Generate a JSON object with this exact structure:
 {
   "reportTitle": "Clear, compelling title for the report",
   "executive_summary": "2-3 paragraph executive summary with key findings and recommendations",
+  "signalCurve": [
+    { "t": 1, "stage": "Experimentation", "value": 20 },
+    { "t": 2, "stage": "Early Growth", "value": 45 },
+    { "t": 3, "stage": "Peak Hype", "value": 85 },
+    { "t": 4, "stage": "Reality Check", "value": 40 },
+    { "t": 5, "stage": "Maturity", "value": 65 }
+  ],
+  "signalHorizon": [
+    { "name": "Emerging Signal 1", "socialMomentum": 75, "llmCuriosity": 60, "confidence": 80 },
+    { "name": "Emerging Signal 2", "socialMomentum": 50, "llmCuriosity": 85, "confidence": 70 },
+    { "name": "Emerging Signal 3", "socialMomentum": 90, "llmCuriosity": 40, "confidence": 65 }
+  ],
+  "adoptionCurves": {
+    "technology": "${subject || 'Technology'}",
+    "currentStage": "early_adopters",
+    "stageConfidence": 75,
+    "maturityScore": 35,
+    "adoptionVelocity": "moderate",
+    "marketPenetration": 12,
+    "indicators": {
+      "innovationSignals": ["Signal 1", "Signal 2"],
+      "marketSignals": ["Market trend 1", "Market trend 2"],
+      "competitiveSignals": ["Competitor move 1", "Competitor move 2"]
+    },
+    "reasoning": "Explanation of why this adoption stage was selected...",
+    "dataPoints": {
+      "sCurve": [
+        { "stage": "Innovators", "value": 2 },
+        { "stage": "Early Adopters", "value": 15 },
+        { "stage": "Early Majority", "value": 50 },
+        { "stage": "Late Majority", "value": 84 },
+        { "stage": "Laggards", "value": 100 }
+      ],
+      "bellCurve": [
+        { "stage": "Innovators", "value": 2.5 },
+        { "stage": "Early Adopters", "value": 13.5 },
+        { "stage": "Early Majority", "value": 34 },
+        { "stage": "Late Majority", "value": 34 },
+        { "stage": "Laggards", "value": 16 }
+      ]
+    }
+  },
+  "capabilityLadder": [
+    { "capability": "Level 1 - Initial", "score": 20, "description": "Processes are unpredictable" },
+    { "capability": "Level 2 - Repeatable", "score": 40, "description": "Basic processes established" },
+    { "capability": "Level 3 - Defined", "score": 60, "description": "Processes documented" },
+    { "capability": "Level 4 - Managed", "score": 75, "description": "Processes measured" },
+    { "capability": "Level 5 - Optimizing", "score": 90, "description": "Continuous improvement" }
+  ],
   "sections": [
     {
       "title": "Section Title",
@@ -90,34 +139,6 @@ Generate a JSON object with this exact structure:
       ]
     }
   ],
-  "analyst_quotes": [
-    {
-      "analyst_name": "Analyst Name",
-      "firm": "Gartner|Forrester|IDC|McKinsey|Deloitte|etc",
-      "quote": "Notable analyst quote or insight about the topic",
-      "rating": "Positive|Neutral|Cautious|Critical",
-      "date": "2024-01-15"
-    }
-  ],
-  "sentiment_analysis": {
-    "overall_score": 75,
-    "summary": "Overall sentiment analysis summary",
-    "breakdown": [
-      { "name": "Industry Analysts", "value": 82 },
-      { "name": "Developer Community", "value": 78 },
-      { "name": "Enterprise Users", "value": 71 },
-      { "name": "Social Media", "value": 65 }
-    ],
-    "trends": [
-      { "name": "Jan", "value": 65 },
-      { "name": "Feb", "value": 68 },
-      { "name": "Mar", "value": 72 },
-      { "name": "Apr", "value": 75 },
-      { "name": "May", "value": 78 },
-      { "name": "Jun", "value": 75 }
-    ],
-    "key_themes": ["Theme 1", "Theme 2", "Theme 3"]
-  },
   "innovation_analysis": {
     "summary": "Innovation landscape summary",
     "opportunities": ["Opportunity 1", "Opportunity 2", "Opportunity 3"],
@@ -130,6 +151,14 @@ Generate a JSON object with this exact structure:
     "model": "gemini-3-pro-preview"
   }
 }
+
+**SIGNAL CHARTS (MANDATORY - Always include these):**
+- signalCurve: Technology maturity journey (5 stages: Experimentation -> Early Growth -> Peak Hype -> Reality Check -> Maturity). Value = expectation level 0-100.
+- signalHorizon: Map 3-5 emerging signals by socialMomentum (0-100), llmCuriosity (0-100), confidence (0-100).
+
+**DIFFUSION OF INNOVATION (MANDATORY for technology reports):**
+- adoptionCurves: Based on Rogers' Diffusion of Innovation theory. Include currentStage (innovators/early_adopters/early_majority/late_majority/laggards), indicators, reasoning, and S-curve/bell curve data.
+- capabilityLadder: CMM-style maturity assessment with 5 levels and scores.
 
 **REQUIRED SECTIONS (create all of these):**
 1. "Executive Summary" - Overview with key metrics chart (bar chart with 4-6 key metrics)
@@ -315,8 +344,10 @@ Generate complete, realistic data. Output ONLY the JSON object.`;
       title: reportTitle,
       executive_summary: reportData.executive_summary || reportData.summary,
       sections: reportData.sections || [],
-      analyst_quotes: reportData.analyst_quotes || [],
-      sentiment_analysis: reportData.sentiment_analysis,
+      signalCurve: reportData.signalCurve || reportData.signal_curve,
+      signalHorizon: reportData.signalHorizon || reportData.signal_horizon,
+      adoptionCurves: reportData.adoptionCurves || reportData.adoption_curves,
+      capabilityLadder: reportData.capabilityLadder || reportData.capability_ladder,
       innovation_analysis: reportData.innovation_analysis,
       partners: reportData.partners,
       meta: {
