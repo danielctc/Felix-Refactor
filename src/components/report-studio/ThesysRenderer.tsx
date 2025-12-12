@@ -2613,17 +2613,23 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
 
     case 'GanttChart':
       // === PROJECT TIMELINE VISUALIZATION ===
-      // RESTRICTED: Only render for practice assessment reports
-      // For other report types, return null (skip rendering)
-      // Check for practice-related context in props or title
-      const isPracticeAssessment = 
+      // Render for practice assessments, implementation roadmaps, and innovation analysis
+      const isAllowedGanttContext = 
         props.reportType === 'practice' ||
         props.reportType === 'practice-assessment' ||
-        (props.title && props.title.toLowerCase().includes('practice')) ||
-        (props.context?.reportType === 'practice');
+        props.reportType === 'technology' ||
+        (props.title && (
+          props.title.toLowerCase().includes('practice') ||
+          props.title.toLowerCase().includes('implementation') ||
+          props.title.toLowerCase().includes('roadmap') ||
+          props.title.toLowerCase().includes('timeline')
+        )) ||
+        props.context?.reportType === 'practice' ||
+        props.context?.reportType === 'technology' ||
+        props.fromInnovationAnalysis === true;
       
-      if (!isPracticeAssessment) {
-        console.log('[ThesysRenderer] GanttChart skipped - only available for practice assessments');
+      if (!isAllowedGanttContext) {
+        console.log('[ThesysRenderer] GanttChart skipped - not in allowed context');
         return null;
       }
       
@@ -3752,7 +3758,10 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
               {(data as any).innovation_analysis.models.map((model: any, index: number) => (
                 <div key={`innovation-${index}`}>
                   {renderComponent(
-                    { component: model.component, props: model },
+                    { 
+                      component: model.component, 
+                      props: { ...model, fromInnovationAnalysis: true, reportType: 'technology' } 
+                    },
                     `innovation-${index}`
                   )}
                 </div>
