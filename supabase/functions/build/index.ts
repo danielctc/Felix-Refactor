@@ -4945,7 +4945,7 @@ YOU MUST:
     );
     
     } catch (setupError) {
-      // Catch for setup try block (line 3786)
+      // Catch for setup try block (line 3786) - catches errors in setup before background starts
       const duration = Date.now() - requestStart;
       console.error(`[${requestId}] ❌ Setup failed:`, setupError);
       
