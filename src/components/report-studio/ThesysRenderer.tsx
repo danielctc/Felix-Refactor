@@ -584,13 +584,26 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
   console.log(`[ThesysRenderer] Rendering LineChartV2 with data:`, JSON.stringify(chartData).slice(0, 200));
   if (!chartData) {
     console.warn(`[ThesysRenderer] No chartData found for LineChartV2`);
-    return null;
+    return (
+      <Card key={key} className="mb-8 border-dashed border-2 border-muted">
+        <CardContent className="py-12 flex flex-col items-center justify-center text-center">
+          <div className="text-6xl mb-4 opacity-50">📈</div>
+          <h3 className="text-lg font-semibold text-muted-foreground mb-2">Line Chart Data Unavailable</h3>
+          <p className="text-sm text-muted-foreground max-w-md">The data for this chart could not be loaded.</p>
+        </CardContent>
+      </Card>
+    );
   }
 
+  // Support both 'series' and 'datasets' format (Gemini uses datasets)
+  const seriesData = chartData.series || chartData.datasets || [];
+  
   const transformedData = chartData.labels?.map((label: string, i: number) => {
     const dataPoint: any = { name: label };
-    chartData.series?.forEach((series: any) => {
-      dataPoint[series.category] = series.values?.[i];
+    seriesData.forEach((series: any) => {
+      const seriesKey = series.category || series.name || series.label;
+      const values = series.values || series.data;
+      dataPoint[seriesKey] = values?.[i];
     });
     return dataPoint;
   }) || [];
@@ -627,16 +640,19 @@ function renderV2LineChart(comp: ThesysComponent, key: string | number): React.R
               itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
             />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
-            {chartData.series?.map((series: any, i: number) => (
-              <Line
-                key={series.category}
-                type="monotone"
-                dataKey={series.category}
-                stroke={CHART_COLORS[i % CHART_COLORS.length]}
-                strokeWidth={2}
-                dot={{ r: 4 }}
-              />
-            ))}
+            {seriesData.map((series: any, i: number) => {
+              const seriesKey = series.category || series.name || series.label;
+              return (
+                <Line
+                  key={seriesKey}
+                  type="monotone"
+                  dataKey={seriesKey}
+                  stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                  strokeWidth={2}
+                  dot={{ r: 4 }}
+                />
+              );
+            })}
           </LineChart>
         </ResponsiveContainer>
       </CardContent>
@@ -652,13 +668,26 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
   console.log(`[ThesysRenderer] Rendering AreaChartV2 with data:`, JSON.stringify(chartData).slice(0, 200));
   if (!chartData) {
     console.warn(`[ThesysRenderer] No chartData found for AreaChartV2`);
-    return null;
+    return (
+      <Card key={key} className="mb-8 border-dashed border-2 border-muted">
+        <CardContent className="py-12 flex flex-col items-center justify-center text-center">
+          <div className="text-6xl mb-4 opacity-50">📊</div>
+          <h3 className="text-lg font-semibold text-muted-foreground mb-2">Area Chart Data Unavailable</h3>
+          <p className="text-sm text-muted-foreground max-w-md">The data for this chart could not be loaded.</p>
+        </CardContent>
+      </Card>
+    );
   }
+
+  // Support both 'series' and 'datasets' format (Gemini uses datasets)
+  const seriesData = chartData.series || chartData.datasets || [];
 
   const transformedData = chartData.labels?.map((label: string, i: number) => {
     const dataPoint: any = { name: label };
-    chartData.series?.forEach((series: any) => {
-      dataPoint[series.category] = series.values?.[i];
+    seriesData.forEach((series: any) => {
+      const seriesKey = series.category || series.name || series.label;
+      const values = series.values || series.data;
+      dataPoint[seriesKey] = values?.[i];
     });
     return dataPoint;
   }) || [];
@@ -695,17 +724,20 @@ function renderV2AreaChart(comp: ThesysComponent, key: string | number): React.R
               itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
             />
             <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
-            {chartData.series?.map((series: any, i: number) => (
-              <Area
-                key={series.category}
-                type="monotone"
-                dataKey={series.category}
-                stroke={CHART_COLORS[i % CHART_COLORS.length]}
-                fill={CHART_COLORS[i % CHART_COLORS.length]}
-                fillOpacity={0.6}
-                strokeWidth={2}
-              />
-            ))}
+            {seriesData.map((series: any, i: number) => {
+              const seriesKey = series.category || series.name || series.label;
+              return (
+                <Area
+                  key={seriesKey}
+                  type="monotone"
+                  dataKey={seriesKey}
+                  stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                  fill={CHART_COLORS[i % CHART_COLORS.length]}
+                  fillOpacity={0.6}
+                  strokeWidth={2}
+                />
+              );
+            })}
           </AreaChart>
         </ResponsiveContainer>
       </CardContent>
@@ -719,44 +751,65 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
   const chartData = props.chartData?.data || props.data;
 
   console.log(`[ThesysRenderer] Rendering ${component} with data:`, JSON.stringify(chartData).slice(0, 200));
-  // Handle missing chart data with a placeholder
+  // Handle missing chart data with a styled placeholder
   if (!chartData) {
     console.warn(`[ThesysRenderer] No chartData found for ${component}`);
     return (
-      <Card key={key} className="mb-8">
-        <CardHeader>
-          <CardTitle>{props.title || 'Chart'}</CardTitle>
+      <Card key={key} className="mb-8 border-dashed border-2 border-muted shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg">{props.title || 'Chart'}</CardTitle>
         </CardHeader>
-        <CardContent className="py-12 text-center">
-          <div className="text-4xl mb-4">📊</div>
-          <p className="text-muted-foreground">Chart data not available</p>
+        <CardContent className="py-12 flex flex-col items-center justify-center text-center">
+          <div className="text-6xl mb-4 opacity-50">📊</div>
+          <h3 className="text-lg font-semibold text-muted-foreground mb-2">Chart Data Unavailable</h3>
+          <p className="text-sm text-muted-foreground max-w-md">
+            The data for this chart could not be loaded. This may happen if the AI was unable to generate valid data points.
+          </p>
         </CardContent>
       </Card>
     );
   }
   
-  // Transform object format {labels, series} to array format for PieChart/RadialChart
+  // Transform object format {labels, series/datasets} to array format for PieChart/RadialChart
   let processedChartData = chartData;
   const isArrayData = Array.isArray(chartData);
   
   if (!isArrayData && (component === 'PieChartV2' || component === 'RadialChartV2')) {
-    // Check if it's in {labels, series} object format and transform it
-    if (chartData.labels && chartData.series && Array.isArray(chartData.labels) && Array.isArray(chartData.series)) {
+    // Check if it's in {labels, series/datasets} object format and transform it
+    const seriesOrDatasets = chartData.series || chartData.datasets;
+    
+    if (chartData.labels && seriesOrDatasets && Array.isArray(chartData.labels)) {
       console.log(`[ThesysRenderer] Transforming ${component} object data to array format`);
-      processedChartData = chartData.labels.map((label: string, i: number) => ({
-        category: label,
-        value: chartData.series[i] || 0
-      }));
+      
+      // Handle both array of values (series) and array of objects with data (datasets)
+      if (Array.isArray(seriesOrDatasets) && seriesOrDatasets.length > 0) {
+        // Check if it's datasets format (array of objects with data property)
+        if (typeof seriesOrDatasets[0] === 'object' && seriesOrDatasets[0].data) {
+          // Gemini datasets format: [{data: [45,35,20], label: "..."}]
+          const firstDataset = seriesOrDatasets[0];
+          processedChartData = chartData.labels.map((label: string, i: number) => ({
+            category: label,
+            value: firstDataset.data?.[i] || 0
+          }));
+        } else {
+          // Original series format: [45, 35, 20]
+          processedChartData = chartData.labels.map((label: string, i: number) => ({
+            category: label,
+            value: seriesOrDatasets[i] || 0
+          }));
+        }
+      }
     } else {
       console.warn(`[ThesysRenderer] ${component} expects array data but got:`, typeof chartData);
       return (
-        <Card key={key} className="mb-8">
+        <Card key={key} className="mb-8 border-dashed border-2 border-muted">
           <CardHeader>
             <CardTitle>{props.title || 'Chart'}</CardTitle>
           </CardHeader>
-          <CardContent className="py-12 text-center">
-            <div className="text-4xl mb-4">📊</div>
-            <p className="text-muted-foreground">Invalid chart data format</p>
+          <CardContent className="py-12 flex flex-col items-center justify-center text-center">
+            <div className="text-6xl mb-4 opacity-50">📊</div>
+            <h3 className="text-lg font-semibold text-muted-foreground mb-2">Invalid Chart Data Format</h3>
+            <p className="text-sm text-muted-foreground max-w-md">The chart data format could not be processed.</p>
           </CardContent>
         </Card>
       );
@@ -1082,10 +1135,35 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
         c.component !== 'Header' && c.component !== 'CardHeader'
       );
       
+      // Handle simple card with just title and/or content (Gemini _type format)
+      if (cardChildren.length === 0 && (props.title || props.content || props.text)) {
+        return (
+          <Card key={key} className="report-section overflow-hidden shadow-md hover:shadow-lg transition-shadow border-l-4 border-l-primary/50 pdf-no-break">
+            {props.title && (
+              <CardHeader className="bg-gradient-to-r from-muted/50 to-transparent border-b border-border/40">
+                <CardTitle className="text-lg font-semibold">{props.title}</CardTitle>
+                {props.subtitle && (
+                  <CardDescription className="mt-1 text-foreground/70">{props.subtitle}</CardDescription>
+                )}
+              </CardHeader>
+            )}
+            {(props.content || props.text) && (
+              <CardContent className="pt-4">
+                <div className="prose prose-sm max-w-none dark:prose-invert">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {formatMarkdownWithParagraphs(props.content || props.text)}
+                  </ReactMarkdown>
+                </div>
+              </CardContent>
+            )}
+          </Card>
+        );
+      }
+      
       return (
-        <Card key={key} className="report-section overflow-hidden pdf-no-break">
+        <Card key={key} className="report-section overflow-hidden shadow-md hover:shadow-lg transition-shadow border-l-4 border-l-primary/50 pdf-no-break">
           {cardHeader && (
-            <CardHeader className="bg-background/80 border-b border-border/40">
+            <CardHeader className="bg-gradient-to-r from-muted/50 to-transparent border-b border-border/40">
               {cardHeader.props?.title && (
                 <CardTitle className="text-2xl relative inline-block pb-2">
                   {cardHeader.props.title}
@@ -1556,6 +1634,20 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
         <article key={key} className="report-section report-prose">
           <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-8 prose-p:mb-6">
             <TruncatedMarkdown markdown={mdContent} />
+          </div>
+        </article>
+      );
+
+    case 'Markdown':
+      // Handle Markdown component from _type format (Gemini)
+      const markdownText = props.content || props.text || props.children || props.textMarkdown || '';
+      
+      return (
+        <article key={key} className="report-section report-prose">
+          <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-8 prose-p:mb-6 prose-headings:text-foreground prose-strong:text-foreground">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {formatMarkdownWithParagraphs(markdownText)}
+            </ReactMarkdown>
           </div>
         </article>
       );
