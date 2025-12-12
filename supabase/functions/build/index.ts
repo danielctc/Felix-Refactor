@@ -448,7 +448,7 @@ async function generateChartsWithOpenAI(
       { role: 'user', content: chartUserMessage }
     ],
     response_format: { type: "json_object" },
-    max_tokens: 4096
+    max_completion_tokens: 4096
   };
   
   console.log(`[${requestId}] 📊 Calling OpenAI for chart generation...`);
@@ -1224,7 +1224,7 @@ Return format: {"charts": [chart1, chart2, ..., chart${targetCount}]}`;
       { role: 'user', content: retryUserMessage }
     ],
     response_format: { type: "json_object" },
-    max_tokens: 8192
+    max_completion_tokens: 8192
   };
 
   try {
@@ -1484,7 +1484,7 @@ Return JSON: {"explanations": ["text1", "text2", ...]}`;
           { role: 'user', content: userPrompt }
         ],
         response_format: { type: "json_object" },
-        max_tokens: 2048
+        max_completion_tokens: 2048
       }),
     });
 
@@ -5243,6 +5243,22 @@ YOU MUST:
 
       return "Unknown error";
     })();
+
+    // CRITICAL: Mark dashboard as failed so users don't get stuck in processing state
+    try {
+      await markDashboardFailed(
+        adminSupabase as any,
+        slug,
+        `[FATAL_ERROR] ${errorMessage}`,
+        requestId,
+        user?.email,
+        subject,
+        reportType
+      );
+      console.log(`[${requestId}] ✅ Marked dashboard as failed after catastrophic error`);
+    } catch (markError) {
+      console.error(`[${requestId}] ❌ Failed to mark dashboard as failed:`, markError);
+    }
 
     return respond(500, { error: errorMessage });
   }
