@@ -1008,26 +1008,59 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     // ========================================================================
 
     case 'Card':
+      // Check if children includes a Header - if so, structure properly
+      const cardChildren = props.children || [];
+      const cardHeader = cardChildren.find((c: ThesysComponent) => 
+        c.component === 'Header' || c.component === 'CardHeader'
+      );
+      const cardContent = cardChildren.filter((c: ThesysComponent) => 
+        c.component !== 'Header' && c.component !== 'CardHeader'
+      );
+      
       return (
         <Card key={key} className="report-section overflow-hidden pdf-no-break">
-          {props.children?.map((child: ThesysComponent, i: number) => 
-            renderComponent(child, `${key}-child-${i}`)
+          {cardHeader && (
+            <CardHeader className="bg-background/80 border-b border-border/40">
+              {cardHeader.props?.title && (
+                <CardTitle className="text-2xl relative inline-block pb-2">
+                  {cardHeader.props.title}
+                  <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
+                </CardTitle>
+              )}
+              {cardHeader.props?.subtitle && (
+                <CardDescription className="text-base mt-2 text-foreground/80 max-w-prose">
+                  {cardHeader.props.subtitle}
+                </CardDescription>
+              )}
+            </CardHeader>
           )}
+          <CardContent className="pt-6 space-y-6">
+            {cardContent.map((child: ThesysComponent, i: number) => 
+              renderComponent(child, `${key}-child-${i}`)
+            )}
+          </CardContent>
         </Card>
       );
 
     case 'CardHeader':
     case 'Header':
+      // When rendered standalone (outside Card), wrap in a card
       return (
-        <CardHeader key={key} className="bg-background/80 border border-border/40 rounded-3xl shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_0_0_1px_hsl(var(--border)/0.4)]">
-          {props.title && (
-            <CardTitle className="text-2xl relative inline-block pb-2">
-              {props.title}
-              <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
-            </CardTitle>
-          )}
-          {props.subtitle && <CardDescription className="text-base mt-2 text-foreground/80">{props.subtitle}</CardDescription>}
-        </CardHeader>
+        <Card key={key} className="overflow-hidden">
+          <CardHeader className="bg-background/80 border-b border-border/40">
+            {props.title && (
+              <CardTitle className="text-2xl relative inline-block pb-2">
+                {props.title}
+                <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
+              </CardTitle>
+            )}
+            {props.subtitle && (
+              <CardDescription className="text-base mt-2 text-foreground/80 max-w-prose">
+                {props.subtitle}
+              </CardDescription>
+            )}
+          </CardHeader>
+        </Card>
       );
 
     case 'MiniCardBlock':
