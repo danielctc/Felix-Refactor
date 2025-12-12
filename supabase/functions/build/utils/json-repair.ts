@@ -40,6 +40,14 @@ export function repairJSON(jsonString: string): JSONRepairResult {
   repaired = repaired.replace(/,(\s*[}\]])/g, '$1');
   if (repaired !== beforeTrailing) fixes.push('Removed trailing commas');
   
+  // Fix missing commas between properties (common Gemini issue)
+  // Pattern: "value" followed by "key": without comma
+  const beforeMissingComma = repaired;
+  repaired = repaired.replace(/"(\s*)\n(\s*)"([^"]+)":/g, '",$1\n$2"$3":');
+  repaired = repaired.replace(/}(\s*)"(?=[^}:\]]*":)/g, '},$1"');
+  repaired = repaired.replace(/](\s*)"(?=[^}:\]]*":)/g, '],$1"');
+  if (repaired !== beforeMissingComma) fixes.push('Added missing commas');
+  
   // Fix unescaped newlines in strings
   repaired = repaired.replace(/([^\\])\\n(?=.*")/g, '$1\\\\n');
   
