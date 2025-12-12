@@ -404,6 +404,12 @@ export default function PremiumDeepResearchDetail() {
   };
 
 
+  // Helper to normalize markdown escape sequences
+  const normalizeMarkdown = (text: string): string => {
+    if (!text || typeof text !== 'string') return '';
+    return text.replace(/\\n/g, '\n').replace(/\\\*/g, '*');
+  };
+
   // Helper to render markdown with custom components
   const renderMarkdown = (content: string, isCitations: boolean = false) => (
     <ReactMarkdown
@@ -492,7 +498,7 @@ export default function PremiumDeepResearchDetail() {
         ),
       }}
     >
-      {content}
+      {normalizeMarkdown(content)}
     </ReactMarkdown>
   );
 
