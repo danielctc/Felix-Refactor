@@ -67,6 +67,8 @@ export const builtInWizards = [
             { value: "data_governance", label: "Data Governance" },
             { value: "architecture", label: "Architecture & Design" },
             { value: "quality_engineering", label: "Quality Engineering" },
+            { value: "eu_ai_act", label: "European AI Act Readiness" },
+            { value: "uk_online_safety", label: "UK Online Safety Act Readiness" },
             { value: "other", label: "Other (specify)" }
           ]
         },
