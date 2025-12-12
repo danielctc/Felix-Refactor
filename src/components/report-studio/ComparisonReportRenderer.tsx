@@ -32,8 +32,9 @@ import { FeaturePriorityGridWithExplanation } from "./FeaturePriorityGridWithExp
 import { AdoptionCurves } from "./AdoptionCurves";
 
 // Utility function to format markdown content with proper paragraph breaks
-function formatMarkdownWithParagraphs(text: string): string {
-  if (!text) return '';
+function formatMarkdownWithParagraphs(text: unknown): string {
+  // Guard against non-string values (objects, arrays, undefined, null)
+  if (!text || typeof text !== 'string') return '';
   
   // If text already has double newlines, it's already formatted
   if (text.includes('\n\n')) {
