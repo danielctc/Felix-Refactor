@@ -1610,43 +1610,50 @@ YOU MUST:
     // Declare processedC1Data for both generation paths
     let processedC1Data: any;
 
-    // ALL reports now use chunked generation for reliability
-    // This avoids timeouts from single large API calls
-    const reportSections = sections.length > 0 ? sections : (SECTION_TEMPLATES[resolvedReportType as keyof typeof SECTION_TEMPLATES] || SECTION_TEMPLATES.vendor);
-    
-    console.log(`[${requestId}] 📝 Using chunked generation for ${resolvedReportType} report (${reportSections.length} sections)`);
+    // ONE-SHOT generation using Gemini 2.5 Pro (Deep Research)
+    // With 65K output tokens, we can generate entire reports in a single call
+    console.log(`[${requestId}] 🚀 Using ONE-SHOT generation with Gemini 2.5 Pro for ${resolvedReportType} report`);
     
     // Check execution time before expensive operation
     checkExecutionTime();
     
-    // Fire-and-forget pattern: Return early and process in background
-    // This prevents frontend timeouts while still completing generation
-    const generationOptions = {
+    // Calculate expected chart count
+    const expectedChartCount = calculateSmartChartCount(resolvedReportType || 'vendor', detail_level || 'balanced');
+    
+    // Build hybrid generation options for one-shot
+    const hybridOptions: HybridGenerationOptions = {
       requestId,
-      slug,
-      sections: reportSections,
-      fullPrompt: extendedUserMessageWithTools,
       subject: sanitizedSubject,
-      customization,
-      adminSupabase,
       report_type: resolvedReportType || 'vendor',
-      enrichedContext,
-      detailPromptInstructions,
-      chartRequirements,
-      themePrompt,
-      comparisonWeightsPrompt: '',
-      sentimentOptionsPrompt: '',
-      experimentPromptModification: '',
-      sheetOverridePrompt: '',
-      controlFrameTemplate: controlFrameContent,
+      expectedChartCount,
+      userMessage: extendedUserMessageWithTools,
+      controlFrame: controlFrameContent ? { template: controlFrameContent } : null,
       detailLevel: detail_level || 'balanced'
     };
     
     // Fire-and-forget: Start background generation and return immediately
     EdgeRuntime.waitUntil((async () => {
-      console.log(`[${requestId}] 🔄 Starting background generation...`);
+      console.log(`[${requestId}] 🔄 Starting ONE-SHOT background generation...`);
       try {
-        let processedC1Data = await generateReportInChunks(generationOptions);
+        // Update progress to show generation started
+        await updateReportProgress(adminSupabase, slug, {
+          stage: 'generation',
+          progress: 10,
+          current_section: 'Generating complete report with Gemini 2.5 Pro',
+          sections_complete: 0,
+          sections_total: 1
+        });
+        
+        let processedC1Data = await generateWithHybridAI(hybridOptions);
+        
+        // Update progress to show generation complete
+        await updateReportProgress(adminSupabase, slug, {
+          stage: 'processing',
+          progress: 80,
+          current_section: 'Processing and validating content',
+          sections_complete: 1,
+          sections_total: 1
+        });
 
     // Detect if response is in Thesys format (component tree structure)
     const isThesysFormat = processedC1Data && 
