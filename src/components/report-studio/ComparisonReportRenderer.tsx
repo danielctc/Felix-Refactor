@@ -39,13 +39,19 @@ function formatMarkdownWithParagraphs(text: unknown): string {
   // Guard against non-string values (objects, arrays, undefined, null)
   if (!text || typeof text !== 'string') return '';
   
+  // Convert literal \n escape sequences to actual newlines
+  let processed = text.replace(/\\n/g, '\n');
+  
+  // Convert literal \* to actual asterisks for markdown lists
+  processed = processed.replace(/\\\*/g, '*');
+  
   // If text already has double newlines, it's already formatted
-  if (text.includes('\n\n')) {
-    return text;
+  if (processed.includes('\n\n')) {
+    return processed;
   }
   
   // Split by sentences and group into paragraphs (every 2-3 sentences)
-  const sentences = text.split(/(?<=[.!?])\s+/);
+  const sentences = processed.split(/(?<=[.!?])\s+/);
   const paragraphs: string[] = [];
   let currentParagraph: string[] = [];
   
