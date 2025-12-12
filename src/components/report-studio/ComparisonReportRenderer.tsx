@@ -23,16 +23,24 @@ import {
   Legend,
 } from "recharts";
 
-// Chart color palette
+// Import custom chart components
+import { TechFitMapWithExplanation } from "./TechFitMapWithExplanation";
+import { SignalCurveWithExplanation } from "./SignalCurveWithExplanation";
+import { ValueMapWithExplanation } from "./ValueMapWithExplanation";
+import { SignalHorizonWithExplanation } from "./SignalHorizonWithExplanation";
+import { FeaturePriorityGridWithExplanation } from "./FeaturePriorityGridWithExplanation";
+import { AdoptionCurves } from "./AdoptionCurves";
+
+// Chart color palette - matching the classic report colors (blue, green, orange, grey)
 const CHART_COLORS = [
-  "hsl(var(--primary))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
-  "#8884d8",
-  "#82ca9d",
-  "#ffc658",
+  "#4285f4", // Blue (primary)
+  "#34a853", // Green
+  "#ea8c00", // Orange/Amber  
+  "#9aa0a6", // Grey
+  "#fbbc04", // Yellow
+  "#46bdc6", // Teal
+  "#7baaf7", // Light blue
+  "#f07b72", // Coral
 ];
 
 interface ChartData {
@@ -207,16 +215,49 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
   );
 }
 
+// Custom Chart Renderer for specialized charts
+function CustomChartRenderer({ chart }: { chart: ChartData }) {
+  const chartType = chart.chartType?.toLowerCase();
+  
+  switch (chartType) {
+    case 'techfitmap':
+      return <TechFitMapWithExplanation data={chart.data || []} showExplanation={false} />;
+    case 'signalcurve':
+      return <SignalCurveWithExplanation data={chart.data || []} theme="Technology" showExplanation={false} />;
+    case 'valuemap':
+      return <ValueMapWithExplanation data={chart.data || []} showExplanation={false} />;
+    case 'signalhorizon':
+      return <SignalHorizonWithExplanation data={chart.data || []} showExplanation={false} />;
+    case 'featureprioritygrid':
+      return <FeaturePriorityGridWithExplanation data={chart.data || []} showExplanation={false} />;
+    case 'adoptioncurves':
+    case 'adoptioncurve':
+      // AdoptionCurves expects 'analysis' prop with specific structure
+      if (chart.data && typeof chart.data === 'object' && !Array.isArray(chart.data)) {
+        return <AdoptionCurves analysis={chart.data as any} />;
+      }
+      return null;
+    default:
+      return null;
+  }
+}
+
+// Check if chart type is a custom visualization
+function isCustomChartType(chartType: string): boolean {
+  const customTypes = ['techfitmap', 'signalcurve', 'valuemap', 'signalhorizon', 'featureprioritygrid', 'adoptioncurves', 'adoptioncurve'];
+  return customTypes.includes(chartType?.toLowerCase() || '');
+}
+
 // Section Renderer Component
 function SectionRenderer({ section, index }: { section: ComparisonSection; index: number }) {
   return (
-    <section className="space-y-4">
-      <h2 className="text-2xl font-semibold text-foreground border-b pb-2">
+    <section className="space-y-6">
+      <h2 className="text-2xl font-semibold text-foreground border-b pb-3">
         {section.title}
       </h2>
       
-      {/* Render markdown content */}
-      <div className="prose prose-sm dark:prose-invert max-w-none prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border prose-tr:border-b prose-tr:border-border">
+      {/* Render markdown content with better spacing */}
+      <div className="prose prose-base dark:prose-invert max-w-none prose-p:leading-7 prose-p:mb-4 prose-headings:mt-6 prose-headings:mb-3 prose-li:my-1 prose-ul:my-4 prose-ol:my-4 prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border prose-tr:border-b prose-tr:border-border">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>
           {section.content || ""}
         </ReactMarkdown>
@@ -224,28 +265,32 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
 
       {/* Render charts */}
       {section.charts && section.charts.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
           {section.charts.map((chart, chartIndex) => (
-            <ChartRenderer key={chartIndex} chart={chart} />
+            isCustomChartType(chart.chartType) 
+              ? <CustomChartRenderer key={chartIndex} chart={chart} />
+              : <ChartRenderer key={chartIndex} chart={chart} />
           ))}
         </div>
       )}
 
       {/* Render subsections */}
       {section.subsections && section.subsections.length > 0 && (
-        <div className="space-y-6 pl-4 border-l-2 border-muted">
+        <div className="space-y-8 pl-4 border-l-2 border-muted mt-6">
           {section.subsections.map((subsection, subIndex) => (
-            <div key={subIndex} className="space-y-2">
+            <div key={subIndex} className="space-y-4">
               <h3 className="text-lg font-medium text-foreground">{subsection.title}</h3>
-              <div className="prose prose-sm dark:prose-invert max-w-none prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border">
+              <div className="prose prose-base dark:prose-invert max-w-none prose-p:leading-7 prose-p:mb-4 prose-headings:mt-5 prose-headings:mb-2 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {subsection.content || ""}
                 </ReactMarkdown>
               </div>
               {subsection.charts && subsection.charts.length > 0 && (
-                <div className="grid grid-cols-1 gap-4 mt-2">
+                <div className="grid grid-cols-1 gap-6 mt-4">
                   {subsection.charts.map((chart, chartIndex) => (
-                    <ChartRenderer key={chartIndex} chart={chart} />
+                    isCustomChartType(chart.chartType) 
+                      ? <CustomChartRenderer key={chartIndex} chart={chart} />
+                      : <ChartRenderer key={chartIndex} chart={chart} />
                   ))}
                 </div>
               )}
@@ -363,10 +408,17 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
   const sections = data.sections || [];
   const summary = data.summary || data.executive_summary;
 
+  // Extract custom visualizations from data if present
+  const techFitMapData = (data as any).techFitMap || (data as any).tech_fit_map;
+  const signalCurveData = (data as any).signalCurve || (data as any).signal_curve;
+  const valueMapData = (data as any).valueMap || (data as any).value_map;
+  const adoptionCurvesData = (data as any).adoptionCurves || (data as any).adoption_curves;
+  const featurePriorityData = (data as any).featurePriorityGrid || (data as any).feature_priority_grid;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {/* Report Title */}
-      <div className="space-y-2">
+      <div className="space-y-3">
         <h1 className="text-3xl font-bold text-foreground">{title}</h1>
         {data.meta?.generatedAt && (
           <p className="text-sm text-muted-foreground">
@@ -382,16 +434,40 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
             <CardTitle>Executive Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="prose prose-sm dark:prose-invert max-w-none">
+            <div className="prose prose-base dark:prose-invert max-w-none prose-p:leading-7 prose-p:mb-4">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary}</ReactMarkdown>
             </div>
           </CardContent>
         </Card>
       )}
 
+      {/* Custom Visualizations Section */}
+      {(techFitMapData || signalCurveData || valueMapData || adoptionCurvesData || featurePriorityData) && (
+        <div className="space-y-8">
+          <h2 className="text-2xl font-semibold text-foreground border-b pb-3">Analysis Visualisations</h2>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+            {techFitMapData && Array.isArray(techFitMapData) && techFitMapData.length > 0 && (
+              <TechFitMapWithExplanation data={techFitMapData} showExplanation={true} />
+            )}
+            {signalCurveData && Array.isArray(signalCurveData) && signalCurveData.length > 0 && (
+              <SignalCurveWithExplanation data={signalCurveData} theme="Technology" showExplanation={true} />
+            )}
+            {valueMapData && Array.isArray(valueMapData) && valueMapData.length > 0 && (
+              <ValueMapWithExplanation data={valueMapData} showExplanation={true} />
+            )}
+            {adoptionCurvesData && typeof adoptionCurvesData === 'object' && !Array.isArray(adoptionCurvesData) && (
+              <AdoptionCurves analysis={adoptionCurvesData as any} />
+            )}
+            {featurePriorityData && Array.isArray(featurePriorityData) && featurePriorityData.length > 0 && (
+              <FeaturePriorityGridWithExplanation data={featurePriorityData} showExplanation={true} />
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Render all sections */}
       {sections.length > 0 ? (
-        <div className="space-y-10">
+        <div className="space-y-12">
           {sections.map((section, index) => (
             <SectionRenderer key={index} section={section} index={index} />
           ))}
