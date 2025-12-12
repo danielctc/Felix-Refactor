@@ -2170,7 +2170,8 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
     
     case 'AnalystOpinion':
     case 'AnalystOpinionBlock':
-      return <AnalystOpinionBlock key={key} quotes={props.quotes || props.data} title={props.title} />;
+      // Analyst quotes are banned per LANGUAGE_RULES.bannedFirms - return null
+      return null;
     
     // Innovation Models (Perplexity-powered charts with UK English explanations)
     case 'TechFitMap':
