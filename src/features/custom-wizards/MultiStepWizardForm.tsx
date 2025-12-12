@@ -272,14 +272,14 @@ export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizar
       </div>
 
       {/* Current step */}
-      <Card className="overflow-hidden">
-        <CardHeader>
+      <Card>
+        <CardHeader className="relative z-10 bg-card">
           <CardTitle>{currentStep.title}</CardTitle>
           {currentStep.description && (
             <CardDescription>{currentStep.description}</CardDescription>
           )}
         </CardHeader>
-        <CardContent className="max-h-[60vh] overflow-y-auto">
+        <CardContent className="pt-0">
           <Form {...form}>
             <form onSubmit={handleFormSubmit} className="space-y-6 pb-4">
               {currentStep.fields.map((field) => renderField(field))}
