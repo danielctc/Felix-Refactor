@@ -1097,6 +1097,19 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
 
     case 'CardHeader':
     case 'Header':
+      // Check if this is a full report header (has version or logo)
+      if (props.version || props.logo) {
+        return (
+          <div key={key} className="relative overflow-hidden rounded-lg bg-gradient-to-r from-primary/10 to-secondary/10 p-8 mb-8">
+            {props.logo && <img src={props.logo} alt="Logo" className="h-8 mb-4 hidden" />}
+            <div className="space-y-2">
+              {props.title && <h1 className="text-3xl font-bold text-foreground">{props.title}</h1>}
+              {props.subtitle && <p className="text-lg text-muted-foreground max-w-3xl">{props.subtitle}</p>}
+              {props.version && <Badge variant="outline">Version {props.version}</Badge>}
+            </div>
+          </div>
+        );
+      }
       // When rendered standalone (outside Card), wrap in a card
       return (
         <Card key={key} className="overflow-hidden">
@@ -1172,6 +1185,26 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
             </div>
           </div>
         </Card>
+      );
+
+    case 'Section':
+      // Handle Section component from _type format
+      return (
+        <section key={key} className="report-section space-y-6">
+          {props.title && (
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-foreground relative inline-block pb-2">
+                {props.title}
+                <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
+              </h2>
+            </div>
+          )}
+          <div className="space-y-6">
+            {props.children?.map((child: any, i: number) => 
+              renderComponent(child, `${key}-section-child-${i}`)
+            )}
+          </div>
+        </section>
       );
 
     case 'SectionBlock':
@@ -2340,27 +2373,42 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       );
 
     case 'Grid':
-      const cols = props.cols || 1;
+      // Support both 'cols' and 'columns' property names
+      const gridCols = props.columns || props.cols || 1;
+      
+      // Use dynamic grid classes based on column count
+      const gridClassName = gridCols === 1 
+        ? 'grid grid-cols-1 gap-4'
+        : gridCols === 2 
+          ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
+          : gridCols === 3
+            ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
+            : 'grid grid-cols-1 gap-4';
       
       // Group InlineHeaders with their following chart
       const groupedChildren: ThesysComponent[][] = [];
       let currentGroup: ThesysComponent[] = [];
       
       props.children?.forEach((child: ThesysComponent, i: number) => {
-        if (child.component === 'InlineHeader') {
+        const childComponent = child.component || (child as any)._type;
+        if (childComponent === 'InlineHeader') {
           // Start a new group with the header
           if (currentGroup.length > 0) {
             groupedChildren.push(currentGroup);
           }
           currentGroup = [child];
-        } else if (child.component?.includes('Chart')) {
+        } else if (childComponent?.includes('Chart')) {
           // Add chart to current group and close it
           currentGroup.push(child);
           groupedChildren.push(currentGroup);
           currentGroup = [];
         } else {
-          // Other components
-          currentGroup.push(child);
+          // Other components stand alone
+          if (currentGroup.length > 0) {
+            groupedChildren.push(currentGroup);
+            currentGroup = [];
+          }
+          groupedChildren.push([child]);
         }
       });
       
@@ -2370,7 +2418,7 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       }
       
       return (
-        <div key={key} className="grid grid-cols-1 gap-4">
+        <div key={key} className={gridClassName}>
           {groupedChildren.map((group, groupIndex) => (
             <div key={`group-${groupIndex}`} className="space-y-4">
               {group.map((child, childIndex) => 
