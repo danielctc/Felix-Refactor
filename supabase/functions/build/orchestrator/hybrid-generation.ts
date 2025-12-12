@@ -164,6 +164,48 @@ Your response MUST be a JSON object with this structure:
   "valueMap": [
     { "name": "Initiative Name", "ease": 70, "impact": 85, "traction": 60 }
   ],
+  "adoptionCurves": {
+    "technology": "Subject Name",
+    "currentStage": "early_adopters",
+    "stageConfidence": 75,
+    "maturityScore": 35,
+    "adoptionVelocity": "moderate",
+    "marketPenetration": 12,
+    "indicators": {
+      "innovationSignals": ["Signal 1", "Signal 2"],
+      "marketSignals": ["Market trend 1", "Market trend 2"],
+      "competitiveSignals": ["Competitor move 1", "Competitor move 2"]
+    },
+    "reasoning": "Explanation of why this adoption stage was selected based on market evidence...",
+    "dataPoints": {
+      "sCurve": [
+        { "stage": "Innovators", "value": 2 },
+        { "stage": "Early Adopters", "value": 15 },
+        { "stage": "Early Majority", "value": 50 },
+        { "stage": "Late Majority", "value": 84 },
+        { "stage": "Laggards", "value": 100 }
+      ],
+      "bellCurve": [
+        { "stage": "Innovators", "value": 2.5 },
+        { "stage": "Early Adopters", "value": 13.5 },
+        { "stage": "Early Majority", "value": 34 },
+        { "stage": "Late Majority", "value": 34 },
+        { "stage": "Laggards", "value": 16 }
+      ]
+    }
+  },
+  "featurePriorityGrid": [
+    { "feature": "Must Have Feature", "importance": 95, "delight": 40 },
+    { "feature": "Delighter Feature", "importance": 30, "delight": 90 },
+    { "feature": "Linear Feature", "importance": 60, "delight": 60 }
+  ],
+  "capabilityLadder": [
+    { "capability": "Level 1 - Initial/Ad-hoc", "score": 20, "description": "Processes are unpredictable and reactive" },
+    { "capability": "Level 2 - Repeatable", "score": 40, "description": "Basic processes established, success can be repeated" },
+    { "capability": "Level 3 - Defined", "score": 60, "description": "Processes are documented and standardized" },
+    { "capability": "Level 4 - Managed", "score": 75, "description": "Processes are measured and controlled" },
+    { "capability": "Level 5 - Optimizing", "score": 90, "description": "Continuous improvement through innovation" }
+  ],
   "sections": [
     {
       "title": "Section Title",
@@ -200,6 +242,11 @@ SIGNAL CHARTS (MANDATORY FOR ALL REPORT TYPES):
 VENDOR/COMPARISON CHARTS (for vendor and comparison reports):
 - techFitMap: Position vendors by x (Customer Proof, 0-100) and y (Execution Strength, 0-100)
 - valueMap: Position initiatives by ease (0-100), impact (0-100), and traction (0-100)
+- featurePriorityGrid: Map features by importance (0-100) vs delight (0-100) using Kano model
+
+TECHNOLOGY/EVALUATION CHARTS (for technology and evaluation reports):
+- adoptionCurves: Rogers Diffusion of Innovation analysis with S-curve and bell curve data, current stage (innovators/early_adopters/early_majority/late_majority/laggards), indicators, and reasoning
+- capabilityLadder: CMM-style maturity levels (5 levels from Initial to Optimizing) with scores (0-100) and descriptions
 
 INNOVATION ANALYSIS (MANDATORY):
 - summary: 2-3 sentence overview of innovation landscape

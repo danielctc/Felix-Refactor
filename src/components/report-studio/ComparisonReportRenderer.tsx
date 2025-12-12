@@ -32,6 +32,7 @@ import { ValueMapWithExplanation } from "./ValueMapWithExplanation";
 import { SignalHorizonWithExplanation } from "./SignalHorizonWithExplanation";
 import { FeaturePriorityGridWithExplanation } from "./FeaturePriorityGridWithExplanation";
 import { AdoptionCurves } from "./AdoptionCurves";
+import { CapabilityLadderWithExplanation } from "./CapabilityLadderWithExplanation";
 
 // Utility function to format markdown content with proper paragraph breaks
 function formatMarkdownWithParagraphs(text: unknown): string {
@@ -131,6 +132,8 @@ interface ComparisonReportData {
   adoption_curves?: any;
   featurePriorityGrid?: any[];
   feature_priority_grid?: any[];
+  capabilityLadder?: any[];
+  capability_ladder?: any[];
   meta?: {
     generatedAt?: string;
     subject?: string;
@@ -721,6 +724,7 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
   const valueMapData = (data as any).valueMap || (data as any).value_map;
   const adoptionCurvesData = (data as any).adoptionCurves || (data as any).adoption_curves;
   const featurePriorityData = (data as any).featurePriorityGrid || (data as any).feature_priority_grid;
+  const capabilityLadderData = (data as any).capabilityLadder || (data as any).capability_ladder;
 
   return (
     <div className="max-w-4xl mx-auto px-4 space-y-12">
@@ -741,7 +745,7 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
       )}
 
       {/* Custom Visualizations Section - single column */}
-      {(techFitMapData || signalCurveData || signalHorizonData || valueMapData || adoptionCurvesData || featurePriorityData) && (
+      {(techFitMapData || signalCurveData || signalHorizonData || valueMapData || adoptionCurvesData || featurePriorityData || capabilityLadderData) && (
         <Card className="rounded-xl shadow-lg border border-border/50 bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
           <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/3 to-transparent border-b border-border/30 pb-4">
             <CardTitle className="text-xl font-semibold text-foreground">Analysis Visualisations</CardTitle>
@@ -765,6 +769,9 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
               )}
               {featurePriorityData && Array.isArray(featurePriorityData) && featurePriorityData.length > 0 && (
                 <FeaturePriorityGridWithExplanation data={featurePriorityData} showExplanation={true} />
+              )}
+              {capabilityLadderData && Array.isArray(capabilityLadderData) && capabilityLadderData.length > 0 && (
+                <CapabilityLadderWithExplanation data={capabilityLadderData} title="Capability Maturity" showExplanation={true} />
               )}
             </div>
           </CardContent>
