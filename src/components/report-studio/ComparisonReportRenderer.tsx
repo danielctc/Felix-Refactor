@@ -123,6 +123,14 @@ interface ComparisonReportData {
   signal_curve?: any[];
   signalHorizon?: any[];
   signal_horizon?: any[];
+  techFitMap?: any[];
+  tech_fit_map?: any[];
+  valueMap?: any[];
+  value_map?: any[];
+  adoptionCurves?: any;
+  adoption_curves?: any;
+  featurePriorityGrid?: any[];
+  feature_priority_grid?: any[];
   meta?: {
     generatedAt?: string;
     subject?: string;
