@@ -28,24 +28,26 @@ export function FeaturePriorityGrid({ data, title = "Feature Priority Grid" }: F
             <ScatterChart
               width={420}
               height={260}
-              margin={{ top: 10, right: 20, bottom: 40, left: 100 }}
+              margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis 
                 type="number" 
                 dataKey="importance" 
                 name="Importance"
                 domain={[0, 100]}
-                label={{ value: "Importance", position: "insideBottom", offset: -10 }}
-                stroke="hsl(var(--muted-foreground))"
+                label={{ value: "Importance", position: "insideBottom", offset: -10, fill: "#6b7280" }}
+                stroke="#9ca3af"
+                tick={{ fill: "#6b7280" }}
               />
               <YAxis 
                 type="number" 
                 dataKey="delight" 
                 name="Delight"
                 domain={[0, 100]}
-                label={{ value: "User delight", angle: -90, position: "left", dx: -15 }}
-                stroke="hsl(var(--muted-foreground))"
+                label={{ value: "User delight", angle: -90, position: "left", dx: -15, fill: "#6b7280" }}
+                stroke="#9ca3af"
+                tick={{ fill: "#6b7280" }}
               />
               <Tooltip 
                 cursor={{ strokeDasharray: "3 3" }}
@@ -66,8 +68,8 @@ export function FeaturePriorityGrid({ data, title = "Feature Priority Grid" }: F
                   return null;
                 }}
               />
-              <ReferenceLine x={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" />
-              <ReferenceLine y={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" />
+              <ReferenceLine x={50} stroke="#9ca3af" strokeDasharray="3 3" />
+              <ReferenceLine y={50} stroke="#9ca3af" strokeDasharray="3 3" />
               <Scatter 
                 data={data} 
                 fill="#4285f4"

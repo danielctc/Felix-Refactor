@@ -364,19 +364,25 @@ All colors MUST be HSL.
   }
 
   /* Paragraph spacing inside report prose for better readability */
-  .report-prose .prose p {
-    margin-bottom: 1.5em;
-    line-height: 1.8;
+  .report-prose .prose p,
+  .report-canvas .prose p,
+  .report-body .prose p {
+    margin-bottom: 1.75em;
+    line-height: 1.85;
   }
   
-  .report-prose .prose p:last-child {
+  .report-prose .prose p:last-child,
+  .report-canvas .prose p:last-child,
+  .report-body .prose p:last-child {
     margin-bottom: 0;
   }
   
   .report-prose .prose ul,
-  .report-prose .prose ol {
-    margin-top: 1.25em;
-    margin-bottom: 1.25em;
+  .report-prose .prose ol,
+  .report-canvas .prose ul,
+  .report-canvas .prose ol {
+    margin-top: 1.5em;
+    margin-bottom: 1.5em;
   }
   
   .report-prose .prose li {

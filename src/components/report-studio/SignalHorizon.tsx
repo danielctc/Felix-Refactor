@@ -47,24 +47,26 @@ export function SignalHorizon({ data, title = "Signal Horizon" }: SignalHorizonP
             <ScatterChart
               width={420}
               height={260}
-              margin={{ top: 10, right: 20, bottom: 40, left: 100 }}
+              margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis 
                 type="number" 
                 dataKey="socialMomentum" 
                 name="Social Momentum"
                 domain={[0, 100]}
-                label={{ value: "Social momentum", position: "insideBottom", offset: -10 }}
-                stroke="hsl(var(--muted-foreground))"
+                label={{ value: "Social momentum", position: "insideBottom", offset: -10, fill: "#6b7280" }}
+                stroke="#9ca3af"
+                tick={{ fill: "#6b7280" }}
               />
               <YAxis 
                 type="number" 
                 dataKey="llmCuriosity" 
                 name="LLM Curiosity"
                 domain={[0, 100]}
-                label={{ value: "LLM curiosity", angle: -90, position: "left", dx: -15 }}
-                stroke="hsl(var(--muted-foreground))"
+                label={{ value: "LLM curiosity", angle: -90, position: "left", dx: -15, fill: "#6b7280" }}
+                stroke="#9ca3af"
+                tick={{ fill: "#6b7280" }}
               />
               <ZAxis 
                 type="number" 

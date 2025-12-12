@@ -45,17 +45,19 @@ export function SignalCurve({ data, theme = "Technology", title = "Signal Curve"
               width={420}
               height={260}
               data={data}
-              margin={{ top: 10, right: 20, bottom: 40, left: 100 }}
+              margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis 
                 dataKey="t" 
-                label={{ value: "Time progression", position: "insideBottom", offset: -10 }}
-                stroke="hsl(var(--muted-foreground))"
+                label={{ value: "Time progression", position: "insideBottom", offset: -10, fill: "#6b7280" }}
+                stroke="#9ca3af"
+                tick={{ fill: "#6b7280" }}
               />
               <YAxis 
-                label={{ value: "Expectations", angle: -90, position: "left", dx: -15 }}
-                stroke="hsl(var(--muted-foreground))"
+                label={{ value: "Expectations", angle: -90, position: "left", dx: -15, fill: "#6b7280" }}
+                stroke="#9ca3af"
+                tick={{ fill: "#6b7280" }}
               />
               <Tooltip 
                 content={({ active, payload }) => {
