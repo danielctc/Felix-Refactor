@@ -108,10 +108,11 @@ Deno.serve(async (req) => {
           })
           .eq('id', entry.id);
 
-        // Call the build function with user_id for service role auth
+        // Call the build function with user_id and slug for service role auth
         const buildResponse = await adminSupabase.functions.invoke('build', {
           body: {
             ...entry.request_body,
+            slug: entry.slug, // Pass slug from queue entry
             user_id: entry.user_id, // Pass user_id for service role auth
             _queue_id: entry.id, // Pass queue ID for tracking
             _skip_queue: true // Tell build function to process directly

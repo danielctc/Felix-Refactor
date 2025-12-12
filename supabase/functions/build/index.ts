@@ -909,7 +909,7 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
           },
           body: JSON.stringify(contentPayload),
         },
-        60000, // 60s timeout - fail fast to fallback
+        OPENAI_TIMEOUT_MS, // Use configured timeout constant
         requestId,
         0 // No retries - go straight to Gemini fallback
       );
