@@ -129,29 +129,6 @@ export function ReportTypeSelector({ selectedType, onSelect }: ReportTypeSelecto
         </div>
       )}
 
-      {/* Main Report Types Section */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-2xl font-bold mb-2">Guided Report Builds</h2>
-          <p className="text-muted-foreground">
-            Step-by-step guided reports for common scenarios
-          </p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {REPORT_TYPES.map((type) => (
-            <ReportTypeCard
-              key={type.id}
-              id={type.id}
-              name={type.name}
-              description={type.description}
-              examples={type.examples}
-              isSelected={selectedType === type.id}
-              isComingSoon={type.comingSoon}
-              onClick={() => handleReportTypeClick(type.id)}
-            />
-          ))}
-        </div>
-      </div>
 
       {/* Quick Start Templates Section */}
       {sortedTemplates.length > 0 && (
