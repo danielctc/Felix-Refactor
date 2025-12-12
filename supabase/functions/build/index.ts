@@ -271,7 +271,7 @@ const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 const OPENAI_MODEL = 'gpt-5-2025-08-07'; // Correct GPT-5 model name
 const OPENAI_TIMEOUT_MS = 90000; // 90s timeout for primary (increased from 60s)
 
-// Google Gemini API configuration (primary fallback) - FIXED model name
+// Google Gemini API configuration (primary fallback) - Updated to gemini-2.5-flash
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 const GEMINI_TIMEOUT_MS = 60000; // 60s timeout for fallback 1 (reduced from 90s)
 
@@ -4202,7 +4202,9 @@ YOU MUST:
     // Check execution time before expensive operation
     checkExecutionTime();
     
-    processedC1Data = await generateReportInChunks({
+    // Fire-and-forget pattern: Return early and process in background
+    // This prevents frontend timeouts while still completing generation
+    const generationOptions = {
       requestId,
       slug,
       sections: reportSections,
@@ -4221,8 +4223,13 @@ YOU MUST:
       sheetOverridePrompt: '',
       controlFrameTemplate: controlFrameContent,
       detailLevel: detail_level || 'balanced'
-    });
+    };
     
+    // Fire-and-forget: Start background generation and return immediately
+    EdgeRuntime.waitUntil((async () => {
+      try {
+        console.log(`[${requestId}] 🔄 Starting background generation...`);
+        let processedC1Data = await generateReportInChunks(generationOptions);
 
     // Detect if response is in Thesys format (component tree structure)
     const isThesysFormat = processedC1Data && 
