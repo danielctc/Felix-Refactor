@@ -54,12 +54,13 @@ interface AdoptionCurvesProps {
   description?: string;
 }
 
+// Unified chart colors - classic report palette
 const stageColors = {
-  innovators: "hsl(var(--chart-1))",
-  early_adopters: "hsl(var(--chart-2))",
-  early_majority: "hsl(var(--chart-3))",
-  late_majority: "hsl(var(--chart-4))",
-  laggards: "hsl(var(--chart-5))",
+  innovators: "#4285f4",    // Blue
+  early_adopters: "#34a853", // Green
+  early_majority: "#ea8c00", // Orange
+  late_majority: "#9aa0a6",  // Grey
+  laggards: "#fbbc04",       // Yellow
 };
 
 const stageLabels = {
@@ -165,13 +166,13 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
     d => d.stage.toLowerCase().replace(' ', '_') === analysis.currentStage
   );
 
-  // Benchmark colors
+  // Benchmark colors - unified palette
   const benchmarkColors = [
-    "hsl(var(--chart-2))",
-    "hsl(var(--chart-3))",
-    "hsl(var(--chart-4))",
-    "hsl(var(--chart-5))",
-    "hsl(var(--chart-1))",
+    "#34a853", // Green
+    "#ea8c00", // Orange
+    "#9aa0a6", // Grey
+    "#fbbc04", // Yellow
+    "#4285f4", // Blue
   ];
 
   return (

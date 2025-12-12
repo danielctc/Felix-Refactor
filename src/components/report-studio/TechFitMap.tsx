@@ -107,7 +107,7 @@ export function TechFitMap({
                   x: item.x ?? item.customer_proof ?? 0,
                   y: item.y ?? item.execution_strength ?? 0
                 }))} 
-                fill="hsl(var(--primary))" 
+                fill="#4285f4"
                 shape="circle"
               />
             </ScatterChart>

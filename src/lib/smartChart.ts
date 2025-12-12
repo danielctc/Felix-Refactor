@@ -114,23 +114,23 @@ export function suggestChartColors(
 ): string[] {
   const colorPalettes = {
     sequential: [
-      "hsl(var(--chart-1))",
-      "hsl(var(--chart-2))",
-      "hsl(var(--chart-3))",
-      "hsl(var(--chart-4))",
-      "hsl(var(--chart-5))"
+      "#4285f4", // Blue
+      "#34a853", // Green
+      "#ea8c00", // Orange
+      "#9aa0a6", // Grey
+      "#fbbc04", // Yellow
     ],
     diverging: [
-      "hsl(142 76% 36%)", // green
-      "hsl(47 96% 53%)",  // yellow
-      "hsl(0 84% 60%)"    // red
+      "#34a853", // Green
+      "#fbbc04", // Yellow
+      "#ea4335", // Red
     ],
     categorical: [
-      "hsl(var(--primary))",
-      "hsl(var(--chart-2))",
-      "hsl(var(--chart-3))",
-      "hsl(var(--chart-4))",
-      "hsl(var(--chart-5))"
+      "#4285f4", // Blue
+      "#34a853", // Green
+      "#ea8c00", // Orange
+      "#9aa0a6", // Grey
+      "#fbbc04", // Yellow
     ]
   };
 
