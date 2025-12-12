@@ -596,7 +596,7 @@ export default function Dashboard() {
               </ReportThemeProvider>
             ) : (
               <>
-                <C1Component data={parsedResponse} featuredType={dashboard.featured_type} />
+                <C1Component data={parsedResponse} featuredType={(dashboard as any).featured_type} />
                 {/* Render wizard components if present */}
                 {typeof dashboard.c1_response === 'object' && 
                  dashboard.c1_response !== null && 
