@@ -100,3 +100,9 @@ verify_jwt = false
 
 [functions."batch-reprocess-charts"]
 verify_jwt = false
+
+[functions."test-openai"]
+verify_jwt = false
+
+[functions."test-gemini"]
+verify_jwt = false
