@@ -106,3 +106,9 @@ verify_jwt = false
 
 [functions."test-gemini"]
 verify_jwt = false
+
+[functions."deep-research-report"]
+verify_jwt = false
+
+[functions."poll-deep-research"]
+verify_jwt = false

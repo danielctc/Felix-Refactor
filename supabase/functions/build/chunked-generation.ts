@@ -34,7 +34,7 @@ const CHUNK_TOKEN_LIMITS: Record<string, number> = {
 const CHUNK_TIMEOUT_MS = 30000;
 
 // Model configuration
-const PRIMARY_MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-5-2025-08-07";
+const PRIMARY_MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-5-mini-2025-08-07";
 const FALLBACK_MODEL = "gpt-4o-mini";
 
 // Fallback providers
