@@ -184,13 +184,6 @@ export const builtInWizards = [
           label: "Additional Context",
           placeholder: "Any specific requirements, constraints, or goals...",
           rows: 4
-        },
-        {
-          id: "isConfidential",
-          section: "basics",
-          type: "checkbox",
-          label: "Mark as Confidential",
-          options: [{ value: "true", label: "This report contains sensitive information" }]
         }
       ]
     },
@@ -399,13 +392,6 @@ Include: detailed analysis of challenges, recommended practices, implementation 
           label: "Additional Context",
           placeholder: "Specific use cases, constraints, or requirements...",
           rows: 4
-        },
-        {
-          id: "isConfidential",
-          section: "basics",
-          type: "checkbox",
-          label: "Mark as Confidential",
-          options: [{ value: "true", label: "This report contains sensitive information" }]
         }
       ]
     },
@@ -524,13 +510,6 @@ Include: vendor comparison (if benchmarking enabled), implementation roadmap, ri
           label: "Additional Context",
           placeholder: "Specific requirements or concerns...",
           rows: 4
-        },
-        {
-          id: "isConfidential",
-          section: "basics",
-          type: "checkbox",
-          label: "Mark as Confidential",
-          options: [{ value: "true", label: "This report contains sensitive information" }]
         }
       ]
     },
@@ -693,13 +672,6 @@ Include: vendor comparison (if benchmarking enabled), implementation roadmap, ri
           label: "Additional Context",
           placeholder: "Any specific goals, constraints, or requirements...",
           rows: 4
-        },
-        {
-          id: "isConfidential",
-          section: "basics",
-          type: "checkbox",
-          label: "Mark as Confidential",
-          options: [{ value: "true", label: "This report contains sensitive information" }]
         }
       ]
     },
