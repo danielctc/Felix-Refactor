@@ -567,7 +567,19 @@ async function generateChartsWithOpenAI(
   }
   
   const chartResponseText = await chartResponse.text();
-  const chartData = JSON.parse(chartResponseText);
+  
+  // Apply robust JSON repair to chart response (fixes truncation/malformed JSON)
+  let chartData;
+  try {
+    chartData = JSON.parse(chartResponseText);
+  } catch (parseError) {
+    console.warn(`[${requestId}] ⚠️ Chart response JSON parse failed, attempting repair...`);
+    const { repaired, fixes } = repairJSON(chartResponseText);
+    if (fixes.length > 0) {
+      console.log(`[${requestId}] 🔧 Applied JSON repairs to chart response: ${fixes.join(', ')}`);
+    }
+    chartData = JSON.parse(repaired);
+  }
   
   if (!chartData.choices?.[0]?.message) {
     throw new Error('Invalid OpenAI response structure');
@@ -576,7 +588,19 @@ async function generateChartsWithOpenAI(
   let chartContent = chartData.choices[0].message.content;
   chartContent = cleanupThesysContent(chartContent);
   
-  const chartJSON = JSON.parse(chartContent);
+  // Apply robust JSON repair to chart content (fixes truncation/malformed JSON)
+  let chartJSON;
+  try {
+    chartJSON = JSON.parse(chartContent);
+  } catch (parseError) {
+    console.warn(`[${requestId}] ⚠️ Chart content JSON parse failed, attempting repair...`);
+    const { repaired, fixes } = repairJSON(chartContent);
+    if (fixes.length > 0) {
+      console.log(`[${requestId}] 🔧 Applied JSON repairs to chart content: ${fixes.join(', ')}`);
+    }
+    chartJSON = JSON.parse(repaired);
+  }
+  
   return extractChartsFromResponse(chartJSON);
 }
 
