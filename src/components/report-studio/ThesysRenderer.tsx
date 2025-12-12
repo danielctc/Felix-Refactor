@@ -907,14 +907,14 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
       );
 
     case 'RadialChartV2':
-      // Beautiful gradient radial chart - using theme-aware CSS variables
+      // Beautiful gradient radial chart - unified classic colors
       const RADIAL_GRADIENT_COLORS = [
-        'hsl(var(--chart-1))',  // Primary chart color
-        'hsl(var(--chart-2))',  // Secondary
-        'hsl(var(--chart-3))',  // Tertiary
-        'hsl(var(--chart-4))',  // Quaternary
-        'hsl(var(--chart-5))',  // Quinary
-        'hsl(var(--primary))',  // Primary brand color
+        '#4285f4',  // Blue
+        '#34a853',  // Green
+        '#ea8c00',  // Orange
+        '#9aa0a6',  // Grey
+        '#fbbc04',  // Yellow
+        '#46bdc6',  // Teal
       ];
       
       const radialDataStyled = processedChartData.map((item: any, i: number) => {
@@ -2641,11 +2641,11 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     case 'RadialBarChart':
       const radialData = props.data || [];
       const radialColors = [
-        'hsl(var(--primary))',
-        'hsl(var(--chart-1))',
-        'hsl(var(--chart-2))',
-        'hsl(var(--chart-3))',
-        'hsl(var(--chart-4))',
+        '#4285f4',  // Blue
+        '#34a853',  // Green
+        '#ea8c00',  // Orange
+        '#9aa0a6',  // Grey
+        '#fbbc04',  // Yellow
       ];
       
       return (
@@ -2967,7 +2967,7 @@ function renderSectionCard(
       return (
         <Card key={`section-${index}`} className="overflow-hidden">
           <CardContent className="pt-6">
-            <div className="prose prose-sm max-w-none space-y-4">
+            <div className="prose prose-lg max-w-none space-y-6 prose-p:leading-8 prose-p:mb-6">
               {filteredContent.map((comp, i) => renderComponent(comp, `section-${index}-content-${i}`))}
             </div>
           </CardContent>
@@ -3049,14 +3049,14 @@ function renderSectionCard(
       <CardContent className="pt-6 space-y-6">
         {/* Render paragraph text inside the card with proper text wrapping */}
         {paragraphContent.length > 0 && (
-          <div className="prose prose-sm max-w-none space-y-4">
+          <div className="prose prose-lg max-w-none space-y-6 prose-p:leading-8 prose-p:mb-6">
             {paragraphContent.map((comp, i) => {
               const text = comp.props?.text || comp.props?.textMarkdown || comp.props?.children || '';
               const paragraphs = splitIntoParagraphs(text);
               return (
-                <div key={`para-${i}`} className="space-y-4">
+                <div key={`para-${i}`} className="space-y-6">
                   {paragraphs.map((p, j) => (
-                    <p key={j} className="text-muted-foreground leading-relaxed break-words">{p}</p>
+                    <p key={j} className="text-muted-foreground leading-8 break-words">{p}</p>
                   ))}
                 </div>
               );
