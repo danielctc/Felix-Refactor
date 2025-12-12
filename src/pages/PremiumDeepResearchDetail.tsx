@@ -744,7 +744,7 @@ export default function PremiumDeepResearchDetail() {
                   Edit Report
                 </Button>
               )}
-              {!isReadOnly && report.status === "completed" && (
+              {isAdmin && !isReadOnly && report.status === "completed" && (
                 <ProcessReportChartsButton 
                   reportId={report.id}
                   onSuccess={() => queryClient.invalidateQueries({ queryKey: ["research-report", reportId] })}

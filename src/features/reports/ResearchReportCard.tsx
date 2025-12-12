@@ -159,7 +159,7 @@ export function ResearchReportCard({ report, onUpdate }: ResearchReportCardProps
           )}
           
           <div className="flex items-center gap-2">
-            {report.status === "completed" && (
+            {isAdmin && report.status === "completed" && (
               <ProcessReportChartsButton reportId={report.id} onSuccess={onUpdate} />
             )}
             <Button asChild variant="ghost" size="sm" className="ml-auto">
