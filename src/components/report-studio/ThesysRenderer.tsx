@@ -1195,9 +1195,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const paragraphs = splitIntoParagraphs(paragraphText);
       
       return (
-        <div key={key} className="prose prose-base max-w-none space-y-6">
+        <div key={key} className="space-y-6">
           {paragraphs.map((p, i) => (
-            <p key={i} className="text-muted-foreground leading-7 mb-5 break-words">{p}</p>
+            <p key={i} className="text-base text-muted-foreground leading-8 break-words">{p}</p>
           ))}
         </div>
       );
@@ -2785,14 +2785,15 @@ function splitIntoParagraphs(text: string): string[] {
   // Split on double newlines first
   let paragraphs = text.split(/\n\n+/).filter(p => p.trim());
   
-  // If only one paragraph and it's very long, try to split at sentence boundaries
-  if (paragraphs.length === 1 && paragraphs[0].length > 400) {
+  // If only one paragraph and it's long, try to split at sentence boundaries
+  // More aggressive splitting - every 2-3 sentences (around 200-250 chars)
+  if (paragraphs.length === 1 && paragraphs[0].length > 250) {
     const sentences = paragraphs[0].match(/[^.!?]+[.!?]+\s*/g) || [paragraphs[0]];
     paragraphs = [];
     let currentParagraph = '';
     
     for (const sentence of sentences) {
-      if (currentParagraph.length + sentence.length > 350 && currentParagraph.length > 0) {
+      if (currentParagraph.length + sentence.length > 200 && currentParagraph.length > 0) {
         paragraphs.push(currentParagraph.trim());
         currentParagraph = sentence;
       } else {

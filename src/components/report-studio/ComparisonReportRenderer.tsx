@@ -31,6 +31,36 @@ import { SignalHorizonWithExplanation } from "./SignalHorizonWithExplanation";
 import { FeaturePriorityGridWithExplanation } from "./FeaturePriorityGridWithExplanation";
 import { AdoptionCurves } from "./AdoptionCurves";
 
+// Utility function to split text into paragraphs (by sentences or logical breaks)
+function splitIntoParagraphs(text: string): string[] {
+  if (!text) return [];
+  
+  // If text already has double newlines, split by them
+  if (text.includes('\n\n')) {
+    return text.split(/\n\n+/).map(p => p.trim()).filter(Boolean);
+  }
+  
+  // Otherwise, split by sentences (roughly every 2-3 sentences = 1 paragraph)
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  const paragraphs: string[] = [];
+  let currentParagraph: string[] = [];
+  
+  sentences.forEach((sentence, i) => {
+    currentParagraph.push(sentence);
+    // Create a new paragraph every 2-3 sentences
+    if (currentParagraph.length >= 2 || i === sentences.length - 1) {
+      paragraphs.push(currentParagraph.join(' '));
+      currentParagraph = [];
+    }
+  });
+  
+  if (currentParagraph.length > 0) {
+    paragraphs.push(currentParagraph.join(' '));
+  }
+  
+  return paragraphs.filter(p => p.trim());
+}
+
 // Chart color palette - matching the classic report colors (blue, green, orange, grey)
 const CHART_COLORS = [
   "#4285f4", // Blue (primary)
@@ -256,12 +286,14 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
         {section.title}
       </h2>
       
-      {/* Render markdown content with better spacing */}
-      <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-headings:mt-8 prose-headings:mb-4 prose-li:my-2 prose-ul:my-5 prose-ol:my-5 prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border prose-tr:border-b prose-tr:border-border">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-          {section.content || ""}
-        </ReactMarkdown>
-      </div>
+      {/* Render content with paragraph spacing */}
+      {section.content && (
+        <div className="space-y-6">
+          {splitIntoParagraphs(section.content).map((paragraph, i) => (
+            <p key={i} className="text-base leading-8 text-muted-foreground">{paragraph}</p>
+          ))}
+        </div>
+      )}
 
       {/* Render charts */}
       {section.charts && section.charts.length > 0 && (
@@ -280,11 +312,13 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
           {section.subsections.map((subsection, subIndex) => (
             <div key={subIndex} className="space-y-4">
               <h3 className="text-lg font-medium text-foreground">{subsection.title}</h3>
-              <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-headings:mt-6 prose-headings:mb-3 prose-li:my-2 prose-ul:my-4 prose-ol:my-4 prose-table:w-full prose-table:border-collapse prose-th:bg-muted prose-th:p-3 prose-th:text-left prose-th:font-semibold prose-th:border prose-th:border-border prose-td:p-3 prose-td:border prose-td:border-border">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {subsection.content || ""}
-                </ReactMarkdown>
-              </div>
+              {subsection.content && (
+                <div className="space-y-6">
+                  {splitIntoParagraphs(subsection.content).map((paragraph, i) => (
+                    <p key={i} className="text-base leading-8 text-muted-foreground">{paragraph}</p>
+                  ))}
+                </div>
+              )}
               {subsection.charts && subsection.charts.length > 0 && (
                 <div className="grid grid-cols-1 gap-6 mt-4">
                   {subsection.charts.map((chart, chartIndex) => (
@@ -361,8 +395,10 @@ function InnovationAnalysisSection({ data }: { data: InnovationAnalysis }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {data.summary && (
-          <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary}</ReactMarkdown>
+          <div className="space-y-6">
+            {splitIntoParagraphs(data.summary).map((paragraph, i) => (
+              <p key={i} className="text-base leading-8 text-muted-foreground">{paragraph}</p>
+            ))}
           </div>
         )}
 
@@ -437,8 +473,10 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
             <CardTitle>Executive Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary}</ReactMarkdown>
+            <div className="space-y-6">
+              {splitIntoParagraphs(summary).map((paragraph, i) => (
+                <p key={i} className="text-base leading-8 text-foreground">{paragraph}</p>
+              ))}
             </div>
           </CardContent>
         </Card>
