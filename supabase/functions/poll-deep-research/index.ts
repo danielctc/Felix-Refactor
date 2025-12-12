@@ -1,4 +1,5 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+// @ts-nocheck
+import { createClient } from "@supabase/supabase-js";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,7 +10,7 @@ const corsHeaders = {
  * Poll Deep Research Edge Function
  * Retrieves status and results of deep research jobs
  */
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -24,58 +25,51 @@ serve(async (req) => {
       );
     }
 
-    // Initialize Supabase REST API
+    // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
 
-    console.log(`[poll-deep-research] Polling job: ${jobId || slug}`);
+    console.log(`[poll-deep-research] Polling for jobId: ${jobId || 'N/A'}, slug: ${slug || 'N/A'}`);
 
-    // Query the job
-    let queryPath = '/deep_research_jobs?select=*';
+    // Query job by ID or slug
+    let query = supabase.from('deep_research_jobs').select('*');
+    
     if (jobId) {
-      queryPath += `&id=eq.${jobId}`;
-    } else {
-      queryPath += `&slug=eq.${slug}&order=created_at.desc&limit=1`;
+      query = query.eq('id', jobId);
+    } else if (slug) {
+      query = query.eq('slug', slug).order('created_at', { ascending: false }).limit(1);
     }
 
-    const response = await fetch(`${supabaseUrl}/rest/v1${queryPath}`, {
-      headers: {
-        'apikey': supabaseKey,
-        'Authorization': `Bearer ${supabaseKey}`,
-        'Content-Type': 'application/json',
-      },
-    });
+    const { data: jobs, error: queryError } = await query;
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('[poll-deep-research] Query error:', errorText);
+    if (queryError) {
+      console.error('[poll-deep-research] Query error:', queryError);
       return new Response(
-        JSON.stringify({ error: 'Failed to query job' }),
+        JSON.stringify({ error: 'Failed to query job status' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const jobs = await response.json();
-    
     if (!jobs || jobs.length === 0) {
       return new Response(
-        JSON.stringify({ error: 'Job not found' }),
+        JSON.stringify({ error: 'Job not found', status: 'not_found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     const job = jobs[0];
+
     console.log(`[poll-deep-research] Job status: ${job.status}`);
 
     return new Response(
       JSON.stringify({
-        success: true,
         jobId: job.id,
         slug: job.slug,
         status: job.status,
         content: job.result?.content || null,
         citations: job.citations || [],
-        error: job.error,
+        error: job.error || null,
         createdAt: job.created_at,
         updatedAt: job.updated_at
       }),

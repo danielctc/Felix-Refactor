@@ -1,4 +1,5 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+// @ts-nocheck
+import { createClient } from "@supabase/supabase-js";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -10,7 +11,7 @@ const corsHeaders = {
  * Calls Google's Gemini API for deep research
  * Filters citations to only include www.comparethecloud.net
  */
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -34,21 +35,10 @@ serve(async (req) => {
       );
     }
 
-    // Initialize Supabase client inline
+    // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    
-    const supabaseFetch = async (path: string, options: RequestInit = {}) => {
-      const url = `${supabaseUrl}/rest/v1${path}`;
-      const headers = {
-        'apikey': supabaseKey,
-        'Authorization': `Bearer ${supabaseKey}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation',
-        ...options.headers,
-      };
-      return fetch(url, { ...options, headers });
-    };
+    const supabase = createClient(supabaseUrl, supabaseKey);
 
     console.log(`[deep-research] Starting deep research for slug: ${slug}`);
 
@@ -111,14 +101,11 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
       console.error(`[deep-research] Gemini API error: ${response.status}`, errorText);
       
       // Create failed job record
-      await supabaseFetch('/deep_research_jobs', {
-        method: 'POST',
-        body: JSON.stringify({
-          slug,
-          status: 'failed',
-          input_prompt: researchPrompt,
-          error: `Gemini API error: ${response.status} - ${errorText}`
-        })
+      await supabase.from('deep_research_jobs').insert({
+        slug,
+        status: 'failed',
+        input_prompt: researchPrompt,
+        error: `Gemini API error: ${response.status} - ${errorText}`
       });
 
       return new Response(
@@ -136,14 +123,11 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
     if (!generatedContent) {
       console.error('[deep-research] No content in Gemini response');
       
-      await supabaseFetch('/deep_research_jobs', {
-        method: 'POST',
-        body: JSON.stringify({
-          slug,
-          status: 'failed',
-          input_prompt: researchPrompt,
-          error: 'No content in Gemini response'
-        })
+      await supabase.from('deep_research_jobs').insert({
+        slug,
+        status: 'failed',
+        input_prompt: researchPrompt,
+        error: 'No content in Gemini response'
       });
 
       return new Response(
@@ -160,9 +144,9 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
     console.log(`[deep-research] Found ${uniqueCitations.length} citations from comparethecloud.net`);
 
     // Create job record with results
-    const insertResponse = await supabaseFetch('/deep_research_jobs?select=*', {
-      method: 'POST',
-      body: JSON.stringify({
+    const { data: job, error: insertError } = await supabase
+      .from('deep_research_jobs')
+      .insert({
         slug,
         status: 'completed',
         input_prompt: researchPrompt,
@@ -173,10 +157,10 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
         },
         citations: uniqueCitations
       })
-    });
+      .select()
+      .single();
 
-    if (!insertResponse.ok) {
-      const insertError = await insertResponse.text();
+    if (insertError) {
       console.error('[deep-research] Database insert error:', insertError);
       return new Response(
         JSON.stringify({ error: 'Failed to save research results' }),
@@ -184,7 +168,6 @@ Provide a comprehensive, well-structured analysis with specific data points, sta
       );
     }
 
-    const [job] = await insertResponse.json();
     console.log(`[deep-research] Job completed: ${job.id}`);
 
     return new Response(
