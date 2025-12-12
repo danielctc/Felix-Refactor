@@ -1,20 +1,42 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
+interface SignalCurveDataPoint {
+  t?: number;
+  stage?: string;
+  value?: number;
+  // Alternative formats from Gemini
+  x?: number;
+  y?: number;
+  label?: string;
+  name?: string;
+  time?: number;
+  expectation?: number;
+}
+
 interface SignalCurveProps {
-  data: Array<{
-    t: number;
-    stage: string;
-    value: number;
-  }>;
+  data: SignalCurveDataPoint[];
   theme?: string;
   title?: string;
 }
 
+// Normalize incoming data to expected format
+function normalizeData(rawData: SignalCurveDataPoint[]): Array<{ t: number; stage: string; value: number }> {
+  if (!rawData || !Array.isArray(rawData)) return [];
+  
+  return rawData.map((item, index) => ({
+    t: item.t ?? item.x ?? item.time ?? index + 1,
+    stage: item.stage || item.label || item.name || `Stage ${index + 1}`,
+    value: item.value ?? item.y ?? item.expectation ?? 0,
+  }));
+}
+
 export function SignalCurve({ data, theme = "Technology", title = "Signal Curve" }: SignalCurveProps) {
-  if (!data || data.length === 0) {
+  const normalizedData = normalizeData(data);
+  
+  if (!normalizedData || normalizedData.length === 0) {
     return (
-      <Card className="h-full">
+      <Card className="h-full rounded-xl shadow-lg border border-border/50 bg-gradient-to-br from-card via-card to-muted/20">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold">{title}</CardTitle>
         </CardHeader>
@@ -28,7 +50,7 @@ export function SignalCurve({ data, theme = "Technology", title = "Signal Curve"
   }
 
   return (
-    <Card className="h-full" data-pdf-chart="signal-curve">
+    <Card className="h-full rounded-xl shadow-lg border border-border/50 bg-gradient-to-br from-card via-card to-muted/20" data-pdf-chart="signal-curve">
       <CardHeader className="pb-3">
         <CardTitle className="text-base font-semibold">{title}</CardTitle>
       </CardHeader>
@@ -39,34 +61,36 @@ export function SignalCurve({ data, theme = "Technology", title = "Signal Curve"
             How {theme} expectations change across stages
           </p>
         </div>
-        <div className="w-full overflow-x-auto">
-          <div className="min-w-[320px]">
+        <div className="w-full h-[300px]">
+          <ResponsiveContainer width="100%" height="100%">
             <LineChart
-              width={420}
-              height={260}
-              data={data}
+              data={normalizedData}
               margin={{ top: 10, right: 20, bottom: 40, left: 60 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis 
-                dataKey="t" 
-                label={{ value: "Time progression", position: "insideBottom", offset: -10, fill: "#6b7280" }}
-                stroke="#9ca3af"
-                tick={{ fill: "#6b7280" }}
+                dataKey="stage" 
+                label={{ value: "Time progression", position: "insideBottom", offset: -10, className: "fill-muted-foreground" }}
+                className="fill-muted-foreground"
+                stroke="hsl(var(--muted-foreground))"
+                tick={{ fill: "hsl(var(--muted-foreground))" }}
+                fontSize={12}
               />
               <YAxis 
-                label={{ value: "Expectations", angle: -90, position: "left", dx: -15, fill: "#6b7280" }}
-                stroke="#9ca3af"
-                tick={{ fill: "#6b7280" }}
+                label={{ value: "Expectations", angle: -90, position: "left", dx: -15, className: "fill-muted-foreground" }}
+                className="fill-muted-foreground"
+                stroke="hsl(var(--muted-foreground))"
+                tick={{ fill: "hsl(var(--muted-foreground))" }}
+                fontSize={12}
               />
               <Tooltip 
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     return (
-                      <div className="bg-background border border-border rounded-lg p-2 shadow-lg">
-                        <p className="font-semibold">{payload[0].payload.stage || `Stage ${payload[0].payload.t}`}</p>
-                        <p className="text-xs text-muted-foreground">
-                          Value: {payload[0].payload.value}
+                      <div className="bg-popover border border-border rounded-lg p-3 shadow-lg">
+                        <p className="font-semibold text-foreground">{payload[0].payload.stage || `Stage ${payload[0].payload.t}`}</p>
+                        <p className="text-sm text-muted-foreground">
+                          Value: <span className="font-medium text-foreground">{payload[0].payload.value}</span>
                         </p>
                       </div>
                     );
@@ -77,12 +101,13 @@ export function SignalCurve({ data, theme = "Technology", title = "Signal Curve"
               <Line 
                 type="monotone" 
                 dataKey="value" 
-                stroke="#4285f4"
+                stroke="hsl(var(--primary))"
                 strokeWidth={2}
-                dot={{ fill: "#4285f4", r: 4 }}
+                dot={{ fill: "hsl(var(--primary))", r: 4 }}
+                activeDot={{ r: 6, fill: "hsl(var(--primary))" }}
               />
             </LineChart>
-          </div>
+          </ResponsiveContainer>
         </div>
       </CardContent>
     </Card>

@@ -178,7 +178,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
   return (
     <div className="space-y-8">
       {/* Educational Context - Innovation Theory */}
-      <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+      <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20 rounded-xl shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             <BookOpen className="h-5 w-5 text-primary" />
@@ -325,21 +325,21 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
 
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="p-4 bg-card/50 border-border">
+          <Card className="p-4 bg-card/50 border-border rounded-xl shadow-md">
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-medium text-muted-foreground">Maturity Score</span>
             </div>
             <p className="text-3xl font-bold text-foreground">{analysis.maturityScore}%</p>
           </Card>
-          <Card className="p-4 bg-card/50 border-border">
+          <Card className="p-4 bg-card/50 border-border rounded-xl shadow-md">
             <div className="flex items-center gap-2 mb-2">
               <AlertCircle className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-medium text-muted-foreground">Confidence</span>
             </div>
             <p className="text-3xl font-bold text-foreground">{analysis.stageConfidence}%</p>
           </Card>
-          <Card className="p-4 bg-card/50 border-border">
+          <Card className="p-4 bg-card/50 border-border rounded-xl shadow-md">
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-medium text-muted-foreground">Market Penetration</span>
@@ -352,7 +352,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
       {/* Charts */}
       <div className="grid grid-cols-1 gap-8">
         {/* S-Curve with Benchmarks */}
-        <Card className="p-8 bg-card border-border pdf-break-before pdf-no-break" data-pdf-chart="adoption-s-curve">
+        <Card className="p-8 bg-card border-border rounded-xl shadow-lg pdf-break-before pdf-no-break" data-pdf-chart="adoption-s-curve">
           <div className="mb-6">
             <h3 className="text-xl font-semibold text-foreground">Technology Adoption S-Curve</h3>
             {benchmarkAnalysis && (
@@ -430,7 +430,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
         </Card>
 
         {/* Bell Curve */}
-        <Card className="p-8 bg-card border-border pdf-break-before pdf-no-break" data-pdf-chart="adoption-bell-curve">
+        <Card className="p-8 bg-card border-border rounded-xl shadow-lg pdf-break-before pdf-no-break" data-pdf-chart="adoption-bell-curve">
           <h3 className="text-xl font-semibold mb-6 text-foreground">Adoption Rate Distribution</h3>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={analysis.dataPoints.bellCurve} margin={{ top: 20, right: 20, left: 80, bottom: 20 }}>
