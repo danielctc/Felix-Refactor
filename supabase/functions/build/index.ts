@@ -2712,7 +2712,7 @@ type AuthResult =
   | { success: true; token: string; user: { id: string; email?: string } }
   | { success: false; status: number; message: string };
 
-async function authenticateRequest(req: Request): Promise<AuthResult> {
+async function authenticateRequest(req: Request, requestBody?: any): Promise<AuthResult> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
     return { success: false, status: 401, message: "Missing Authorization header" };
@@ -2730,6 +2730,24 @@ async function authenticateRequest(req: Request): Promise<AuthResult> {
     }
     
     const payload = JSON.parse(atob(parts[1]));
+    
+    // Check for service role token (used by process-queue)
+    if (payload.role === "service_role") {
+      // Service-to-service call - user_id must be in request body
+      const userId = requestBody?.user_id || requestBody?._user_id;
+      if (!userId) {
+        return { success: false, status: 401, message: "Service call missing user_id" };
+      }
+      console.log("[Auth] Service role token detected, using user_id from request body:", userId);
+      return {
+        success: true,
+        token,
+        user: {
+          id: userId,
+          email: requestBody?.user_email
+        }
+      };
+    }
     
     if (!payload.sub) {
       return { success: false, status: 401, message: "Invalid token payload" };
@@ -2765,7 +2783,14 @@ Deno.serve(async (req: Request) => {
     return respond(405, { error: "Method not allowed" });
   }
 
-  const authResult = await authenticateRequest(req);
+  // Pre-parse body to check for service role calls
+  let preBody: any = null;
+  try {
+    const clonedReq = req.clone();
+    preBody = await clonedReq.json();
+  } catch { /* ignore */ }
+
+  const authResult = await authenticateRequest(req, preBody);
   if (!authResult.success) {
     console.log(`[${requestId}] Authentication failed: ${authResult.message}`);
     return respond(authResult.status, { error: authResult.message });
