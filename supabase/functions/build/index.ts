@@ -4225,32 +4225,6 @@ YOU MUST:
       detailLevel: detail_level || 'balanced'
     };
     
-    // Close the outer try block - setup is complete
-    // Any errors from this point are handled inside the background task
-    } catch (setupError) {
-      const duration = Date.now() - requestStart;
-      console.error(`[${requestId}] ❌ Setup failed before background generation:`, setupError);
-      
-      const errorMessage = setupError instanceof Error ? setupError.message : String(setupError);
-      
-      // Mark dashboard as failed
-      try {
-        await markDashboardFailed(
-          adminSupabase as any,
-          slug,
-          `[SETUP_ERROR] ${errorMessage}`,
-          requestId,
-          user?.email,
-          subject,
-          report_type
-        );
-      } catch (markError) {
-        console.error(`[${requestId}] Failed to mark dashboard as failed:`, markError);
-      }
-      
-      return respond(500, { error: errorMessage });
-    }
-    
     // Fire-and-forget: Start background generation and return immediately
     EdgeRuntime.waitUntil((async () => {
       console.log(`[${requestId}] 🔄 Starting background generation...`);
@@ -4969,6 +4943,31 @@ YOU MUST:
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       }
     );
+    
+    } catch (setupError) {
+      // Catch for setup try block (line 3786)
+      const duration = Date.now() - requestStart;
+      console.error(`[${requestId}] ❌ Setup failed:`, setupError);
+      
+      const errorMessage = setupError instanceof Error ? setupError.message : String(setupError);
+      
+      // Mark dashboard as failed
+      try {
+        await markDashboardFailed(
+          adminSupabase as any,
+          slug,
+          `[SETUP_ERROR] ${errorMessage}`,
+          requestId,
+          user?.email,
+          subject,
+          report_type
+        );
+      } catch (markError) {
+        console.error(`[${requestId}] Failed to mark dashboard as failed:`, markError);
+      }
+      
+      return respond(500, { error: errorMessage });
+    }
   } catch (error) {
     // Outer catch for any unhandled errors in the request processing
     const duration = Date.now() - requestStart;
