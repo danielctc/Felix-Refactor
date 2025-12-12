@@ -9,7 +9,28 @@ import { GEMINI_API_URL, GEMINI_TIMEOUT_MS } from '../config.ts';
 const GEMINI_MAX_OUTPUT_TOKENS = 65536;
 
 /**
+ * Extract JSON from text response that may contain markdown code blocks
+ */
+function extractJsonFromText(text: string): string {
+  // Try to extract JSON from markdown code blocks first
+  const jsonBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (jsonBlockMatch) {
+    return jsonBlockMatch[1].trim();
+  }
+  
+  // Try to find raw JSON object or array
+  const jsonMatch = text.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+  if (jsonMatch) {
+    return jsonMatch[1].trim();
+  }
+  
+  // Return as-is if no JSON found
+  return text.trim();
+}
+
+/**
  * Generate content using Google Gemini 2.5 Pro (Deep Research)
+ * Uses Google Search grounding for real-time data
  */
 export async function generateWithGemini(
   requestId: string,
@@ -22,21 +43,23 @@ export async function generateWithGemini(
     throw new Error('GEMINI_API_KEY is not configured');
   }
   
-  console.log(`[${requestId}] 🚀 [PRIMARY] Calling Gemini 2.5 Pro (Deep Research)...`);
+  console.log(`[${requestId}] 🚀 [PRIMARY] Calling Gemini 2.5 Pro with Google Search grounding...`);
   console.log(`[${requestId}] ⏱️ Timeout: ${timeoutMs}ms, Max tokens: ${GEMINI_MAX_OUTPUT_TOKENS}`);
   
   const startTime = Date.now();
   
+  // NOTE: Google Search grounding is incompatible with responseMimeType: 'application/json'
+  // We must use text mode and extract JSON from the response
   const payload = {
     contents: [
       {
         role: 'user',
-        parts: [{ text: `${systemPrompt}\n\n${userMessage}` }]
+        parts: [{ text: `${systemPrompt}\n\n${userMessage}\n\nIMPORTANT: Your response MUST be a valid JSON object. Do not include any text before or after the JSON.` }]
       }
     ],
     generationConfig: {
-      responseMimeType: 'application/json',
       maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
+      // NOTE: responseMimeType: 'application/json' is NOT compatible with google_search grounding
     },
     // Enable Google Search grounding for real-time data across all report types
     tools: [
@@ -44,7 +67,6 @@ export async function generateWithGemini(
     ]
   };
   
-  // No AbortController - let fetch complete naturally within edge function's ~300s limit
   const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
     method: 'POST',
     headers: {
@@ -65,17 +87,36 @@ export async function generateWithGemini(
   const data = await response.json() as { 
     candidates?: Array<{ 
       content?: { parts?: Array<{ text?: string }> },
-      finishReason?: string 
+      finishReason?: string,
+      groundingMetadata?: {
+        searchEntryPoint?: { renderedContent?: string },
+        groundingChunks?: Array<{ web?: { uri?: string, title?: string } }>,
+        webSearchQueries?: string[]
+      }
     }> 
   };
+  
+  // Log grounding metadata if available
+  const groundingMetadata = data.candidates?.[0]?.groundingMetadata;
+  if (groundingMetadata) {
+    const searchQueries = groundingMetadata.webSearchQueries || [];
+    const sources = groundingMetadata.groundingChunks?.length || 0;
+    console.log(`[${requestId}] 🔍 Google Search grounding used: ${searchQueries.length} queries, ${sources} sources`);
+    if (searchQueries.length > 0) {
+      console.log(`[${requestId}] 🔍 Search queries: ${searchQueries.slice(0, 3).join(', ')}${searchQueries.length > 3 ? '...' : ''}`);
+    }
+  }
   
   if (!data.candidates?.[0]?.content?.parts?.[0]?.text) {
     console.error(`[${requestId}] ❌ Invalid Gemini response structure:`, JSON.stringify(data).slice(0, 500));
     throw new Error('Invalid Gemini response structure');
   }
   
-  const content = data.candidates[0].content.parts[0].text;
+  const rawContent = data.candidates[0].content.parts[0].text;
   const finishReason = data.candidates?.[0]?.finishReason;
+  
+  // Extract JSON from the text response (may be wrapped in markdown code blocks)
+  const content = extractJsonFromText(rawContent);
   
   console.log(`[${requestId}] ✅ [PRIMARY] Gemini 2.5 Pro succeeded in ${(duration/1000).toFixed(1)}s (finishReason: ${finishReason})`);
   

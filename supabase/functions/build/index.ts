@@ -1650,24 +1650,24 @@ YOU MUST:
       console.log(`[${requestId}] 🔄 Starting ONE-SHOT background generation...`);
       try {
         // Update progress to show generation started
-        await updateReportProgress(adminSupabase, slug, {
+        await updateReportProgress(slug, {
           stage: 'generation',
           progress: 10,
-          current_section: 'Generating complete report with Gemini 2.5 Pro',
-          sections_complete: 0,
-          sections_total: 1
-        });
+          currentSection: 'Generating complete report with Gemini 2.5 Pro',
+          sectionsComplete: 0,
+          sectionsTotal: 1
+        }, supabaseUrl, serviceRoleKey);
         
         let processedC1Data = await generateWithHybridAI(hybridOptions);
         
         // Update progress to show generation complete
-        await updateReportProgress(adminSupabase, slug, {
+        await updateReportProgress(slug, {
           stage: 'processing',
           progress: 80,
-          current_section: 'Processing and validating content',
-          sections_complete: 1,
-          sections_total: 1
-        });
+          currentSection: 'Processing and validating content',
+          sectionsComplete: 1,
+          sectionsTotal: 1
+        }, supabaseUrl, serviceRoleKey);
 
     // Detect if response is in Thesys format (component tree structure)
     const isThesysFormat = processedC1Data && 
