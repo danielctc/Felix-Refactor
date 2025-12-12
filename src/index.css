@@ -363,39 +363,49 @@ All colors MUST be HSL.
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
   }
 
-  /* Paragraph spacing inside report prose for better readability */
-  .report-prose .prose p,
-  .report-canvas .prose p,
-  .report-body .prose p {
-    margin-bottom: 1.75em;
-    line-height: 1.85;
+  /* Paragraph spacing inside report prose for better readability - GLOBAL RULES */
+  .prose p {
+    margin-bottom: 1.75em !important;
+    line-height: 1.85 !important;
   }
   
+  .prose p:last-child {
+    margin-bottom: 0 !important;
+  }
+  
+  /* Consecutive paragraphs need top margin too */
+  .prose p + p {
+    margin-top: 1.75em !important;
+  }
+  
+  /* Ensure prose inside Card components get proper spacing */
+  [class*="CardContent"] .prose p,
+  .report-prose .prose p,
+  .report-canvas .prose p,
+  .report-body .prose p,
+  .report-section .prose p {
+    margin-bottom: 1.75em !important;
+    line-height: 1.85 !important;
+  }
+  
+  [class*="CardContent"] .prose p:last-child,
   .report-prose .prose p:last-child,
   .report-canvas .prose p:last-child,
-  .report-body .prose p:last-child {
-    margin-bottom: 0;
+  .report-body .prose p:last-child,
+  .report-section .prose p:last-child {
+    margin-bottom: 0 !important;
   }
   
   .report-prose .prose ul,
   .report-prose .prose ol,
   .report-canvas .prose ul,
   .report-canvas .prose ol {
-    margin-top: 1.5em;
-    margin-bottom: 1.5em;
+    margin-top: 1.5em !important;
+    margin-bottom: 1.5em !important;
   }
   
   .report-prose .prose li {
-    margin-bottom: 0.75em;
-  }
-
-  .report-section .prose p {
-    margin-bottom: 1.5em;
-    line-height: 1.8;
-  }
-  
-  .report-section .prose p:last-child {
-    margin-bottom: 0;
+    margin-bottom: 0.75em !important;
   }
 
   /* Executive Summary */

@@ -30,15 +30,18 @@ const CHUNK_TOKEN_LIMITS: Record<string, number> = {
   comprehensive: 2500
 };
 
-// Timeout per chunk (30 seconds)
+// Timeout per chunk (30 seconds for Gemini, 45 seconds for OpenAI fallback)
 const CHUNK_TIMEOUT_MS = 30000;
+const OPENAI_CHUNK_TIMEOUT_MS = 45000;
 
-// Model configuration
-const PRIMARY_MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-5-mini-2025-08-07";
-const FALLBACK_MODEL = "gpt-4o-mini";
+// Model configuration - Gemini PRIMARY, OpenAI fallback
+const PRIMARY_GEMINI_MODEL = "gemini-2.5-flash";
+const FALLBACK_OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-5-mini-2025-08-07";
+const LEGACY_OPENAI_MODEL = "gpt-4o-mini";
 
-// Fallback providers
+// Provider API keys
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const PERPLEXITY_API_KEY = Deno.env.get("PERPLEXITY_API_KEY");
 
 // Build model-aware request body
@@ -82,14 +85,11 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
   } = options;
 
   console.log(`[${requestId}] 🔄 Starting chunked generation with ${sections.length} sections (detail: ${detailLevel})`);
-  console.log(`[${requestId}] 🤖 Primary model: ${PRIMARY_MODEL}, Fallback: ${FALLBACK_MODEL}`);
+  console.log(`[${requestId}] 🤖 Model priority: Gemini (${PRIMARY_GEMINI_MODEL}) -> OpenAI (${FALLBACK_OPENAI_MODEL}) -> Perplexity`);
 
-  const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-  if (!OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY is not configured");
+  if (!GEMINI_API_KEY && !OPENAI_API_KEY) {
+    throw new Error("Neither GEMINI_API_KEY nor OPENAI_API_KEY is configured");
   }
-
-  const endpoint = "https://api.openai.com/v1/chat/completions";
 
   // Get token limit for this detail level
   const chunkTokenLimit = CHUNK_TOKEN_LIMITS[detailLevel] || CHUNK_TOKEN_LIMITS.balanced;
@@ -128,7 +128,7 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
         current_section: section.name,
         sections_complete: i,
         sections_total: sections.length,
-        estimated_time_remaining: (sections.length - i) * 30, // 30 seconds per section
+        estimated_time_remaining: (sections.length - i) * 30,
         updated_at: new Date().toISOString()
       });
 
@@ -136,73 +136,12 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
     const sectionPrompt = buildSectionPrompt(section, subject, sectionNumber, sections.length, customization);
     
     let sectionData: any = null;
-    let attemptedPrimary = false;
-    let attemptedFallback = false;
     
-    // Try primary model first (GPT-5)
-    try {
-      console.log(`[${requestId}] 🚀 Trying primary model (${PRIMARY_MODEL}) for section ${sectionNumber}...`);
-      attemptedPrimary = true;
-      
-      sectionData = await generateSingleSectionWithTimeout(
-        requestId,
-        sectionNumber,
-        section,
-        sectionPrompt,
-        detailPromptInstructions,
-        themePrompt,
-        endpoint,
-        OPENAI_API_KEY,
-        PRIMARY_MODEL,
-        0,
-        chunkTokenLimit
-      );
-      
-      if (sectionData) {
-        const sectionJSON = JSON.stringify(sectionData);
-        const estimatedTokens = sectionJSON.length / 4;
-        console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with ${PRIMARY_MODEL} (${estimatedTokens} tokens)`);
-        await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
-      }
-    } catch (primaryError) {
-      const errorMessage = primaryError instanceof Error ? primaryError.message : String(primaryError);
-      console.warn(`[${requestId}] ⚠️ Primary model (${PRIMARY_MODEL}) failed for section ${sectionNumber}: ${errorMessage}`);
-      
-      // Try fallback model (gpt-4o-mini)
+    // ========== PRIMARY: Try Gemini first ==========
+    if (GEMINI_API_KEY) {
       try {
-        console.log(`[${requestId}] 🔄 Trying fallback model (${FALLBACK_MODEL}) for section ${sectionNumber}...`);
-        attemptedFallback = true;
+        console.log(`[${requestId}] 🚀 [PRIMARY] Trying Gemini (${PRIMARY_GEMINI_MODEL}) for section ${sectionNumber}...`);
         
-        sectionData = await generateSingleSectionWithTimeout(
-          requestId,
-          sectionNumber,
-          section,
-          sectionPrompt,
-          detailPromptInstructions,
-          themePrompt,
-          endpoint,
-          OPENAI_API_KEY,
-          FALLBACK_MODEL,
-          0,
-          chunkTokenLimit
-        );
-        
-        if (sectionData) {
-          const sectionJSON = JSON.stringify(sectionData);
-          const estimatedTokens = sectionJSON.length / 4;
-          console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with ${FALLBACK_MODEL} (${estimatedTokens} tokens)`);
-          await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
-        }
-      } catch (fallbackError) {
-        const fallbackErrorMessage = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
-        console.warn(`[${requestId}] ⚠️ Fallback model (${FALLBACK_MODEL}) failed for section ${sectionNumber}: ${fallbackErrorMessage}`);
-      }
-    }
-    
-    // Try Gemini if OpenAI models failed
-    if (!sectionData && GEMINI_API_KEY) {
-      try {
-        console.log(`[${requestId}] 🔄 Trying Gemini fallback for section ${sectionNumber}...`);
         sectionData = await generateSectionWithGemini(
           requestId,
           sectionNumber,
@@ -214,19 +153,80 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
         );
         
         if (sectionData) {
-          console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with Gemini fallback`);
+          const sectionJSON = JSON.stringify(sectionData);
+          const estimatedTokens = sectionJSON.length / 4;
+          console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with Gemini (${estimatedTokens} tokens)`);
           await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
         }
       } catch (geminiError) {
-        const geminiErrorMessage = geminiError instanceof Error ? geminiError.message : String(geminiError);
-        console.warn(`[${requestId}] ⚠️ Gemini fallback failed for section ${sectionNumber}: ${geminiErrorMessage}`);
+        const errorMessage = geminiError instanceof Error ? geminiError.message : String(geminiError);
+        console.warn(`[${requestId}] ⚠️ [PRIMARY] Gemini failed for section ${sectionNumber}: ${errorMessage}`);
       }
     }
     
-    // Try Perplexity if all else failed
+    // ========== FALLBACK 1: Try OpenAI if Gemini failed ==========
+    if (!sectionData && OPENAI_API_KEY) {
+      try {
+        console.log(`[${requestId}] 🔄 [FALLBACK 1] Trying OpenAI (${FALLBACK_OPENAI_MODEL}) for section ${sectionNumber}...`);
+        
+        sectionData = await generateSingleSectionWithTimeout(
+          requestId,
+          sectionNumber,
+          section,
+          sectionPrompt,
+          detailPromptInstructions,
+          themePrompt,
+          "https://api.openai.com/v1/chat/completions",
+          OPENAI_API_KEY,
+          FALLBACK_OPENAI_MODEL,
+          0,
+          chunkTokenLimit
+        );
+        
+        if (sectionData) {
+          const sectionJSON = JSON.stringify(sectionData);
+          const estimatedTokens = sectionJSON.length / 4;
+          console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with OpenAI (${estimatedTokens} tokens)`);
+          await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
+        }
+      } catch (openaiError) {
+        const errorMessage = openaiError instanceof Error ? openaiError.message : String(openaiError);
+        console.warn(`[${requestId}] ⚠️ [FALLBACK 1] OpenAI failed for section ${sectionNumber}: ${errorMessage}`);
+        
+        // Try legacy OpenAI model
+        try {
+          console.log(`[${requestId}] 🔄 [FALLBACK 1b] Trying legacy OpenAI (${LEGACY_OPENAI_MODEL}) for section ${sectionNumber}...`);
+          
+          sectionData = await generateSingleSectionWithTimeout(
+            requestId,
+            sectionNumber,
+            section,
+            sectionPrompt,
+            detailPromptInstructions,
+            themePrompt,
+            "https://api.openai.com/v1/chat/completions",
+            OPENAI_API_KEY,
+            LEGACY_OPENAI_MODEL,
+            0,
+            chunkTokenLimit
+          );
+          
+          if (sectionData) {
+            console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with legacy OpenAI`);
+            await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
+          }
+        } catch (legacyError) {
+          const legacyErrorMessage = legacyError instanceof Error ? legacyError.message : String(legacyError);
+          console.warn(`[${requestId}] ⚠️ [FALLBACK 1b] Legacy OpenAI failed for section ${sectionNumber}: ${legacyErrorMessage}`);
+        }
+      }
+    }
+    
+    
+    // ========== FALLBACK 2: Try Perplexity as last resort ==========
     if (!sectionData && PERPLEXITY_API_KEY) {
       try {
-        console.log(`[${requestId}] 🔄 Trying Perplexity fallback for section ${sectionNumber}...`);
+        console.log(`[${requestId}] 🔄 [FALLBACK 2] Trying Perplexity for section ${sectionNumber}...`);
         sectionData = await generateSectionWithPerplexity(
           requestId,
           sectionNumber,
@@ -238,12 +238,12 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
         );
         
         if (sectionData) {
-          console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with Perplexity fallback`);
+          console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with Perplexity`);
           await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
         }
       } catch (perplexityError) {
         const perplexityErrorMessage = perplexityError instanceof Error ? perplexityError.message : String(perplexityError);
-        console.warn(`[${requestId}] ⚠️ Perplexity fallback failed for section ${sectionNumber}: ${perplexityErrorMessage}`);
+        console.warn(`[${requestId}] ⚠️ [FALLBACK 2] Perplexity failed for section ${sectionNumber}: ${perplexityErrorMessage}`);
       }
     }
     

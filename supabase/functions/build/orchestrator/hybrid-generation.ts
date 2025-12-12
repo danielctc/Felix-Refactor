@@ -60,13 +60,14 @@ export function getComparisonOptimizations(vendorCount: number): ComparisonOptim
 }
 
 /**
- * Single-pass OpenAI generation with inline charts (replaces hybrid GPT-5 + Claude approach)
+ * Hybrid AI Content Generation - Gemini PRIMARY, OpenAI fallback, Perplexity for charts
  */
 export async function generateWithHybridAI(options: HybridGenerationOptions): Promise<any> {
   const { requestId, subject, report_type, expectedChartCount, userMessage, controlFrame, detailLevel } = options;
   const startTime = Date.now();
   
-  console.log(`[${requestId}] 🔄 Starting OpenAI generation with inline charts`);
+  console.log(`[${requestId}] 🔄 Starting Gemini-primary generation (non-premium)`);
+  console.log(`[${requestId}] 📋 Model priority: Gemini (primary) -> OpenAI (fallback) -> Perplexity (last resort)`);
   
   // Get optimized settings for comparison reports
   const isComparison = report_type === 'comparison';
@@ -79,7 +80,7 @@ export async function generateWithHybridAI(options: HybridGenerationOptions): Pr
   }
   
   try {
-    // ========== PHASE 1: GPT-5 for Content ==========
+    // ========== PHASE 1: Gemini PRIMARY for Content ==========
     const contentStartTime = Date.now();
     
     const isolationInstructions = generateContentIsolationInstructions(subject);
@@ -132,11 +133,6 @@ FOCUS: ${reportTypeFocus}
 
 ${isolationInstructions}`;
 
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-    if (!OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY is not configured');
-    }
-
     const contentMessages = buildThesysMessages(
       contentSystemPrompt,
       controlFrame,
@@ -145,85 +141,117 @@ ${isolationInstructions}`;
     
     console.log(`[${requestId}] 📝 Using lean prompt (${contentSystemPrompt.length} chars) with ${maxTokens} max tokens for ${detailLevel || 'balanced'} detail`);
     
-    const contentPayload = {
-      model: OPENAI_MODEL,
-      messages: contentMessages,
-      response_format: { type: "json_object" },
-      max_completion_tokens: maxTokens
-    };
-    
-    console.log(`[${requestId}] 📝 Attempting OpenAI GPT-5 for content generation...`);
-    
     let contentJSON: any;
     let contentDuration: number;
-    let usedFallback = false;
+    let usedProvider = 'gemini';
     
-    // Try OpenAI first, fallback to Lovable AI (Gemini) if it fails
+    // ========== PRIMARY: Try Google Gemini first ==========
     try {
-      const contentResponse = await fetchWithTimeout(
-        OPENAI_API_URL,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${OPENAI_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(contentPayload),
-        },
-        OPENAI_TIMEOUT_MS,
+      console.log(`[${requestId}] 🚀 [PRIMARY] Attempting Google Gemini for content generation...`);
+      
+      const geminiStartTime = Date.now();
+      const geminiContent = await generateWithGemini(
         requestId,
-        0 // No retries - go straight to Gemini fallback
+        contentSystemPrompt,
+        userMessage,
+        GEMINI_TIMEOUT_MS
       );
       
-      if (!contentResponse.ok) {
-        const errorText = await contentResponse.text();
-        console.error(`[${requestId}] ❌ OpenAI API error (${contentResponse.status}):`, errorText);
-        throw new Error(`OpenAI content generation failed: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
-      }
+      let cleanedContent = cleanupThesysContent(geminiContent);
+      contentJSON = safeJSONParse(cleanedContent, requestId);
+      contentDuration = Date.now() - geminiStartTime;
       
-      const responseText = await contentResponse.text();
-      console.log(`[${requestId}] OpenAI raw response (first 500 chars):`, responseText.substring(0, 500));
+      console.log(`[${requestId}] ✅ [PRIMARY] Gemini content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
       
-      const contentData = JSON.parse(responseText);
+    } catch (geminiError: any) {
+      // Gemini failed - try OpenAI as fallback
+      console.warn(`[${requestId}] ⚠️ [PRIMARY] Gemini failed: ${geminiError.message}`);
+      console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] Gemini (90s) -> OpenAI (60s) -> Perplexity (120s)`);
       
-      if (!contentData.choices?.[0]?.message) {
-        throw new Error('Invalid response structure from OpenAI');
-      }
+      usedProvider = 'openai';
       
-      let content = contentData.choices[0].message.content;
-      content = cleanupThesysContent(content);
+      const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
       
-      contentJSON = JSON.parse(content);
-      contentDuration = Date.now() - contentStartTime;
-      
-      console.log(`[${requestId}] ✅ OpenAI content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
-      
-    } catch (openaiError: any) {
-      // OpenAI failed - try Google Gemini Direct as primary fallback
-      console.warn(`[${requestId}] ⚠️ [PRIMARY] OpenAI failed: ${openaiError.message}`);
-      console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] OpenAI (60s) -> Gemini Direct (90s) -> Perplexity (120s)`);
-      
-      usedFallback = true;
-      const fallbackStartTime = Date.now();
-      
-      try {
-        console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying Google Gemini Direct API...`);
-        const fallbackContent = await generateWithGemini(
-          requestId,
-          contentSystemPrompt,
-          userMessage,
-          GEMINI_TIMEOUT_MS
-        );
-        
-        let cleanedContent = cleanupThesysContent(fallbackContent);
-        contentJSON = safeJSONParse(cleanedContent, requestId);
-        contentDuration = Date.now() - fallbackStartTime;
-        
-        console.log(`[${requestId}] ✅ [FALLBACK 1] Gemini Direct succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
-      } catch (geminiError: any) {
-        // Gemini failed - try Perplexity as final fallback
-        console.warn(`[${requestId}] ⚠️ [FALLBACK 1] Gemini Direct failed: ${geminiError.message}`);
-        console.log(`[${requestId}] 🔄 [FALLBACK 2/2] Trying Perplexity Sonar Pro...`);
+      if (OPENAI_API_KEY) {
+        try {
+          console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying OpenAI GPT-5...`);
+          
+          const contentPayload = {
+            model: OPENAI_MODEL,
+            messages: contentMessages,
+            response_format: { type: "json_object" },
+            max_completion_tokens: maxTokens
+          };
+          
+          const openaiStartTime = Date.now();
+          const contentResponse = await fetchWithTimeout(
+            OPENAI_API_URL,
+            {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${OPENAI_API_KEY}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(contentPayload),
+            },
+            OPENAI_TIMEOUT_MS,
+            requestId,
+            0
+          );
+          
+          if (!contentResponse.ok) {
+            const errorText = await contentResponse.text();
+            throw new Error(`OpenAI API error: ${contentResponse.status} - ${errorText.slice(0, 200)}`);
+          }
+          
+          const responseText = await contentResponse.text();
+          const contentData = JSON.parse(responseText);
+          
+          if (!contentData.choices?.[0]?.message) {
+            throw new Error('Invalid response structure from OpenAI');
+          }
+          
+          let content = contentData.choices[0].message.content;
+          content = cleanupThesysContent(content);
+          
+          contentJSON = JSON.parse(content);
+          contentDuration = Date.now() - openaiStartTime;
+          
+          console.log(`[${requestId}] ✅ [FALLBACK 1] OpenAI succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
+          
+        } catch (openaiError: any) {
+          console.warn(`[${requestId}] ⚠️ [FALLBACK 1] OpenAI failed: ${openaiError.message}`);
+          
+          // Try Perplexity as last resort
+          console.log(`[${requestId}] 🔄 [FALLBACK 2/2] Trying Perplexity Sonar Pro...`);
+          usedProvider = 'perplexity';
+          
+          try {
+            const perplexityStartTime = Date.now();
+            const perplexityContent = await generateWithPerplexity(
+              requestId,
+              contentSystemPrompt,
+              userMessage,
+              PERPLEXITY_TIMEOUT_MS
+            );
+            
+            let cleanedContent = cleanupThesysContent(perplexityContent);
+            contentJSON = safeJSONParse(cleanedContent, requestId);
+            contentDuration = Date.now() - perplexityStartTime;
+            
+            console.log(`[${requestId}] ✅ [FALLBACK 2] Perplexity succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
+          } catch (perplexityError: any) {
+            console.error(`[${requestId}] ❌ ALL PROVIDERS FAILED:`);
+            console.error(`[${requestId}]   - Gemini (90s): ${geminiError.message}`);
+            console.error(`[${requestId}]   - OpenAI (60s): ${openaiError.message}`);
+            console.error(`[${requestId}]   - Perplexity (120s): ${perplexityError.message}`);
+            throw new Error(`All AI providers failed. Gemini: ${geminiError.message}. OpenAI: ${openaiError.message}. Perplexity: ${perplexityError.message}`);
+          }
+        }
+      } else {
+        // No OpenAI key, try Perplexity directly
+        console.log(`[${requestId}] 🔄 [FALLBACK] No OpenAI key, trying Perplexity...`);
+        usedProvider = 'perplexity';
         
         try {
           const perplexityStartTime = Date.now();
@@ -238,23 +266,17 @@ ${isolationInstructions}`;
           contentJSON = safeJSONParse(cleanedContent, requestId);
           contentDuration = Date.now() - perplexityStartTime;
           
-          console.log(`[${requestId}] ✅ [FALLBACK 2] Perplexity succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
+          console.log(`[${requestId}] ✅ Perplexity succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
         } catch (perplexityError: any) {
-          // All three providers failed
           console.error(`[${requestId}] ❌ ALL PROVIDERS FAILED:`);
-          console.error(`[${requestId}]   - OpenAI (60s): ${openaiError.message}`);
-          console.error(`[${requestId}]   - Gemini Direct (90s): ${geminiError.message}`);
-          console.error(`[${requestId}]   - Perplexity (120s): ${perplexityError.message}`);
-          throw new Error(`All AI providers failed. OpenAI: ${openaiError.message}. Gemini: ${geminiError.message}. Perplexity: ${perplexityError.message}`);
+          console.error(`[${requestId}]   - Gemini: ${geminiError.message}`);
+          console.error(`[${requestId}]   - Perplexity: ${perplexityError.message}`);
+          throw new Error(`All AI providers failed. Gemini: ${geminiError.message}. Perplexity: ${perplexityError.message}`);
         }
       }
     }
     
-    if (usedFallback) {
-      console.log(`[${requestId}] ℹ️ Report generated using fallback provider (Gemini Direct or Perplexity)`);
-    }
-    
-    console.log(`[${requestId}] ✅ OpenAI content generation complete (${(contentDuration / 1000).toFixed(1)}s)`);
+    console.log(`[${requestId}] ✅ Content generation complete using ${usedProvider} (${(contentDuration / 1000).toFixed(1)}s)`);
     
     // ========== VALIDATION: Check Chart Generation ==========
     const chartCount = countV2Charts(contentJSON);
