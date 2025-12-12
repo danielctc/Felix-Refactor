@@ -15,6 +15,7 @@ import { REPORT_TYPE_WIZARD_MAPPING } from "@/features/report-wizard/reportTypeW
 import { useWizardTemplates } from "@/features/custom-wizards";
 import { usePremiumStatus } from "@/hooks/usePremiumStatus";
 import { usePublicPremiumReports } from "@/features/reports/usePublicPremiumReports";
+import { useDashboardAuth } from "@/features/dashboards/auth";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import heroOfficeScene from "@/assets/hero-office-scene.jpg";
@@ -118,8 +119,7 @@ function MyReportsContent() {
 
   // Fetch public premium reports
   const { data: publicPremiumReports = [], isPending: loadingPublicReports } = usePublicPremiumReports();
-
-  // Filter out the main 4 core report types
+  const { isAdmin } = useDashboardAuth();
   const EXCLUDED_SLUGS = [
     REPORT_TYPE_WIZARD_MAPPING.comparison,
     REPORT_TYPE_WIZARD_MAPPING.vendor,
@@ -161,63 +161,65 @@ function MyReportsContent() {
       </div>
       
       <div className="space-y-12 relative z-10">
-        {/* Quick Generate Section */}
-        <section>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <Zap className="h-5 w-5 text-primary" />
-                  <h2 className="text-2xl font-bold">Quick Generate</h2>
-                  <Badge variant="secondary" className="ml-2 bg-gradient-to-r from-emerald-400 to-teal-500 text-white">
-                    Fast
-                  </Badge>
+        {/* Quick Generate Section - Admin Only */}
+        {isAdmin && (
+          <section>
+            <div className="grid gap-6 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <div className="mb-6">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Zap className="h-5 w-5 text-primary" />
+                    <h2 className="text-2xl font-bold">Quick Generate</h2>
+                    <Badge variant="secondary" className="ml-2 bg-gradient-to-r from-emerald-400 to-teal-500 text-white">
+                      Fast
+                    </Badge>
+                  </div>
+                  <p className="text-muted-foreground">
+                    Generate a complete report in seconds with one-shot AI generation
+                  </p>
                 </div>
-                <p className="text-muted-foreground">
-                  Generate a complete report in seconds with one-shot AI generation
-                </p>
+                <QuickGenerateCard />
               </div>
-              <QuickGenerateCard />
-            </div>
-            
-            <div>
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="text-lg font-semibold text-muted-foreground">Or use guided builds</h3>
+              
+              <div>
+                <div className="mb-6">
+                  <div className="flex items-center gap-2 mb-2">
+                    <TrendingUp className="h-5 w-5 text-muted-foreground" />
+                    <h3 className="text-lg font-semibold text-muted-foreground">Or use guided builds</h3>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Multi-step wizards for more control
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Multi-step wizards for more control
-                </p>
-              </div>
-              <div className="grid gap-3">
-                {MAIN_REPORT_TYPES.slice(0, 2).map((type) => (
-                  <Card 
-                    key={type.id} 
-                    className="cursor-pointer hover:border-primary/50 transition-colors"
-                    onClick={() => handleReportTypeClick(type.slug)}
+                <div className="grid gap-3">
+                  {MAIN_REPORT_TYPES.slice(0, 2).map((type) => (
+                    <Card 
+                      key={type.id} 
+                      className="cursor-pointer hover:border-primary/50 transition-colors"
+                      onClick={() => handleReportTypeClick(type.slug)}
+                    >
+                      <CardHeader className="p-4">
+                        <CardTitle className="text-sm">{type.name}</CardTitle>
+                        <CardDescription className="text-xs line-clamp-1">{type.description}</CardDescription>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-xs text-muted-foreground"
+                    onClick={() => {
+                      const section = document.getElementById('guided-builds');
+                      section?.scrollIntoView({ behavior: 'smooth' });
+                    }}
                   >
-                    <CardHeader className="p-4">
-                      <CardTitle className="text-sm">{type.name}</CardTitle>
-                      <CardDescription className="text-xs line-clamp-1">{type.description}</CardDescription>
-                    </CardHeader>
-                  </Card>
-                ))}
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="text-xs text-muted-foreground"
-                  onClick={() => {
-                    const section = document.getElementById('guided-builds');
-                    section?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                >
-                  View all guided builds →
-                </Button>
+                    View all guided builds →
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Section 1: Guided Report Builds */}
         <section id="guided-builds">

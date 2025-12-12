@@ -60,14 +60,16 @@ Deno.serve(async (req) => {
     const researchPrompt = `
 You are an expert technology research analyst creating a comprehensive report. Write in US English only.
 
-**Subject:** ${subject || 'Technology Analysis'}
-**Report Type:** ${reportType || 'analysis'}
+**Topic:** ${subject || 'Technology Analysis'}
+**Analysis Type:** ${reportType || 'analysis'}
 
 **Research Request:**
 ${prompt}
 
 **Instructions:**
-Generate a detailed, well-structured research report that includes:
+Generate a detailed, well-structured research report. Do NOT include any meta information like date, author, or "prepared by" at the start. Start directly with a compelling title and then the content.
+
+The report should include:
 
 1. **Executive Summary** - A concise overview of key findings (2-3 paragraphs)
 
@@ -92,7 +94,8 @@ Generate a detailed, well-structured research report that includes:
 6. **Conclusion** - Summarize the key takeaways
 
 **Formatting:**
-- Use markdown formatting with proper headers (# for title, ## for sections, ### for subsections)
+- Start with a clear # Title (no date, no author, no metadata)
+- Use markdown formatting with proper headers (## for sections, ### for subsections)
 - Use US English spelling and grammar throughout (e.g., "analyze" not "analyse", "color" not "colour")
 - Include bullet points for easy scanning
 - Add relevant statistics and data points
