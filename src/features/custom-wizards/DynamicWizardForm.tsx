@@ -56,37 +56,59 @@ export const DynamicWizardForm = ({ schema, onSubmit, preview }: DynamicWizardFo
           />
         );
 
-      case "select":
-        return (
-          <FormField
-            key={field.id}
-            control={form.control}
-            name={field.id}
-            render={({ field: formField }) => (
-              <FormItem>
-                <FormLabel>{field.label} {field.required && "*"}</FormLabel>
-                <Select onValueChange={formField.onChange} defaultValue={formField.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder={field.placeholder} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {(field.options || []).map((opt: any) => {
-                      const value = typeof opt === 'string' ? opt : opt.value;
-                      const label = typeof opt === 'string' ? opt : opt.label;
-                      return (
-                        <SelectItem key={value} value={value}>{label}</SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-                {field.description && <FormDescription>{field.description}</FormDescription>}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+      case "select": {
+        const watchedValue = form.watch(field.id);
+        const hasOtherOption = (field.options || []).some((opt: any) => 
+          (typeof opt === 'string' ? opt : opt.value) === 'other'
         );
+        
+        return (
+          <div key={field.id} className="space-y-2">
+            <FormField
+              control={form.control}
+              name={field.id}
+              render={({ field: formField }) => (
+                <FormItem>
+                  <FormLabel>{field.label} {field.required && "*"}</FormLabel>
+                  <Select onValueChange={formField.onChange} defaultValue={formField.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={field.placeholder} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {(field.options || []).map((opt: any) => {
+                        const value = typeof opt === 'string' ? opt : opt.value;
+                        const label = typeof opt === 'string' ? opt : opt.label;
+                        return (
+                          <SelectItem key={value} value={value}>{label}</SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {field.description && <FormDescription>{field.description}</FormDescription>}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {hasOtherOption && watchedValue === 'other' && (
+              <FormField
+                control={form.control}
+                name={`${field.id}Other`}
+                render={({ field: otherField }) => (
+                  <FormItem>
+                    <FormLabel>Please specify</FormLabel>
+                    <FormControl>
+                      <Input {...otherField} placeholder="Enter your custom option..." />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+          </div>
+        );
+      }
 
       case "checkbox":
         // Handle checkbox arrays for multi-select
