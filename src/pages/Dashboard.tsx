@@ -214,6 +214,14 @@ export default function Dashboard() {
       return true;
     }
     
+    // Thesys tree format: { thesys: { tree: { root: { type: "Report", children: [...] } } } }
+    if (typeof dashboard.c1_response === "object" && 
+        !Array.isArray(dashboard.c1_response) &&
+        "thesys" in dashboard.c1_response &&
+        typeof (dashboard.c1_response as any).thesys?.tree?.root === "object") {
+      return true;
+    }
+    
     // Array of components: [{ component: "Card", props: {...} }, ...]
     if (Array.isArray(dashboard.c1_response) && 
         dashboard.c1_response.length > 0 &&
@@ -243,6 +251,65 @@ export default function Dashboard() {
            !("component" in response) &&
            (Array.isArray(response.sections) || typeof response.reportTitle === "string");
   }, [dashboard?.c1_response]);
+
+  // Transform thesys.tree.root format to ThesysRenderer format
+  const thesysData = useMemo(() => {
+    if (!dashboard?.c1_response || !isThesysFormat) return null;
+    
+    const response = dashboard.c1_response as Record<string, unknown>;
+    
+    // If already has component key, return as-is
+    if ("component" in response) {
+      return response;
+    }
+    
+    // If has _type and children (root structure), transform to component format
+    if ("_type" in response && "children" in response) {
+      return response;
+    }
+    
+    // If has thesys.tree.root, transform to component format
+    if ("thesys" in response) {
+      const thesys = response.thesys as any;
+      const root = thesys?.tree?.root;
+      if (root && typeof root === "object") {
+        // Transform { type: "Report", props: {...}, children: [...] } 
+        // to { component: "Report", props: { ..., children: [...] } } format
+        const transformNode = (node: any): any => {
+          if (!node || typeof node !== "object") return node;
+          
+          if (node.type) {
+            const transformed: any = {
+              component: node.type,
+              props: { ...node.props }
+            };
+            
+            if (Array.isArray(node.children) && node.children.length > 0) {
+              transformed.props.children = node.children.map(transformNode);
+            }
+            
+            return transformed;
+          }
+          return node;
+        };
+        
+        const transformedComponent = transformNode(root);
+        
+        // ThesysRenderer expects { component: ThesysComponent } at root level
+        // The transformedComponent IS the ThesysComponent already
+        return {
+          component: transformedComponent,
+          demo_availability: response.demo_availability,
+          partners: response.partners,
+          sentiment: response.sentiment,
+          risk_and_remedy: response.risk_and_remedy,
+          innovation_analysis: response.innovation_analysis,
+        };
+      }
+    }
+    
+    return response;
+  }, [dashboard?.c1_response, isThesysFormat]);
 
   const lastUpdated = useMemo(() => {
     if (!dashboard?.updated_at) return null;
@@ -609,9 +676,9 @@ export default function Dashboard() {
               <ReportThemeProvider theme={C1_THEMES.default}>
                 <ComparisonReportRenderer data={dashboard.c1_response as any} />
               </ReportThemeProvider>
-            ) : isThesysFormat ? (
+            ) : isThesysFormat && thesysData ? (
               <ReportThemeProvider theme={C1_THEMES.thesys}>
-                <ThesysRenderer data={dashboard.c1_response as any} />
+                <ThesysRenderer data={thesysData as any} />
               </ReportThemeProvider>
             ) : (
               <>
