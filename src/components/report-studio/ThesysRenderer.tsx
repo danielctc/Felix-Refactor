@@ -3423,17 +3423,75 @@ function renderSectionCard(
     isChartComponent(comp.component) && !hasValidChartData(comp)
   );
   
+  // Extract section number if present (e.g., "1. Core Architecture" -> 1)
+  const titleText = headerProps.title || '';
+  const sectionNumberMatch = titleText.match(/^(\d+)\.\s*/);
+  const sectionNumber = sectionNumberMatch ? parseInt(sectionNumberMatch[1]) : null;
+  const titleWithoutNumber = sectionNumber ? titleText.replace(/^\d+\.\s*/, '') : titleText;
+  
+  // Choose gradient colors based on section number for visual variety
+  const gradientVariants = [
+    'from-violet-500/20 via-purple-500/10 to-transparent',
+    'from-blue-500/20 via-cyan-500/10 to-transparent',
+    'from-emerald-500/20 via-teal-500/10 to-transparent',
+    'from-amber-500/20 via-orange-500/10 to-transparent',
+    'from-rose-500/20 via-pink-500/10 to-transparent',
+    'from-indigo-500/20 via-blue-500/10 to-transparent',
+    'from-teal-500/20 via-emerald-500/10 to-transparent',
+    'from-fuchsia-500/20 via-purple-500/10 to-transparent',
+    'from-sky-500/20 via-blue-500/10 to-transparent',
+  ];
+  
+  const accentVariants = [
+    'from-violet-500 to-purple-600',
+    'from-blue-500 to-cyan-600',
+    'from-emerald-500 to-teal-600',
+    'from-amber-500 to-orange-600',
+    'from-rose-500 to-pink-600',
+    'from-indigo-500 to-blue-600',
+    'from-teal-500 to-emerald-600',
+    'from-fuchsia-500 to-purple-600',
+    'from-sky-500 to-blue-600',
+  ];
+  
+  const variantIndex = sectionNumber ? (sectionNumber - 1) % gradientVariants.length : index % gradientVariants.length;
+  const bgGradient = gradientVariants[variantIndex];
+  const accentGradient = accentVariants[variantIndex];
+  
   return (
-    <Card key={`section-${index}`} className="overflow-hidden pdf-no-break">
-      <CardHeader className="bg-background/80 border-b border-border/40">
+    <Card key={`section-${index}`} className="overflow-hidden pdf-no-break border-0 shadow-lg">
+      <CardHeader className={`relative bg-gradient-to-r ${bgGradient} border-b border-border/20 py-6`}>
+        {/* Decorative background pattern */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+        }} />
+        
         {headerProps.title && (
-          <CardTitle className="text-2xl relative inline-block pb-2">
-            {headerProps.title}
-            <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
-          </CardTitle>
+          <div className="relative flex items-start gap-4">
+            {/* Section number badge */}
+            {sectionNumber && (
+              <div className={`flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${accentGradient} flex items-center justify-center shadow-lg`}>
+                <span className="text-white font-bold text-lg">{sectionNumber}</span>
+              </div>
+            )}
+            
+            <div className="flex-1 min-w-0">
+              <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
+                {titleWithoutNumber}
+              </CardTitle>
+              
+              {/* Animated underline accent */}
+              <div className="mt-3 flex items-center gap-2">
+                <div className={`h-1 w-20 rounded-full bg-gradient-to-r ${accentGradient}`} />
+                <div className={`h-1 w-8 rounded-full bg-gradient-to-r ${accentGradient} opacity-60`} />
+                <div className={`h-1 w-3 rounded-full bg-gradient-to-r ${accentGradient} opacity-30`} />
+              </div>
+            </div>
+          </div>
         )}
+        
         {headerProps.subtitle && (
-          <CardDescription className="text-base mt-2 text-foreground/80 max-w-prose">
+          <CardDescription className="text-base mt-4 text-foreground/70 max-w-prose ml-16">
             {headerProps.subtitle}
           </CardDescription>
         )}
