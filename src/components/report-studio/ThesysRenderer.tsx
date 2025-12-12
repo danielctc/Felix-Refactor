@@ -1191,13 +1191,13 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'Paragraph':
-      // Enhanced paragraph component with markdown support
+      // Enhanced paragraph component with markdown support and proper spacing
       const paragraphText = props.text || props.children || '';
       
       return (
         <div key={key} className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {paragraphText}
+            {formatMarkdownWithParagraphs(paragraphText)}
           </ReactMarkdown>
         </div>
       );
@@ -2786,8 +2786,7 @@ function splitIntoParagraphs(text: string): string[] {
   let paragraphs = text.split(/\n\n+/).filter(p => p.trim());
   
   // If only one paragraph and it's long, try to split at sentence boundaries
-  // More aggressive splitting - every 2-3 sentences (around 200-250 chars)
-  if (paragraphs.length === 1 && paragraphs[0].length > 250) {
+  if (paragraphs.length === 1 && paragraphs[0].length > 200) {
     const sentences = paragraphs[0].match(/[^.!?]+[.!?]+\s*/g) || [paragraphs[0]];
     paragraphs = [];
     let currentParagraph = '';
@@ -2806,6 +2805,20 @@ function splitIntoParagraphs(text: string): string[] {
   }
   
   return paragraphs.length > 0 ? paragraphs : [text];
+}
+
+// Format markdown content with proper paragraph breaks
+function formatMarkdownWithParagraphs(text: string): string {
+  if (!text || typeof text !== 'string') return '';
+  
+  // If text already has double newlines, it's already formatted
+  if (text.includes('\n\n')) {
+    return text;
+  }
+  
+  // Split into paragraphs and rejoin with double newlines
+  const paragraphs = splitIntoParagraphs(text);
+  return paragraphs.join('\n\n');
 }
 
 // ============================================================================
