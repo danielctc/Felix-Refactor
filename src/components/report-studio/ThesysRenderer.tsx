@@ -56,6 +56,7 @@ import { Textarea } from "@/components/ui/textarea";
 import * as Icons from "lucide-react";
 import { Play, ListOrdered, Settings, ExternalLink, Calendar, CheckCircle } from 'lucide-react';
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, RadarChart, Radar, RadialBar, RadialBarChart,
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -1190,15 +1191,14 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'Paragraph':
-      // Enhanced paragraph component - split long text into readable chunks
+      // Enhanced paragraph component with markdown support
       const paragraphText = props.text || props.children || '';
-      const paragraphs = splitIntoParagraphs(paragraphText);
       
       return (
-        <div key={key} className="space-y-6">
-          {paragraphs.map((p, i) => (
-            <p key={i} className="text-base text-muted-foreground leading-8 break-words">{p}</p>
-          ))}
+        <div key={key} className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            {paragraphText}
+          </ReactMarkdown>
         </div>
       );
 
