@@ -102,8 +102,8 @@ Provide specific data points, statistics, and actionable insights.
         description: `Your ${reportType} report is ready to view.`
       });
 
-      // Navigate to the report
-      navigate(`/d/${slug}`);
+      // Navigate to the report (use /reports/ route for report table)
+      navigate(`/reports/${slug}`);
 
       return { slug, reportId: data.reportId };
 
