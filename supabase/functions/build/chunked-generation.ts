@@ -30,8 +30,8 @@ const CHUNK_TOKEN_LIMITS: Record<string, number> = {
   comprehensive: 2500
 };
 
-// Timeout per chunk (30 seconds for Gemini, 45 seconds for OpenAI fallback)
-const CHUNK_TIMEOUT_MS = 30000;
+// Timeout per chunk (60 seconds for Gemini to handle larger outputs, 45 seconds for OpenAI fallback)
+const CHUNK_TIMEOUT_MS = 60000;
 const OPENAI_CHUNK_TIMEOUT_MS = 45000;
 
 // Model configuration - Gemini PRIMARY, OpenAI fallback
@@ -43,6 +43,60 @@ const LEGACY_OPENAI_MODEL = "gpt-4o-mini";
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const PERPLEXITY_API_KEY = Deno.env.get("PERPLEXITY_API_KEY");
+
+// Helper to repair truncated JSON (when MAX_TOKENS cuts off output)
+function repairTruncatedJSON(jsonString: string): any | null {
+  try {
+    // Count open brackets/braces
+    let openBraces = 0;
+    let openBrackets = 0;
+    let inString = false;
+    let escaped = false;
+    
+    for (let i = 0; i < jsonString.length; i++) {
+      const char = jsonString[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === '\\') {
+        escaped = true;
+        continue;
+      }
+      if (char === '"') {
+        inString = !inString;
+        continue;
+      }
+      if (inString) continue;
+      
+      if (char === '{') openBraces++;
+      if (char === '}') openBraces--;
+      if (char === '[') openBrackets++;
+      if (char === ']') openBrackets--;
+    }
+    
+    // Remove incomplete trailing content (after last complete object/array)
+    let repaired = jsonString.trimEnd();
+    
+    // Remove trailing incomplete strings or values
+    repaired = repaired.replace(/,\s*"[^"]*$/, ''); // incomplete key
+    repaired = repaired.replace(/,\s*$/, ''); // trailing comma
+    repaired = repaired.replace(/:\s*"[^"]*$/, ': ""'); // incomplete string value
+    repaired = repaired.replace(/:\s*$/, ': null'); // missing value
+    
+    // Close any open structures
+    for (let i = 0; i < openBrackets; i++) {
+      repaired += ']';
+    }
+    for (let i = 0; i < openBraces; i++) {
+      repaired += '}';
+    }
+    
+    return JSON.parse(repaired);
+  } catch {
+    return null;
+  }
+}
 
 // Build model-aware request body
 function buildOpenAIRequestBody(
@@ -417,7 +471,7 @@ async function generateSectionWithGemini(
           }]
         }],
         generationConfig: {
-          maxOutputTokens: 16384, // Higher limit to prevent truncation
+          maxOutputTokens: 65536, // Gemini 2.5 Flash supports up to 65K output tokens
           temperature: 0.7
         }
       }),
@@ -433,16 +487,22 @@ async function generateSectionWithGemini(
     
     const result = await response.json();
     const content = result.candidates?.[0]?.content?.parts?.[0]?.text;
+    const finishReason = result.candidates?.[0]?.finishReason;
     
     // Debug logging for Gemini
     console.log(`[${requestId}] 📦 Section ${sectionNumber} Gemini response:`, {
       hasContent: !!content,
       contentLength: content?.length || 0,
-      finishReason: result.candidates?.[0]?.finishReason
+      finishReason
     });
     
     if (!content) {
       throw new Error("No content from Gemini");
+    }
+    
+    // Handle MAX_TOKENS truncation - attempt to repair truncated JSON
+    if (finishReason === 'MAX_TOKENS') {
+      console.warn(`[${requestId}] ⚠️ Section ${sectionNumber} Gemini hit MAX_TOKENS, attempting JSON repair...`);
     }
     
     // Improved JSON extraction - handle markdown code blocks
@@ -461,7 +521,21 @@ async function generateSectionWithGemini(
       cleanedContent = jsonMatch[0];
     }
     
-    return JSON.parse(cleanedContent.trim());
+    // Try standard parse first
+    try {
+      return JSON.parse(cleanedContent.trim());
+    } catch (parseError) {
+      // If MAX_TOKENS was hit, try to repair the truncated JSON
+      if (finishReason === 'MAX_TOKENS') {
+        console.log(`[${requestId}] 🔧 Section ${sectionNumber} attempting truncated JSON repair...`);
+        const repaired = repairTruncatedJSON(cleanedContent.trim());
+        if (repaired) {
+          console.log(`[${requestId}] ✅ Section ${sectionNumber} JSON repair successful`);
+          return repaired;
+        }
+      }
+      throw parseError;
+    }
   } catch (error) {
     clearTimeout(timeoutId);
     throw error;
