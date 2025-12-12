@@ -278,26 +278,53 @@ const GEMINI_TIMEOUT_MS = 60000; // 60s timeout for fallback 1 (reduced from 90s
 // Perplexity timeout
 const PERPLEXITY_TIMEOUT_MS = 120000; // 120s timeout for fallback 2
 
-// JSON repair utility to fix common malformed JSON issues from AI providers
-function repairJSON(jsonString: string): string {
+// Robust JSON repair utility - handles Gemini and other AI provider quirks
+function repairJSON(jsonString: string): { repaired: string; fixes: string[] } {
+  const fixes: string[] = [];
   let repaired = jsonString.trim();
   
-  // Remove trailing commas before ] or }
-  repaired = repaired.replace(/,(\s*[\]}])/g, '$1');
-  
-  // Remove any text before the first { or [
-  const firstBrace = repaired.indexOf('{');
-  const firstBracket = repaired.indexOf('[');
-  const startIndex = firstBrace >= 0 && (firstBracket < 0 || firstBrace < firstBracket) ? firstBrace : firstBracket;
-  if (startIndex > 0) {
-    repaired = repaired.substring(startIndex);
+  // Remove BOM if present
+  if (repaired.charCodeAt(0) === 0xFEFF) {
+    repaired = repaired.slice(1);
+    fixes.push('Removed BOM');
   }
+  
+  // Remove markdown code blocks (common Gemini issue)
+  if (repaired.includes('```json') || repaired.includes('```')) {
+    repaired = repaired.replace(/```json\s*/gi, '').replace(/```\s*/g, '');
+    fixes.push('Removed markdown code blocks');
+  }
+  
+  // Extract JSON from surrounding text
+  const firstBrace = repaired.indexOf('{');
+  const lastBrace = repaired.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1 && firstBrace < lastBrace) {
+    const extracted = repaired.substring(firstBrace, lastBrace + 1);
+    if (extracted !== repaired) {
+      repaired = extracted;
+      fixes.push('Extracted JSON from text');
+    }
+  }
+  
+  // Fix trailing commas before ] or }
+  const beforeTrailing = repaired;
+  repaired = repaired.replace(/,(\s*[}\]])/g, '$1');
+  if (repaired !== beforeTrailing) fixes.push('Removed trailing commas');
+  
+  // Fix unescaped newlines in strings
+  repaired = repaired.replace(/([^\\])\\n(?=.*")/g, '$1\\\\n');
+  
+  // Fix single quotes to double quotes (common Gemini issue)
+  const beforeQuotes = repaired;
+  repaired = repaired.replace(/'([^']+)':/g, '"$1":');
+  repaired = repaired.replace(/:\s*'([^']*)'/g, ': "$1"');
+  if (repaired !== beforeQuotes) fixes.push('Fixed single quotes');
   
   // Try to close unterminated strings (count unescaped quotes)
   const quoteMatches = repaired.match(/(?<!\\)"/g) || [];
   if (quoteMatches.length % 2 !== 0) {
-    // Find the last quote and add a closing one if needed
     repaired += '"';
+    fixes.push('Closed unterminated string');
   }
   
   // Balance brackets and braces
@@ -306,30 +333,39 @@ function repairJSON(jsonString: string): string {
   const openBrackets = (repaired.match(/\[/g) || []).length;
   const closeBrackets = (repaired.match(/]/g) || []).length;
   
-  // Add missing closing braces/brackets
+  // Add missing closing brackets
   for (let i = 0; i < openBrackets - closeBrackets; i++) {
     repaired += ']';
   }
+  if (openBrackets > closeBrackets) fixes.push(`Added ${openBrackets - closeBrackets} closing brackets`);
+  
+  // Add missing closing braces
   for (let i = 0; i < openBraces - closeBraces; i++) {
     repaired += '}';
   }
+  if (openBraces > closeBraces) fixes.push(`Added ${openBraces - closeBraces} closing braces`);
   
-  return repaired;
+  return { repaired, fixes };
 }
 
-// Safe JSON parse with repair fallback
+// Safe JSON parse with robust repair fallback
 function safeJSONParse(jsonString: string, requestId: string): any {
   try {
     return JSON.parse(jsonString);
   } catch (firstError) {
     console.warn(`[${requestId}] ⚠️ Initial JSON parse failed, attempting repair...`);
     try {
-      const repaired = repairJSON(jsonString);
+      const { repaired, fixes } = repairJSON(jsonString);
+      if (fixes.length > 0) {
+        console.log(`[${requestId}] 🔧 Applied JSON repairs: ${fixes.join(', ')}`);
+      }
       const result = JSON.parse(repaired);
       console.log(`[${requestId}] ✅ JSON repair succeeded`);
       return result;
     } catch (repairError) {
       console.error(`[${requestId}] ❌ JSON repair also failed:`, repairError);
+      // Log first 500 chars of problematic JSON for debugging
+      console.error(`[${requestId}] 📄 Problematic JSON (first 500 chars): ${jsonString.substring(0, 500)}`);
       throw firstError; // Throw original error for better debugging
     }
   }
@@ -675,203 +711,52 @@ async function generateWithHybridAI(options: HybridGenerationOptions): Promise<a
     const isolationInstructions = generateContentIsolationInstructions(subject);
     console.log(`[${requestId}] 🛡️ Added content isolation instructions for subject: "${subject}"`);
 
-    // Define report type focus descriptions
+    // LEAN REPORT TYPE FOCUS - single line directives (UK English, no weasel words)
     const reportTypeFocusMap: Record<string, string> = {
-      technology: `
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-TECHNOLOGY REPORT FOCUS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Analyze technical capabilities, architecture, performance metrics, implementation 
-patterns, ecosystem integration, and strategic adoption recommendations.`,
-      
-      vendor: `
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-VENDOR ASSESSMENT FOCUS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Evaluate vendor capabilities, competitive positioning, pricing models, 
-implementation complexity, support quality, and total cost of ownership.`,
-      
-      comparison: `
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-COMPARISON REPORT FOCUS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Compare solutions side-by-side across features, pricing, performance, 
-ease of use, support, and strategic fit for different use cases.
-
-REQUIRED STRATEGIC ANALYSIS MODELS FOR COMPARISON REPORTS:
-You MUST include these visualisation components in the report:
-
-1. TechFitMap - Position each vendor on a 2x2 grid:
-   {
-     "component": "TechFitMap",
-     "props": {
-       "data": [
-         {"vendor": "Vendor A", "customer_proof": 75, "execution_strength": 85},
-         {"vendor": "Vendor B", "customer_proof": 60, "execution_strength": 70}
-       ],
-       "xLabel": "Customer Proof",
-       "yLabel": "Execution Strength",
-       "title": "Technology Fit Analysis"
-     }
-   }
-
-2. ValueMap - Assess each option's value proposition:
-   {
-     "component": "ValueMap",
-     "props": {
-       "data": [
-         {"name": "Vendor A", "ease": 70, "impact": 85, "traction": 60},
-         {"name": "Vendor B", "ease": 80, "impact": 65, "traction": 45}
-       ],
-       "title": "Value Assessment Matrix"
-     }
-   }
-
-3. SocialSentiment - Include community/social analysis:
-   {
-     "component": "SocialSentimentCard",
-     "props": {
-       "data": {
-         "positive": [{"text": "Great performance...", "upvotes": 45, "sentiment": "positive"}],
-         "negative": [{"text": "Pricing concerns...", "upvotes": 23, "sentiment": "negative"}]
-       },
-       "title": "Community Sentiment Analysis"
-     }
-   }
-
-⛔ FORBIDDEN CONTENT - DO NOT GENERATE:
-- NO fictional case studies or customer stories
-- NO invented company names like "RetailSecure UK", "GlobalBank Corp"
-- NO made-up implementation timelines or project narratives
-- NO fabricated testimonials or quotes
-- Stick to FACTUAL vendor comparisons based on real product capabilities`,
-      
-      practice: `
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-BEST PRACTICE GUIDE FOCUS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Document proven implementation patterns, strategic guidance, common pitfalls, 
-optimization strategies, and actionable recommendations.`
+      technology: "Analyse technical architecture, performance benchmarks, and implementation requirements. State capabilities directly.",
+      vendor: "Evaluate pricing, support quality, and total cost of ownership. Use specific figures and facts.",
+      comparison: "Compare solutions directly across features, pricing, and performance. Include TechFitMap and ValueMap components.",
+      practice: "Document proven implementation patterns and actionable recommendations. Be prescriptive, not suggestive."
     };
 
-    const reportTypeFocus = reportTypeFocusMap[report_type] 
-      || 'Comprehensive analysis with strategic recommendations';
-    
-    // Add lite mode instructions for 4+ vendor comparisons
-    const liteModeInstructions = comparisonOpts?.useLiteMode ? `
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-⚡ LITE MODE ACTIVE - ${vendorCount} VENDORS DETECTED
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Due to the large number of vendors, generate a streamlined comparison:
-- Focus on KEY differences only (top 5-6 differentiators)
-- Use summary tables instead of detailed prose
-- Maximum 300 words per section (NOT 500)
-- Prioritise charts that show ALL vendors together
-- Skip redundant analysis - be concise and direct
-- Generate ${comparisonOpts.chartCount} charts maximum
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-` : '';
+    const reportTypeFocus = reportTypeFocusMap[report_type] || reportTypeFocusMap.technology;
     
     // Use adjusted chart count for comparisons
     const adjustedChartCount = comparisonOpts?.chartCount || expectedChartCount;
     
-    const contentSystemPrompt = `You are a technical writing specialist using UK English spelling.
-Generate comprehensive ${report_type} report content for "${subject}" with INLINE V2 CHART COMPONENTS.
+    // Dynamic token limits by detail level
+    const TOKEN_LIMITS: Record<string, number> = {
+      brief: 4096,
+      balanced: 8192,
+      comprehensive: 12288
+    };
+    const maxTokens = TOKEN_LIMITS[detailLevel || 'balanced'] || 8192;
+    
+    // LEAN SYSTEM PROMPT (~800 chars) - strict UK English, banned weasel words
+    const contentSystemPrompt = `You are a technical analyst. Write in strict UK English.
 
-${reportTypeFocus}
-${liteModeInstructions}
-${isolationInstructions}
+REPORT: ${report_type} analysis of "${subject}"
+OUTPUT: Valid JSON (Thesys component tree)
+CHARTS: ${adjustedChartCount} charts (RadarChartV2, BarChartV2, LineChartV2, PieChartV2)
 
-CRITICAL CHART GENERATION REQUIREMENTS:
-- Generate ${adjustedChartCount} charts DIRECTLY as V2 components in the content tree
-- Use: RadarChartV2, BarChartV2, LineChartV2, PieChartV2
-- Place charts naturally throughout sections (NOT at the end)
-- DO NOT use placeholder text like {{CHART_PLACEHOLDER}}
+UK ENGLISH (mandatory):
+- colour, organisation, behaviour, analyse, optimise, recognise
+- Currency: £ (GBP), Dates: DD/MM/YYYY
+- Numbers: K/M notation (£25K, 1.5M users)
 
-CHART FORMAT (insert directly into sections):
-{
-  "component": "Card",
-  "props": {
-    "children": [
-      {
-        "component": "Header",
-        "props": {
-          "title": "Descriptive Chart Title",
-          "subtitle": "What this chart shows"
-        }
-      },
-      {
-        "component": "BarChartV2",
-        "props": {
-          "chartData": {
-            "data": {
-              "labels": ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024"],
-              "series": [
-                {"category": "Revenue", "values": [100, 150, 200, 250]},
-                {"category": "Growth", "values": [80, 120, 180, 220]}
-              ]
-            }
-          }
-        }
-      }
-    ]
-  }
-}
+BANNED WEASEL WORDS (never use):
+may, might, could, perhaps, potentially, up to, approximately, around, some, many, various, often, typically, generally, usually
 
-CHART DATA REQUIREMENTS:
-- RadarChartV2: 5-8 axes, 2-3 series with realistic values 0-100
-- BarChartV2: 5-10 categories, 1-3 series with business metrics
-- LineChartV2: 8-12 time points (quarters/months), 2-3 trend lines
-- PieChartV2: 4-8 segments with percentages adding to 100
+Write with certainty. State facts directly. No hedging.
 
-OTHER COMPONENTS (use as before):
-1. **AdoptionCurves** - Generate full adoption analysis data:
-   {
-     "analysis": {
-       "technology": "Technology Name",
-       "currentStage": "early_adopters",
-       "stageConfidence": 75,
-       "maturityScore": 68,
-       "adoptionVelocity": "moderate",
-       "marketPenetration": 12,
-       "indicators": {
-         "innovationSignals": ["Signal 1", "Signal 2"],
-         "marketSignals": ["Signal 1", "Signal 2"],
-         "competitiveSignals": ["Signal 1", "Signal 2"]
-       },
-       "reasoning": "Detailed reasoning...",
-       "dataPoints": {
-         "sCurve": [{"stage": "Innovators", "value": 2.5, "year": 2022}],
-         "bellCurve": [{"stage": "Innovators", "value": 2.5}]
-       }
-     }
-   }
+FORBIDDEN:
+- Fictional case studies or customer names
+- Analyst firms (Gartner, Forrester, IDC)
+- Placeholder text
 
-2. **CostBreakdownCard** - Generate realistic cost data:
-   {
-     "items": [
-       {"label": "Licences", "amount": 25000, "period": "Annual"},
-       {"label": "Implementation", "amount": 45000, "period": "One-time"}
-     ],
-     "total": 135000,
-     "currency": "£"
-   }
+FOCUS: ${reportTypeFocus}
 
-3. **SocialSentimentCard** - Generate realistic social media data:
-   {
-     "social_sentiment": {
-       "positive": [{"text": "User feedback", "upvotes": 47, "subreddit": "r/technology", "permalink": "https://reddit.com/...", "sentiment": "positive"}],
-       "negative": [{"text": "User concern", "upvotes": 23, "subreddit": "r/sysadmin", "permalink": "https://reddit.com/...", "sentiment": "negative"}]
-     }
-   }
-
-- Include detailed analysis, insights, and recommendations
-- Include tables, lists, and structured data
-- Include MiniCards for KPIs and metrics
-- NEVER output placeholder text like "This placeholder will render..."
-- ALWAYS generate complete data structures with realistic values
-
-Your output should be comprehensive content with ${expectedChartCount} embedded V2 charts distributed naturally.`;
+${isolationInstructions}`;
 
     const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
     if (!OPENAI_API_KEY) {
@@ -884,11 +769,13 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
       userMessage
     );
     
+    console.log(`[${requestId}] 📝 Using lean prompt (${contentSystemPrompt.length} chars) with ${maxTokens} max tokens for ${detailLevel || 'balanced'} detail`);
+    
     const contentPayload = {
       model: OPENAI_MODEL,
       messages: contentMessages,
       response_format: { type: "json_object" },
-      max_completion_tokens: 16384 // GPT-5 uses max_completion_tokens
+      max_completion_tokens: maxTokens // Dynamic based on detail level
     };
     
     console.log(`[${requestId}] 📝 Attempting OpenAI GPT-5 for content generation...`);
