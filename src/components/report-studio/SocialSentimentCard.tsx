@@ -36,6 +36,19 @@ function parseSource(text: string): { quote: string; source: string } {
   return { quote: text, source: '' };
 }
 
+function normalizeComment(item: any): SocialComment {
+  // Handle different formats: {text, quote} and various source fields
+  return {
+    text: item.text || item.quote || item.content || '',
+    upvotes: item.upvotes || item.votes || 0,
+    subreddit: item.subreddit || item.platform,
+    permalink: item.permalink || item.url || item.link,
+    sentiment: item.sentiment,
+    author: item.author || item.user,
+    source: item.source
+  };
+}
+
 function parseSocialSentiment(raw: unknown): SocialSentimentData {
   // Handle string JSON
   if (typeof raw === 'string') {
@@ -50,10 +63,19 @@ function parseSocialSentiment(raw: unknown): SocialSentimentData {
   // Handle object with positive/negative/neutral arrays
   if (raw && typeof raw === 'object') {
     const obj = raw as any;
+    
+    // Normalize arrays - handle various formats
+    const normalizeArray = (arr: any): SocialComment[] => {
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .map(normalizeComment)
+        .filter(c => c.text && c.text.length > 10 && !c.text.includes('No positive sentiment') && !c.text.includes('No negative sentiment') && !c.text.includes('not available'));
+    };
+    
     return {
-      positive: Array.isArray(obj.positive) ? obj.positive : [],
-      negative: Array.isArray(obj.negative) ? obj.negative : [],
-      neutral: Array.isArray(obj.neutral) ? obj.neutral : [],
+      positive: normalizeArray(obj.positive),
+      negative: normalizeArray(obj.negative),
+      neutral: normalizeArray(obj.neutral),
     };
   }
   
