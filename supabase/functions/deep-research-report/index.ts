@@ -114,9 +114,9 @@ Generate a comprehensive, professional-quality report that provides actionable i
         .eq('slug', slug);
     }
 
-    // Call Google's Gemini API
+    // Call Google's Gemini 3 API (using gemini-3-pro-preview for enhanced reasoning)
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-preview:generateContent?key=${GEMINI_API_KEY}`,
       {
         method: 'POST',
         headers: {
@@ -222,7 +222,7 @@ Generate a comprehensive, professional-quality report that provides actionable i
         subject: subject,
         generated_at: new Date().toISOString(),
         generation_method: 'one-shot',
-        model: 'gemini-2.5-flash'
+        model: 'gemini-3-pro-preview'
       },
       summary: generatedContent.slice(0, 500) + '...'
     };
@@ -302,7 +302,7 @@ Generate a comprehensive, professional-quality report that provides actionable i
         input_prompt: researchPrompt,
         result: {
           content: generatedContent,
-          model: 'gemini-2.5-flash',
+          model: 'gemini-3-pro-preview',
           generatedAt: new Date().toISOString()
         },
         citations: uniqueCitations
