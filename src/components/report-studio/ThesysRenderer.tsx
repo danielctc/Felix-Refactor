@@ -1819,7 +1819,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
     
     case 'SocialSentiment':
     case 'SocialSentimentCard':
-      return <SocialSentimentCard key={key} data={props.data} title={props.title} description={props.description} />;
+      // Handle both props.data and props.social_sentiment formats
+      const sentimentData = props.data || props.social_sentiment || props.sentiment_data;
+      return <SocialSentimentCard key={key} data={sentimentData} title={props.title} description={props.description} />;
     
     case 'CostBreakdown':
     case 'CostBreakdownCard':
@@ -2751,6 +2753,28 @@ function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
   let currentSection: { header: ThesysComponent | null; content: ThesysComponent[] } | null = null;
   
   for (const comp of components) {
+    // Skip null/undefined components
+    if (!comp || !comp.component) continue;
+    
+    // If this is a Card with children, render it standalone (don't duplicate children)
+    if (comp.component === 'Card' && comp.props?.children) {
+      if (currentSection) {
+        sections.push(currentSection);
+        currentSection = null;
+      }
+      sections.push({ header: null, content: [comp] });
+      continue;
+    }
+    
+    // Filter out Case Study sections (hallucinated content)
+    if (comp.component === 'Header' && comp.props?.title) {
+      const title = String(comp.props.title).toLowerCase();
+      if (title.includes('case study') || title.includes('case studies')) {
+        console.log('[ThesysRenderer] Filtering out hallucinated Case Study section:', comp.props.title);
+        continue; // Skip this component entirely
+      }
+    }
+    
     const isHeader = comp.component === 'Header' || comp.component === 'CardHeader';
     
     if (isHeader && comp.props?.title) {
@@ -2785,11 +2809,25 @@ function renderSectionCard(
 ): React.ReactNode {
   const { header, content } = section;
   
+  // Filter out Case Study content from the section
+  const filteredContent = content.filter(comp => {
+    if (!comp || !comp.component) return false;
+    
+    // Skip Paragraph content that mentions case studies
+    if (comp.component === 'Paragraph') {
+      const text = String(comp.props?.text || comp.props?.children || '').toLowerCase();
+      if (text.includes('case study') || text.includes('case studies')) {
+        return false;
+      }
+    }
+    return true;
+  });
+  
   // If no header, just render content directly
   if (!header) {
     return (
       <div key={`section-${index}`} className="space-y-4">
-        {content.map((comp, i) => renderComponent(comp, `section-${index}-content-${i}`))}
+        {filteredContent.map((comp, i) => renderComponent(comp, `section-${index}-content-${i}`))}
       </div>
     );
   }
@@ -2800,7 +2838,7 @@ function renderSectionCard(
   const paragraphContent: ThesysComponent[] = [];
   const otherContent: ThesysComponent[] = [];
   
-  for (const comp of content) {
+  for (const comp of filteredContent) {
     if (comp.component === 'Paragraph') {
       paragraphContent.push(comp);
     } else {

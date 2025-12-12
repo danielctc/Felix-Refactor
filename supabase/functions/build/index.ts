@@ -639,7 +639,55 @@ implementation complexity, support quality, and total cost of ownership.`,
 COMPARISON REPORT FOCUS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Compare solutions side-by-side across features, pricing, performance, 
-ease of use, support, and strategic fit for different use cases.`,
+ease of use, support, and strategic fit for different use cases.
+
+REQUIRED STRATEGIC ANALYSIS MODELS FOR COMPARISON REPORTS:
+You MUST include these visualisation components in the report:
+
+1. TechFitMap - Position each vendor on a 2x2 grid:
+   {
+     "component": "TechFitMap",
+     "props": {
+       "data": [
+         {"vendor": "Vendor A", "customer_proof": 75, "execution_strength": 85},
+         {"vendor": "Vendor B", "customer_proof": 60, "execution_strength": 70}
+       ],
+       "xLabel": "Customer Proof",
+       "yLabel": "Execution Strength",
+       "title": "Technology Fit Analysis"
+     }
+   }
+
+2. ValueMap - Assess each option's value proposition:
+   {
+     "component": "ValueMap",
+     "props": {
+       "data": [
+         {"name": "Vendor A", "ease": 70, "impact": 85, "traction": 60},
+         {"name": "Vendor B", "ease": 80, "impact": 65, "traction": 45}
+       ],
+       "title": "Value Assessment Matrix"
+     }
+   }
+
+3. SocialSentiment - Include community/social analysis:
+   {
+     "component": "SocialSentimentCard",
+     "props": {
+       "data": {
+         "positive": [{"text": "Great performance...", "upvotes": 45, "sentiment": "positive"}],
+         "negative": [{"text": "Pricing concerns...", "upvotes": 23, "sentiment": "negative"}]
+       },
+       "title": "Community Sentiment Analysis"
+     }
+   }
+
+⛔ FORBIDDEN CONTENT - DO NOT GENERATE:
+- NO fictional case studies or customer stories
+- NO invented company names like "RetailSecure UK", "GlobalBank Corp"
+- NO made-up implementation timelines or project narratives
+- NO fabricated testimonials or quotes
+- Stick to FACTUAL vendor comparisons based on real product capabilities`,
       
       practice: `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
