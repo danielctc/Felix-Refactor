@@ -15,8 +15,8 @@ export const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 export const OPENAI_MODEL = 'gpt-5-mini-2025-08-07';
 export const OPENAI_TIMEOUT_MS = 90000; // 90s timeout for primary
 
-// Google Gemini API configuration (primary fallback)
-export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+// Google Gemini API configuration (Deep Research model - gemini-2.5-pro)
+export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent';
 export const GEMINI_TIMEOUT_MS = 60000; // 60s timeout for fallback 1
 
 // Perplexity timeout
