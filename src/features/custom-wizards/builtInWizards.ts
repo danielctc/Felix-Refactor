@@ -59,7 +59,15 @@ export const builtInWizards = [
             { value: "testing", label: "Test Automation" },
             { value: "ci_cd", label: "CI/CD" },
             { value: "observability", label: "Observability" },
-            { value: "security", label: "Security" }
+            { value: "security", label: "Security" },
+            { value: "product_management", label: "Product Management" },
+            { value: "engineering_excellence", label: "Engineering Excellence" },
+            { value: "change_management", label: "Change Management" },
+            { value: "knowledge_management", label: "Knowledge Management" },
+            { value: "data_governance", label: "Data Governance" },
+            { value: "architecture", label: "Architecture & Design" },
+            { value: "quality_engineering", label: "Quality Engineering" },
+            { value: "other", label: "Other (specify)" }
           ]
         },
         {
@@ -260,14 +268,24 @@ Include: detailed analysis of challenges, recommended practices, implementation 
           required: true,
           options: [
             { value: "infrastructure", label: "Infrastructure & Platform" },
-            { value: "database", label: "Database" },
+            { value: "database", label: "Database & Data Storage" },
             { value: "frontend", label: "Frontend Framework" },
             { value: "backend", label: "Backend Framework" },
             { value: "devops", label: "DevOps & CI/CD" },
-            { value: "security", label: "Security" },
+            { value: "security", label: "Security & Identity" },
             { value: "monitoring", label: "Monitoring & Observability" },
             { value: "messaging", label: "Messaging & Queues" },
-            { value: "ai_ml", label: "AI/ML" }
+            { value: "ai_ml", label: "AI & Machine Learning" },
+            { value: "api_integration", label: "API & Integration" },
+            { value: "low_code", label: "Low-Code / No-Code" },
+            { value: "communication", label: "Communication & Collaboration" },
+            { value: "cloud_services", label: "Cloud Services (IaaS/PaaS/SaaS)" },
+            { value: "networking", label: "Networking & CDN" },
+            { value: "data_analytics", label: "Data & Analytics" },
+            { value: "automation", label: "Automation & RPA" },
+            { value: "mobile", label: "Mobile Development" },
+            { value: "testing", label: "Testing & QA Tools" },
+            { value: "other", label: "Other (specify)" }
           ]
         },
         {
@@ -457,9 +475,20 @@ Include: vendor comparison (if benchmarking enabled), implementation roadmap, ri
           options: [
             { value: "cloud", label: "Cloud Infrastructure" },
             { value: "saas", label: "SaaS Application" },
-            { value: "security", label: "Security" },
+            { value: "security", label: "Security & Identity" },
             { value: "devops", label: "DevOps Tools" },
-            { value: "consulting", label: "Consulting Services" }
+            { value: "consulting", label: "Consulting Services" },
+            { value: "managed_services", label: "Managed Services" },
+            { value: "data_analytics", label: "Data & Analytics" },
+            { value: "ai_ml", label: "AI & ML Providers" },
+            { value: "communication", label: "Communication Platforms" },
+            { value: "integration", label: "Integration & API" },
+            { value: "storage", label: "Storage & Backup" },
+            { value: "networking", label: "Networking & CDN" },
+            { value: "productivity", label: "Productivity & Collaboration" },
+            { value: "hr_tech", label: "HR Technology" },
+            { value: "fintech", label: "FinTech & Payments" },
+            { value: "other", label: "Other (specify)" }
           ]
         },
         {
@@ -604,7 +633,9 @@ Include: vendor comparison (if benchmarking enabled), implementation roadmap, ri
             { value: "1_week", label: "1 Week" },
             { value: "2_weeks", label: "2 Weeks" },
             { value: "3_weeks", label: "3 Weeks" },
-            { value: "4_weeks", label: "4 Weeks" }
+            { value: "4_weeks", label: "4 Weeks" },
+            { value: "kanban", label: "Kanban (continuous flow)" },
+            { value: "other", label: "Other (specify)" }
           ]
         },
         {

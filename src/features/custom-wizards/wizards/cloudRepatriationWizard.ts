@@ -113,7 +113,16 @@ export const CLOUD_REPATRIATION_WIZARD = {
             id: "target-type",
             label: "Target platform type",
             type: "select",
-            options: ["On‑premises DC", "Colocation", "Private cloud", "Hybrid", "Other"],
+            options: [
+              { value: "onprem", label: "On-premises Data Centre" },
+              { value: "colocation", label: "Colocation" },
+              { value: "private_cloud", label: "Private Cloud" },
+              { value: "hybrid", label: "Hybrid (Cloud + On-prem)" },
+              { value: "edge", label: "Edge Computing" },
+              { value: "multi_cloud", label: "Multi-Cloud" },
+              { value: "sovereign_cloud", label: "Sovereign Cloud" },
+              { value: "other", label: "Other (specify)" }
+            ],
             required: true
           },
           {
@@ -188,7 +197,17 @@ export const CLOUD_REPATRIATION_WIZARD = {
             id: "migration-strategy",
             label: "Migration strategy",
             type: "select",
-            options: ["Lift and shift", "Refactor", "Re‑platform", "Phased hybrid", "Greenfield"],
+            options: [
+              { value: "lift_shift", label: "Lift and Shift" },
+              { value: "refactor", label: "Refactor" },
+              { value: "replatform", label: "Re-platform" },
+              { value: "phased_hybrid", label: "Phased Hybrid" },
+              { value: "greenfield", label: "Greenfield" },
+              { value: "containerization", label: "Containerization" },
+              { value: "serverless", label: "Serverless Migration" },
+              { value: "strangler_fig", label: "Strangler Fig Pattern" },
+              { value: "other", label: "Other (specify)" }
+            ],
             required: true
           },
           {
