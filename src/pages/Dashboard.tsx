@@ -190,7 +190,10 @@ export default function Dashboard() {
   }, [dashboard]);
 
   // Detect if data is in Thesys format (has component tree structure)
-  // Supports both single object { component: ... } AND arrays [{ component: ... }, ...]
+  // Supports:
+  // 1. Single object { component: ... }
+  // 2. Arrays [{ component: ... }, ...]
+  // 3. Root structure { _type: "root", children: [...] } with children having _type keys
   const isThesysFormat = useMemo(() => {
     if (!dashboard?.c1_response) return false;
     
@@ -198,6 +201,16 @@ export default function Dashboard() {
     if (typeof dashboard.c1_response === "object" && 
         !Array.isArray(dashboard.c1_response) &&
         "component" in dashboard.c1_response) {
+      return true;
+    }
+    
+    // Root structure: { _type: "root", children: [...] }
+    // This is the format used by comparison reports with Header, Section, etc.
+    if (typeof dashboard.c1_response === "object" && 
+        !Array.isArray(dashboard.c1_response) &&
+        "_type" in dashboard.c1_response &&
+        "children" in dashboard.c1_response &&
+        Array.isArray((dashboard.c1_response as any).children)) {
       return true;
     }
     
@@ -217,12 +230,18 @@ export default function Dashboard() {
   const isComparisonFormat = useMemo(() => {
     if (!dashboard?.c1_response) return false;
     if (Array.isArray(dashboard.c1_response)) return false; // Arrays are Thesys format
+    if (typeof dashboard.c1_response !== "object") return false;
     
-    return typeof dashboard.c1_response === "object" && 
-           ("sections" in dashboard.c1_response || "reportTitle" in dashboard.c1_response) &&
-           !("component" in dashboard.c1_response) &&
-           (Array.isArray((dashboard.c1_response as any).sections) || 
-            typeof (dashboard.c1_response as any).reportTitle === "string");
+    const response = dashboard.c1_response as Record<string, unknown>;
+    
+    // Skip if it's a root structure with _type (handled by ThesysRenderer)
+    if ("_type" in response && "children" in response) {
+      return false;
+    }
+    
+    return ("sections" in response || "reportTitle" in response) &&
+           !("component" in response) &&
+           (Array.isArray(response.sections) || typeof response.reportTitle === "string");
   }, [dashboard?.c1_response]);
 
   const lastUpdated = useMemo(() => {

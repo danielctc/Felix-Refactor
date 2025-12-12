@@ -143,7 +143,11 @@ interface ThesysComponent {
 interface ThesysRendererProps {
   data: {
     component: ThesysComponent;
-  } | ThesysComponent[];  // Support both single object and array of components
+  } | ThesysComponent[] | {
+    _type: string;
+    children: any[];
+    [key: string]: any;
+  };  // Support single object, array of components, and _type format
 }
 
 // ============================================================================
@@ -1010,8 +1014,23 @@ function renderV2Chart(comp: ThesysComponent, key: string | number): React.React
 // Main Component Renderer
 // ============================================================================
 
-function renderComponent(comp: ThesysComponent, key: string | number): React.ReactNode {
+function renderComponent(comp: ThesysComponent | any, key: string | number): React.ReactNode {
   if (!comp) return null;
+  
+  // Normalize _type format to component format
+  // The _type format uses { _type: "Card", title: "...", children: [...] }
+  // The component format uses { component: "Card", props: { title: "...", children: [...] } }
+  if (typeof comp === 'object' && '_type' in comp && !('component' in comp)) {
+    const { _type, children, ...restProps } = comp;
+    console.log(`[ThesysRenderer] Normalizing _type format: ${_type}`);
+    comp = {
+      component: _type,
+      props: {
+        ...restProps,
+        children: children || []
+      }
+    };
+  }
   
   // Log component being rendered
   if (comp.component) {
@@ -3122,8 +3141,28 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
     );
   }
   
+  // Check if data is in _type format ({ _type: "root", children: [...] })
+  // This format is used by comparison reports and needs conversion
+  if (typeof data === 'object' && data !== null && '_type' in data && 'children' in data) {
+    console.log('[ThesysRenderer] Converting _type format to component format');
+    const rootData = data as { _type: string; children: any[]; [key: string]: any };
+    
+    // Render children directly using renderComponent which handles _type format
+    return (
+      <div className="report-canvas">
+        <div className="report-body space-y-8">
+          {rootData.children.map((child: any, index: number) => (
+            <div key={`root-child-${index}`}>
+              {renderComponent(child, `root-child-${index}`)}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  
   // Standard object format with { component: ... }
-  const normalizedData = data;
+  const normalizedData = data as { component: ThesysComponent };
   
   // Filter out empty sections to avoid showing blank content
   const filteredData = filterEmptySections(normalizedData);
