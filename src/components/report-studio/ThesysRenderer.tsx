@@ -1135,21 +1135,24 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
         c.component !== 'Header' && c.component !== 'CardHeader'
       );
       
+      // Premium card styling - modal-like appearance with generous spacing
+      const premiumCardClass = "report-section overflow-hidden rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 border border-border/50 bg-gradient-to-br from-card via-card to-muted/20 pdf-no-break";
+      
       // Handle simple card with just title and/or content (Gemini _type format)
       if (cardChildren.length === 0 && (props.title || props.content || props.text)) {
         return (
-          <Card key={key} className="report-section overflow-hidden shadow-md hover:shadow-lg transition-shadow border-l-4 border-l-primary/50 pdf-no-break">
+          <Card key={key} className={premiumCardClass}>
             {props.title && (
-              <CardHeader className="bg-gradient-to-r from-muted/50 to-transparent border-b border-border/40">
-                <CardTitle className="text-lg font-semibold">{props.title}</CardTitle>
+              <CardHeader className="pb-4 bg-gradient-to-r from-primary/5 via-transparent to-transparent border-b border-border/30">
+                <CardTitle className="text-xl font-bold text-foreground">{props.title}</CardTitle>
                 {props.subtitle && (
-                  <CardDescription className="mt-1 text-foreground/70">{props.subtitle}</CardDescription>
+                  <CardDescription className="mt-2 text-base text-muted-foreground">{props.subtitle}</CardDescription>
                 )}
               </CardHeader>
             )}
             {(props.content || props.text) && (
-              <CardContent className="pt-4">
-                <div className="prose prose-sm max-w-none dark:prose-invert">
+              <CardContent className="p-6">
+                <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-relaxed prose-p:mb-4">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>
                     {formatMarkdownWithParagraphs(props.content || props.text)}
                   </ReactMarkdown>
@@ -1161,23 +1164,23 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       }
       
       return (
-        <Card key={key} className="report-section overflow-hidden shadow-md hover:shadow-lg transition-shadow border-l-4 border-l-primary/50 pdf-no-break">
+        <Card key={key} className={premiumCardClass}>
           {cardHeader && (
-            <CardHeader className="bg-gradient-to-r from-muted/50 to-transparent border-b border-border/40">
+            <CardHeader className="pb-4 bg-gradient-to-r from-primary/5 via-transparent to-transparent border-b border-border/30">
               {cardHeader.props?.title && (
-                <CardTitle className="text-2xl relative inline-block pb-2">
+                <CardTitle className="text-xl font-bold text-foreground relative inline-block pb-2">
                   {cardHeader.props.title}
-                  <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
+                  <span className="absolute bottom-0 left-0 h-1 w-20 bg-gradient-to-r from-primary to-transparent rounded-full"></span>
                 </CardTitle>
               )}
               {cardHeader.props?.subtitle && (
-                <CardDescription className="text-base mt-2 text-foreground/80 max-w-prose">
+                <CardDescription className="text-base mt-2 text-muted-foreground max-w-prose">
                   {cardHeader.props.subtitle}
                 </CardDescription>
               )}
             </CardHeader>
           )}
-          <CardContent className="pt-6 space-y-6">
+          <CardContent className="p-6 space-y-6">
             {cardContent.map((child: ThesysComponent, i: number) => 
               renderComponent(child, `${key}-child-${i}`)
             )}
@@ -1278,18 +1281,18 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       );
 
     case 'Section':
-      // Handle Section component from _type format
+      // Handle Section component from _type format - generous spacing for breathing room
       return (
-        <section key={key} className="report-section space-y-6">
+        <section key={key} className="report-section mb-12">
           {props.title && (
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold text-foreground relative inline-block pb-2">
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-foreground relative inline-block pb-3">
                 {props.title}
-                <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
+                <span className="absolute bottom-0 left-0 h-1 w-20 bg-gradient-to-r from-primary to-transparent rounded-full"></span>
               </h2>
             </div>
           )}
-          <div className="space-y-6">
+          <div className="space-y-8">
             {props.children?.map((child: any, i: number) => 
               renderComponent(child, `${key}-section-child-${i}`)
             )}
@@ -2477,57 +2480,14 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       );
 
     case 'Grid':
-      // Support both 'cols' and 'columns' property names
-      const gridCols = props.columns || props.cols || 1;
-      
-      // Use dynamic grid classes based on column count
-      const gridClassName = gridCols === 1 
-        ? 'grid grid-cols-1 gap-4'
-        : gridCols === 2 
-          ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
-          : gridCols === 3
-            ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
-            : 'grid grid-cols-1 gap-4';
-      
-      // Group InlineHeaders with their following chart
-      const groupedChildren: ThesysComponent[][] = [];
-      let currentGroup: ThesysComponent[] = [];
-      
-      props.children?.forEach((child: ThesysComponent, i: number) => {
-        const childComponent = child.component || (child as any)._type;
-        if (childComponent === 'InlineHeader') {
-          // Start a new group with the header
-          if (currentGroup.length > 0) {
-            groupedChildren.push(currentGroup);
-          }
-          currentGroup = [child];
-        } else if (childComponent?.includes('Chart')) {
-          // Add chart to current group and close it
-          currentGroup.push(child);
-          groupedChildren.push(currentGroup);
-          currentGroup = [];
-        } else {
-          // Other components stand alone
-          if (currentGroup.length > 0) {
-            groupedChildren.push(currentGroup);
-            currentGroup = [];
-          }
-          groupedChildren.push([child]);
-        }
-      });
-      
-      // Push any remaining group
-      if (currentGroup.length > 0) {
-        groupedChildren.push(currentGroup);
-      }
+      // FORCE SINGLE COLUMN LAYOUT for better readability and breathing room
+      // Multi-column grids make reports feel cramped - stack vertically instead
       
       return (
-        <div key={key} className={gridClassName}>
-          {groupedChildren.map((group, groupIndex) => (
-            <div key={`group-${groupIndex}`} className="space-y-4">
-              {group.map((child, childIndex) => 
-                renderComponent(child, `${key}-grid-${groupIndex}-${childIndex}`)
-              )}
+        <div key={key} className="space-y-8">
+          {props.children?.map((child: ThesysComponent, childIndex: number) => (
+            <div key={`${key}-grid-${childIndex}`} className="w-full">
+              {renderComponent(child, `${key}-grid-child-${childIndex}`)}
             </div>
           ))}
         </div>
@@ -3351,7 +3311,7 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
   
   return (
     <div className="report-canvas">
-      <div className="report-body">
+      <div className="report-body max-w-4xl mx-auto px-4 space-y-12">
         {renderComponent(processedData.component, 'root')}
         
         {/* Render Innovation Analysis Section (Perplexity-powered models) */}
@@ -3365,7 +3325,7 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
                 <p className="text-muted-foreground">{(data as any).innovation_analysis.subtitle}</p>
               )}
             </div>
-            <div className="grid gap-8">
+            <div className="space-y-8">
               {(data as any).innovation_analysis.models.map((model: any, index: number) => (
                 <div key={`innovation-${index}`}>
                   {renderComponent(
