@@ -1646,9 +1646,56 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       // Handle Markdown component from _type format (Gemini) and V2 format
       const markdownText = props.content || props.text || props.children || props.textMarkdown || '';
       
+      // Check if this is a conclusion/recommendation section for special styling
+      const isConclusion = markdownText.toLowerCase().includes('conclusion') || 
+                          markdownText.toLowerCase().includes('recommendation') ||
+                          markdownText.toLowerCase().includes('final verdict');
+      
+      // Check for executive summary
+      const isExecutiveSummary = markdownText.toLowerCase().includes('executive summary');
+      
+      // Special styling for conclusions - make them stand out
+      if (isConclusion && markdownText.includes('###')) {
+        return (
+          <article key={key} className="report-section">
+            <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent shadow-lg">
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-4">
+                  <div className="p-3 rounded-xl bg-primary/10 flex-shrink-0">
+                    <Icons.Award className="h-6 w-6 text-primary" />
+                  </div>
+                  <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-8 prose-p:mb-4 prose-headings:text-foreground prose-headings:font-bold prose-strong:text-foreground prose-h2:text-2xl prose-h3:text-xl prose-h3:font-bold">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {formatMarkdownWithParagraphs(markdownText)}
+                    </ReactMarkdown>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </article>
+        );
+      }
+      
+      // Special styling for executive summary - prominent header
+      if (isExecutiveSummary) {
+        return (
+          <article key={key} className="report-section">
+            <Card className="border-l-4 border-l-primary shadow-md">
+              <CardContent className="pt-6">
+                <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-8 prose-p:mb-4 prose-headings:text-foreground prose-headings:font-bold prose-strong:text-foreground prose-h2:text-2xl prose-h2:mb-4 prose-h2:pb-2 prose-h2:border-b prose-h2:border-border">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {formatMarkdownWithParagraphs(markdownText)}
+                  </ReactMarkdown>
+                </div>
+              </CardContent>
+            </Card>
+          </article>
+        );
+      }
+      
       return (
         <article key={key} className="report-section report-prose">
-          <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-8 prose-p:mb-6 prose-headings:text-foreground prose-strong:text-foreground">
+          <div className="prose prose-lg max-w-none dark:prose-invert prose-p:leading-8 prose-p:mb-6 prose-headings:text-foreground prose-headings:font-bold prose-strong:text-foreground prose-h2:text-2xl prose-h3:text-xl prose-h3:font-semibold">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {formatMarkdownWithParagraphs(markdownText)}
             </ReactMarkdown>
@@ -3151,7 +3198,7 @@ function formatMarkdownWithParagraphs(text: string): string {
 // Helper: Group components into logical sections (Header + Content)
 // ============================================================================
 
-function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
+function groupComponentsIntoSections(components: ThesysComponent[], isComparisonReport: boolean = false): Array<{
   header: ThesysComponent | null;
   content: ThesysComponent[];
 }> {
@@ -3160,7 +3207,11 @@ function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
   let skipUntilNextHeader = false; // Flag to skip content after a filtered header
   
   // Helper to check if content is case study related
+  // For comparison reports, we KEEP case studies as they're legitimate vendor examples
   const isCaseStudyContent = (comp: ThesysComponent): boolean => {
+    // Don't filter case studies in comparison reports - they're legitimate vendor examples
+    if (isComparisonReport) return false;
+    
     if (!comp || !comp.component) return false;
     const text = String(
       comp.props?.text || 
@@ -3200,10 +3251,10 @@ function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
       continue;
     }
     
-    // Filter out Case Study sections (hallucinated content)
+    // Filter out Case Study sections (hallucinated content) - but KEEP for comparison reports
     const isHeader = comp.component === 'Header' || comp.component === 'CardHeader';
     
-    if (isHeader) {
+    if (isHeader && !isComparisonReport) {
       skipUntilNextHeader = false; // Reset flag on any new header
       
       if (comp.props?.title) {
@@ -3214,15 +3265,17 @@ function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
           continue;
         }
       }
+    } else if (isHeader && isComparisonReport) {
+      skipUntilNextHeader = false; // Reset but don't filter
     }
     
-    // Skip content if we're in a case study section
-    if (skipUntilNextHeader && !isHeader) {
+    // Skip content if we're in a case study section (only for non-comparison reports)
+    if (skipUntilNextHeader && !isHeader && !isComparisonReport) {
       console.log('[ThesysRenderer] Skipping content in case study section');
       continue;
     }
     
-    // Skip individual case study content
+    // Skip individual case study content (already handled by isCaseStudyContent which checks isComparisonReport)
     if (isCaseStudyContent(comp)) {
       console.log('[ThesysRenderer] Filtering out case study content');
       continue;
@@ -3477,6 +3530,18 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
     if (Array.isArray(sections) && sections.length > 0) {
       console.log('[ThesysRenderer] Rendering props.sections format with', sections.length, 'sections');
       
+      // Detect if this is a comparison report by checking for comparison-specific components
+      const isComparisonReport = sections.some((section: any) => {
+        const children = section.props?.children || [];
+        return children.some((child: any) => 
+          child.component === 'TechFitMap' || 
+          child.component === 'ValueMap' ||
+          child.props?.items?.some?.((item: any) => 
+            Object.keys(item).filter(k => k !== 'name' && k !== 'description' && typeof item[k] === 'number').length >= 2
+          )
+        );
+      });
+      
       // Flatten sections into components for rendering
       const allComponents: any[] = [];
       sections.forEach((section: any) => {
@@ -3490,7 +3555,8 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
       });
       
       if (allComponents.length > 0) {
-        const groupedSections = groupComponentsIntoSections(allComponents);
+        // Pass isComparisonReport to keep case studies for comparison reports
+        const groupedSections = groupComponentsIntoSections(allComponents, isComparisonReport);
         
         return (
           <div className="report-canvas">
