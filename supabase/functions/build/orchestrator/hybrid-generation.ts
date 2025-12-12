@@ -154,7 +154,15 @@ Your response MUST be a JSON object with this structure:
     { "t": 5, "stage": "Maturity", "value": 65 }
   ],
   "signalHorizon": [
-    { "name": "Signal Name", "socialMomentum": 75, "llmCuriosity": 60, "confidence": 80 }
+    { "name": "Emerging Signal 1", "socialMomentum": 75, "llmCuriosity": 60, "confidence": 80 },
+    { "name": "Emerging Signal 2", "socialMomentum": 50, "llmCuriosity": 85, "confidence": 70 },
+    { "name": "Emerging Signal 3", "socialMomentum": 90, "llmCuriosity": 40, "confidence": 65 }
+  ],
+  "techFitMap": [
+    { "vendor": "Vendor Name", "x": 75, "y": 80 }
+  ],
+  "valueMap": [
+    { "name": "Initiative Name", "ease": 70, "impact": 85, "traction": 60 }
   ],
   "sections": [
     {
@@ -172,15 +180,6 @@ Your response MUST be a JSON object with this structure:
       ]
     }
   ],
-  "analyst_quotes": [
-    {
-      "analyst_name": "Expert Name",
-      "firm": "Research Organisation",
-      "quote": "The quote...",
-      "date": "YYYY-MM-DD",
-      "rating": "Positive|Neutral|Cautious"
-    }
-  ],
   "innovation_analysis": {
     "summary": "Innovation analysis summary - a paragraph describing the overall innovation landscape...",
     "opportunities": ["Opportunity 1", "Opportunity 2", "Opportunity 3"],
@@ -194,9 +193,13 @@ Your response MUST be a JSON object with this structure:
   }
 }
 
-SIGNAL CHARTS (MANDATORY for technology reports):
-- signalCurve: Shows technology maturity journey (5 stages minimum: Experimentation -> Early Growth -> Peak Hype -> Reality Check -> Maturity)
-- signalHorizon: Maps emerging signals by socialMomentum (0-100) vs llmCuriosity (0-100) with confidence (0-100)
+SIGNAL CHARTS (MANDATORY FOR ALL REPORT TYPES):
+- signalCurve: Shows technology/subject maturity journey (5 stages: Experimentation -> Early Growth -> Peak Hype -> Reality Check -> Maturity). Value represents expectation level (0-100).
+- signalHorizon: Maps 3-6 emerging signals/themes by socialMomentum (0-100, community buzz) vs llmCuriosity (0-100, AI query volume) with confidence (0-100). Place signals in different quadrants.
+
+VENDOR/COMPARISON CHARTS (for vendor and comparison reports):
+- techFitMap: Position vendors by x (Customer Proof, 0-100) and y (Execution Strength, 0-100)
+- valueMap: Position initiatives by ease (0-100), impact (0-100), and traction (0-100)
 
 INNOVATION ANALYSIS (MANDATORY):
 - summary: 2-3 sentence overview of innovation landscape
@@ -206,7 +209,7 @@ INNOVATION ANALYSIS (MANDATORY):
 
 CHARTS IN SECTIONS: Include ${adjustedChartCount} charts total distributed across sections.
 Each section should have 1-3 relevant charts. Use chartType: "bar", "pie", "line", "radar", or "area".
-Chart data must have "name" and "value" keys for simple data.
+Chart data MUST have "name" and "value" keys. Example: { "name": "Category", "value": 100 }
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
 
     const contentMessages = buildThesysMessages(
