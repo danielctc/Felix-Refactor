@@ -3307,13 +3307,19 @@ function splitIntoParagraphs(text: string): string[] {
 function formatMarkdownWithParagraphs(text: string): string {
   if (!text || typeof text !== 'string') return '';
   
+  // Convert literal \n escape sequences to actual newlines
+  let processed = text.replace(/\\n/g, '\n');
+  
+  // Convert literal \* to actual asterisks for markdown lists
+  processed = processed.replace(/\\\*/g, '*');
+  
   // If text already has double newlines, it's already formatted
-  if (text.includes('\n\n')) {
-    return text;
+  if (processed.includes('\n\n')) {
+    return processed;
   }
   
   // Split into paragraphs and rejoin with double newlines
-  const paragraphs = splitIntoParagraphs(text);
+  const paragraphs = splitIntoParagraphs(processed);
   return paragraphs.join('\n\n');
 }
 
