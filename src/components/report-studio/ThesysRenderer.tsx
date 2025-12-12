@@ -3450,6 +3450,24 @@ function renderSectionCard(
     return Object.keys(chartData).length > 0;
   };
   
+  // Check if content already has a numbered section MarkdownV2 (which renders its own title)
+  const hasNumberedSectionMarkdown = filteredContent.some(comp => {
+    if (comp.component === 'Markdown' || comp.component === 'MarkdownV2') {
+      const text = comp.props?.content || comp.props?.text || comp.props?.children || comp.props?.textMarkdown || '';
+      return /^##\s*\d+\.\s+/.test(text);
+    }
+    return false;
+  });
+  
+  // If content has numbered section markdown, don't render header (it would duplicate)
+  if (hasNumberedSectionMarkdown) {
+    return (
+      <div key={`section-${index}`} className="space-y-4">
+        {filteredContent.map((comp, i) => renderComponent(comp, `section-${index}-content-${i}`))}
+      </div>
+    );
+  }
+  
   // Separate paragraphs from other content (charts, tables, lists, etc.)
   const paragraphContent: ThesysComponent[] = [];
   const otherContent: ThesysComponent[] = [];
