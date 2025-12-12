@@ -247,17 +247,56 @@ function ChartRenderer({ chart }: { chart: ChartData }) {
   );
 }
 
+// Normalize TechFitMap data (handle Gemini format with points and 0-10 scale)
+function normalizeTechFitMapData(data: any): any[] {
+  const rawData = data?.points || data?.data || data;
+  if (!Array.isArray(rawData)) return [];
+  
+  return rawData.map((item: any) => {
+    const x = item.x ?? item.customerProof ?? 0;
+    const y = item.y ?? item.executionStrength ?? 0;
+    // Scale from 0-10 to 0-100 if values are in 0-10 range
+    const needsScaling = x <= 10 && y <= 10;
+    return {
+      vendor: item.vendor || item.name || item.label || 'Unknown',
+      x: needsScaling ? x * 10 : x,
+      y: needsScaling ? y * 10 : y,
+    };
+  });
+}
+
+// Normalize ValueMap data (handle x/y/value format)
+function normalizeValueMapData(data: any): any[] {
+  const rawData = data?.points || data?.data || data;
+  if (!Array.isArray(rawData)) return [];
+  
+  return rawData.map((item: any) => ({
+    name: item.name || item.label || item.vendor || 'Unknown',
+    ease: item.ease ?? item.x ?? 0,
+    impact: item.impact ?? item.y ?? 0,
+    traction: item.traction ?? item.value ?? 0,
+  }));
+}
+
 // Custom Chart Renderer for specialized charts
 function CustomChartRenderer({ chart }: { chart: ChartData }) {
   const chartType = chart.chartType?.toLowerCase();
   
   switch (chartType) {
-    case 'techfitmap':
-      return <TechFitMapWithExplanation data={chart.data || []} showExplanation={false} />;
+    case 'techfitmap': {
+      const normalizedData = normalizeTechFitMapData(chart);
+      const xLabel = (chart as any).xAxis?.label || (chart as any).xLabel;
+      const yLabel = (chart as any).yAxis?.label || (chart as any).yLabel;
+      return <TechFitMapWithExplanation data={normalizedData} xLabel={xLabel} yLabel={yLabel} showExplanation={false} />;
+    }
     case 'signalcurve':
       return <SignalCurveWithExplanation data={chart.data || []} theme="Technology" showExplanation={false} />;
-    case 'valuemap':
-      return <ValueMapWithExplanation data={chart.data || []} showExplanation={false} />;
+    case 'valuemap': {
+      const normalizedData = normalizeValueMapData(chart);
+      const xLabel = (chart as any).xAxis?.label || (chart as any).xLabel;
+      const yLabel = (chart as any).yAxis?.label || (chart as any).yLabel;
+      return <ValueMapWithExplanation data={normalizedData} xLabel={xLabel} yLabel={yLabel} showExplanation={false} />;
+    }
     case 'signalhorizon':
       return <SignalHorizonWithExplanation data={chart.data || []} showExplanation={false} />;
     case 'featureprioritygrid':
@@ -280,14 +319,14 @@ function isCustomChartType(chartType: string): boolean {
   return customTypes.includes(chartType?.toLowerCase() || '');
 }
 
-// Section Renderer Component - wrapped in bento card
+// Section Renderer Component - wrapped in premium bento card
 function SectionRenderer({ section, index }: { section: ComparisonSection; index: number }) {
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="bg-muted/30 border-b">
-        <CardTitle className="text-xl">{section.title}</CardTitle>
+    <Card className="rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 border border-border/50 bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
+      <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/3 to-transparent border-b border-border/30 pb-4">
+        <CardTitle className="text-xl font-semibold text-foreground">{section.title}</CardTitle>
       </CardHeader>
-      <CardContent className="pt-6">
+      <CardContent className="pt-6 text-base leading-relaxed text-foreground/90">
         {/* Render content with markdown support */}
         {section.content && (
           <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground prose-headings:text-foreground">
@@ -297,9 +336,9 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
           </div>
         )}
 
-        {/* Render charts */}
+        {/* Render charts - single column */}
         {section.charts && section.charts.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+          <div className="space-y-8 mt-6">
             {section.charts.map((chart, chartIndex) => (
               isCustomChartType(chart.chartType) 
                 ? <CustomChartRenderer key={chartIndex} chart={chart} />
@@ -312,7 +351,7 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
         {section.subsections && section.subsections.length > 0 && (
           <div className="space-y-6 mt-6">
             {section.subsections.map((subsection, subIndex) => (
-              <div key={subIndex} className="p-4 rounded-lg bg-muted/20 border">
+              <div key={subIndex} className="p-4 rounded-lg bg-muted/20 border border-border/30">
                 <h3 className="text-lg font-medium text-foreground mb-4">{subsection.title}</h3>
                 {subsection.content && (
                   <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
@@ -322,7 +361,7 @@ function SectionRenderer({ section, index }: { section: ComparisonSection; index
                   </div>
                 )}
                 {subsection.charts && subsection.charts.length > 0 && (
-                  <div className="grid grid-cols-1 gap-6 mt-4">
+                  <div className="space-y-8 mt-4">
                     {subsection.charts.map((chart, chartIndex) => (
                       isCustomChartType(chart.chartType) 
                         ? <CustomChartRenderer key={chartIndex} chart={chart} />
@@ -458,24 +497,19 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
   const featurePriorityData = (data as any).featurePriorityGrid || (data as any).feature_priority_grid;
 
   return (
-    <div className="space-y-10">
+    <div className="max-w-4xl mx-auto px-4 space-y-12">
       {/* Report Title */}
       <div className="space-y-3">
         <h1 className="text-3xl font-bold text-foreground">{title}</h1>
-        {data.meta?.generatedAt && (
-          <p className="text-sm text-muted-foreground">
-            Generated: {new Date(data.meta.generatedAt).toLocaleDateString()}
-          </p>
-        )}
       </div>
 
       {/* Executive Summary */}
       {summary && (
-        <Card className="bg-accent/30 overflow-hidden">
-          <CardHeader className="bg-primary/10 border-b">
+        <Card className="rounded-xl shadow-lg border border-border/50 bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/3 to-transparent border-b border-border/30 pb-4">
             <CardTitle>Executive Summary</CardTitle>
           </CardHeader>
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 text-base leading-relaxed text-foreground/90">
             <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6 prose-strong:text-foreground">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{formatMarkdownWithParagraphs(summary)}</ReactMarkdown>
             </div>
@@ -483,22 +517,22 @@ export function ComparisonReportRenderer({ data }: ComparisonReportRendererProps
         </Card>
       )}
 
-      {/* Custom Visualizations Section */}
+      {/* Custom Visualizations Section - single column */}
       {(techFitMapData || signalCurveData || valueMapData || adoptionCurvesData || featurePriorityData) && (
-        <Card className="overflow-hidden">
-          <CardHeader className="bg-muted/30 border-b">
-            <CardTitle className="text-xl">Analysis Visualisations</CardTitle>
+        <Card className="rounded-xl shadow-lg border border-border/50 bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/3 to-transparent border-b border-border/30 pb-4">
+            <CardTitle className="text-xl font-semibold text-foreground">Analysis Visualisations</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+            <div className="space-y-8">
               {techFitMapData && Array.isArray(techFitMapData) && techFitMapData.length > 0 && (
-                <TechFitMapWithExplanation data={techFitMapData} showExplanation={true} />
+                <TechFitMapWithExplanation data={normalizeTechFitMapData({ data: techFitMapData })} showExplanation={true} />
               )}
               {signalCurveData && Array.isArray(signalCurveData) && signalCurveData.length > 0 && (
                 <SignalCurveWithExplanation data={signalCurveData} theme="Technology" showExplanation={true} />
               )}
               {valueMapData && Array.isArray(valueMapData) && valueMapData.length > 0 && (
-                <ValueMapWithExplanation data={valueMapData} showExplanation={true} />
+                <ValueMapWithExplanation data={normalizeValueMapData({ data: valueMapData })} showExplanation={true} />
               )}
               {adoptionCurvesData && typeof adoptionCurvesData === 'object' && !Array.isArray(adoptionCurvesData) && (
                 <AdoptionCurves analysis={adoptionCurvesData as any} />
