@@ -3690,41 +3690,47 @@ function extractSocialSentimentFromData(data: any): { positive: any[]; negative:
   const processMarkdown = (content: string) => {
     if (!content || typeof content !== 'string') return;
     
-    // Check for SocialSentimentCard block or sentiment sections
-    if (!content.includes('<SocialSentimentCard>') && !content.includes('Positive Sentiment') && !content.includes('Negative Sentiment')) {
-      return;
-    }
-    
-    let contentToParse = content;
+    // Check for SocialSentimentCard block
     const tagMatch = content.match(/<SocialSentimentCard>([\s\S]*?)<\/SocialSentimentCard>/);
-    if (tagMatch) {
-      contentToParse = tagMatch[1];
-    }
+    if (!tagMatch) return;
     
-    // Split by sentiment sections
-    const sections = contentToParse.split(/(?:^|\n)(?:#{1,3}\s*)?(Positive|Negative|Neutral)\s+Sentiment\s*\n?/i);
+    const contentToParse = tagMatch[1];
+    console.info('[ThesysRenderer] Found SocialSentimentCard block, parsing...');
     
-    for (let i = 1; i < sections.length; i += 2) {
-      const sentimentType = sections[i]?.toLowerCase() as 'positive' | 'negative' | 'neutral';
-      const sectionContent = sections[i + 1] || '';
+    // Split by sentiment headings (### Positive Sentiment, ### Negative Sentiment, ### Neutral Sentiment)
+    const positiveMatch = contentToParse.match(/###\s*Positive\s+Sentiment\s*([\s\S]*?)(?=###\s*(?:Negative|Neutral)\s+Sentiment|$)/i);
+    const negativeMatch = contentToParse.match(/###\s*Negative\s+Sentiment\s*([\s\S]*?)(?=###\s*(?:Positive|Neutral)\s+Sentiment|$)/i);
+    const neutralMatch = contentToParse.match(/###\s*Neutral\s+Sentiment\s*([\s\S]*?)(?=###\s*(?:Positive|Negative)\s+Sentiment|$)/i);
+    
+    const extractQuotes = (sectionContent: string | undefined, sentimentType: 'positive' | 'negative' | 'neutral') => {
+      if (!sectionContent) return;
       
-      // Extract quotes with various formats
-      const quoteMatches = sectionContent.matchAll(/[""]([^""]+)[""][\s]*[-–—]+[\s]*([^\n"]+)/g);
+      // Match list items with quotes: - "quote text" - *Source*
+      // Handle both straight quotes and smart quotes, and various dash types
+      const lines = sectionContent.split('\n');
       
-      for (const match of quoteMatches) {
-        const quote = match[1]?.trim();
-        const source = match[2]?.trim();
-        
-        if (quote && quote.length > 10 && sentimentData[sentimentType]) {
-          sentimentData[sentimentType].push({
-            text: `"${quote}" - ${source}`,
-            quote,
-            source,
-            upvotes: 0
-          });
+      for (const line of lines) {
+        // Match: - "quote" - *source* OR - "quote" - source
+        const match = line.match(/^[-•]\s*[""](.+?)[""][\s]*[-–—][\s]*\*?([^*\n]+)\*?$/);
+        if (match) {
+          const quote = match[1]?.trim();
+          const source = match[2]?.trim();
+          
+          if (quote && quote.length > 10) {
+            sentimentData[sentimentType].push({
+              text: quote,
+              quote,
+              source,
+              upvotes: 0
+            });
+          }
         }
       }
-    }
+    };
+    
+    extractQuotes(positiveMatch?.[1], 'positive');
+    extractQuotes(negativeMatch?.[1], 'negative');
+    extractQuotes(neutralMatch?.[1], 'neutral');
   };
   
   // Recursively search for markdown content
@@ -3760,6 +3766,8 @@ function extractSocialSentimentFromData(data: any): { positive: any[]; negative:
       negative: sentimentData.negative.length,
       neutral: sentimentData.neutral.length
     });
+  } else {
+    console.info('[ThesysRenderer] No SocialSentiment data extracted');
   }
   
   return hasData ? sentimentData : null;
