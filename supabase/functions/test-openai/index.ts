@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
     }, timeout_ms);
     
     const payload = {
-      model: "gpt-5.2",
+      model: "gpt-5-2025-08-07",
       messages: [
         { 
           role: "system", 
