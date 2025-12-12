@@ -1642,7 +1642,8 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
       );
 
     case 'Markdown':
-      // Handle Markdown component from _type format (Gemini)
+    case 'MarkdownV2':
+      // Handle Markdown component from _type format (Gemini) and V2 format
       const markdownText = props.content || props.text || props.children || props.textMarkdown || '';
       
       return (
@@ -1653,6 +1654,21 @@ function renderComponent(comp: ThesysComponent | any, key: string | number): Rea
             </ReactMarkdown>
           </div>
         </article>
+      );
+
+    case 'LayoutV2':
+      // Handle LayoutV2 container - render children with grid layout
+      const layoutChildren = props.children || [];
+      const layoutConfig = props.layout || '1';
+      
+      // Parse layout like "1,1" or "1,2" or "1"
+      const columns = layoutConfig.split(',').length;
+      const gridClass = columns === 1 ? 'grid-cols-1' : columns === 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-3';
+      
+      return (
+        <div key={key} className={`grid ${gridClass} gap-6`}>
+          {layoutChildren.map((child: any, i: number) => renderComponent(child, `${key}-layout-child-${i}`))}
+        </div>
       );
 
     case 'DataTile':
