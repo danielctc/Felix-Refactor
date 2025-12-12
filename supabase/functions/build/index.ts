@@ -269,14 +269,71 @@ interface HybridGenerationOptions {
 // OpenAI API configuration - GPT-5.2 flagship (fastest, smartest)
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 const OPENAI_MODEL = 'gpt-5.2'; // GPT-5.2 flagship - faster + smarter than gpt-5-2025-08-07
-const OPENAI_TIMEOUT_MS = 60000; // 60s timeout for primary
+const OPENAI_TIMEOUT_MS = 90000; // 90s timeout for primary (increased from 60s)
 
 // Google Gemini API configuration (primary fallback) - FIXED model name
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-const GEMINI_TIMEOUT_MS = 90000; // 90s timeout for fallback 1
+const GEMINI_TIMEOUT_MS = 60000; // 60s timeout for fallback 1 (reduced from 90s)
 
 // Perplexity timeout
 const PERPLEXITY_TIMEOUT_MS = 120000; // 120s timeout for fallback 2
+
+// JSON repair utility to fix common malformed JSON issues from AI providers
+function repairJSON(jsonString: string): string {
+  let repaired = jsonString.trim();
+  
+  // Remove trailing commas before ] or }
+  repaired = repaired.replace(/,(\s*[\]}])/g, '$1');
+  
+  // Remove any text before the first { or [
+  const firstBrace = repaired.indexOf('{');
+  const firstBracket = repaired.indexOf('[');
+  const startIndex = firstBrace >= 0 && (firstBracket < 0 || firstBrace < firstBracket) ? firstBrace : firstBracket;
+  if (startIndex > 0) {
+    repaired = repaired.substring(startIndex);
+  }
+  
+  // Try to close unterminated strings (count unescaped quotes)
+  const quoteMatches = repaired.match(/(?<!\\)"/g) || [];
+  if (quoteMatches.length % 2 !== 0) {
+    // Find the last quote and add a closing one if needed
+    repaired += '"';
+  }
+  
+  // Balance brackets and braces
+  const openBraces = (repaired.match(/{/g) || []).length;
+  const closeBraces = (repaired.match(/}/g) || []).length;
+  const openBrackets = (repaired.match(/\[/g) || []).length;
+  const closeBrackets = (repaired.match(/]/g) || []).length;
+  
+  // Add missing closing braces/brackets
+  for (let i = 0; i < openBrackets - closeBrackets; i++) {
+    repaired += ']';
+  }
+  for (let i = 0; i < openBraces - closeBraces; i++) {
+    repaired += '}';
+  }
+  
+  return repaired;
+}
+
+// Safe JSON parse with repair fallback
+function safeJSONParse(jsonString: string, requestId: string): any {
+  try {
+    return JSON.parse(jsonString);
+  } catch (firstError) {
+    console.warn(`[${requestId}] ⚠️ Initial JSON parse failed, attempting repair...`);
+    try {
+      const repaired = repairJSON(jsonString);
+      const result = JSON.parse(repaired);
+      console.log(`[${requestId}] ✅ JSON repair succeeded`);
+      return result;
+    } catch (repairError) {
+      console.error(`[${requestId}] ❌ JSON repair also failed:`, repairError);
+      throw firstError; // Throw original error for better debugging
+    }
+  }
+}
 
 // Helper: Generate content using Google Gemini Direct API as primary fallback
 async function generateWithGeminiDirect(
@@ -898,7 +955,7 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
         );
         
         let cleanedContent = cleanupThesysContent(fallbackContent);
-        contentJSON = JSON.parse(cleanedContent);
+        contentJSON = safeJSONParse(cleanedContent, requestId);
         contentDuration = Date.now() - fallbackStartTime;
         
         console.log(`[${requestId}] ✅ [FALLBACK 1] Gemini Direct succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
@@ -917,7 +974,7 @@ Your output should be comprehensive content with ${expectedChartCount} embedded 
           );
           
           let cleanedContent = cleanupThesysContent(perplexityContent);
-          contentJSON = JSON.parse(cleanedContent);
+          contentJSON = safeJSONParse(cleanedContent, requestId);
           contentDuration = Date.now() - perplexityStartTime;
           
           console.log(`[${requestId}] ✅ [FALLBACK 2] Perplexity succeeded in ${(contentDuration / 1000).toFixed(1)}s`);
@@ -4270,9 +4327,9 @@ YOU MUST:
           
           usedFallbackProvider = true;
           
-          // Parse the fallback response
+          // Parse the fallback response with repair
           let cleanedContent = cleanupThesysContent(fallbackContent);
-          c1Data = JSON.parse(cleanedContent);
+          c1Data = safeJSONParse(cleanedContent, requestId);
           
           console.log(`[${requestId}] ✅ [FALLBACK 1] Gemini Direct succeeded`);
           
@@ -4291,9 +4348,9 @@ YOU MUST:
             
             usedFallbackProvider = true;
             
-            // Parse the Perplexity response
+            // Parse the Perplexity response with repair
             let cleanedContent = cleanupThesysContent(perplexityContent);
-            c1Data = JSON.parse(cleanedContent);
+            c1Data = safeJSONParse(cleanedContent, requestId);
             
             console.log(`[${requestId}] ✅ [FALLBACK 2] Perplexity succeeded`);
             
