@@ -146,6 +146,16 @@ Your response MUST be a JSON object with this structure:
     "report_type": "${report_type}",
     "subject": "${subject}"
   },
+  "signalCurve": [
+    { "t": 1, "stage": "Experimentation", "value": 20 },
+    { "t": 2, "stage": "Early Growth", "value": 45 },
+    { "t": 3, "stage": "Peak Hype", "value": 85 },
+    { "t": 4, "stage": "Reality Check", "value": 40 },
+    { "t": 5, "stage": "Maturity", "value": 65 }
+  ],
+  "signalHorizon": [
+    { "name": "Signal Name", "socialMomentum": 75, "llmCuriosity": 60, "confidence": 80 }
+  ],
   "sections": [
     {
       "title": "Section Title",
@@ -172,10 +182,10 @@ Your response MUST be a JSON object with this structure:
     }
   ],
   "innovation_analysis": {
-    "summary": "Innovation analysis summary...",
-    "opportunities": ["Opportunity 1", "Opportunity 2"],
-    "risks": ["Risk 1", "Risk 2"],
-    "recommendations": ["Recommendation 1", "Recommendation 2"]
+    "summary": "Innovation analysis summary - a paragraph describing the overall innovation landscape...",
+    "opportunities": ["Opportunity 1", "Opportunity 2", "Opportunity 3"],
+    "risks": ["Risk 1", "Risk 2", "Risk 3"],
+    "recommendations": ["Recommendation 1", "Recommendation 2", "Recommendation 3"]
   },
   "demo_availability": {
     "available": true|false,
@@ -184,9 +194,19 @@ Your response MUST be a JSON object with this structure:
   }
 }
 
+SIGNAL CHARTS (MANDATORY for technology reports):
+- signalCurve: Shows technology maturity journey (5 stages minimum: Experimentation -> Early Growth -> Peak Hype -> Reality Check -> Maturity)
+- signalHorizon: Maps emerging signals by socialMomentum (0-100) vs llmCuriosity (0-100) with confidence (0-100)
+
+INNOVATION ANALYSIS (MANDATORY):
+- summary: 2-3 sentence overview of innovation landscape
+- opportunities: 3-5 specific opportunities (actionable, concrete)
+- risks: 3-5 specific risks (real concerns, not vague)
+- recommendations: 3-5 specific recommendations (actionable steps)
+
 CHARTS IN SECTIONS: Include ${adjustedChartCount} charts total distributed across sections.
 Each section should have 1-3 relevant charts. Use chartType: "bar", "pie", "line", "radar", or "area".
-Chart data must have "name" and "value" keys for simple data, or proper series format for complex charts.
+Chart data must have "name" and "value" keys for simple data.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
 
     const contentMessages = buildThesysMessages(
