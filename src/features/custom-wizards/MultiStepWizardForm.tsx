@@ -263,7 +263,7 @@ export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizar
   return (
     <div className="space-y-6">
       {/* Progress indicator */}
-      <div className="space-y-2">
+      <div className="space-y-2 sticky top-0 bg-background z-10 pb-4">
         <div className="flex justify-between text-sm text-muted-foreground">
           <span>Step {currentStepIndex + 1} of {steps.length}</span>
           <span>{Math.round(progress)}% Complete</span>
@@ -272,7 +272,7 @@ export function MultiStepWizardForm({ steps, onSubmit, preview }: MultiStepWizar
       </div>
 
       {/* Current step */}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader>
           <CardTitle>{currentStep.title}</CardTitle>
           {currentStep.description && (
