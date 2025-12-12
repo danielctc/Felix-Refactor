@@ -1129,9 +1129,9 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       const paragraphs = splitIntoParagraphs(paragraphText);
       
       return (
-        <div key={key} className="space-y-4">
+        <div key={key} className="prose prose-sm max-w-none space-y-4">
           {paragraphs.map((p, i) => (
-            <p key={i} className="text-muted-foreground leading-relaxed">{p}</p>
+            <p key={i} className="text-muted-foreground leading-relaxed break-words">{p}</p>
           ))}
         </div>
       );
@@ -2823,8 +2823,25 @@ function renderSectionCard(
     return true;
   });
   
-  // If no header, just render content directly
+  // If no header, wrap standalone content in a card for consistent styling
   if (!header) {
+    // Check if content is just paragraphs - wrap in a card
+    const hasMeaningfulContent = filteredContent.some(comp => 
+      comp.component === 'Paragraph' || comp.component === 'TextContent'
+    );
+    
+    if (hasMeaningfulContent) {
+      return (
+        <Card key={`section-${index}`} className="overflow-hidden">
+          <CardContent className="pt-6">
+            <div className="prose prose-sm max-w-none space-y-4">
+              {filteredContent.map((comp, i) => renderComponent(comp, `section-${index}-content-${i}`))}
+            </div>
+          </CardContent>
+        </Card>
+      );
+    }
+    
     return (
       <div key={`section-${index}`} className="space-y-4">
         {filteredContent.map((comp, i) => renderComponent(comp, `section-${index}-content-${i}`))}
@@ -2839,7 +2856,7 @@ function renderSectionCard(
   const otherContent: ThesysComponent[] = [];
   
   for (const comp of filteredContent) {
-    if (comp.component === 'Paragraph') {
+    if (comp.component === 'Paragraph' || comp.component === 'TextContent') {
       paragraphContent.push(comp);
     } else {
       otherContent.push(comp);
@@ -2856,23 +2873,23 @@ function renderSectionCard(
           </CardTitle>
         )}
         {headerProps.subtitle && (
-          <CardDescription className="text-base mt-2 text-foreground/80">
+          <CardDescription className="text-base mt-2 text-foreground/80 max-w-prose">
             {headerProps.subtitle}
           </CardDescription>
         )}
       </CardHeader>
       
       <CardContent className="pt-6 space-y-6">
-        {/* Render paragraph text inside the card */}
+        {/* Render paragraph text inside the card with proper text wrapping */}
         {paragraphContent.length > 0 && (
-          <div className="space-y-4">
+          <div className="prose prose-sm max-w-none space-y-4">
             {paragraphContent.map((comp, i) => {
-              const text = comp.props?.text || comp.props?.children || '';
+              const text = comp.props?.text || comp.props?.textMarkdown || comp.props?.children || '';
               const paragraphs = splitIntoParagraphs(text);
               return (
                 <div key={`para-${i}`} className="space-y-4">
                   {paragraphs.map((p, j) => (
-                    <p key={j} className="text-muted-foreground leading-relaxed">{p}</p>
+                    <p key={j} className="text-muted-foreground leading-relaxed break-words">{p}</p>
                   ))}
                 </div>
               );
