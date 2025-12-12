@@ -365,20 +365,22 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
             <LineChart data={analysis.dataPoints.sCurve} margin={{ top: 20, right: 20, left: 80, bottom: 20 }}>
               <XAxis 
                 dataKey="stage" 
-                stroke="hsl(var(--muted-foreground))"
+                stroke="#9ca3af"
                 fontSize={12}
+                tick={{ fill: "#6b7280" }}
               />
               <YAxis 
-                stroke="hsl(var(--muted-foreground))"
+                stroke="#9ca3af"
                 fontSize={12}
-                label={{ value: 'Market Penetration (%)', angle: -90, position: 'left', dx: -15, style: { fill: 'hsl(var(--muted-foreground))' } }}
+                tick={{ fill: "#6b7280" }}
+                label={{ value: 'Market Penetration (%)', angle: -90, position: 'left', dx: -15, style: { fill: '#6b7280' } }}
               />
               <Tooltip content={<CustomTooltip />} />
               
               <Line 
                 type="monotone" 
                 dataKey="value" 
-                stroke="hsl(var(--primary))" 
+                stroke="#4285f4" 
                 strokeWidth={3} 
                 dot={false}
                 name={analysis.technology}
@@ -390,7 +392,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
                   y={analysis.dataPoints.sCurve[currentStageIndex].value}
                   r={8}
                   fill={currentStageColor}
-                  stroke="hsl(var(--background))"
+                  stroke="#ffffff"
                   strokeWidth={2}
                 />
               )}
@@ -434,19 +436,21 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
             <LineChart data={analysis.dataPoints.bellCurve} margin={{ top: 20, right: 20, left: 80, bottom: 20 }}>
               <XAxis 
                 dataKey="stage" 
-                stroke="hsl(var(--muted-foreground))"
+                stroke="#9ca3af"
                 fontSize={12}
+                tick={{ fill: "#6b7280" }}
               />
               <YAxis 
-                stroke="hsl(var(--muted-foreground))"
+                stroke="#9ca3af"
                 fontSize={12}
-                label={{ value: 'Adoption Rate (%)', angle: -90, position: 'left', dx: -15, style: { fill: 'hsl(var(--muted-foreground))' } }}
+                tick={{ fill: "#6b7280" }}
+                label={{ value: 'Adoption Rate (%)', angle: -90, position: 'left', dx: -15, style: { fill: '#6b7280' } }}
               />
               <Tooltip content={<CustomTooltip />} />
               <Line 
                 type="basis" 
                 dataKey="value" 
-                stroke="hsl(var(--chart-2))" 
+                stroke="#34a853" 
                 strokeWidth={3} 
                 dot={false}
               />
@@ -456,7 +460,7 @@ export function AdoptionCurves({ analysis, benchmarkAnalysis, title, description
                   y={analysis.dataPoints.bellCurve[currentStageIndex].value}
                   r={8}
                   fill={currentStageColor}
-                  stroke="hsl(var(--background))"
+                  stroke="#ffffff"
                   strokeWidth={2}
                 />
               )}

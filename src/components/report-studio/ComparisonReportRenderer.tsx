@@ -361,7 +361,7 @@ function InnovationAnalysisSection({ data }: { data: InnovationAnalysis }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {data.summary && (
-          <div className="prose prose-sm dark:prose-invert max-w-none">
+          <div className="prose prose-lg dark:prose-invert max-w-none prose-p:leading-8 prose-p:mb-6">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary}</ReactMarkdown>
           </div>
         )}
