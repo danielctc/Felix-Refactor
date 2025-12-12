@@ -43,10 +43,9 @@ export function ValueMapWithExplanation({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-sm space-y-2">
-              <p><strong>What it shows:</strong> Each option is positioned based on two key metrics. Bubble size represents relative weight or importance.</p>
-              <p><strong>How to read it:</strong> Options in the top-right quadrant typically represent the strongest performers across both dimensions. Consider both position and bubble size when evaluating options.</p>
-              <p><strong>Data source:</strong> AI assessment based on analysis of publicly available information, market data, and industry benchmarks.</p>
+            <div className="text-sm space-y-2 text-muted-foreground">
+              <p><strong className="text-foreground">What it shows:</strong> Each option is positioned based on two key metrics. Bubble size represents relative weight or importance.</p>
+              <p><strong className="text-foreground">How to read it:</strong> Options in the top-right quadrant typically represent the strongest performers across both dimensions. Consider both position and bubble size when evaluating options.</p>
             </div>
           </CardContent>
         </Card>

@@ -32,10 +32,9 @@ export function CapabilityLadderWithExplanation({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-sm space-y-2">
-              <p><strong>What it shows:</strong> Where capabilities or practices sit on a maturity scale from 1 (Ad-hoc, inconsistent execution) to 5 (Optimised, continuous improvement with data-driven refinement).</p>
-              <p><strong>How to read it:</strong> Lower scores (1-2) indicate immature, inconsistent practices. Middle scores (3) suggest defined processes. Higher scores (4-5) demonstrate measurement-driven optimisation. Each level description explains what that stage looks like in practice.</p>
-              <p><strong>Data source:</strong> AI analysis comparing observed practices against established maturity models, industry benchmarks, and best practice frameworks.</p>
+            <div className="text-sm space-y-2 text-muted-foreground">
+              <p><strong className="text-foreground">What it shows:</strong> Where capabilities or practices sit on a maturity scale from 1 (Ad-hoc, inconsistent execution) to 5 (Optimised, continuous improvement with data-driven refinement).</p>
+              <p><strong className="text-foreground">How to read it:</strong> Lower scores (1-2) indicate immature, inconsistent practices. Middle scores (3) suggest defined processes. Higher scores (4-5) demonstrate measurement-driven optimisation. Each level description explains what that stage looks like in practice.</p>
             </div>
           </CardContent>
         </Card>

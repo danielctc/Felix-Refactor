@@ -31,10 +31,9 @@ export function FeaturePriorityGridWithExplanation({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-sm space-y-2">
-              <p><strong>What it shows:</strong> Features plotted by importance (0-100, must-have vs nice-to-have) and delight (0-100, functional baseline vs wow factor).</p>
-              <p><strong>How to read it:</strong> Top-left region (high importance, low delight) = table stakes features users expect. Top-right (high importance, high delight) = differentiators that satisfy core needs while creating excitement. Bottom-right (low importance, high delight) = potential delighters for niche users. Bottom-left = lowest priority.</p>
-              <p><strong>Data source:</strong> AI evaluation based on user needs analysis, market research, and comparative product feature studies.</p>
+            <div className="text-sm space-y-2 text-muted-foreground">
+              <p><strong className="text-foreground">What it shows:</strong> Features plotted by importance (0-100, must-have vs nice-to-have) and delight (0-100, functional baseline vs wow factor).</p>
+              <p><strong className="text-foreground">How to read it:</strong> Top-left region (high importance, low delight) = table stakes features users expect. Top-right (high importance, high delight) = differentiators that satisfy core needs while creating excitement. Bottom-right (low importance, high delight) = potential delighters for niche users. Bottom-left = lowest priority.</p>
             </div>
           </CardContent>
         </Card>
