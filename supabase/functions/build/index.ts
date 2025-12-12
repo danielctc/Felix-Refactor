@@ -266,9 +266,9 @@ interface HybridGenerationOptions {
   detailLevel?: string;
 }
 
-// OpenAI API configuration - GPT-5.2 flagship (fastest, smartest)
+// OpenAI API configuration - GPT-5 flagship
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-const OPENAI_MODEL = 'gpt-5.2'; // GPT-5.2 flagship - faster + smarter than gpt-5-2025-08-07
+const OPENAI_MODEL = 'gpt-5-2025-08-07'; // Correct GPT-5 model name
 const OPENAI_TIMEOUT_MS = 90000; // 90s timeout for primary (increased from 60s)
 
 // Google Gemini API configuration (primary fallback) - FIXED model name
