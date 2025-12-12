@@ -1124,11 +1124,16 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
       );
 
     case 'Paragraph':
-      // Simple paragraph component - render text content
+      // Enhanced paragraph component - split long text into readable chunks
+      const paragraphText = props.text || props.children || '';
+      const paragraphs = splitIntoParagraphs(paragraphText);
+      
       return (
-        <p key={key} className="text-muted-foreground leading-relaxed mb-4">
-          {props.text || props.children}
-        </p>
+        <div key={key} className="space-y-4">
+          {paragraphs.map((p, i) => (
+            <p key={i} className="text-muted-foreground leading-relaxed">{p}</p>
+          ))}
+        </div>
       );
 
     case 'SectionHeader':
@@ -2703,6 +2708,152 @@ function renderComponent(comp: ThesysComponent, key: string | number): React.Rea
 }
 
 // ============================================================================
+// Helper: Split text into readable paragraphs
+// ============================================================================
+
+function splitIntoParagraphs(text: string): string[] {
+  if (!text || typeof text !== 'string') return [];
+  
+  // Split on double newlines first
+  let paragraphs = text.split(/\n\n+/).filter(p => p.trim());
+  
+  // If only one paragraph and it's very long, try to split at sentence boundaries
+  if (paragraphs.length === 1 && paragraphs[0].length > 400) {
+    const sentences = paragraphs[0].match(/[^.!?]+[.!?]+\s*/g) || [paragraphs[0]];
+    paragraphs = [];
+    let currentParagraph = '';
+    
+    for (const sentence of sentences) {
+      if (currentParagraph.length + sentence.length > 350 && currentParagraph.length > 0) {
+        paragraphs.push(currentParagraph.trim());
+        currentParagraph = sentence;
+      } else {
+        currentParagraph += sentence;
+      }
+    }
+    if (currentParagraph.trim()) {
+      paragraphs.push(currentParagraph.trim());
+    }
+  }
+  
+  return paragraphs.length > 0 ? paragraphs : [text];
+}
+
+// ============================================================================
+// Helper: Group components into logical sections (Header + Content)
+// ============================================================================
+
+function groupComponentsIntoSections(components: ThesysComponent[]): Array<{
+  header: ThesysComponent | null;
+  content: ThesysComponent[];
+}> {
+  const sections: Array<{ header: ThesysComponent | null; content: ThesysComponent[] }> = [];
+  let currentSection: { header: ThesysComponent | null; content: ThesysComponent[] } | null = null;
+  
+  for (const comp of components) {
+    const isHeader = comp.component === 'Header' || comp.component === 'CardHeader';
+    
+    if (isHeader && comp.props?.title) {
+      // Start new section with this header
+      if (currentSection) {
+        sections.push(currentSection);
+      }
+      currentSection = { header: comp, content: [] };
+    } else if (currentSection) {
+      // Add to current section's content
+      currentSection.content.push(comp);
+    } else {
+      // No header yet - create a standalone section without header
+      sections.push({ header: null, content: [comp] });
+    }
+  }
+  
+  if (currentSection) {
+    sections.push(currentSection);
+  }
+  
+  return sections;
+}
+
+// ============================================================================
+// Helper: Render a grouped section card
+// ============================================================================
+
+function renderSectionCard(
+  section: { header: ThesysComponent | null; content: ThesysComponent[] },
+  index: number
+): React.ReactNode {
+  const { header, content } = section;
+  
+  // If no header, just render content directly
+  if (!header) {
+    return (
+      <div key={`section-${index}`} className="space-y-4">
+        {content.map((comp, i) => renderComponent(comp, `section-${index}-content-${i}`))}
+      </div>
+    );
+  }
+  
+  const headerProps = header.props || {};
+  
+  // Separate paragraphs from other content (charts, tables, lists, etc.)
+  const paragraphContent: ThesysComponent[] = [];
+  const otherContent: ThesysComponent[] = [];
+  
+  for (const comp of content) {
+    if (comp.component === 'Paragraph') {
+      paragraphContent.push(comp);
+    } else {
+      otherContent.push(comp);
+    }
+  }
+  
+  return (
+    <Card key={`section-${index}`} className="overflow-hidden pdf-no-break">
+      <CardHeader className="bg-background/80 border-b border-border/40">
+        {headerProps.title && (
+          <CardTitle className="text-2xl relative inline-block pb-2">
+            {headerProps.title}
+            <span className="absolute bottom-0 left-0 h-0.5 w-32 bg-gradient-to-r from-warning to-transparent"></span>
+          </CardTitle>
+        )}
+        {headerProps.subtitle && (
+          <CardDescription className="text-base mt-2 text-foreground/80">
+            {headerProps.subtitle}
+          </CardDescription>
+        )}
+      </CardHeader>
+      
+      <CardContent className="pt-6 space-y-6">
+        {/* Render paragraph text inside the card */}
+        {paragraphContent.length > 0 && (
+          <div className="space-y-4">
+            {paragraphContent.map((comp, i) => {
+              const text = comp.props?.text || comp.props?.children || '';
+              const paragraphs = splitIntoParagraphs(text);
+              return (
+                <div key={`para-${i}`} className="space-y-4">
+                  {paragraphs.map((p, j) => (
+                    <p key={j} className="text-muted-foreground leading-relaxed">{p}</p>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        
+        {/* Render other content (tables, charts, lists, etc.) */}
+        {otherContent.length > 0 && (
+          <div className="space-y-6">
+            {otherContent.map((comp, i) => renderComponent(comp, `section-${index}-other-${i}`))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ============================================================================
 // Main Export
 // ============================================================================
 
@@ -2712,18 +2863,16 @@ export function ThesysRenderer({ data }: ThesysRendererProps) {
   // Check if data is an array of components
   const isArrayFormat = Array.isArray(data);
   
-  // If array format, render each component directly
+  // If array format, use smart section grouping
   if (isArrayFormat) {
-    console.log('[ThesysRenderer] Rendering array of', data.length, 'components');
+    console.log('[ThesysRenderer] Rendering array of', data.length, 'components with section grouping');
+    
+    const sections = groupComponentsIntoSections(data);
     
     return (
       <div className="report-canvas">
-        <div className="report-body space-y-6">
-          {data.map((component, index) => (
-            <div key={`component-${index}`}>
-              {renderComponent(component, `array-${index}`)}
-            </div>
-          ))}
+        <div className="report-body space-y-8">
+          {sections.map((section, index) => renderSectionCard(section, index))}
         </div>
       </div>
     );
