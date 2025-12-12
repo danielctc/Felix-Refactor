@@ -104,36 +104,53 @@ export function useReportBuilder() {
 
     while (attempts < maxAttempts) {
       try {
-        const { data, error } = await supabase
-          .from("report")
-          .select("content")
+        // Check dashboard table first (where backend saves), then fall back to report table
+        const { data: dashboardData, error: dashboardError } = await supabase
+          .from("dashboard")
+          .select("c1_response, processing_status")
           .eq("slug", slug)
           .maybeSingle();
 
-        if (error) {
-          console.warn(`Polling attempt ${attempts + 1} failed:`, error);
-          attempts++;
-          await new Promise((resolve) => setTimeout(resolve, pollInterval));
-          continue;
+        if (!dashboardError && dashboardData) {
+          // Check if processing is complete
+          if (dashboardData.processing_status === 'completed' || dashboardData.processing_status === 'complete') {
+            const content = dashboardData.c1_response as any;
+            if (content) {
+              // Check for structured format (new) or thesys format or component format
+              const hasStructuredFormat = content?.sections && content?.reportTitle;
+              const hasThesysFormat = content?.thesys?.tree?.root;
+              const hasComponentFormat = content?.component;
+              
+              if (hasStructuredFormat || hasThesysFormat || hasComponentFormat) {
+                const sections = content?.sections?.length || 0;
+                console.log(`✅ Report generation complete: ${sections} sections (dashboard)`);
+                return content;
+              }
+            }
+          } else if (dashboardData.processing_status === 'failed') {
+            throw new Error("Report generation failed on the server");
+          }
         }
 
-        // Return partial or complete results if available (progressive display)
-        if (data && data.content) {
-          const reportContent = data.content as any;
+        // Fallback: Also check report table
+        const { data: reportData, error: reportError } = await supabase
+          .from("report")
+          .select("content, status")
+          .eq("slug", slug)
+          .maybeSingle();
+
+        if (!reportError && reportData?.content) {
+          const reportContent = reportData.content as any;
           
-          // Support both old format (hero + sections) and new format (component)
-          const hasOldFormat = reportContent?.hero && reportContent?.sections?.length > 0;
-          const hasNewFormat = reportContent?.component;
-          const isCompleteOld = hasOldFormat && reportContent?.meta?.generatedAt;
-          const isCompleteNew = hasNewFormat; // Component-based reports are complete when component exists
+          // Support structured format, component format, and legacy format
+          const hasStructuredFormat = reportContent?.sections && reportContent?.reportTitle;
+          const hasComponentFormat = reportContent?.component;
+          const hasLegacyFormat = reportContent?.hero && reportContent?.sections?.length > 0;
           
-          if (isCompleteOld || isCompleteNew) {
+          if (hasStructuredFormat || hasComponentFormat || (hasLegacyFormat && reportContent?.meta?.generatedAt)) {
             const sections = reportContent?.sections?.length || 0;
-            const charts = reportContent?.charts?.length || 0;
-            console.log(`✅ Report generation complete: ${sections} sections, ${charts} charts (format: ${hasNewFormat ? 'component-based' : 'legacy'})`);
-            return data.content;
-          } else if (hasOldFormat) {
-            console.log(`⏳ Partial report available: ${reportContent.sections.length} sections (still generating...)`);
+            console.log(`✅ Report generation complete: ${sections} sections (report table)`);
+            return reportContent;
           }
         }
 
