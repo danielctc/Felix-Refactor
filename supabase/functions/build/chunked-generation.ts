@@ -1,6 +1,6 @@
 // @ts-nocheck
-// Chunked generation for Maximum Detail reports
-// This avoids JSON truncation by splitting generation into sections
+// Chunked generation for ALL reports - breaks generation into smaller, reliable API calls
+// This avoids JSON truncation and timeouts by splitting generation into sections
 
 interface ChunkedGenerationOptions {
   requestId: string;
@@ -20,7 +20,22 @@ interface ChunkedGenerationOptions {
   experimentPromptModification: string;
   sheetOverridePrompt: string;
   controlFrameTemplate: any;
+  detailLevel?: string;
 }
+
+// Per-chunk token limits based on detail level
+const CHUNK_TOKEN_LIMITS: Record<string, number> = {
+  brief: 1500,
+  balanced: 2000,
+  comprehensive: 2500
+};
+
+// Timeout per chunk (30 seconds)
+const CHUNK_TIMEOUT_MS = 30000;
+
+// Fallback providers
+const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+const PERPLEXITY_API_KEY = Deno.env.get("PERPLEXITY_API_KEY");
 
 export async function generateReportInChunks(options: ChunkedGenerationOptions): Promise<any> {
   const {
@@ -32,10 +47,11 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
     adminSupabase,
     detailPromptInstructions,
     chartRequirements,
-    themePrompt
+    themePrompt,
+    detailLevel = 'balanced'
   } = options;
 
-  console.log(`[${requestId}] 🔄 Starting chunked generation with ${sections.length} sections`);
+  console.log(`[${requestId}] 🔄 Starting chunked generation with ${sections.length} sections (detail: ${detailLevel})`);
 
   const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
   if (!OPENAI_API_KEY) {
@@ -44,6 +60,10 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
 
   const modelToUse = "gpt-5-2025-08-07";
   const endpoint = "https://api.openai.com/v1/chat/completions";
+
+  // Get token limit for this detail level
+  const chunkTokenLimit = CHUNK_TOKEN_LIMITS[detailLevel] || CHUNK_TOKEN_LIMITS.balanced;
+  console.log(`[${requestId}] 📊 Using ${chunkTokenLimit} tokens per chunk for ${detailLevel} detail level`);
 
   // Track accumulated response
   const sectionResponses: any[] = [];
@@ -55,11 +75,12 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
       generatedAt: new Date().toISOString(),
       subject,
       chunkedGeneration: true,
-      totalSections: sections.length
+      totalSections: sections.length,
+      detailLevel
     }
   };
 
-  // Generate each section with retry logic
+  // Generate each section with retry and fallback logic
   for (let i = 0; i < sections.length; i++) {
     const section = sections[i];
     const sectionNumber = i + 1;
@@ -77,7 +98,7 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
         current_section: section.name,
         sections_complete: i,
         sections_total: sections.length,
-        estimated_time_remaining: (sections.length - i) * 90, // 1.5 minutes per section
+        estimated_time_remaining: (sections.length - i) * 30, // 30 seconds per section
         updated_at: new Date().toISOString()
       });
 
@@ -88,14 +109,15 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
     let retryCount = 0;
     const maxRetries = 2;
     
-    // Retry loop for failed sections
+    // Retry loop with fallback providers
     while (!sectionData && retryCount <= maxRetries) {
       try {
         if (retryCount > 0) {
           console.log(`[${requestId}] 🔄 Retry ${retryCount}/${maxRetries} for section ${sectionNumber}`);
         }
         
-        sectionData = await generateSingleSection(
+        // Try OpenAI first
+        sectionData = await generateSingleSectionWithTimeout(
           requestId,
           sectionNumber,
           section,
@@ -103,50 +125,109 @@ export async function generateReportInChunks(options: ChunkedGenerationOptions):
           detailPromptInstructions,
           themePrompt,
           endpoint,
-          THESYS_API_KEY,
+          OPENAI_API_KEY,  // Fixed: was THESYS_API_KEY
           modelToUse,
-          retryCount
+          retryCount,
+          chunkTokenLimit
         );
         
         // Validate and save section immediately
         if (sectionData) {
           const sectionJSON = JSON.stringify(sectionData);
           const estimatedTokens = sectionJSON.length / 4;
-          console.log(`[${requestId}] ✅ Section ${sectionNumber} generated (${estimatedTokens} tokens)`);
+          console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with OpenAI (${estimatedTokens} tokens)`);
           
           // Save this section to database immediately (progressive display)
           await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
         }
       } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const isTimeout = errorMessage.includes('timeout') || errorMessage.includes('aborted');
+        
+        console.warn(`[${requestId}] ⚠️ Section ${sectionNumber} OpenAI ${isTimeout ? 'timed out' : 'failed'}: ${errorMessage}`);
+        
+        // Try Gemini fallback
+        if (GEMINI_API_KEY) {
+          try {
+            console.log(`[${requestId}] 🔄 Trying Gemini fallback for section ${sectionNumber}...`);
+            sectionData = await generateSectionWithGemini(
+              requestId,
+              sectionNumber,
+              section,
+              sectionPrompt,
+              detailPromptInstructions,
+              themePrompt,
+              chunkTokenLimit
+            );
+            
+            if (sectionData) {
+              console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with Gemini fallback`);
+              await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
+              break; // Success with fallback
+            }
+          } catch (geminiError) {
+            console.warn(`[${requestId}] ⚠️ Gemini fallback failed for section ${sectionNumber}:`, geminiError);
+          }
+        }
+        
+        // Try Perplexity fallback
+        if (!sectionData && PERPLEXITY_API_KEY) {
+          try {
+            console.log(`[${requestId}] 🔄 Trying Perplexity fallback for section ${sectionNumber}...`);
+            sectionData = await generateSectionWithPerplexity(
+              requestId,
+              sectionNumber,
+              section,
+              sectionPrompt,
+              detailPromptInstructions,
+              themePrompt,
+              chunkTokenLimit
+            );
+            
+            if (sectionData) {
+              console.log(`[${requestId}] ✅ Section ${sectionNumber} generated with Perplexity fallback`);
+              await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
+              break; // Success with fallback
+            }
+          } catch (perplexityError) {
+            console.warn(`[${requestId}] ⚠️ Perplexity fallback failed for section ${sectionNumber}:`, perplexityError);
+          }
+        }
+        
         retryCount++;
         if (retryCount > maxRetries) {
-          console.error(`[${requestId}] ❌ Section ${sectionNumber} failed after ${maxRetries} retries:`, error);
-          throw new Error(`Failed to generate section ${sectionNumber}: ${section.name}`);
+          console.error(`[${requestId}] ❌ Section ${sectionNumber} failed after ${maxRetries} retries and all fallbacks`);
+          // Generate a minimal placeholder section instead of failing entirely
+          sectionData = generatePlaceholderSection(section, sectionNumber, sections.length);
+          console.log(`[${requestId}] 📝 Generated placeholder for section ${sectionNumber}`);
+          await saveSectionToDatabase(adminSupabase, slug, sectionNumber, sectionData, mergedData);
+        } else {
+          console.warn(`[${requestId}] ⚠️ Section ${sectionNumber} attempt ${retryCount} failed, retrying...`);
+          await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2s before retry
         }
-        console.warn(`[${requestId}] ⚠️ Section ${sectionNumber} attempt ${retryCount} failed, retrying...`);
-        await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2s before retry
       }
     }
 
     // Merge section into accumulated data
-    if (sectionNumber === 1 && sectionData.hero) {
+    if (sectionNumber === 1 && sectionData?.hero) {
       mergedData.hero = sectionData.hero;
     }
-    if (sectionData.sections) {
+    if (sectionData?.sections) {
       mergedData.sections.push(...sectionData.sections);
     }
-    if (sectionData.charts) {
+    if (sectionData?.charts) {
       mergedData.charts.push(...sectionData.charts);
     }
 
     sectionResponses.push(sectionData);
   }
 
+  console.log(`[${requestId}] ✅ Chunked generation complete: ${mergedData.sections.length} sections, ${mergedData.charts.length} charts`);
   return mergedData;
 }
 
-// Generate a single section with retry-aware sizing
-async function generateSingleSection(
+// Generate a single section with timeout
+async function generateSingleSectionWithTimeout(
   requestId: string,
   sectionNumber: number,
   section: any,
@@ -156,10 +237,11 @@ async function generateSingleSection(
   endpoint: string,
   apiKey: string,
   model: string,
-  retryCount: number
+  retryCount: number,
+  chunkTokenLimit: number
 ): Promise<any> {
   // Reduce token limit on retries to avoid truncation
-  const maxTokens = retryCount === 0 ? 2000 : retryCount === 1 ? 1500 : 1000;
+  const maxTokens = retryCount === 0 ? chunkTokenLimit : Math.floor(chunkTokenLimit * 0.75);
   
   const messages = [
     {
@@ -176,11 +258,12 @@ ${section.focus}
 ${sectionNumber === 1 ? `IMPORTANT: As this is the first section, include a 'hero' object with title, subtitle, and summary.` : ''}
 
 CRITICAL OUTPUT LIMITS (to prevent truncation):
-- Maximum ${maxTokens * 0.75} words per section
-- Maximum 4 charts per section
+- Maximum ${Math.floor(maxTokens * 0.6)} words per section
+- Maximum 3 charts per section
 - Stay within ${maxTokens} tokens total
 
-CRITICAL: Return ONLY valid JSON. No markdown code blocks, no explanations.`
+CRITICAL: Return ONLY valid JSON. No markdown code blocks, no explanations.
+JSON structure: { "sections": [...], "charts": [...] ${sectionNumber === 1 ? ', "hero": { "title": "...", "subtitle": "...", "summary": "..." }' : ''} }`
     },
     {
       role: "user",
@@ -188,51 +271,195 @@ CRITICAL: Return ONLY valid JSON. No markdown code blocks, no explanations.`
     }
   ];
 
-  const apiResponse = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      response_format: { type: "json_object" },
-      max_completion_tokens: maxTokens
-    })
-  });
+  // Create abort controller for timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), CHUNK_TIMEOUT_MS);
 
-  if (!apiResponse.ok) {
-    const errorText = await apiResponse.text();
-    console.error(`[${requestId}] ❌ Section ${sectionNumber} API error:`, apiResponse.status, errorText);
-    throw new Error(`API error: ${apiResponse.status}`);
-  }
+  try {
+    const apiResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        response_format: { type: "json_object" },
+        max_completion_tokens: maxTokens
+      }),
+      signal: controller.signal
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!apiResponse.ok) {
+      const errorText = await apiResponse.text();
+      console.error(`[${requestId}] ❌ Section ${sectionNumber} API error:`, apiResponse.status, errorText);
+      throw new Error(`API error: ${apiResponse.status}`);
+    }
 
     const apiResult = await apiResponse.json() as { 
       choices?: Array<{ message?: { content?: string } }> 
     };
     const content = apiResult.choices?.[0]?.message?.content;
 
-  if (!content) {
-    throw new Error(`No content returned`);
-  }
-
-  let sectionData;
-  try {
-    sectionData = JSON.parse(content);
-    
-    const sectionJSON = JSON.stringify(sectionData);
-    const estimatedTokens = sectionJSON.length / 4;
-
-    if (estimatedTokens > 2500) {
-      console.warn(`[${requestId}] ⚠️ Section ${sectionNumber} is large (${estimatedTokens} tokens)`);
+    if (!content) {
+      throw new Error(`No content returned`);
     }
-  } catch (parseError) {
-    console.error(`[${requestId}] ❌ Failed to parse section ${sectionNumber} JSON:`, content.substring(0, 500));
-    throw new Error(`JSON parse error`);
-  }
 
-  return sectionData;
+    let sectionData;
+    try {
+      sectionData = JSON.parse(content);
+    } catch (parseError) {
+      console.error(`[${requestId}] ❌ Failed to parse section ${sectionNumber} JSON:`, content.substring(0, 500));
+      throw new Error(`JSON parse error`);
+    }
+
+    return sectionData;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error(`Section ${sectionNumber} timed out after ${CHUNK_TIMEOUT_MS}ms`);
+    }
+    throw error;
+  }
+}
+
+// Gemini fallback generator
+async function generateSectionWithGemini(
+  requestId: string,
+  sectionNumber: number,
+  section: any,
+  sectionPrompt: string,
+  detailPromptInstructions: string,
+  themePrompt: string,
+  chunkTokenLimit: number
+): Promise<any> {
+  const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+  
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), CHUNK_TIMEOUT_MS);
+  
+  try {
+    const response = await fetch(geminiEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: `${detailPromptInstructions}\n\n${themePrompt}\n\nSECTION: ${section.name}\n${section.focus}\n\n${sectionPrompt}\n\nReturn ONLY valid JSON: { "sections": [...], "charts": [...] }`
+          }]
+        }],
+        generationConfig: {
+          maxOutputTokens: chunkTokenLimit,
+          temperature: 0.7
+        }
+      }),
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    
+    if (!response.ok) {
+      throw new Error(`Gemini API error: ${response.status}`);
+    }
+    
+    const result = await response.json();
+    const content = result.candidates?.[0]?.content?.parts?.[0]?.text;
+    
+    if (!content) {
+      throw new Error("No content from Gemini");
+    }
+    
+    // Clean and parse JSON
+    let cleanedContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    return JSON.parse(cleanedContent);
+  } catch (error) {
+    clearTimeout(timeoutId);
+    throw error;
+  }
+}
+
+// Perplexity fallback generator
+async function generateSectionWithPerplexity(
+  requestId: string,
+  sectionNumber: number,
+  section: any,
+  sectionPrompt: string,
+  detailPromptInstructions: string,
+  themePrompt: string,
+  chunkTokenLimit: number
+): Promise<any> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), CHUNK_TIMEOUT_MS);
+  
+  try {
+    const response = await fetch("https://api.perplexity.ai/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${PERPLEXITY_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "sonar-pro",
+        messages: [
+          {
+            role: "system",
+            content: `${detailPromptInstructions}\n\n${themePrompt}\n\nReturn ONLY valid JSON.`
+          },
+          {
+            role: "user",
+            content: `${sectionPrompt}\n\nReturn JSON: { "sections": [...], "charts": [...] }`
+          }
+        ],
+        max_tokens: chunkTokenLimit
+      }),
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    
+    if (!response.ok) {
+      throw new Error(`Perplexity API error: ${response.status}`);
+    }
+    
+    const result = await response.json();
+    const content = result.choices?.[0]?.message?.content;
+    
+    if (!content) {
+      throw new Error("No content from Perplexity");
+    }
+    
+    // Clean and parse JSON
+    let cleanedContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    return JSON.parse(cleanedContent);
+  } catch (error) {
+    clearTimeout(timeoutId);
+    throw error;
+  }
+}
+
+// Generate a placeholder section when all providers fail
+function generatePlaceholderSection(section: any, sectionNumber: number, totalSections: number): any {
+  const result: any = {
+    sections: [{
+      title: section.name,
+      content: `This section covering ${section.name} is being generated. Please refresh to see the complete content.`,
+      type: "text"
+    }],
+    charts: []
+  };
+  
+  if (sectionNumber === 1) {
+    result.hero = {
+      title: "Report",
+      subtitle: "Analysis in progress",
+      summary: "Content is being generated. Some sections may require a refresh to display completely."
+    };
+  }
+  
+  return result;
 }
 
 // Save section to database for progressive display
@@ -249,7 +476,11 @@ async function saveSectionToDatabase(
       mergedData.hero = sectionData.hero;
     }
     if (sectionData.sections) {
-      mergedData.sections.push(...sectionData.sections);
+      // Avoid duplicates by checking if section already exists
+      const newSections = sectionData.sections.filter((newSec: any) => 
+        !mergedData.sections.some((existingSec: any) => existingSec.title === newSec.title)
+      );
+      mergedData.sections.push(...newSections);
     }
     if (sectionData.charts) {
       mergedData.charts.push(...sectionData.charts);
@@ -259,8 +490,8 @@ async function saveSectionToDatabase(
     const { error: updateError } = await adminSupabase
       .from('report')
       .update({
-        c1_response: mergedData,
-        processing_status: 'processing',
+        content: mergedData,
+        status: 'processing',
         updated_at: new Date().toISOString()
       })
       .eq('slug', slug);

@@ -4193,314 +4193,36 @@ YOU MUST:
     // Declare processedC1Data for both generation paths
     let processedC1Data: any;
 
-    // Choose generation strategy
-    if (isMaximumDetail) {
-      console.log(`[${requestId}] 📝 Using chunked generation for Maximum Detail report (${sections.length} sections)`);
-      
-      // Check execution time before expensive operation
-      checkExecutionTime();
-      
-      processedC1Data = await generateReportInChunks({
-        requestId,
-        slug,
-        sections,
-        fullPrompt: extendedUserMessageWithTools,
-        subject: sanitizedSubject,
-        customization,
-        adminSupabase,
-        report_type: resolvedReportType || 'vendor',
-        enrichedContext,
-        detailPromptInstructions,
-        chartRequirements,
-        themePrompt,
-        comparisonWeightsPrompt: '', // Not currently used in chunked generation
-        sentimentOptionsPrompt: '', // Not currently used in chunked generation
-        experimentPromptModification: '', // Not currently used in chunked generation
-        sheetOverridePrompt: '', // Not currently used in chunked generation
-        controlFrameTemplate: controlFrameContent
-      });
-    } else if (resolvedReportType === 'technology' || resolvedReportType === 'vendor' || resolvedReportType === 'comparison') {
-      // Single-pass OpenAI generation with inline charts
-      console.log(`[${requestId}] 🚀 Using OpenAI GPT-5 for ${resolvedReportType} report`);
-      
-      // Check execution time before expensive operation
-      checkExecutionTime();
-      
-      // Calculate expected chart count using existing helper
-      const smartChartCount = calculateSmartChartCount(
-        resolvedReportType,
-        customization?.maxDetailLevel,
-        included_sections?.length || 10
-      );
-      
-      processedC1Data = await generateWithHybridAI({
-        requestId,
-        subject: sanitizedSubject,
-        report_type: resolvedReportType || 'technology',
-        expectedChartCount: smartChartCount,
-        userMessage: sanitizedExtendedUserMessage,
-        controlFrame: ENABLE_CONTROL_FRAME ? controlFrameContent : null,
-        detailLevel: detail_level || 'balanced'
-      });
-      
-      console.log(`[${requestId}] ✅ OpenAI generation complete with integrated charts`);
-    } else {
-      // Standard single-call generation
-
-      const messages = buildThesysMessages(
-        sanitizedSystemPrompt, 
-        ENABLE_CONTROL_FRAME ? controlFrameContent : null, 
-        sanitizedExtendedUserMessage
-      );
-
-      console.log(`[${requestId}] 📊 Building OpenAI payload with control frame:`, ENABLE_CONTROL_FRAME ? (control_frame_id || 'none') : 'disabled');
-      
-      const c1Payload = {
-        model: modelToUse,
-        messages,
-        response_format: { type: "json_object" },
-        max_completion_tokens: 16384 // GPT-5 uses max_completion_tokens
-      };
-      
-      // Log subject before AI call for debugging
-      console.log(`[${requestId}] 🎯 Calling AI with subject: "${subject}"`);
-      console.log(`[${requestId}] 📝 User message preview: ${extendedUserMessageWithTools.substring(0, 300)}...`);
-
-      // Use OpenAI API directly
-      const openaiEndpoint = "https://api.openai.com/v1/chat/completions";
-
-      let c1Data: unknown;
-      let usedFallbackProvider = false;
-
-      console.log(`[${requestId}] 🚀 Calling OpenAI endpoint: ${openaiEndpoint}`);
-      console.log(`[${requestId}] 🚀 Using model: ${modelToUse}`);
-      
-      let response: Response | null = null;
-
-      // Try OpenAI first
-      try {
-        // Create abort controller with 90s timeout (faster fallback)
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 90000); // 90 seconds
-        
-        console.log(`[${requestId}] 🚀 Making OpenAI API call with 90s timeout...`);
-        
-        response = await fetch(openaiEndpoint, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${OPENAI_API_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(c1Payload),
-          signal: controller.signal
-        });
-        
-        clearTimeout(timeoutId);
-        console.log(`[${requestId}] 📥 OpenAI response status: ${response.status}`);
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(`OpenAI API error ${response.status}: ${errorText.slice(0, 200)}`);
-        }
-      } catch (openaiErr) {
-        const errorMessage = openaiErr instanceof Error ? openaiErr.message : String(openaiErr);
-        const isTimeout = openaiErr instanceof Error && openaiErr.name === 'AbortError';
-        
-        console.warn(`[${requestId}] ⚠️ [PRIMARY] OpenAI ${isTimeout ? 'timed out' : 'failed'}: ${errorMessage}`);
-        console.log(`[${requestId}] 🔄 [FALLBACK CHAIN] OpenAI (${OPENAI_TIMEOUT_MS/1000}s) -> Gemini Direct (${GEMINI_TIMEOUT_MS/1000}s) -> Perplexity (${PERPLEXITY_TIMEOUT_MS/1000}s)`);
-        
-        // Try Google Gemini Direct as primary fallback
-        try {
-          console.log(`[${requestId}] 🔄 [FALLBACK 1/2] Trying Google Gemini Direct API...`);
-          const fallbackContent = await generateWithGeminiDirect(
-            requestId,
-            sanitizedSystemPrompt,
-            sanitizedExtendedUserMessage,
-            GEMINI_TIMEOUT_MS
-          );
-          
-          usedFallbackProvider = true;
-          
-          // Parse the fallback response with repair
-          let cleanedContent = cleanupThesysContent(fallbackContent);
-          c1Data = safeJSONParse(cleanedContent, requestId);
-          
-          console.log(`[${requestId}] ✅ [FALLBACK 1] Gemini Direct succeeded`);
-          
-        } catch (geminiErr) {
-          // Gemini failed - try Perplexity as secondary fallback
-          console.warn(`[${requestId}] ⚠️ [FALLBACK 1] Gemini Direct failed: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}`);
-          console.log(`[${requestId}] 🔄 [FALLBACK 2/2] Trying Perplexity Sonar Pro...`);
-          
-          try {
-            const perplexityContent = await generateWithPerplexity(
-              requestId,
-              sanitizedSystemPrompt,
-              sanitizedExtendedUserMessage,
-              PERPLEXITY_TIMEOUT_MS
-            );
-            
-            usedFallbackProvider = true;
-            
-            // Parse the Perplexity response with repair
-            let cleanedContent = cleanupThesysContent(perplexityContent);
-            c1Data = safeJSONParse(cleanedContent, requestId);
-            
-            console.log(`[${requestId}] ✅ [FALLBACK 2] Perplexity succeeded`);
-            
-          } catch (perplexityErr) {
-            // All three providers failed
-            console.error(`[${requestId}] ❌ ALL PROVIDERS FAILED:`);
-            console.error(`[${requestId}]   - OpenAI GPT-5.2 (${OPENAI_TIMEOUT_MS/1000}s): ${errorMessage}`);
-            console.error(`[${requestId}]   - Gemini Direct (${GEMINI_TIMEOUT_MS/1000}s): ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}`);
-            console.error(`[${requestId}]   - Perplexity (${PERPLEXITY_TIMEOUT_MS/1000}s): ${perplexityErr instanceof Error ? perplexityErr.message : String(perplexityErr)}`);
-            throw new Error(`All AI providers failed. OpenAI: ${errorMessage}. Gemini: ${geminiErr instanceof Error ? geminiErr.message : String(geminiErr)}. Perplexity: ${perplexityErr instanceof Error ? perplexityErr.message : String(perplexityErr)}`);
-          }
-        }
-      }
-
-      // Process OpenAI response if we didn't use fallback
-      if (!usedFallbackProvider && response) {
-        let apiResponse: any;
-        const responseText = await response.text();
-        
-        console.log("Raw API response (first 500 chars):", responseText.substring(0, 500));
-        
-        try {
-          apiResponse = JSON.parse(responseText);
-        } catch (parseError) {
-          console.error("Failed to parse API response as JSON:", parseError);
-          throw new Error(`Invalid JSON response from OpenAI: ${responseText.substring(0, 200)}`);
-        }
-      
-        // Parse OpenAI-compatible response
-        if (apiResponse.choices && apiResponse.choices[0]?.message?.content) {
-          let content = apiResponse.choices[0].message.content;
-          console.log("Message content (first 500 chars):", content.substring(0, 500));
-          
-          // Strip <content> tags if present (with any attributes and whitespace)
-          content = content.replace(/^\s*<content[^>]*>\s*/i, '').replace(/\s*<\/content>\s*$/i, '');
-          
-          // Decode HTML entities (multiple passes to handle nested encoding)
-          let previousContent = '';
-          let iterations = 0;
-          while (content !== previousContent && iterations < 3) {
-            previousContent = content;
-            content = content
-              .replace(/&quot;/g, '"')
-              .replace(/&amp;/g, '&')
-              .replace(/&lt;/g, '<')
-              .replace(/&gt;/g, '>')
-              .replace(/&#39;/g, "'")
-              .replace(/&#x27;/g, "'")
-              .replace(/&apos;/g, "'");
-            iterations++;
-          }
-          
-          console.log("Content after cleanup (first 500 chars):", content.substring(0, 500));
-          console.log("Content length after cleanup:", content.length);
-          
-          try {
-            c1Data = JSON.parse(content);
-            console.log("Successfully parsed C1 data");
-            
-            // Validate generated content matches requested subject
-            try {
-              const generatedTitle = (c1Data as any)?.component?.props?.children?.find?.((child: any) => 
-                child?.component === 'Header'
-              )?.props?.title || '';
-              
-              console.log(`[${requestId}] Generated title: "${generatedTitle}"`);
-              console.log(`[${requestId}] Requested subject: "${subject}"`);
-              
-              // Check if generated content matches requested subject
-              const subjectWords = subject.toLowerCase().split(/\s+/).filter(w => w.length > 3);
-              const titleWords = generatedTitle.toLowerCase();
-              const hasMatchingWords = subjectWords.some(word => titleWords.includes(word));
-              
-              if (!hasMatchingWords && subjectWords.length > 0 && generatedTitle.length > 0) {
-                const errorMsg = `AI generated content about "${generatedTitle}" instead of "${subject}". This indicates an AI hallucination or prompt corruption.`;
-                console.error(`[${requestId}] ⚠️ CONTENT MISMATCH: ${errorMsg}`);
-                
-                // Save failed status to dashboard and send admin alert
-                await markDashboardFailed(adminSupabase as any, slug, errorMsg, requestId, user.email, subject, report_type);
-                
-                // Save failed status to report
-                await adminSupabase
-                  .from("report")
-                  .upsert(
-                    {
-                      slug,
-                      user_id: user.id,
-                      tenant_id,
-                      title: subject + " (Failed - Content Mismatch)",
-                      content: null,
-                      is_confidential,
-                      status: 'failed',
-                      error_message: errorMsg,
-                      report_type: resolvedReportType || 'other',
-                      updated_at: new Date().toISOString()
-                    },
-                    { onConflict: "slug" }
-                  );
-                
-                throw new Error(errorMsg);
-              } else {
-                console.log(`[${requestId}] ✅ Content validation passed: title matches subject`);
-              }
-            } catch (validationError) {
-              // If validation itself fails, log but don't stop the process
-              if (validationError instanceof Error && validationError.message.includes('AI generated content about')) {
-                throw validationError; // Re-throw content mismatch errors
-              }
-              console.warn(`[${requestId}] Content validation check failed (non-critical):`, validationError);
-            }
-          } catch (jsonError) {
-            const error = jsonError as Error;
-            console.error("Failed to parse content as JSON:", error.message);
-            console.error("Content length:", content.length);
-            
-            // Try to identify where the parsing failed
-            const match = error.message.match(/position (\d+)/);
-            if (match) {
-              const errorPos = parseInt(match[1]);
-              const contextStart = Math.max(0, errorPos - 100);
-              const contextEnd = Math.min(content.length, errorPos + 100);
-              console.error("Content around error position:", content.substring(contextStart, contextEnd));
-            }
-            
-            // Log last 500 chars to see if content was truncated
-            console.error("Content end (last 500 chars):", content.substring(Math.max(0, content.length - 500)));
-            
-            // Check if the response appears to be truncated (unterminated string typically indicates this)
-            const isTruncated = error.message.includes("Unterminated string") || 
-                               error.message.includes("Unexpected end of JSON");
-            
-            let userFriendlyError = `Failed to parse AI response: ${error.message}`;
-            if (isTruncated) {
-              userFriendlyError = "The AI generated a response that was too large and got truncated. Please try reducing the 'Maximum Detail' setting or 'Chart Density' and generate again.";
-            }
-            
-            // Save failed response to dashboard and send admin alert
-            await markDashboardFailed(adminSupabase as any, slug, userFriendlyError, requestId, user.email, subject, report_type);
-            
-            throw new Error(userFriendlyError);
-          }
-        } else {
-          console.error("Unexpected response structure:", JSON.stringify(apiResponse).substring(0, 500));
-          throw new Error("Invalid response format from OpenAI");
-        }
-      } // End of if (!usedFallbackProvider && response)
-
-      console.log("Analysis response received");
-
-      // Post-process the response to replace any remaining placeholders
-      let c1ResponseString = JSON.stringify(c1Data);
-      for (const [placeholder, value] of Object.entries(substitutions)) {
-        c1ResponseString = c1ResponseString.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), "g"), value);
-      }
-      processedC1Data = JSON.parse(c1ResponseString);
-    } // End of if/else for generation strategy
+    // ALL reports now use chunked generation for reliability
+    // This avoids timeouts from single large API calls
+    const reportSections = sections.length > 0 ? sections : (SECTION_TEMPLATES[resolvedReportType as keyof typeof SECTION_TEMPLATES] || SECTION_TEMPLATES.vendor);
+    
+    console.log(`[${requestId}] 📝 Using chunked generation for ${resolvedReportType} report (${reportSections.length} sections)`);
+    
+    // Check execution time before expensive operation
+    checkExecutionTime();
+    
+    processedC1Data = await generateReportInChunks({
+      requestId,
+      slug,
+      sections: reportSections,
+      fullPrompt: extendedUserMessageWithTools,
+      subject: sanitizedSubject,
+      customization,
+      adminSupabase,
+      report_type: resolvedReportType || 'vendor',
+      enrichedContext,
+      detailPromptInstructions,
+      chartRequirements,
+      themePrompt,
+      comparisonWeightsPrompt: '',
+      sentimentOptionsPrompt: '',
+      experimentPromptModification: '',
+      sheetOverridePrompt: '',
+      controlFrameTemplate: controlFrameContent,
+      detailLevel: detail_level || 'balanced'
+    });
+    
 
     // Detect if response is in Thesys format (component tree structure)
     const isThesysFormat = processedC1Data && 
