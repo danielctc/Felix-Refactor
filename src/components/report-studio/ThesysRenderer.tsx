@@ -215,25 +215,34 @@ function getIconComponent(iconName?: string): React.ComponentType<any> | null {
  * Handles both { category: string, values: [] } and { name: string, values: [] } formats
  */
 function transformV2Data(chartData: any) {
-  if (!chartData.labels || !chartData.series) return [];
+  // Support both 'series' (original) and 'datasets' (Chart.js/Gemini format)
+  const seriesData = chartData.series || chartData.datasets;
+  
+  if (!chartData.labels || !seriesData) return [];
   
   return chartData.labels.map((label: string, i: number) => {
     const dataPoint: any = { name: label };
-    chartData.series.forEach((series: any) => {
-      // Support both "category" (original) and "name" (OpenAI generated) keys
-      const seriesKey = series.category || series.name || `Series ${i}`;
-      dataPoint[seriesKey] = series.values?.[i] ?? 0;
+    seriesData.forEach((series: any, seriesIndex: number) => {
+      // Support 'values' (original), 'data' (Chart.js format)
+      const values = series.values || series.data;
+      // Support 'category', 'name', or 'label' for series key
+      const seriesKey = series.category || series.name || series.label || `Series ${seriesIndex}`;
+      dataPoint[seriesKey] = values?.[i] ?? 0;
     });
     return dataPoint;
   });
 }
 
 /**
- * Extracts series keys from chart data (handles both category and name)
+ * Extracts series keys from chart data (handles both category, name, and label)
  */
 function getSeriesKeys(chartData: any): string[] {
-  if (!chartData.series) return [];
-  return chartData.series.map((s: any, i: number) => s.category || s.name || `Series ${i}`);
+  // Support both 'series' (original) and 'datasets' (Chart.js/Gemini format)
+  const seriesData = chartData.series || chartData.datasets;
+  if (!seriesData) return [];
+  return seriesData.map((s: any, i: number) => 
+    s.category || s.name || s.label || `Series ${i}`
+  );
 }
 
 /**
